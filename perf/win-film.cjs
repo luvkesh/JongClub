@@ -52,7 +52,7 @@ const HAND = [0, 0, 0, 1, 2, 7, 10, 11, 12, 18, 19, 20, 25], WIN = 18;
     if (st.rigged) {
       rigged = true; console.log('rigged seat', st.wseat);
       await page.evaluate((SPEED) => { const m = window.jongclub.match; window.jongclub.settings.speed = SPEED; m.settings.speed = SPEED; m.table.speed = SPEED;
-        const log = (window.__cam = []); const t = m.table; const SLOW = window.__slow = 14; const ck = t.clock; const real = ck.getElapsedTime.bind(ck); const e0 = real(), p0 = performance.now(); ck.getElapsedTime = () => e0 + (performance.now() - p0) / 1000 / SLOW;
+        const log = (window.__cam = []); const t = m.table; const SLOW = window.__slow = 40; t.prMax = 0.5; t.resize?.(); const ck = t.clock; const real = ck.getElapsedTime.bind(ck); const e0 = real(), p0 = performance.now(); ck.getElapsedTime = () => e0 + (performance.now() - p0) / 1000 / SLOW;
         const st = window.setTimeout.bind(window); window.setTimeout = (f, ms, ...a) => st(f, (ms || 0) * SLOW, ...a);
         const css = document.createElement('style'); css.textContent = '.win-banner, .win-banner * { animation-duration: 0.01s !important; animation-delay: 0s !important; }'; document.head.append(css); const tick = () => { const c = t.camera; log.push([ck.getElapsedTime() * 1000, c.position.x, c.position.y, c.position.z, c.quaternion.x, c.quaternion.y, c.quaternion.z, c.quaternion.w, document.querySelector('.win-banner.on') ? 1 : 0]); requestAnimationFrame(tick); }; requestAnimationFrame(tick); }, SPEED);
       continue; }
@@ -60,9 +60,9 @@ const HAND = [0, 0, 0, 1, 2, 7, 10, 11, 12, 18, 19, 20, 25], WIN = 18;
     if (rigged && await page.evaluate(() => !!document.querySelector('.win-banner.on'))) {
       // Film it.
       const f0 = Date.now(); let n = 0;
-      while (Date.now() - f0 < 240000) {
-        await page.screenshot({ path: `${out}/f${String(n++).padStart(3, '0')}-${Math.round((Date.now() - f0) / 14)}.png` });
-        if (await page.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.getBoundingClientRect().width > 0 && /^(Next hand|See results)/i.test(b.textContent.trim())))) { await page.waitForTimeout(30000); await page.screenshot({ path: `${out}/summary.png` }); break; }
+      while (Date.now() - f0 < 420000) {
+        await page.screenshot({ path: `${out}/f${String(n++).padStart(3, '0')}-${Math.round((Date.now() - f0) / 40)}.png` });
+        if (await page.evaluate(() => [...document.querySelectorAll('button')].some((b) => b.getBoundingClientRect().width > 0 && /^(Next hand|See results)/i.test(b.textContent.trim())))) { await page.waitForTimeout(60000); await page.screenshot({ path: `${out}/summary.png` }); break; }
       }
       fs.writeFileSync(`${out}/cam.json`, JSON.stringify(await page.evaluate(() => window.__cam)));
       console.log('filmed', n);

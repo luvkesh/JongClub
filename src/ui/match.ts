@@ -3562,7 +3562,7 @@ export class MatchController {
         if (!skip && ms > 0) skip = await this.skippableWait(ms);
         return !this.aborted;
       };
-      const glide = skip ? 0 : t.winShot(winner, winShotArea(this.els.overlay, this.els.win), winSets);
+      const glide = skip ? 0 : t.winShot(winner, winShotArea(this.els.overlay, this.els.win, t.isNearSeat(winner)), winSets);
       if (!(await wait(glide * 1000 + (glide ? 150 : 0)))) return;
       const staged = glide > 0 && !skip;
       t.layout(g.state, { reveal: staged ? [winner] : seatList(this.n), winner, winLift: true, winSets, winTileId: r.winTile?.id }, skip);
@@ -3772,8 +3772,9 @@ export class MatchController {
       o.append(card);
       cont.focus({ preventScroll: true });
       // Beside a panel docked at the side (wide screens), the camera frames the winning hand in the open space.
-      // (After a win it keeps the win shot's angle and only steps back to make room, as the panel comes in.)
-      if (hide && o.classList.contains('win-sheet') && card.getBoundingClientRect().left > window.innerWidth * 0.35) requestAnimationFrame(reframe);
+      // After a win the camera stays exactly where the win shot left it: the summary shows the hand itself, and
+      // Hide summary frames it on the table again.
+      if (hide && o.classList.contains('win-sheet') && card.getBoundingClientRect().left > window.innerWidth * 0.35 && !t.holdsWinShot(framed)) requestAnimationFrame(reframe);
       requestAnimationFrame(clearTopPlate);
       this.resolveHuman = () => resolve();
     });

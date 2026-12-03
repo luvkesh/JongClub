@@ -1143,6 +1143,7 @@ export class TableRenderer {
       this.shotSeat = -1;
       return 0;
     }
+    this.shotHeld = true;
     // The table's own framing is already there underneath; the shot plays over it and hands over at its end.
     this.camBase.copy(this.camTo.pos);
     this.camLook.copy(this.camTo.look);
@@ -1160,6 +1161,17 @@ export class TableRenderer {
     this.stripDrop = 0;
     this.wake(dur * 1000 + 400);
     return dur;
+  }
+
+  /** True while the camera still rests on the win shot's framing of this seat's hand: nothing else has framed the table and the player has not taken the camera. */
+  holdsWinShot(seat: number) {
+    return this.shotHeld && this.shotSeat === seat && this.view === 'focus' && !this.freeCur;
+  }
+  private shotHeld = false;
+
+  /** True for the seat on your side of the table (your own, or the one a watcher sits behind). */
+  isNearSeat(seat: number) {
+    return this.quad(seat) === 0;
   }
 
   private winTurnEnd = 0;
@@ -3492,12 +3504,14 @@ export class TableRenderer {
     // The winner's tiles stand on the rack facing the table: look at them from the front, over the centre.
     const front = rel !== 0 && (seat === this.shotSeat || (this.lastOpts.winner === seat && !!this.lastOpts.winLift));
     const keep = this.shotSeat;
+    this.shotHeld = false;
     this.setView('focus', calm ? 0.01 : 1.1, at);
     this.shotSeat = keep;
     const pos = this.camTo.pos,
       look = this.camTo.look;
     if (front) {
-      pos.copy(this.seatAnchor(seat, new THREE.Vector3(0, 0.37 + 3.3, 3.8 - 5.4)));
+      // High enough that the sets called earlier, lying on the shelf in front, sit below the standing tiles and never across them.
+      pos.copy(this.seatAnchor(seat, new THREE.Vector3(0, 0.37 + 4.1, 3.8 - 4.9)));
     } else if (rel === 2) {
       // Look over the centre at the far hand rather than from behind it.
       pos.set(at.x * 0.55, at.y + 5.2, at.z * 0.55 + 3.8);
@@ -3516,7 +3530,8 @@ export class TableRenderer {
     const W = this.container.clientWidth || window.innerWidth,
       H = this.container.clientHeight || window.innerHeight;
     const r = this.container.getBoundingClientRect();
-    const box = area ? { left: area.left - r.left, right: area.right - r.left, top: area.top - r.top, bottom: area.bottom - r.top } : { left: 0, right: W, top: 0, bottom: H };
+    // Never past the table's own edges (the side console stands beside the table, not over it).
+    const box = area ? { left: Math.max(0, area.left - r.left), right: Math.min(W, area.right - r.left), top: Math.max(0, area.top - r.top), bottom: Math.min(H, area.bottom - r.top) } : { left: 0, right: W, top: 0, bottom: H };
     const cam = this.camera.clone();
     const up = new THREE.Vector3();
     const right = new THREE.Vector3();
