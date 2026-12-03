@@ -78,6 +78,12 @@ def i18n():
         f = os.path.join(HERE, "i18n", lang + ".json")
         if os.path.exists(f):
             d[lang] = json.load(open(f))
+        # strings added by section parts live in src/i18n/parts/<part>.<lang>.json
+        pd = os.path.join(HERE, "i18n", "parts")
+        if os.path.isdir(pd):
+            for pf in sorted(os.listdir(pd)):
+                if pf.endswith("." + lang + ".json"):
+                    d.setdefault(lang, {}).update(json.load(open(os.path.join(pd, pf))))
     return d
 
 
@@ -260,6 +266,16 @@ for key, label in groups:
     extras.append(f'<div class="extra" style="--x: {bx[0] - 5}; --y: {bx[1] - 5}; --w: {bx[2] - bx[0] + 11}; --h: {bx[3] - bx[1] + 11}">{art}<div class="pc-text"><b>{n} {word}</b><span>{html.escape(names)} and more</span></div></div>')
 
 page = open(os.path.join(HERE, "index.template.html")).read()
+# Section parts: each redesign branch keeps its CSS and JS in src/parts/<part>.css/.js so branches merge cleanly.
+PARTS = os.path.join(HERE, "parts")
+def _parts(ext):
+    if not os.path.isdir(PARTS):
+        return ""
+    return "\n".join(f"/* part: {f} */\n" + open(os.path.join(PARTS, f)).read() for f in sorted(os.listdir(PARTS)) if f.endswith(ext))
+page = page.replace("</style>", _parts(".css") + "\n</style>", 1)
+_js = _parts(".js")
+if _js:
+    page = page.replace("</body>", f"<script>\n{_js}\n</script>\n</body>", 1) if "</body>" in page else page + f"\n<script>\n{_js}\n</script>\n"
 page = re.sub(r"\{\{ICON:([a-z0-9-]+)\}\}", lambda m: icon(m.group(1)), page)
 page = (page
         .replace("{{FAVICON}}", data_uri(os.path.join(BRAND, "png", "jongclub-crest-64.png"), "image/png"))
