@@ -62,9 +62,9 @@ const SHOTS: Record<string, Shot> = {
   prologue: {
     dur: 12, fov: 33, seats: [null, 'Amara', 'Mei', 'Lucky'], fx: 'fx-candle',
     cam(u) {
-      const a = -0.46 + Math.sin(u * TAU) * 0.2;
-      const d = 10.4 + Math.cos(u * TAU) * 0.7;
-      return { pos: V(Math.sin(a) * d, 2.3 + Math.sin(u * TAU) * 0.3, Math.cos(a) * d), look: V(2.1, 0.7, -1.7) };
+      const a = -0.32 + Math.sin(u * TAU) * 0.16;
+      const d = 8.6 + Math.cos(u * TAU) * 0.6;
+      return { pos: V(Math.sin(a) * d, 1.95 + Math.sin(u * TAU) * 0.28, Math.cos(a) * d), look: V(3.1, 0.75, -2.3) };
     },
     act(r, t, u, s) {
       const T = 12;
