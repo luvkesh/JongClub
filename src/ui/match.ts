@@ -3566,7 +3566,10 @@ export class MatchController {
     // In the summary's order: India Rules East round reads passports first, then the sets with them and the pair.
     const winHand = winner !== undefined ? r.revealedHand ?? g.players[winner].hand : [];
     const winSets = r.type === 'win' && winner !== undefined ? winTableSets(winHand, g.profile.passportView?.(winHand, r.revealedMelds ?? g.players[winner].melds)) : undefined;
-    t.layout(g.state, { reveal: seatList(this.n), winner, winLift: r.type === 'win', winSets, winTileId: r.winTile?.id });
+    // The win shot: the camera glides once to the winner, and their tiles turn round only as it settles.
+    const winCam = this.settings.speed !== 'minimal';
+    const revealAt = r.type === 'win' ? t.winRevealLead(winCam) : 0;
+    t.layout(g.state, { reveal: seatList(this.n), winner, winLift: r.type === 'win', winSets, winTileId: r.winTile?.id, winRevealAt: revealAt });
     this.refreshHud();
     this.els.status.textContent = '';
     this.renderWaits();
@@ -3578,8 +3581,9 @@ export class MatchController {
       const from = r.discarder === this.me ? tr('your') : tr('{name}’s', { name: g.players[r.discarder ?? 0].name });
       const how = r.robbedKong ? tr('by robbing {whose} kong', { whose: from }) : r.discarder === null ? tr('by self-draw') : tr('on {whose} discard', { whose: from });
       // The win moment: the hand lifts into a sweep of gold light, the camera leans in, and a calligraphy banner names the win.
-      t.celebrateWin(winner, { selfDrawn: r.discarder === null, from: r.discarder ?? null, camera: this.settings.speed !== 'minimal' });
       this.showWinBanner(r, winners.length > 1 ? tr('{name} win {how}', { name, how }) : winner === this.me ? tr('You win {how}', { how }) : tr('{name} wins {how}', { name, how }));
+      // The hand is framed large in the open table, below the banner, so the reveal reads clearly.
+      t.celebrateWin(winner, { selfDrawn: r.discarder === null, from: r.discarder ?? null, camera: winCam, area: this.revealArea() });
       winMoment = true;
       // Your own win: the first winner's score, or yours among several winners on one discard.
       const mine = winner === this.me ? r.score : r.coWinners?.find((c) => c.seat === this.me)?.score;
@@ -3601,7 +3605,10 @@ export class MatchController {
       this.toast(tr('DRAWN HAND'), tr('The wall is empty'));
     }
     const sp = this.settings.speed;
-    // A limit hand or yakuman gets its signature moment first (winCinematic.ts); a tap cuts it short.
+    // Let the camera land and the hand turn round before anything else happens.
+    if (winMoment && !this.catchingUp()) await this.skippableWait(Math.round((revealAt + t.winRevealTime(winner!)) * 1000));
+    if (this.aborted) return;
+    // A limit hand or yakuman then gets its signature moment (winCinematic.ts); a tap cuts it short.
     if (winMoment && !this.catchingUp()) {
       this.cinematic = startWinCinematic(t, this.root, winner!, r.score, winner === this.me);
       await this.cinematic?.done;
@@ -3609,7 +3616,8 @@ export class MatchController {
     }
     if (this.aborted) return;
     // A win is given time to be seen; a drawn hand moves on sooner.
-    await this.skippableWait(winMoment ? (sp === 'minimal' ? 1400 : sp === 'cinematic' ? 4200 : 3200) : sp === 'minimal' ? 500 : sp === 'cinematic' ? 2600 : 1700);
+    // (The win's wait above already covered the glide and the reveal: this is the still hold on the shown hand.)
+    await this.skippableWait(winMoment ? (sp === 'minimal' ? 1200 : sp === 'cinematic' ? 2400 : 1700) : sp === 'minimal' ? 500 : sp === 'cinematic' ? 2600 : 1700);
     this.hideWinBanner();
     if (this.aborted) return;
     sound.play('score');
@@ -3797,7 +3805,8 @@ export class MatchController {
       o.append(card);
       cont.focus({ preventScroll: true });
       // Beside a panel docked at the side (wide screens), the camera frames the winning hand in the open space.
-      if (hide && o.classList.contains('win-sheet') && card.getBoundingClientRect().left > window.innerWidth * 0.35) requestAnimationFrame(reframe);
+      // The camera eases the hand over beside it, in one slow glide (no move if it already fits there).
+      if (hide && o.classList.contains('win-sheet') && card.getBoundingClientRect().left > window.innerWidth * 0.35) requestAnimationFrame(() => t.frameHand(framed, openArea(o, card), { settle: true, dur: 1.6, smooth: true }));
       requestAnimationFrame(clearTopPlate);
       this.resolveHuman = () => resolve();
     });
@@ -3819,6 +3828,15 @@ export class MatchController {
    * points. Self-drawn wins carry 自摸 (self-draw) on the seal; wins on a
    * discard carry 和 (complete).
    */
+  /** The open table for the win shot: clear of the seat plates and tray, and below the win banner. */
+  private revealArea() {
+    const area = openArea(this.els.overlay, { left: 0, width: 0 });
+    const b = this.els.win.hidden ? null : this.els.win.getBoundingClientRect();
+    if (b && b.height && b.bottom < window.innerHeight * 0.6) area.top = Math.max(area.top, b.bottom + 8);
+    area.bottom = Math.max(area.bottom, area.top + 120);
+    return area;
+  }
+
   private showWinBanner(r: HandResult, sub: string) {
     const g = this.game;
     const s = r.score;

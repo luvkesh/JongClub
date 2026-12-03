@@ -179,7 +179,7 @@ export function summaryToggle(overlay: HTMLElement, cont: HTMLButtonElement, o: 
  * (client px): left of a panel docked at the right, or above the bar when the
  * summary is hidden, below the top HUD row either way.
  */
-export function openArea(overlay: HTMLElement, card: HTMLElement): { left: number; top: number; right: number; bottom: number } {
+export function openArea(overlay: HTMLElement, card: HTMLElement | { left: number; width: number }): { left: number; top: number; right: number; bottom: number } {
   const w = window.innerWidth,
     hgt = window.innerHeight;
   const box = (sel: string) => {
@@ -203,7 +203,7 @@ export function openArea(overlay: HTMLElement, card: HTMLElement): { left: numbe
     const bar = overlay.querySelector<HTMLElement>('.peek-bar')?.getBoundingClientRect();
     if (bar) bottom = Math.min(bottom, bar.top - 8);
   } else {
-    const r = card.getBoundingClientRect();
+    const r = card instanceof HTMLElement ? card.getBoundingClientRect() : card;
     if (r.width && r.left > w * 0.35) right = Math.min(right, r.left - 16);
   }
   // A plate on a narrow screen can leave too little room: then let the hand pass behind it.

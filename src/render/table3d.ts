@@ -53,6 +53,8 @@ interface Tween {
   t0: number;
   dur: number;
   arc: number;
+  /** Ease in and out (the win reveal's slow turn) instead of the usual quick ease-out. */
+  smooth?: boolean;
   /** The next leg, run when this one ends (the shuffling machine's gather, sink and rise). */
   next?: Tween;
 }
@@ -86,6 +88,8 @@ export interface LayoutOptions {
   winSets?: number[][];
   /** The winning tile, marked brighter than the rest of the winning hand. */
   winTileId?: number;
+  /** Seconds the winner's tiles wait before turning round, so they turn once the win shot has settled (winRevealLead). */
+  winRevealAt?: number;
 }
 
 /** The player's own adjustment of the seat camera. */
@@ -276,6 +280,8 @@ const HAND_DETAIL = { high: 6, medium: 4.5, low: 3.25 } as const;
 /** How many hand-detail faces may be kept at once before older ones are scaled back down. */
 const HAND_DETAIL_KEEP = 14;
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+/** Smootherstep: starts and lands at rest, for the win shot's glide and the reveal's turn. */
+const easeInOut = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 const qFromEuler = (x: number, y: number, z: number) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ'));
 
 export class TableRenderer {
@@ -297,6 +303,8 @@ export class TableRenderer {
   private camT = 1;
   private camDur = 1;
   private camStart = 0;
+  /** The current glide eases in as well as out (the win shot). */
+  private camSmooth = false;
   private view: 'orbit' | 'seat' | 'focus' = 'orbit';
   private focusTarget = new THREE.Vector3();
   private lastState?: GameState;
@@ -1080,8 +1088,10 @@ export class TableRenderer {
    * the discarder's river. Reduced motion or minimal animations: no particles
    * and no camera move, just the presented hand and a still glow.
    */
-  celebrateWin(winner: number, o: { selfDrawn: boolean; from?: number | null; camera?: boolean }) {
+  celebrateWin(winner: number, o: { selfDrawn: boolean; from?: number | null; camera?: boolean; area?: { left: number; top: number; right: number; bottom: number } }) {
     const now = this.clock.getElapsedTime();
+    // The light and motes follow the hand as it turns round, once the camera has settled (winRevealLead).
+    const lead = this.winRevealLead(o.camera !== false);
     const calm = this.reducedMotion || this.speed === 'minimal';
     const q = this.seatQuat(winner);
     const span = this.lastState ? Math.max(1.2, (this.lastState.players[winner].hand.length * TW * 1.08) / 2 + 0.2) : 2.2;
@@ -1089,20 +1099,18 @@ export class TableRenderer {
     const b = new THREE.Vector3(span, 0.55, 3.75).applyQuaternion(q);
     const dur = calm ? 2.4 : this.speed === 'cinematic' ? 2.4 : 1.8;
     if (this.winGlow) {
-      this.winLight = { light: this.winGlow, from: a, to: b, t0: now + (calm ? 0 : 0.35), dur };
+      this.winLight = { light: this.winGlow, from: a, to: b, t0: now + (calm ? 0 : lead + 0.35), dur };
       this.winGlow.userData.calm = calm;
     }
     if (!calm) {
       const thread = !o.selfDrawn && o.from !== undefined && o.from !== null && o.from !== winner ? new THREE.Vector3(0, 0.12, 1.4).applyQuaternion(this.seatQuat(o.from)) : null;
-      this.fx.winSweep(a, b, now, { selfDrawn: o.selfDrawn, from: thread, dur });
+      this.fx.winSweep(a, b, now + lead, { selfDrawn: o.selfDrawn, from: thread, dur });
     }
+    // The win shot: one unbroken glide, easing in and out, to the framing the summary will keep
+    // (`area`: the open space beside where it docks), so nothing moves again once it lands.
     // Portrait phones keep their whole-table view: every revealed hand is already in frame there.
-    if (o.camera !== false && !calm && !this.compact) {
-      const anchor = this.seatAnchor(winner);
-      this.setView('focus', this.speed === 'cinematic' ? 3.4 : 2.6, anchor);
-      // A slow push: settle a little closer than the usual focus shot.
-      this.camTo.pos.lerp(this.camTo.look, 0.12);
-    }
+    const glide = this.winGlide(o.camera !== false);
+    if (glide) this.frameHand(winner, o.area, { dur: glide, smooth: true });
   }
 
   /** The signature moment under way (cinematic.ts), if any. */
@@ -1134,6 +1142,8 @@ export class TableRenderer {
       dur,
       calm,
       compact: this.compact,
+      // The win shot already framed the hand: the moment adds light, not another camera move.
+      holdCamera: true,
     });
     return dur;
   }
@@ -1482,6 +1492,7 @@ export class TableRenderer {
   setView(view: 'orbit' | 'seat' | 'focus', dur = 1.4, focus?: THREE.Vector3) {
     // A new framing takes the camera back from the player, gliding from wherever they left it.
     this.releaseFree();
+    this.camSmooth = false;
     this.view = view;
     this.applyViewShift();
     this.camFrom.pos.copy(this.camBase);
@@ -1660,7 +1671,10 @@ export class TableRenderer {
       look.add(right);
     }
     this.camera.lookAt(look);
+    this.shownLook.copy(look);
   }
+  /** Where the camera looked on the last frame, after the seat view's fitting (the win shot glides on from it). */
+  private shownLook = new THREE.Vector3();
 
   private static farRack = new THREE.Vector3();
   private fitFull = { key: '', out: { radius: 12, dz: 0, tilePx: 99 } };
@@ -2706,6 +2720,7 @@ export class TableRenderer {
   layout(state: GameState, opts: LayoutOptions = {}, quick = false) {
     this.lastState = state;
     this.lastOpts = opts;
+    this.presentedSeat = opts.winLift && opts.winner !== undefined ? opts.winner : -1;
     // A quick relayout (hover, drag step) keeps the frame rate up without counting as motion; a full
     // one moves tiles for real, so hover lifts stop being treated as calm.
     if (quick) this.hoverWake(1500);
@@ -2884,12 +2899,14 @@ export class TableRenderer {
         }
         const fromWall = t.loc === 'wall';
         // The winning hand turns up one set at a time.
-        const setDelay = winSets && opts.winLift && !quick && !this.reducedMotion && this.speed !== 'minimal' ? Math.max(0, sl.set) * 0.16 : 0;
+        // It waits for the win shot to settle (winRevealAt), then turns set by set, each tile a breath after its neighbour.
+        const revealing = opts.winLift && opts.winner === seat && !quick && !this.reducedMotion && this.speed !== 'minimal';
+        const setDelay = revealing ? (opts.winRevealAt ?? 0) + (winSets ? Math.max(0, sl.set) * 0.2 : 0) + i * 0.035 : 0;
         const delay = opts.dealing && fromWall ? Math.min(2.2, (state.wall.findIndex((w) => w.id === tile.id) / 4) * 0.06) : setDelay;
         const dur = tile.id === drag ? 0.05 : human && !shown && t.loc === 'hand' ? Math.min(base, 0.14) : shown && opts.winLift && opts.winner === seat ? Math.max(base, this.reducedMotion ? 0.2 : 1.1) : base;
         // A winner's tile is picked up a hand's breadth to turn it round, then set back down on the rack.
         const turning = shown && rel !== 0 && opts.winLift && opts.winner === seat && t.loc === 'hand';
-        this.moveTo(t, pose, 'hand', now + delay, dur, fromWall ? 0.2 : turning ? 0.12 : 0);
+        this.moveTo(t, pose, 'hand', now + delay, dur, fromWall ? 0.2 : turning ? 0.12 : 0, turning);
         placed.add(tile.id);
       });
 
@@ -3316,18 +3333,72 @@ export class TableRenderer {
    * the win summary (ui/winReveal.ts), which leaves the open part of the screen
    * beside a docked panel or above the summary bar.
    */
-  frameHand(seat: number, area?: { left: number; top: number; right: number; bottom: number }) {
-    const rel = this.quad(seat);
+  frameHand(seat: number, area?: { left: number; top: number; right: number; bottom: number }, o: { dur?: number; smooth?: boolean; settle?: boolean } = {}) {
     // A portrait phone keeps its whole-table view (the summary bar carries the hand there).
     if (this.compact) return;
-    const p = this.lastState?.players[seat];
-    if (!p) return;
+    const shot = this.handShot(seat, area);
+    if (!shot) return;
+    // Already there (the win shot was framed for this same open space): hold still rather than nudge.
+    if (o.settle && this.view === 'focus' && !this.freeCur && shot.pos.distanceTo(this.camTo.pos) < 0.35 && shot.look.distanceTo(this.camTo.look) < 0.25) return;
     const calm = this.reducedMotion || this.speed === 'minimal';
+    const fromSeat = this.viewW > 0.01;
+    this.setView('focus', calm ? 0.01 : o.dur ?? 1.1, shot.at);
+    this.camTo.pos.copy(shot.pos);
+    this.camTo.look.copy(shot.look);
+    this.camSmooth = !!o.smooth;
+    if (o.smooth && fromSeat && !this.freeCur) {
+      // Start the glide from exactly what is on screen (the seat view's fitted pose), with the seat
+      // fitting let go at once, so the move eases in from rest instead of lurching as that fitting fades.
+      this.camFrom.pos.copy(this.camera.position);
+      this.camFrom.look.copy(this.shownLook);
+      this.camBase.copy(this.camFrom.pos);
+      this.camLook.copy(this.camFrom.look);
+      this.viewW = 0;
+    }
+  }
+
+  /** How long the win shot glides to the winner, in seconds (0: no camera move). */
+  winGlide(camera = true) {
+    if (!camera || this.compact || this.reducedMotion || this.speed === 'minimal') return 0;
+    return this.speed === 'cinematic' ? 2.6 : 2.1;
+  }
+
+  /**
+   * How long after the win the winner's tiles start to turn round: as the win
+   * shot settles, so the camera is still while the hand turns. Pass the same
+   * `camera` as celebrateWin.
+   */
+  winRevealLead(camera = true) {
+    if (this.reducedMotion || this.speed === 'minimal') return 0;
+    const g = this.winGlide(camera);
+    return g ? g * 0.82 : 0.35;
+  }
+
+  /** Seconds the winner's tiles take to turn round once they start (winRevealLead + this = the hand is shown). */
+  winRevealTime(winner: number) {
+    if (this.reducedMotion || this.speed === 'minimal') return 0.2;
+    const n = this.lastState?.players[winner]?.hand.length ?? 14;
+    return 1.1 + 4 * 0.2 + n * 0.035;
+  }
+
+  /** The winner whose tiles stand on their rack facing the table (layout's winLift), or -1. */
+  private presentedSeat = -1;
+
+  /** The framing of a seat's revealed hand fitted inside `area` (see frameHand), without moving the camera. */
+  private handShot(seat: number, area?: { left: number; top: number; right: number; bottom: number }) {
+    const rel = this.quad(seat);
+    const p = this.lastState?.players[seat];
+    if (!p) return null;
     const at = this.seatAnchor(seat, new THREE.Vector3(0, 0.37, 3.8));
-    this.setView('focus', calm ? 0.01 : 1.1, at);
-    const pos = this.camTo.pos,
-      look = this.camTo.look;
-    if (rel === 2) {
+    const pos = new THREE.Vector3(),
+      look = at.clone();
+    if (rel !== 0 && seat === this.presentedSeat) {
+      // A winner across or beside you stands their tiles up facing the table: look at them square on from
+      // over the table's centre, a little above, so every face reads upright with the winner seated behind.
+      const inward = at.clone().setY(0).normalize().negate();
+      pos.copy(at).addScaledVector(inward, 5.2).add(new THREE.Vector3(0, 3.2, 0));
+      look.y += 0.1;
+    } else if (rel === 2) {
       // Look over the centre at the far hand rather than from behind it.
       pos.set(at.x * 0.55, at.y + 5.2, at.z * 0.55 + 3.8);
     } else if (rel !== 0) {
@@ -3339,7 +3410,7 @@ export class TableRenderer {
     }
     // Fit the hand's resting tiles inside the area: centre them, then step in or out until they fill it.
     const pts = [...p.hand, ...p.melds.flatMap((m) => m.tiles)].map((t) => this.tiles.get(t.id)).filter((t): t is TileObj => !!t).map((t) => (t.target?.pos ?? t.group.position).clone());
-    if (!pts.length) return;
+    if (!pts.length) return null;
     const W = this.container.clientWidth || window.innerWidth,
       H = this.container.clientHeight || window.innerHeight;
     const r = this.container.getBoundingClientRect();
@@ -3375,6 +3446,7 @@ export class TableRenderer {
       const nd = THREE.MathUtils.clamp(d * THREE.MathUtils.clamp(k, 0.6, 1.8), 3.2, this.short ? 12 : 16);
       pos.sub(look).setLength(nd).add(look);
     }
+    return { at, pos, look };
   }
 
   /** World position of a seat's hand centre (for focus shots and labels). */
@@ -3423,7 +3495,7 @@ export class TableRenderer {
     return { x: ((p.x + 1) / 2) * r.width, y: ((1 - p.y) / 2) * r.height, visible: p.z < 1 };
   }
 
-  private moveTo(t: TileObj, pose: Pose, loc: Loc, start: number, dur: number, arc: number) {
+  private moveTo(t: TileObj, pose: Pose, loc: Loc, start: number, dur: number, arc: number, smooth = false) {
     const same = t.target && t.target.pos.distanceToSquared(pose.pos) < 1e-6 && t.target.quat.angleTo(pose.quat) < 1e-4 && Math.abs(t.target.scale - pose.scale) < 1e-4;
     t.loc = loc;
     if (same) return;
@@ -3441,7 +3513,7 @@ export class TableRenderer {
         return;
       }
     }
-    t.tween = { from, to: pose, t0: start, dur, arc };
+    t.tween = { from, to: pose, t0: start, dur, arc, smooth };
   }
 
   // ------------------------------------------------------------ loop
@@ -3524,7 +3596,7 @@ export class TableRenderer {
       if (k < 0) continue;
       const g = t.group;
       if (!tw.from) tw.from = { pos: g.position.clone(), quat: g.quaternion.clone(), scale: g.scale.x };
-      const e = ease(Math.min(1, k));
+      const e = tw.smooth ? easeInOut(Math.min(1, k)) : ease(Math.min(1, k));
       g.position.lerpVectors(tw.from.pos, tw.to.pos, e);
       if (tw.arc) g.position.y += Math.sin(Math.PI * Math.min(1, k)) * tw.arc;
       g.quaternion.slerpQuaternions(tw.from.quat, tw.to.quat, e);
@@ -3544,7 +3616,7 @@ export class TableRenderer {
       this.camLook.set(0, 1.5, 0);
     } else if (this.camT < 1) {
       this.camT = Math.min(1, (now - this.camStart) / this.camDur);
-      const e = ease(this.camT);
+      const e = this.camSmooth ? easeInOut(this.camT) : ease(this.camT);
       this.camBase.lerpVectors(this.camFrom.pos, this.camTo.pos, e);
       this.camLook.lerpVectors(this.camFrom.look, this.camTo.look, e);
     }

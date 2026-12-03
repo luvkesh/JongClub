@@ -50,6 +50,8 @@ export interface SignatureOptions {
   calm: boolean;
   /** Portrait phone: keep the camera further back. */
   compact: boolean;
+  /** Leave the camera where the win shot put it: light, sweep and motes only. */
+  holdCamera?: boolean;
 }
 
 const smooth = (a: number, b: number, x: number) => {
@@ -145,7 +147,7 @@ export class SignatureShot {
       // The camera's path in the hand's own frame: low along one end, round the front, rising away.
       const m = o.compact ? 1.6 : 1;
       const at = (a: number, up: number, ou: number) => centre.clone().addScaledVector(along, a * m).addScaledVector(out, ou * m).add(new THREE.Vector3(0, up * m, 0));
-      this.path = {
+      if (!o.holdCamera) this.path = {
         pos: new THREE.CatmullRomCurve3([at(-span - 1.6, 0.75, 2.0), at(-span * 0.4, 1.1, 2.7), at(span * 0.5, 1.6, 3.0), at(span + 1.4, 2.6, 3.4)]),
         look: new THREE.CatmullRomCurve3([centre.clone().addScaledVector(along, -span * 0.6), centre.clone().addScaledVector(along, -span * 0.1), centre.clone().addScaledVector(along, span * 0.2), centre.clone()]),
       };
