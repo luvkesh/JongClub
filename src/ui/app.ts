@@ -46,7 +46,9 @@ import { labsHost, loadSettings, persistSettings, showSettings, type StoredSetti
 import { devPanel, labsButton } from '../dev/panel';
 import { icon } from './icons';
 import { applyVolumes, musicButton } from './musicToggle';
-import { minigamesScreen } from './screens/minigames';
+import { minigamesScreen, playById } from './screens/minigames';
+import { miniGame } from '../minigames/registry';
+import { miniFromLink, miniHash } from '../minigames/deepLink';
 import { storeScreen } from './screens/store';
 import { pointsPill } from './economySheets';
 import type { MiniApp } from '../minigames/play';
@@ -147,7 +149,18 @@ export class App {
     const joinWatch = !linkCode && !!before?.spectate;
     const SCREENS: Screen[] = ['home', 'play', 'versions', 'learn', 'passport', 'club', 'collection', 'profile', 'daily', 'tournaments', 'atelier', 'minigames', 'seasons', 'store'];
     // A club invite link (?club=CODE) opens the Club screen, which opens the clubs page.
-    this.go(joinCode ? 'play' : takeClubInvite() ? 'club' : SCREENS.includes(hash) ? hash : 'home');
+    // A link to one mini-game (?mini=<id> or #minigames/<id>, from the website) opens its set-up sheet.
+    const miniLink = joinCode ? null : miniFromLink((id) => !!miniGame(id));
+    this.go(joinCode ? 'play' : miniLink ? 'minigames' : takeClubInvite() ? 'club' : SCREENS.includes(hash) ? hash : 'home');
+    if (miniLink) {
+      playById(this.miniApp(), miniLink);
+      // Keep the game in the address, so a refresh opens it again.
+      try {
+        history.replaceState(null, '', miniHash(miniLink));
+      } catch {
+        /* sandboxed */
+      }
+    }
     window.addEventListener('hashchange', () => {
       const h = location.hash.slice(1) as Screen;
       if (!SCREENS.includes(h) || h === this.screen || this.match || this.replay) return;
