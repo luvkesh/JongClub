@@ -136,10 +136,6 @@ def price(c):
     if not c["price"]:
         return f'<span class="price"><span class="icon">{icon("gem")}</span>Yours from the start</span>'
     return f'<span class="price"><span class="icon">{icon("coins")}</span>{fmt(c["price"])} JP</span>'
-def piece(c, img, alt, head=""):
-    blurb = html.escape(c["blurb"].split(" Or open it free")[0])
-    return (f'<figure class="piece"><div class="case"><img src="{img}" alt="{html.escape(alt)}"></div>'
-            f'<figcaption>{head}<h3>{html.escape(c["name"])}</h3><p>{blurb}</p>{price(c)}</figcaption></figure>')
 tiles = [t for t in cat["tiles"] if not t["id"].startswith("season-")]
 seasons = [t for t in cat["tiles"] if t["id"].startswith("season-")]
 # the price pill already names each season's city, so the six blurbs share one short line
@@ -217,28 +213,30 @@ def orbit(kind, cid):
     if kind != "rooms" or not os.path.exists(os.path.join(SITE, "video", f"orbit-{cid}.mp4")):
         return ""
     return f'<video class="orbit" muted loop playsinline preload="none" aria-hidden="true" data-src="video/orbit-{cid}.mp4"></video>'
-def slide(c, img, alt, eyebrow, i, kind):
-    blurb = html.escape(c["blurb"].split(" Or open it free")[0])
-    on = " on" if i == 0 else ""
-    return (f'<div class="slide{on}" data-i="{i}" data-voice="item-{kind}-{c['id']}"><div class="car-view"><div class="case"><img src="{img}"{mid(img)} alt="{html.escape(alt)}"{"" if i == 0 else " loading=\"lazy\""}>{orbit(kind, c['id'])}</div></div>'
-            f'<div class="car-info"><span class="eyebrow">{eyebrow}</span><h3>{html.escape(c["name"])}</h3><p>{blurb}</p>{price(c)}</div></div>')
 
 
 def panel(key, label, ic, items, first):
-    slides, thumbs = [], []
+    """One Atelier category: the piece on show in its lit case, its plaque, and the thumbnail tray."""
+    views, infos, thumbs = [], [], []
     for i, (c, img, alt, eyebrow) in enumerate(items):
-        slides.append(slide(c, img, alt, eyebrow, i, key))
-        thumbs.append(f'<button type="button" data-i="{i}" aria-label="{html.escape(c["name"])}"{" aria-current=\"true\"" if i == 0 else ""}><img src="{thumb(img)}" alt="" loading="lazy"><span class="tn">{html.escape(c["name"])}</span></button>')
+        on = " on" if i == 0 else ""
+        lazy = "" if i == 0 else ' loading="lazy"'
+        blurb = html.escape(c["blurb"].split(" Or open it free")[0])
+        views.append(f'<figure class="at-view{on}" data-i="{i}"><img src="{img}"{mid(img)} alt="{html.escape(alt)}"{lazy}>{orbit(key, c["id"])}</figure>')
+        infos.append(f'<div class="at-info{on}" data-i="{i}" data-voice="item-{key}-{c["id"]}"{"" if i == 0 else " hidden"}><span class="at-eyebrow">{eyebrow}</span>'
+                     f'<h3>{html.escape(c["name"])}</h3><p>{blurb}</p>{price(c)}</div>')
+        cur = ' aria-current="true"' if i == 0 else ""
+        thumbs.append(f'<button type="button" data-i="{i}" aria-label="{html.escape(c["name"])}"{cur}><img src="{thumb(img)}" alt="" loading="lazy"><span class="tn">{html.escape(c["name"])}</span></button>')
     hidden = "" if first else " hidden"
-    return (f'<div class="car-panel" id="car-{key}" role="tabpanel" aria-label="{label}"{hidden}>'
-            f'<div class="car-stage">{"".join(slides)}</div>'
-            f'<div class="car-nav"><button type="button" class="prev" aria-label="Previous"><span class="icon">{icon("chevron-left")}</span></button>'
+    return (f'<div class="car-panel" id="car-{key}" role="tabpanel" aria-labelledby="cart-{key}"{hidden}>'
+            f'<div class="at-show"><div class="at-stage">{"".join(views)}<span class="at-glow" aria-hidden="true"></span></div>'
+            f'<div class="at-plaque"><div class="at-infos" aria-live="polite">{"".join(infos)}</div>'
+            f'<div class="at-nav"><button type="button" class="prev" aria-label="Previous"><span class="icon">{icon("chevron-left")}</span></button>'
             f'<span class="count"><b>1</b> / {len(items)}</span>'
-            f'<button type="button" class="next" aria-label="Next"><span class="icon">{icon("chevron-right")}</span></button></div>'
-            f'<div class="tstrip"><button type="button" class="tarrow l" aria-label="Previous" tabindex="-1"><span class="icon">{icon("chevron-left")}</span></button>'
-            f'<div class="thumbs">{"".join(thumbs)}</div>'
-            f'<button type="button" class="tarrow r" aria-label="Next" tabindex="-1"><span class="icon">{icon("chevron-right")}</span></button></div>'
-            f'<div class="tbar" aria-hidden="true"><span></span></div></div>')
+            f'<button type="button" class="next" aria-label="Next"><span class="icon">{icon("chevron-right")}</span></button></div></div></div>'
+            f'<div class="at-tray"><button type="button" class="tarrow l" aria-label="Previous" tabindex="-1"><span class="icon">{icon("chevron-left")}</span></button>'
+            f'<div class="thumbs" role="group" aria-label="{html.escape(label)}">{"".join(thumbs)}</div>'
+            f'<button type="button" class="tarrow r" aria-label="Next" tabindex="-1"><span class="icon">{icon("chevron-right")}</span></button></div></div>')
 
 
 cats = [
@@ -247,23 +245,94 @@ cats = [
     ("racks", "Racks", "armchair", [(r, f"collection/racks-{r['id']}.jpg", f"The {r['name']} tile rack.", "Tile rack") for r in racks]),
     ("rooms", "Rooms", "lamp-ceiling", [(e, f"rooms/room-{e['id']}-1800.jpg", e["name"] + (" room." if not e["name"].startswith("The ") else "."), "Room") for e in cat["envs"]]),
 ]
-tabs = "".join(f'<button type="button" role="tab" aria-controls="car-{k}" aria-selected="{"true" if n == 0 else "false"}"><span class="icon">{icon(ic)}</span>{label}<small>{len(items)}</small></button>' for n, (k, label, ic, items) in enumerate(cats))
+# the selected tab is the one Tab stop; arrow keys move between tabs (src/parts/50-lower.js)
+tabs = "".join(f'<button type="button" role="tab" id="cart-{k}" aria-controls="car-{k}" aria-selected="{"true" if n == 0 else "false"}" tabindex="{0 if n == 0 else -1}"><span class="icon">{icon(ic)}</span><span>{label}</span><small>{len(items)}</small></button>' for n, (k, label, ic, items) in enumerate(cats))
 carousel = f'<div class="car"><div class="car-tabs" role="tablist" aria-label="The collection">{tabs}</div>' + "".join(panel(k, label, ic, items, n == 0) for n, (k, label, ic, items) in enumerate(cats)) + "</div>"
 groups = [("table", "Table Cloths"), ("frame", "Portrait Frames"), ("avatar", "Outfits"), ("accessory", "Accessories"), ("winAnimation", "Win Animations"), ("tableEffect", "Table Effects"), ("sound", "Sounds")]
-# where each card sits in the reference scene (website/refs/details.png), for the wide layout
-DETAIL_BOX = dict(table=(95, 319, 481, 528), frame=(507, 319, 876, 528), avatar=(902, 319, 1269, 528), accessory=(1295, 319, 1679, 528),
-                  winAnimation=(214, 558, 645, 774), tableEffect=(677, 558, 1096, 774), sound=(1125, 558, 1559, 774))
 extras = []
 for key, label in groups:
     items = [r for r in cat["rest"] if r["cat"] == key and r["id"] not in ("none", "fx-none")]
-    sw = items[min(3, len(items) - 1)]["swatch"]
     names = ", ".join(r["name"] for r in items[:2])
-    card = os.path.join(SITE, "cards", "detail-" + key + ".webp")
-    art = (f'<img src="cards/detail-{key}.webp" alt="" width="840" height="440" loading="lazy" aria-hidden="true">' if os.path.exists(card)
-           else f'<span class="swatch" style="background:conic-gradient({sw[0]} 0 45%, {sw[1]} 0 80%, {sw[2]} 0)"></span>')
-    n, word = len(items), label
-    bx = DETAIL_BOX[key]
-    extras.append(f'<div class="extra" style="--x: {bx[0] - 5}; --y: {bx[1] - 5}; --w: {bx[2] - bx[0] + 11}; --h: {bx[3] - bx[1] + 11}">{art}<div class="pc-text"><b>{n} {word}</b><span>{html.escape(names)} and more</span></div></div>')
+    extras.append(f'<li class="dt-card"><img src="assets/details/{key}.webp" alt="" width="360" height="360" loading="lazy"><div><b>{len(items)} {label}</b><span>{html.escape(names)} and more</span></div></li>')
+
+# ---- Variations: the 31 rulesets as the game's catalogue lists them (src/club/catalogue.ts); India Rules leads.
+# (flag, name, label, region, rule type, featured order)
+VARIATIONS_SITE = [
+    ("in", "India Rules", "The club’s main game · four rounds", "in", "house", 0),
+    ("cn", "Chinese Classical", "Regional", "ea", "regional", None),
+    ("hk", "Hong Kong", "Regional", "ea", "regional", 1),
+    ("tw", "Taiwanese", "Regional · 16 tiles", "ea", "regional", 3),
+    ("cn", "Chinese Official", "Formal · MCR", "ea", "formal", None),
+    ("cn", "Sichuan", "Regional · Blood Battle", "ea", "regional", None),
+    ("vn", "Vietnamese", "Regional", "sea", "regional", None),
+    ("jp", "Riichi", "Formal", "ea", "formal", 2),
+    ("jp", "Sanma", "Formal · 3 players", "ea", "formal", None),
+    ("kr", "Korean", "Regional · 3 players", "ea", "regional", None),
+    ("us", "American", "Formal · our own card", "west", "formal", 4),
+    ("sg", "Singaporean", "Regional · animals", "sea", "regional", None),
+    ("my", "Malaysian", "Regional", "sea", "regional", None),
+    ("my", "Malaysian", "Regional · 3 players", "sea", "regional", None),
+    ("in", "Kolkata Joker Club", "House rules", "in", "house", None),
+    ("jp", "Riichi tournament", "Formal · league rules", "ea", "formal", None),
+    ("eu", "EMA", "Formal · European MCR", "west", "formal", None),
+    ("hk", "Zung Jung", "Formal · Alan Kwan", "ea", "formal", None),
+    ("kr", "Korean", "Regional · 4 players", "ea", "regional", None),
+    ("cn", "Guangdong", "Regional · push-down", "ea", "regional", None),
+    ("cn", "Shanghai", "Regional · baida wilds", "ea", "regional", None),
+    ("cn", "Beijing", "Regional · hun’er wild", "ea", "regional", None),
+    ("cn", "Wuhan", "Regional · laizi wild", "ea", "regional", None),
+    ("cn", "Fujian", "Regional · 16 tiles, golds", "ea", "regional", None),
+    ("cn", "Dongbei", "Regional · Northeast China", "ea", "regional", None),
+    ("th", "Thai", "House rules", "sea", "house", None),
+    ("ph", "Filipino", "Regional · 16 tiles", "sea", "regional", None),
+    ("id", "Indonesian", "House rules", "sea", "house", None),
+    ("gb", "European Classical", "Regional · Britain", "west", "regional", None),
+    ("us", "Wright-Patterson", "House rules · US club game", "west", "house", None),
+    ("ae", "UAE / Dubai Rules", "House rules", "in", "house", 5),
+]
+assert len(VARIATIONS_SITE) == 31
+assert [sum(v[4] == t for v in VARIATIONS_SITE) for t in ("formal", "regional", "house")] == [7, 18, 6]
+VGROUPS = [("r-ea", "East Asia"), ("r-sea", "Southeast Asia"), ("r-in", "India and the Gulf"), ("r-west", "Europe and the Americas"),
+           ("t-formal", "Formal rulesets"), ("t-regional", "Regional families"), ("t-house", "House-rule traditions")]
+def flag(code, cls):
+    return f'<img class="{cls}" src="assets/flags/{code}.svg" alt="" width="40" height="30" loading="lazy">'
+def vcard(fl, n, lab, r, t, f):
+    lead = " lead" if f == 0 else ""
+    feat = "" if f is None else f' data-f="{f}"'
+    return f'<div class="vr-card{lead}" data-r="{r}" data-t="{t}"{feat}>{flag(fl, "vr-flag")}<span><b>{html.escape(n)}</b><small>{html.escape(lab)}</small></span></div>'
+variation_cards = "".join(f'<p class="vr-group" data-g="{g}" hidden>{n}</p>' for g, n in VGROUPS) + "".join(vcard(*v) for v in VARIATIONS_SITE)
+# World Tour: a few of the 34 destinations as passport stamps
+STAMPS = [("in", "India"), ("hk", "Hong Kong"), ("jp", "Japan"), ("tw", "Taiwan"), ("ae", "UAE"), ("sg", "Singapore"), ("kr", "Korea"), ("my", "Malaysia"), ("us", "USA")]
+tour_stamps = "".join(f'<li class="vr-stamp">{flag(c, "")}<b>{n}</b></li>' for c, n in STAMPS) + f'<li class="vr-stamp more"><b>+{34 - len(STAMPS)}</b><span>more</span></li>'
+
+# ---- Mini-games: all twenty, each linking straight to its set-up sheet in the game (?mini=<id>, src/minigames/deepLink.ts)
+MINIS = [
+    ("solitaire", "logic", "Mahjong Solitaire", "Match free pairs. Six layouts, from Turtle to Garden."),
+    ("connect", "logic", "Mahjong Connect", "Join pairs with a path of two turns or fewer."),
+    ("cascade", "spatial", "Mahjong Cascade", "Connect with gravity. Tiles fall and set up chains."),
+    ("dimensions", "spatial", "3D Mahjong Dimensions", "Turn a block of tile cubes to find free pairs."),
+    ("triple", "logic", "Mahjong Triple Match", "Collect three of a kind in a seven-place lacquered tray."),
+    ("slide", "logic", "Mahjong Slide", "Slide rows and columns to bring pairs face to face."),
+    ("tower", "spatial", "Mahjong Tower", "Take a tall tower apart from the top."),
+    ("shuffle", "logic", "Mahjong Shuffle", "Solitaire where the tiles change places every few pairs."),
+    ("memory", "logic", "Mahjong Memory", "Find every pair in as few turns as you can."),
+    ("match3", "speed", "Mahjong Match-3", "Swap tiles to line up three of a kind. Four makes a Dragon."),
+    ("timed", "speed", "Timed Mahjong", "Beat the clock. Every pair wins back a few seconds."),
+    ("blitz", "speed", "Mahjong Blitz", "Ninety seconds. Clear as many pairs as you can."),
+    ("hex", "logic", "Mahjong Hex", "A honeycomb of tiles. A tile is free with three open sides in a row."),
+    ("colour", "logic", "Mahjong Colour Match", "Sort mixed rows until each one holds a single suit."),
+    ("survival", "speed", "Mahjong Survival", "Rows creep toward you. Match the free ends and hold the line."),
+    ("treasure", "logic", "Mahjong Treasure Hunt", "Read the Dots clues to dig up hidden flowers and seasons."),
+    ("boss", "speed", "Mahjong Boss Challenge", "Match pairs to strike a giant tile before it strikes back."),
+    ("chain", "speed", "Mahjong Chain Reaction", "Clear touching groups of one suit. Bigger groups score more."),
+    ("rush", "speed", "Mahjong Puzzle Rush", "Pick the tile that makes a pung or a run, against the clock."),
+    ("dungeon", "spatial", "Mahjong Dungeon", "Lead the Red Dragon past monsters to the key and the door."),
+]
+assert len(MINIS) == 20
+def mcard(k, c, n, d):
+    return (f'<li data-c="{c}"><a href="{GAME}?mini={k}" target="_blank" rel="noopener"><span class="gicon" style="background-image:url(minigames/sheet-{k}.webp)" aria-hidden="true"></span>'
+            f'<span class="mg-txt"><b>{html.escape(n)}</b><span>{html.escape(d)}</span></span><span class="mg-arrow" aria-hidden="true"><span class="icon">{icon("play")}</span></span></a></li>')
+mini_cards = "".join(mcard(*m) for m in MINIS)
 
 page = open(os.path.join(HERE, "index.template.html")).read()
 # Section parts: each redesign branch keeps its CSS and JS in src/parts/<part>.css/.js so branches merge cleanly.
@@ -288,6 +357,7 @@ page = (page
         .replace("{{BAND_OPENING}}", band("opening", "room-taipei", "The match opening in the Taipei Night Market room: the automatic table shuffles and builds the walls."))
         .replace("{{BAND_ROOMS}}", rooms_tour("A slow walk through the club's rooms, from the Forbidden City to Dubai, Tokyo and Hong Kong."))
         .replace("{{EXTRAS}}", "\n".join(extras))
+        .replace("{{VARIATION_CARDS}}", variation_cards).replace("{{TOUR_STAMPS}}", tour_stamps).replace("{{MINI_CARDS}}", mini_cards)
         .replace("{{N_TILESETS}}", str(len(cat["tiles"]))).replace("{{N_ROOMS}}", str(len(cat["envs"]))))
 # one-line chapter titles: the CSS sizes each by its character count
 page = re.sub(r'<h2 class="title"([^>]*)>(.*?)</h2>', lambda m: f'<h2 class="title"{m.group(1)} style="--len:{len(html.unescape(re.sub(r"<[^>]+>", "", m.group(2))).strip())}">{m.group(2)}</h2>', page, flags=re.S)
