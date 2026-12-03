@@ -444,85 +444,7 @@ html:not([lang="en"]) .title, html:not([lang="en"]) .car-info h3, html:not([lang
 [dir="rtl"] .car-nav .icon, [dir="rtl"] .btn .icon { transform: scaleX(-1); }
 [dir="rtl"] .num { padding-left: 0; padding-right: 20px; border-left: 0; border-right: 1px solid var(--line-strong); }
 
-/* ---------- Mei's guided tour */
-.mei-tool { overflow: hidden; padding: 0; }
-.mei-tool img, .mei-face img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; grid-area: 1 / 1; }
-.mei-tool .m, .mei-face .m { grid-area: 1 / 1; font: 600 16px/1 var(--display); color: var(--gold-hi); }
-.mei-tool img + .m, .mei-face img + .m { display: none; }
-.mei-tool.noimg .m, .mei-face.noimg .m { display: block; }
-.mei-tool[aria-pressed="true"] { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(207, 169, 95, 0.35); }
-.mei-dot { position: fixed; z-index: 20; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(20px, calc(env(safe-area-inset-bottom, 0px) + 12px)); direction: ltr; display: flex; flex-direction: row-reverse; align-items: center; gap: 10px; pointer-events: none; }
-.mei-dot.placed { bottom: auto; top: var(--mei-y); }
-/* After Mei finishes a section: a quiet cue to carry on down. */
-.mei-next { position: fixed; z-index: 19; right: calc(max(16px, env(safe-area-inset-right, 0px)) + 64px); bottom: calc(max(20px, calc(env(safe-area-inset-bottom, 0px) + 12px)) + 7px); transform: translateY(8px); display: inline-flex; flex-direction: row; align-items: center; gap: 6px; padding: 10px 14px 10px 18px; border: 1px solid var(--line-strong); border-radius: 999px; background: rgba(10, 12, 10, 0.92); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); color: var(--gold-hi); font: 600 11px/1 var(--ui); letter-spacing: 0.24em; text-transform: uppercase; cursor: pointer; opacity: 0; transition: opacity 0.5s ease, transform 0.5s ease; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); }
-.mei-next.show { opacity: 1; transform: none; }
-.mei-next .icon { width: 18px; height: 18px; animation: mei-bob 1.6s ease-in-out infinite; }
-.mei-next:hover, .mei-next:focus-visible { color: var(--ivory); border-color: var(--gold); }
-@keyframes mei-bob { 0%, 100% { transform: translateY(-2px); opacity: 0.7; } 50% { transform: translateY(3px); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .mei-next .icon { animation: none; } .mei-next { transition: opacity 0.2s; } }
-.mei-dot.dragging .mei-orb { cursor: grabbing; transform: scale(1.08); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6); }
-.mei-dot:not(.dragging) { transition: top 0.25s cubic-bezier(.2, .7, .2, 1); }
-[dir="rtl"] .mei-bubble { direction: rtl; padding: 9px 14px 9px 8px; }
-.mei-dot[hidden] { display: none; }
-.mei-orb { pointer-events: auto; position: relative; flex: none; width: 52px; height: 52px; padding: 0; border-radius: 50%; border: 1px solid var(--gold); display: grid; place-items: center; background: var(--felt-3); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5); cursor: grab; touch-action: none; animation: rise 0.5s cubic-bezier(.2, .7, .2, 1) both; -webkit-tap-highlight-color: transparent; }
-.mei-orb img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; grid-area: 1 / 1; }
-.mei-orb .m { grid-area: 1 / 1; font: 600 16px/1 var(--display); color: var(--gold-hi); display: none; }
-.mei-orb.noimg .m { display: block; }
-.mei-orb .ring { position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--gold-hi); opacity: 0; pointer-events: none; }
-.mei-dot.talking .ring { animation: talk 1.4s ease-out infinite; }
-.mei-orb .pz { position: absolute; inset: 0; border-radius: 50%; background: rgba(6, 12, 10, 0.55); display: none; }
-.mei-orb .pz::before, .mei-orb .pz::after { content: ""; position: absolute; top: 34%; width: 4px; height: 32%; border-radius: 1px; background: var(--ivory); }
-.mei-orb .pz::before { left: 40%; } .mei-orb .pz::after { right: 40%; }
-.mei-dot.paused .pz { display: block; }
-.mei-orb:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 4px; }
-.mei-bubble { pointer-events: auto; display: flex; align-items: center; gap: 8px; max-width: min(320px, calc(100vw - 96px)); padding: 9px 8px 9px 14px; border: 1px solid var(--line-strong); border-radius: 14px; background: rgba(11, 21, 18, 0.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5); font-size: 14px; line-height: 1.45; color: var(--text); opacity: 0; transform: translateY(6px); visibility: hidden; transition: opacity 0.25s, transform 0.25s, visibility 0s 0.25s; }
-.mei-dot.show .mei-bubble { opacity: 1; transform: none; visibility: visible; transition: opacity 0.25s, transform 0.25s; }
-.mei-x { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
-.mei-x:hover { color: var(--gold-hi); border-color: var(--gold); }
-.mei-x .icon { width: 16px; height: 16px; display: block; grid-area: 1 / 1; }
-/* Captions are optional: the CC button hides the words and leaves Mei's controls. */
-.mei-cc[aria-pressed="true"] { color: var(--gold-hi); }
-.mei-cc .cc-off, .mei-dot.nocap .mei-cc .cc-on { display: none; }
-.mei-dot.nocap .mei-cc .cc-off { display: block; }
-.mei-dot.nocap .mei-caption { display: none; }
-.mei-dot.nocap .mei-bubble { padding: 7px; }
-@media (max-width: 640px) { .mei-orb { width: 46px; height: 46px; } .mei-bubble { font-size: 13px; } }
-@media (prefers-reduced-motion: reduce) { .mei-dot.talking .ring { animation: none; opacity: 0.8; } }
-.mei-invite { position: fixed; z-index: 20; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(20px, calc(env(safe-area-inset-bottom, 0px) + 12px)); direction: ltr; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); animation: rise 0.6s cubic-bezier(.2, .7, .2, 1) both; }
-.mei-invite[hidden] { display: none; }
-.mi-pill { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px 8px 8px 20px; border: 1px solid var(--gold); border-radius: 999px; background: rgba(11, 21, 18, 0.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55); }
-[dir="rtl"] .mi-pill { direction: rtl; padding: 8px 20px 8px 8px; }
-.mi-pill b { font: 500 16px/1.2 var(--ui); color: var(--ivory); white-space: nowrap; }
-.mi-start { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 18px; border: 1px solid rgba(255, 240, 210, 0.6); border-radius: 999px; background: linear-gradient(180deg, var(--gold-hi), var(--gold)); color: #15110a; font: 700 12px/1 var(--ui); letter-spacing: 0.16em; text-transform: uppercase; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
-.mi-start .icon { width: 17px; height: 17px; }
-.mi-start:hover { filter: brightness(1.06); }
-.mi-no { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
-.mi-no .icon { width: 18px; height: 18px; }
-.mi-no:hover, .mi-no:focus-visible { color: var(--ivory); border-color: var(--gold); }
-.mi-start:focus-visible, .mi-no:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 3px; }
-.mei-invite .mei-face { width: 56px; height: 56px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5); }
-.mei-face { position: relative; flex: none; width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--gold); display: grid; place-items: center; background: var(--felt-3); }
-.mei-face .ring { position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--gold-hi); opacity: 0; }
-.mei-card.talking .ring { animation: talk 1.4s ease-out infinite; }
-@keyframes talk { 0% { opacity: 0.8; transform: scale(0.92); } 100% { opacity: 0; transform: scale(1.18); } }
-.mei-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
-.mei-body b { font: 600 20px/1.2 var(--serif); color: var(--ivory); }
-.mei-body > span { font-size: 15px; line-height: 1.45; color: var(--text); }
-.mei-caption { min-height: 2.9em; }
-#mei-live .mei-caption { min-height: 0; }
-.mei-actions { display: flex; align-items: center; gap: 14px; margin-top: 6px; flex-wrap: wrap; }
-.mei-actions .btn { min-height: 42px; padding: 0 18px; font-size: 12px; }
-.link { border: 0; background: none; color: var(--muted); font: 500 14px/1 var(--ui); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.mei-card.live .tool { flex: none; }
 @media (max-width: 640px) {
-  .mi-pill { gap: 8px; padding: 6px 6px 6px 14px; }
-  .mi-pill b { font-size: 14px; white-space: normal; max-width: 9.5em; }
-  .mi-start { min-height: 36px; padding: 0 14px; }
-  .mi-no { width: 36px; height: 36px; }
-  .mei-invite .mei-face { width: 46px; height: 46px; }
-  .mei-actions { margin-top: 2px; gap: 12px; }
-  .mei-actions .btn { min-height: 38px; padding: 0 14px; }
-  .mei-caption { min-height: 0; font-size: 14px; }
   .top .wrap { gap: 10px; }
   .tools { gap: 6px; }
   .top .btn { padding: 0 14px; }
@@ -1066,33 +988,6 @@ div.house-tile { filter: none; width: clamp(190px, 20vw, 290px); bottom: -34px; 
 div.house-tile img { width: 62%; height: auto; margin-bottom: 9%; filter: drop-shadow(0 18px 18px rgba(0, 0, 0, 0.5)); }
 div.house-tile::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 34%; z-index: -1; border-radius: 50%; background: radial-gradient(60% 60% at 50% 40%, rgba(32, 96, 70, 0.9), #0b2c21 70%); box-shadow: 0 0 0 2px #6b3d1f, 0 0 0 3px rgba(227, 194, 124, 0.7), 0 12px 0 -2px #3a1d0e, 0 12px 0 0 rgba(227, 194, 124, 0.45), 0 34px 50px rgba(0, 0, 0, 0.55); }
 
-/* ---------- Mei's tour never sits on top of the page.
-   The invitation is part of the opening scene; while she guides, her words run in a bar along the
-   bottom edge and the page is given that much room underneath. */
-.hero .mei-invite { position: static; margin-top: 6px; max-width: 100%; }
-.hero .mei-invite[hidden] { display: flex; visibility: hidden; }
-.hero .mei-invite .mei-face { box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5); }
-.mei-dot, .mei-dot.placed { position: fixed; z-index: 20; left: 0; right: 0; top: auto !important; bottom: 0; flex-direction: row; justify-content: center; align-items: center; gap: 12px; pointer-events: auto;
-  padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
-  background: #051510; border-top: 1px solid rgba(214, 178, 106, 0.5); box-shadow: 0 -14px 34px rgba(0, 0, 0, 0.45); transition: none; }
-.mei-dot .mei-orb { width: 44px; height: 44px; cursor: pointer; animation: none; box-shadow: none; touch-action: auto; }
-.mei-dot .mei-bubble, .mei-dot.show .mei-bubble { flex: 0 1 820px; min-width: 0; max-width: none; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; opacity: 1; visibility: visible; transform: none; transition: none; font-size: 15px; line-height: 1.4; }
-.mei-dot .mei-caption { flex: 1; min-width: 0; min-height: 2.8em; display: flex; align-items: center; color: #f1ead8; }
-.mei-dot.nocap .mei-bubble { flex: 0 0 auto; padding: 0; }
-.mei-dot.nocap .mei-caption { display: none; }
-.mei-dot .mei-next { position: static; flex: none; transform: none; opacity: 1; padding: 0 14px 0 16px; min-height: 36px; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; transition: none; }
-.mei-dot .mei-next[hidden] { display: none; }
-body:has(#mei-live:not([hidden])) { padding-bottom: var(--mei-bar, calc(62px + env(safe-area-inset-bottom, 0px))); }
-@media (max-width: 640px) {
-  .mei-dot, .mei-dot.placed { gap: 8px; padding-inline: 10px; }
-  .mei-dot .mei-orb { width: 38px; height: 38px; }
-  .mei-dot .mei-bubble, .mei-dot.show .mei-bubble { font-size: 13px; line-height: 1.35; gap: 6px; }
-  .mei-dot .mei-caption { min-height: 4.05em; }
-  .mei-dot .mei-next { padding: 0; width: 34px; min-height: 34px; justify-content: center; border-radius: 50%; }
-  .mei-dot .mei-next > span:first-child { display: none; }
-  .mei-dot .mei-x { width: 30px; height: 30px; }
-  .hero .mei-invite { margin-top: 2px; }
-}
 /* the crest never rides up under the top bar on short screens */
 .hero .crest-lg { width: min(60vw, 290px, 30vh); }
 .hero .wrap { padding-block: 44px 56px; }
@@ -1116,7 +1011,6 @@ body:has(#mei-live:not([hidden])) { padding-bottom: var(--mei-bar, calc(62px + e
 .scene-hero .hero-cta .btn { min-height: calc(58 * var(--u)); min-width: calc(286 * var(--u)); padding: 0 calc(26 * var(--u)); border-radius: 999px; font-size: calc(17 * var(--u)); letter-spacing: 0.12em; white-space: nowrap; }
 .scene-hero .hero-cta .btn.ghost { border: 1px solid rgba(227, 194, 124, 0.85); background: linear-gradient(180deg, #123a2c, #0a241b); color: var(--gold-hi); box-shadow: inset 0 0 0 3px rgba(6, 22, 17, 0.9), inset 0 0 0 4px rgba(227, 194, 124, 0.25), 0 10px 26px rgba(0, 0, 0, 0.45); }
 .scene-hero .hero-cta .btn .icon { width: calc(20 * var(--u)); height: calc(20 * var(--u)); min-width: 14px; min-height: 14px; }
-.scene-hero .mei-invite { margin-top: calc(16 * var(--u)); }
 @media (max-width: 999px) {
   .scene-hero { --sh: max(50.2vw, min(128vw, 92svh)); }
   .sh-art { -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); }
@@ -1124,7 +1018,6 @@ body:has(#mei-live:not([hidden])) { padding-bottom: var(--mei-bar, calc(62px + e
   .scene-hero .motto { font-size: max(11px, calc(17 * var(--u))); margin-top: calc(24 * var(--u)); letter-spacing: 0.28em; }
   .scene-hero .hero-cta { margin-top: calc(28 * var(--u)); gap: max(10px, calc(26 * var(--u))); }
   .scene-hero .hero-cta .btn { min-height: max(44px, calc(58 * var(--u))); min-width: 0; padding: 0 max(14px, calc(26 * var(--u))); font-size: max(11px, calc(17 * var(--u))); letter-spacing: 0.08em; gap: 7px; }
-  .scene-hero .mei-invite { margin-top: 14px; }
 }
 
 .scene-bg { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: left bottom; pointer-events: none; }
@@ -1471,30 +1364,10 @@ html:lang(hi) body * { letter-spacing: normal !important; }
 /* Phone: the family rows keep their words clear of the gold landscapes. */
 @media (max-width: 700px) { .fam-art { opacity: 0.22; height: 48px; } }
 
-/* Ask Mei (2026-11-13): a short block after Learn with a sample conversation set in HTML. */
-.askmei { position: relative; background: radial-gradient(60% 90% at 78% 50%, rgba(28, 58, 48, 0.55), transparent 70%), var(--felt); }
-.askmei .wrap { padding-top: clamp(56px, 7vw, 96px); padding-bottom: clamp(56px, 7vw, 96px); }
-.am-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: clamp(32px, 5vw, 72px); align-items: center; }
-.am-cta { margin: 26px 0 0; }
 .chapter[tabindex="-1"]:focus { outline: none; }
 /* Jost draws the macron of ō beside the letter ("Jansō", "Shōwa"): those two letters come from a system sans */
 @font-face { font-family: "UI Macron"; src: local("Avenir Next"), local("Helvetica Neue"), local("Roboto"), local("Segoe UI"), local("Arial"), local("DejaVu Sans"); unicode-range: U+014C-014D, U+0304; }
 #learn { scroll-margin-top: 40px; }
-.am-note { margin: 12px 0 0; font-size: 14px; opacity: .78; }
-.am-chat { display: flex; flex-direction: column; gap: 14px; padding: clamp(18px, 2.4vw, 30px); border: 1px solid var(--line-strong); border-radius: 14px; background: linear-gradient(180deg, rgba(22, 44, 37, 0.78), rgba(9, 14, 12, 0.9)); box-shadow: 0 34px 80px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 236, 190, 0.08); }
-.am-q { align-self: flex-end; max-width: 82%; margin: 0; padding: 12px 18px; border: 1px solid rgba(227, 194, 124, 0.45); border-radius: 16px 16px 4px 16px; background: linear-gradient(180deg, rgba(227, 194, 124, 0.2), rgba(227, 194, 124, 0.08)); color: var(--ivory); font-size: 17px; line-height: 1.4; }
-.am-a { display: flex; align-items: flex-start; gap: 12px; max-width: 92%; }
-.am-a > img { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--gold); object-fit: cover; background: var(--felt-3); }
-.am-bubble { padding: 14px 18px; border: 1px solid var(--line); border-radius: 4px 16px 16px 16px; background: rgba(6, 10, 9, 0.72); }
-.am-bubble p { margin: 0; font-size: 17px; line-height: 1.5; color: var(--text); }
-.am-bubble p + p { margin-top: 8px; }
-.am-lesson { display: inline-flex; align-items: center; gap: 9px; margin-top: 12px; padding: 7px 14px; border: 1px solid rgba(227, 194, 124, 0.5); border-radius: 999px; color: var(--gold-hi); font: 500 14px/1.2 var(--ui); }
-.am-lesson .icon { width: 16px; height: 16px; flex: none; }
-.am-lesson .icon svg { width: 100%; height: 100%; display: block; }
-[dir="rtl"] .am-q { border-radius: 16px 16px 16px 4px; }
-[dir="rtl"] .am-bubble { border-radius: 16px 4px 16px 16px; }
-@media (max-width: 899px) { .am-grid { grid-template-columns: 1fr; } .am-q, .am-a { max-width: 100%; } .am-q { max-width: 90%; } }
-@media (max-width: 480px) { .am-a > img { width: 38px; height: 38px; } .am-q, .am-bubble p { font-size: 16px; } }
 
 /* ---------- retest round 2 leftovers: readable floors and tap sizes (no layout changes) */
 .vcard small, .thumbs .tn { font-size: 12px; }
@@ -1512,7 +1385,6 @@ html:lang(hi) body * { letter-spacing: normal !important; }
 @media (max-width: 640px) { .mg-play { width: 40px; height: 40px; } }
 .vgroup { scroll-margin-top: 90px; }
 .contact-list a { display: inline-block; padding-block: 8px; }
-@media (max-width: 640px) { .mi-start { min-height: 40px; } .mi-no { width: 40px; height: 40px; } }
 @media (pointer: coarse) { .top nav a { padding-block: 14px; } }
 /* five Learn steps in two columns: the last one sits centred on its own row */
 @media (min-width: 641px) and (max-width: 1080px) { .timeline li:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: 50%; } }
@@ -1547,7 +1419,6 @@ html:lang(hi) body * { letter-spacing: normal !important; }
           <li><button type="button" lang="hi" data-lang="hi">हिन्दी</button></li>
         </ul>
       </div>
-      <button type="button" class="tool mei-tool" id="mei-btn" aria-pressed="false" aria-label="Guided tour with Mei"><img src="tour/mei.webp" alt=""><span class="m">M</span></button>
       <button type="button" class="tool" id="music-btn" aria-pressed="false" aria-label="Music"><span class="icon on">{{ICON:music}}</span><span class="icon off">{{ICON:volume-x}}</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></button>
       <a class="btn gold" href="{{GAME}}" target="_blank" rel="noopener">Play now</a>
     </div>
@@ -1565,16 +1436,8 @@ html:lang(hi) body * { letter-spacing: normal !important; }
       <p class="motto"><span>Learn.</span><span>Play.</span><span>Master.</span></p>
       <div class="hero-cta">
         <a class="btn gold" href="{{GAME}}" target="_blank" rel="noopener"><span class="icon">{{ICON:play}}</span>Sit at the table</a>
-        <a class="btn ghost" href="#arrive">Spend an evening</a>
+        <a class="btn ghost" href="#arrive" data-try-hand>Try a Hand</a>
       </div>
-      <aside class="mei-invite" id="mei-invite" hidden aria-label="Guided tour">
-        <div class="mi-pill">
-          <b>Let Mei show you around.</b>
-          <button type="button" class="mi-start" id="mei-yes"><span class="icon">{{ICON:volume-2}}</span>Start</button>
-          <button type="button" class="mi-no" id="mei-no" aria-label="No thanks" title="No thanks"><span class="icon">{{ICON:volume-x}}</span></button>
-        </div>
-        <span class="mei-face"><img src="tour/mei.webp" alt=""><span class="m">M</span></span>
-      </aside>
     </div>
   </section>
 
@@ -1640,41 +1503,6 @@ html:lang(hi) body * { letter-spacing: normal !important; }
         <li style="--x: 1180"><span class="dot"><span class="icon">{{ICON:calendar-check}}</span></span><h4 role="heading" aria-level="3">Daily Drills</h4><p>Eight quick questions a day.</p></li>
         <li style="--x: 1468"><span class="dot"><span class="icon">{{ICON:chart-line}}</span></span><h4 role="heading" aria-level="3">Game Analysis</h4><p>See what went right and wrong.</p></li>
       </ol>
-    </div>
-  </section>
-
-  <!-- Ask Mei: a short block after Learn -->
-  <section class="chapter askmei" id="askmei">
-    <div class="wrap">
-      <div class="am-grid">
-        <div class="head">
-          <p class="kicker"><span class="ring"><span class="icon">{{ICON:circle-help}}</span></span>Ask Mei</p>
-          <h2 class="title">Ask Mei Anything</h2>
-          <div class="rule"></div>
-          <p class="sub">A question at the table? Just ask.</p>
-          <div class="story">
-            <p>Mei answers from the club's own rule sheets and lessons, across all 31 variations, and points you to the lesson that explains it.</p>
-          </div>
-          <p class="am-cta"><a class="btn gold" href="{{GAME}}" target="_blank" rel="noopener"><span class="icon">{{ICON:graduation-cap}}</span>Ask Mei in the Academy</a></p>
-          <p class="am-note">Mei opens to every member when the club goes live.</p>
-        </div>
-        <div class="am-chat" role="group" aria-label="A sample conversation with Mei">
-          <p class="am-q">What is a passport in the East round?</p>
-          <div class="am-a">
-            <img src="tour/mei.webp" alt="Mei" width="512" height="512" loading="lazy">
-            <div class="am-bubble">
-              <p>A passport is a small pattern, such as three pairs in one suit, that can take the place of sets in the East round.</p>
-              <p>Your table may make one compulsory to win.</p>
-              <span class="am-lesson"><span class="icon">{{ICON:graduation-cap}}</span><span>Lesson: India Rules, the East round</span></span>
-            </div>
-          </div>
-          <p class="am-q">Can I win without one?</p>
-          <div class="am-a">
-            <img src="tour/mei.webp" alt="" width="512" height="512" loading="lazy">
-            <div class="am-bubble"><p>Yes, unless your table made it compulsory before the game.</p></div>
-          </div>
-        </div>
-      </div>
     </div>
   </section>
 
@@ -2019,14 +1847,113 @@ html:lang(hi) body * { letter-spacing: normal !important; }
 </main>
 
 
-<div class="mei-dot" id="mei-live" hidden>
-  <button type="button" class="mei-orb" id="mei-orb" aria-label="Mei is guiding you. Tap to pause." aria-describedby="mei-caption"><img src="tour/mei.webp" alt=""><span class="m">M</span><span class="ring"></span><span class="pz" aria-hidden="true"></span></button>
-  <div class="mei-bubble" id="mei-bubble" role="status">
-    <span class="mei-caption" id="mei-caption">Scroll, and I'll tell you about each part of the club.</span>
-    <button type="button" class="mei-x mei-cc" id="mei-cc" aria-pressed="true" aria-label="Captions" title="Captions"><span class="icon cc-on">{{ICON:captions}}</span><span class="icon cc-off">{{ICON:captions-off}}</span></button>
-    <button type="button" class="mei-x" id="mei-stop" aria-label="End the tour" title="End the tour"><span class="icon">{{ICON:volume-x}}</span></button>
+<!-- Mei, the club's host: a small floating button at the edge of the page, and her panel (src/parts/10-mei.*) -->
+<div class="mei-fl" id="mei-fl" data-side="right">
+  <button type="button" class="mei-fab" id="mei-fab" aria-expanded="false" aria-controls="mei-panel" aria-label="Mei, your host" title="Mei, your host">
+    <span class="mei-face"><img src="tour/mei.webp" alt="" width="512" height="512"><span class="m" aria-hidden="true">M</span><span class="ring" aria-hidden="true"></span><span class="pz" aria-hidden="true"></span></span>
+    <span class="mei-lab" aria-hidden="true"><b>Mei</b><small>Your host</small></span>
+  </button>
+  <div class="mei-say" id="mei-say" role="status">
+    <span class="mei-cap" id="mei-caption">Scroll, and I'll tell you about each part of the club.</span>
+    <button type="button" class="mei-ib" id="mei-next" aria-label="Next section" title="Next section" hidden><span class="icon">{{ICON:chevron-down}}</span></button>
   </div>
-  <button type="button" class="mei-next" id="mei-next" aria-label="Continue" hidden><span>Continue</span><span class="icon">{{ICON:chevron-down}}</span></button>
+  <div class="mei-hint" id="mei-hint" hidden>
+    <p>Let Mei show you around.</p>
+    <button type="button" class="mei-chip" id="mei-hint-go"><span class="icon">{{ICON:volume-2}}</span>Start</button>
+    <button type="button" class="mei-ib" id="mei-hint-x" aria-label="No thanks" title="No thanks"><span class="icon">{{ICON:x}}</span></button>
+  </div>
+</div>
+<section class="mei-panel" id="mei-panel" role="dialog" aria-modal="false" aria-labelledby="mei-p-title" hidden>
+  <header class="mp-head">
+    <span class="mei-face"><img src="tour/mei.webp" alt="" width="512" height="512"><span class="m" aria-hidden="true">M</span></span>
+    <div class="mp-id"><h2 id="mei-p-title">Mei</h2><p>Your host at the club</p></div>
+    <button type="button" class="mei-ib" id="mei-min" aria-label="Minimise" title="Minimise"><span class="icon">{{ICON:minus}}</span></button>
+    <button type="button" class="mei-ib" id="mei-close" aria-label="Close" title="Close"><span class="icon">{{ICON:x}}</span></button>
+  </header>
+  <div class="mp-sec mp-tour">
+    <h3><span class="icon">{{ICON:map}}</span>Guided tour</h3>
+    <p class="mp-status" id="mei-status"><span data-s="off">I'll talk you through each part of the club as you scroll.</span><span data-s="on" hidden>I'm guiding you. Scroll at your own pace.</span><span data-s="paused" hidden>The tour is paused.</span></p>
+    <p class="mp-cap" id="mei-pcap" hidden></p>
+    <div class="mp-row">
+      <button type="button" class="mp-btn gold" id="mei-tour"><span class="icon i-play">{{ICON:play}}</span><span class="icon i-pause" hidden>{{ICON:pause}}</span><span data-l="start">Start the tour</span><span data-l="pause" hidden>Pause</span><span data-l="resume" hidden>Continue the tour</span></button>
+      <button type="button" class="mei-ib" id="mei-skip" aria-label="Next section" title="Next section"><span class="icon">{{ICON:skip-forward}}</span></button>
+      <button type="button" class="mei-ib" id="mei-mute" aria-pressed="false" aria-label="Mute Mei" title="Mute Mei"><span class="icon v-on">{{ICON:volume-2}}</span><span class="icon v-off">{{ICON:volume-x}}</span></button>
+      <button type="button" class="mei-ib mei-cc" id="mei-cc" aria-pressed="true" aria-label="Captions" title="Captions"><span class="icon cc-on">{{ICON:captions}}</span><span class="icon cc-off">{{ICON:captions-off}}</span></button>
+    </div>
+    <button type="button" class="mp-end" id="mei-stop" hidden>End the tour</button>
+  </div>
+  <div class="mp-sec mp-try">
+    <h3><span class="icon">{{ICON:hand}}</span>Try a Hand</h3>
+    <p>Four turns at the table with my tips, ending in a win. About a minute.</p>
+    <button type="button" class="mp-btn" data-try-hand><span class="icon">{{ICON:play}}</span>Try a Hand</button>
+  </div>
+  <div class="mp-sec mp-ask">
+    <h3><span class="icon">{{ICON:message-circle}}</span>Ask Mei <span class="soon">Coming soon</span></h3>
+    <div class="mp-chat" role="group" aria-label="A sample question for Mei">
+      <p class="q">What is a passport in the East round?</p>
+      <p class="a">A small pattern, such as three pairs in one suit, that can take the place of sets. Your table may make one compulsory.</p>
+    </div>
+    <p class="mp-note">Ask Mei opens to members when the club goes live.</p>
+  </div>
+</section>
+
+<!-- Try a Hand: four scripted turns at a full-screen table, ending in a valid win (src/parts/20-tryhand.*) -->
+<div class="th" id="th" role="dialog" aria-modal="true" aria-labelledby="th-title" tabindex="-1" hidden>
+  <header class="th-top">
+    <h2 class="th-k" id="th-title">Try a Hand</h2>
+    <p class="th-turn" aria-live="polite"><span data-turn="1">Turn 1 of 4</span><span data-turn="2" hidden>Turn 2 of 4</span><span data-turn="3" hidden>Turn 3 of 4</span><span data-turn="4" hidden>Turn 4 of 4</span></p>
+    <span class="th-pips" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <div class="th-tools">
+      <button type="button" class="th-ib" id="th-sound" aria-pressed="true" aria-label="Sound" title="Sound"><span class="icon v-on">{{ICON:volume-2}}</span><span class="icon v-off">{{ICON:volume-x}}</span></button>
+      <button type="button" class="th-skip" id="th-skip"><span class="icon">{{ICON:skip-forward}}</span><span>Skip to the win</span></button>
+      <button type="button" class="th-ib" id="th-close" aria-label="Close" title="Close"><span class="icon">{{ICON:x}}</span></button>
+    </div>
+  </header>
+  <div class="th-stage">
+    <div class="th-table">
+      <div class="th-felt" aria-hidden="true">
+        <div class="th-walls"><i></i><i></i><i></i><i></i></div>
+        <div class="th-backs b-top"></div><div class="th-backs b-left"></div><div class="th-backs b-right"></div>
+        <div class="th-river" data-r="0"></div><div class="th-river" data-r="1"></div><div class="th-river" data-r="2"></div><div class="th-river" data-r="3"></div>
+        <div class="th-compass"><span data-w="0">東</span><span data-w="1">南</span><span data-w="2">西</span><span data-w="3">北</span></div>
+      </div>
+      <div class="th-seat" data-seat="1"><img src="assets/tryhand/rex.webp" alt="" width="192" height="192"><span><b>Rex</b><em>The Shark</em></span></div>
+      <div class="th-seat" data-seat="2"><img src="assets/tryhand/mei.webp" alt="" width="192" height="192"><span><b>Mei</b><em>The Teacher</em></span></div>
+      <div class="th-seat" data-seat="3"><img src="assets/tryhand/amara.webp" alt="" width="192" height="192"><span><b>Amara</b><em>The Zen Player</em></span></div>
+    </div>
+  </div>
+  <div class="th-foot">
+    <div class="th-mei"><img src="assets/tryhand/mei.webp" alt="" width="192" height="192"><p id="th-say" aria-live="polite"></p></div>
+    <div class="th-hand" id="th-hand" role="group" aria-label="Your hand"></div>
+  </div>
+  <div class="th-win" id="th-win" hidden>
+    <div class="th-win-in">
+      <p class="th-wk">Mahjong!</p>
+      <p class="th-wsub">Four sets and a pair, completed by your own draw.</p>
+      <div class="th-sets" id="th-sets"></div>
+      <div class="th-cta">
+        <a class="btn gold" href="{{GAME}}" target="_blank" rel="noopener"><span class="icon">{{ICON:play}}</span>Play the full game</a>
+        <button type="button" class="btn ghost" id="th-again"><span class="icon">{{ICON:rotate-ccw}}</span>Play again</button>
+        <button type="button" class="btn ghost" id="th-done">Close</button>
+      </div>
+    </div>
+  </div>
+  <div class="th-lines" hidden>
+    <span data-k="intro">This is your hand. Each turn I'll suggest a discard: tap the glowing tile.</span>
+    <span data-k="t1">A third Red Dragon: that's a pung, a set of three. Let the North Wind go; it matches nothing.</span>
+    <span data-k="t2">The 8 of Dots completes a run: 6, 7, 8. The West Wind is no use to you now.</span>
+    <span data-k="t3">A second 9 of Dots makes your pair. Discard the 8 of Characters.</span>
+    <span data-k="ready">You're one tile away: a 2 or a 5 of Bamboo wins the hand.</span>
+    <span data-k="t4">The 5 of Bamboo! That completes your hand.</span>
+    <span data-k="wait">The others take their turns.</span>
+    <span data-k="nudge">Keep that one: it belongs to a set. Try the glowing tile.</span>
+    <span data-k="run">Run</span><span data-k="pung">Pung</span><span data-k="pair">Pair</span>
+    <span data-k="k1">2 of Characters</span><span data-k="k2">3 of Characters</span><span data-k="k3">4 of Characters</span><span data-k="k7">8 of Characters</span>
+    <span data-k="k14">6 of Dots</span><span data-k="k15">7 of Dots</span><span data-k="k16">8 of Dots</span><span data-k="k17">9 of Dots</span>
+    <span data-k="k20">3 of Bamboo</span><span data-k="k21">4 of Bamboo</span><span data-k="k22">5 of Bamboo</span>
+    <span data-k="k29">West Wind</span><span data-k="k30">North Wind</span><span data-k="k31">Red Dragon</span>
+    <span data-k="drawn">just drawn</span><span data-k="suggest">suggested discard</span>
+  </div>
 </div>
 <script>{{ZEN}}</script>
 <script>
@@ -2036,7 +1963,7 @@ html:lang(hi) body * { letter-spacing: normal !important; }
 
   // ---- the header follows you down the page
   const links = new Map([...document.querySelectorAll('.top nav a[data-sec]')].map((a) => [a.dataset.sec, a]));
-  const owner = { askmei: 'learn', rounds: 'play', ritual: 'play', variations: 'play', interlude: 'collect', final: 'club' };
+  const owner = { rounds: 'play', ritual: 'play', variations: 'play', interlude: 'collect', final: 'club' };
   const spy = new IntersectionObserver((es) => es.forEach((e) => {
     if (!e.isIntersecting) return;
     const id = owner[e.target.id] || e.target.id;
@@ -2229,163 +2156,6 @@ html:lang(hi) body * { letter-spacing: normal !important; }
 </script>
 
 
-<script>
-(() => {
-  // Mei's guided tour: she speaks about the section you settle on, 500ms after scrolling stops,
-  // and fades out as soon as you move on. Off until you ask; the choice is remembered.
-  const LINES = {{TOUR}};
-  const KEY = 'jongclub.site.tour.v1';
-  const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
-  const btn = document.getElementById('mei-btn'), invite = document.getElementById('mei-invite'), live = document.getElementById('mei-live'), cap = document.getElementById('mei-caption'), orb = document.getElementById('mei-orb');
-  const t = (en) => (window.__t ? window.__t(en) : en);
-  // The caption keeps its English source, so a language change translates what is showing, even after she has finished.
-  let capEn = null;
-  const setCap = (en) => { capEn = en; cap.textContent = t(en); };
-  document.addEventListener('jc:lang', () => { if (capEn) cap.textContent = t(capEn); });
-  // Her captions repeat what she says aloud, so screen readers hear them only while she is silent.
-  const bubble = document.getElementById('mei-bubble');
-  const quietCaptions = (v) => bubble && (v ? bubble.setAttribute('aria-live', 'off') : bubble.removeAttribute('aria-live'));
-  document.querySelectorAll('.mei-tool img, .mei-face img, .mei-orb img').forEach((img) => img.addEventListener('error', () => { img.parentElement.classList.add('noimg'); img.remove(); }));
-  const sections = Object.keys(LINES).map((k) => document.getElementById(k)).filter(Boolean).sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
-  // When Mei has finished a section, a cue invites the visitor on to the next; any scroll hides it.
-  const nextBtn = document.getElementById('mei-next');
-  let nextTo = null, cueAt = 0, pin = null, pinAt = 0;
-  // Mei's bar is given its exact height under the page, so it never lies over the last lines.
-  if (window.ResizeObserver) new ResizeObserver(() => { const h = live.offsetHeight; if (h) document.body.style.setProperty('--mei-bar', h + 'px'); }).observe(live);
-  const hideCue = () => { if (!nextTo) return; nextTo = null; nextBtn.classList.remove('show'); setTimeout(() => { if (!nextTo) nextBtn.hidden = true; }, 500); };
-  const showCue = (key) => {
-    const i = sections.findIndex((s) => s.id === key), nx = sections[i + 1];
-    if (i < 0 || !nx || current() !== key) return;
-    nextTo = nx; cueAt = scrollY; nextBtn.hidden = false; requestAnimationFrame(() => nextBtn.classList.add('show'));
-  };
-  nextBtn.addEventListener('click', () => { const nx = nextTo; hideCue(); if (nx) { pin = nx.id; pinAt = performance.now(); } if (nx) nx.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); if (nx) { if (!nx.hasAttribute('tabindex')) nx.setAttribute('tabindex', '-1'); nx.focus({ preventScroll: true }); } });
-  let on = false, paused = false, audio = null, playingKey = null, doneKey = null, lastSection = null, settle = 0, capTimer = 0, peekT = 0, itemT = 0;
-  // Captions stay hidden; tapping, holding, hovering or focusing the circle shows them for a moment.
-  const peek = (ms = 3500) => { live.classList.add('show'); clearTimeout(peekT); if (ms) peekT = setTimeout(() => { if (!live.matches(':hover') && !live.contains(document.activeElement)) live.classList.remove('show'); }, ms); };
-  // Mei plays through one Web Audio context unlocked by the visitor's tap. iPhone Safari refuses
-  // <audio> started from a scroll timer, so every later section would stay silent otherwise.
-  let actx = null, voice = null;
-  const unlock = () => {
-    window.__playback && window.__playback();
-    if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; actx = new C(); voice = actx.createGain(); voice.connect(actx.destination); }
-    if (actx.state !== 'running' && !paused) actx.resume().catch(() => {});
-    const b = actx.createBuffer(1, 1, 22050), s0 = actx.createBufferSource(); s0.buffer = b; s0.connect(actx.destination); try { s0.start(0); } catch {}
-  };
-  const buffers = new Map();
-  const load = (key) => {
-    if (!buffers.has(key)) buffers.set(key, fetch(LINES[key].src).then((r) => r.arrayBuffer()).then((ab) => new Promise((res, rej) => actx.decodeAudioData(ab, res, rej))).catch((e) => { buffers.delete(key); throw e; }));
-    return buffers.get(key);
-  };
-  const setPaused = (v) => {
-    paused = v; live.classList.toggle('paused', v);
-    window.__attr(orb, 'aria-label', v ? 'Mei is paused. Tap to carry on.' : 'Mei is guiding you. Tap to pause.');
-    if (v) { clearTimeout(settle); if (actx) actx.suspend().catch(() => {}); live.classList.remove('talking'); window.__duck && window.__duck(false); }
-    else { unlock(); if (audio && audio.sec !== current()) { fadeOut(); lastSection = null; } if (audio) { live.classList.add('talking'); window.__duck && window.__duck(true); } else onScroll(); }
-  };
-  // After Continue, the section it scrolled to keeps the floor while it is on screen (also while the smooth scroll is still bringing it up), so short sections
-  // (the prologue, World Tour, the interlude) get their own line instead of the next section's.
-  const current = () => { const mid = innerHeight / 2; if (pin) { const p = document.getElementById(pin), r = p && p.getBoundingClientRect(); if (r && r.top < innerHeight && r.bottom > 90) return pin; if (performance.now() - pinAt > 4000) pin = null; } let best = null; for (const s of sections) { const r = s.getBoundingClientRect(); if (r.top <= mid && r.bottom > mid) best = s; } return best && best.id; };
-  const fadeOut = () => {
-    if (!audio) return;
-    const a = audio; audio = null; playingKey = null; quietCaptions(false); live.classList.remove('talking'); clearInterval(capTimer);
-    if (a.src) { const now = actx.currentTime; a.gain.gain.cancelScheduledValues(now); a.gain.gain.setValueAtTime(a.gain.gain.value, now); a.gain.gain.linearRampToValueAtTime(0, now + 0.35); try { a.src.stop(now + 0.4); } catch {} }
-    window.__duck && window.__duck(false);
-  };
-  const speak = (key) => {
-    const L = LINES[key]; if (!L || !actx) return;
-    fadeOut(); hideCue();
-    const a = { key, sec: key.startsWith('item-') ? 'collect' : key, src: null, gain: actx.createGain(), t0: 0 }; audio = a; playingKey = key;
-    if (!key.startsWith('item-')) lastSection = key;
-    a.gain.connect(voice);
-    const cues = L.cues;
-    setCap(cues[0].text);
-    load(key).then((buf) => {
-      if (audio !== a) return;
-      const src = actx.createBufferSource(); src.buffer = buf; src.connect(a.gain); a.src = src; a.t0 = actx.currentTime;
-      src.onended = () => { if (audio !== a) return; audio = null; playingKey = null; doneKey = key; quietCaptions(false); live.classList.remove('talking'); clearInterval(capTimer); window.__duck && window.__duck(false); if (!key.startsWith('item-')) showCue(key); };
-      src.start(); quietCaptions(true);
-      if (!paused) { live.classList.add('talking'); window.__duck && window.__duck(true); }
-      const sync = () => { const el = actx.currentTime - a.t0; let c = cues[0]; for (const x of cues) if (el + 0.05 >= x.t) c = x; if (capEn !== c.text) setCap(c.text); };
-      clearInterval(capTimer); capTimer = setInterval(sync, 150);
-      // Fetch the neighbouring sections so the next one starts at once.
-      const ks = Object.keys(LINES), i = ks.indexOf(key); [ks[i + 1], ks[i - 1]].forEach((k) => k && load(k).catch(() => {}));
-    }).catch(() => { if (audio === a) { audio = null; playingKey = null; } });
-  };
-  const onScroll = () => {
-    if (nextTo && Math.abs(scrollY - cueAt) > 24) hideCue();
-    if (!on || paused) return;
-    const k = current();
-    if (audio && k !== audio.sec) { fadeOut(); clearTimeout(itemT); }
-    clearTimeout(settle);
-    settle = setTimeout(() => { const k2 = current(); if (k2 && k2 !== lastSection && (!audio || audio.sec !== k2)) speak(k2); }, 500);
-  };
-  const setOn = (v) => {
-    // Focus inside Mei's bar would fall to the page when it hides, so it goes back to her header button.
-    const refocus = !v && live.contains(document.activeElement);
-    on = v; store.set(KEY, v ? '1' : '0'); btn.setAttribute('aria-pressed', v); invite.hidden = true; live.hidden = !v; paused = false; live.classList.remove('paused', 'show');
-    if (v) { window.__attr(orb, 'aria-label', 'Mei is guiding you. Tap to pause.'); unlock(); doneKey = null; lastSection = null; onScroll(); peek(4000); } else { clearTimeout(settle); fadeOut(); hideCue(); if (refocus) btn.focus(); }
-  };
-  addEventListener('scroll', onScroll, { passive: true });
-  // A piece in the Atelier gets its own line once it has been on show for half a second.
-  addEventListener('jc:item', (e) => {
-    if (!on || paused || !LINES[e.detail] || current() !== 'collect') return;
-    clearTimeout(itemT); clearTimeout(settle);
-    if (audio) fadeOut();
-    itemT = setTimeout(() => speak(e.detail), 500);
-  });
-  btn.addEventListener('click', () => setOn(!on));
-  document.getElementById('mei-yes').addEventListener('click', () => setOn(true));
-  document.getElementById('mei-no').addEventListener('click', () => { invite.hidden = true; store.set(KEY, '0'); });
-  document.getElementById('mei-stop').addEventListener('click', () => setOn(false));
-  const ccBtn = document.getElementById('mei-cc'), CC_KEY = 'jongclub.site.captions';
-  const setCaptions = (v) => { live.classList.toggle('nocap', !v); ccBtn.setAttribute('aria-pressed', String(v)); window.__attr(ccBtn, 'aria-label', v ? 'Hide captions' : 'Show captions'); window.__attr(ccBtn, 'title', v ? 'Hide captions' : 'Show captions'); };
-  setCaptions(store.get(CC_KEY) !== '0');
-  ccBtn.addEventListener('click', () => { const v = live.classList.contains('nocap'); store.set(CC_KEY, v ? '1' : '0'); setCaptions(v); });
-  // The circle floats on the right edge: drag it up or down (a drag never counts as a tap), hold to read the caption.
-  let holdT = 0, held = false, drag = null, dragged = false;
-  const Y_KEY = 'jongclub.site.mei-y.v1';
-  const clampY = (y) => { const top = (document.querySelector('.top')?.getBoundingClientRect().bottom || 64) + 12; const bottom = innerHeight - orb.offsetHeight - 20; return Math.max(top, Math.min(bottom, y)); };
-  const place = (y) => { live.classList.add('placed'); live.style.setProperty('--mei-y', clampY(y) + 'px'); };
-  const saveY = () => { try { sessionStorage.setItem(Y_KEY, parseFloat(live.style.getPropertyValue('--mei-y'))); } catch {} };
-  try { const y = sessionStorage.getItem(Y_KEY); if (y !== null) place(+y); } catch {}
-  addEventListener('resize', () => { if (live.classList.contains('placed')) place(parseFloat(live.style.getPropertyValue('--mei-y'))); });
-  orb.addEventListener('pointerdown', (e) => {
-    held = false; dragged = false; clearTimeout(holdT);
-    drag = { y0: e.clientY, top: live.getBoundingClientRect().top, id: e.pointerId };
-    try { orb.setPointerCapture(e.pointerId); } catch {}
-    holdT = setTimeout(() => { if (!dragged) { held = true; peek(0); } }, 450);
-  });
-  orb.addEventListener('pointermove', (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const dy = e.clientY - drag.y0;
-    if (!dragged && Math.abs(dy) < 6) return;
-    if (!dragged) { dragged = true; clearTimeout(holdT); live.classList.add('dragging'); }
-    place(drag.top + dy);
-  });
-  const release = () => {
-    clearTimeout(holdT);
-    if (dragged) { live.classList.remove('dragging'); saveY(); }
-    else if (held) peek(1800);
-    drag = null;
-  };
-  orb.addEventListener('pointerup', release); orb.addEventListener('pointercancel', release);
-  orb.addEventListener('contextmenu', (e) => e.preventDefault());
-  orb.addEventListener('keydown', (e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); place(live.getBoundingClientRect().top + (e.key === 'ArrowUp' ? -40 : 40)); saveY(); } });
-  orb.addEventListener('click', () => { if (dragged || held) { dragged = false; held = false; return; } if (!on) { setOn(true); return; } setPaused(!paused); peek(); });
-  live.addEventListener('mouseenter', () => peek(0)); live.addEventListener('mouseleave', () => peek(1200));
-  orb.addEventListener('focus', () => peek(0)); orb.addEventListener('blur', () => peek(1200));
-  // Escape ends the tour, unless it was closing the language menu.
-  addEventListener('keydown', (e) => { if (e.key !== 'Escape' || window.__langEsc === e) return; if (!invite.hidden) { invite.hidden = true; return; } if (on) setOn(false); });
-  document.addEventListener('visibilitychange', () => { if (!actx || paused || !on) return; document.hidden ? actx.suspend().catch(() => {}) : actx.resume().catch(() => {}); });
-  const saved = store.get(KEY);
-  if (saved === '1') {
-    // Sound needs a tap first, so a returning visitor's tour resumes on their first tap or key.
-    btn.setAttribute('aria-pressed', 'true'); live.hidden = false; setCap('Tap anywhere and I will carry on the tour.'); window.__attr(orb, 'aria-label', 'Mei is paused. Tap to carry on.'); peek(6000);
-    const first = (e) => { removeEventListener('click', first, true); removeEventListener('touchend', first, true); removeEventListener('keydown', first, true); if (on) return; if (e.target.closest && e.target.closest('#mei-stop, #mei-btn, #mei-orb')) return; on = true; window.__attr(orb, 'aria-label', 'Mei is guiding you. Tap to pause.'); unlock(); doneKey = null; lastSection = null; onScroll(); };
-    addEventListener('click', first, true); addEventListener('touchend', first, true); addEventListener('keydown', first, true);
-  } else if (saved !== '0') setTimeout(() => { if (!on) invite.hidden = false; }, 1800);
-})();
-</script>
 <script>
 (() => {
   const root = document.documentElement;
