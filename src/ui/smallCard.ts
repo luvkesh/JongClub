@@ -6,7 +6,7 @@
 // lessons. Anything that is not printed on the card (JongBot's advice, a Play button) sits below it.
 
 import { h, tileImg } from './dom';
-import { tr, trn } from '../i18n';
+import { lang, tr, trn } from '../i18n';
 import { LIMIT_PAY, type SmallCard } from '../engine/rules/indiaCards';
 import { BIG_PAY, type BigCard } from '../engine/rules/indiaBig';
 import { parseKinds } from '../engine/tiles';
@@ -24,7 +24,12 @@ export function cardValueLine(card: SmallCard, faan = false): string {
 }
 
 /** A printed sentence ends with a full stop (the book's lines often don't). */
-const sentence = (t: string) => (/[.!?]$/.test(t.trim()) ? t.trim() : `${t.trim()}.`);
+/** The card's rule as one sentence in the player's language, with that language's full stop. */
+const STOP: Record<string, string> = { 'zh-Hans': '。', 'zh-Hant': '。', ja: '。', hi: '।' };
+const sentence = (en: string) => {
+  const t = tr(en).trim();
+  return /[.!?。！？।]$/.test(t) ? t : `${t}${STOP[lang()] ?? '.'}`;
+};
 
 /** Text steps down (to 70%) until the printed face fits its card, as a printer would set a long card. */
 function fitWhenShown(card: HTMLElement) {

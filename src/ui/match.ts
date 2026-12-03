@@ -1431,7 +1431,7 @@ export class MatchController {
     }
     // India Rules South round: your secret Small Card.
     const card = !this.spectator && g.state.cards ? SMALL_CARDS[g.state.cards[this.me]] : undefined;
-    if (card) extra.append(h('button', { class: 'goulash-pill round-pill card-pill', title: card.how, onclick: () => this.showSmallCard(card) }, tr('Your card: {name}', { name: tr(card.name) })));
+    if (card) extra.append(h('button', { class: 'goulash-pill round-pill card-pill', title: tr(card.how), onclick: () => this.showSmallCard(card) }, tr('Your card: {name}', { name: tr(card.name) })));
     // India Rules North round: the Big Card East chose for everyone.
     const big = g.profile.big;
     if (big) extra.append(h('button', { class: 'goulash-pill round-pill card-pill', title: big.how, onclick: () => this.showBigCard(big) }, tr('Big Card: {name}', { name: tr(big.name) })));
