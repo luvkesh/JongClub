@@ -164,77 +164,19 @@ p { margin: 0; }
 /* A rendered 3D icon over each number (website/tools/staticons.*). */
 
 /* ---------- companions */
-.cast { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
-.cast article { padding: 20px 16px; border: 1px solid var(--line); border-radius: 8px; background: rgba(11, 21, 18, 0.5); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.cast h4 { font: 600 23px/1.1 var(--serif); color: var(--ivory); }
-.cast em { font: 500 11.5px/1.3 var(--ui); font-style: normal; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); }
-.cast p { font-size: 15px; line-height: 1.45; color: var(--muted); }
 /* The Regulars: companions beside the story, each under its own small heading. */
 .split.company { align-items: start; }
-.company .story p { font-size: 17px; line-height: 1.65; }
-.company-side { display: flex; flex-direction: column; gap: 14px; }
-.side-h { display: flex; align-items: center; gap: 14px; font: 600 12px/1 var(--ui); letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold); }
-.side-h::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line-strong), transparent); }
-.company-side .rooms3 { margin-bottom: 18px; }
-.company-side .cast { grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.company-side .cast article { padding: 14px 14px 16px; gap: 6px; }
-.cast .portrait { position: relative; display: block; margin: -14px -14px 6px; aspect-ratio: 1; border-radius: 7px 7px 0 0; overflow: hidden; background: radial-gradient(70% 70% at 50% 38%, rgba(240, 200, 130, 0.22), rgba(120, 70, 30, 0.10) 55%, transparent 80%), linear-gradient(180deg, #1d2a24, #0e1714); border-bottom: 1px solid var(--line); }
-.cast .portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transform: scale(1.06); transition: transform 0.8s cubic-bezier(.2, .7, .2, 1); }
-.cast article:hover .portrait img { transform: scale(1.1); }
-.company-side .cast .badge { width: 38px; height: 38px; }
-.company-side .cast .badge .icon { width: 18px; height: 18px; }
-.company-side .cast h4 { font-size: 20px; }
-.company-side .cast em { font-size: 10.5px; }
-.company-side .cast p { font-size: 13.5px; }
 /* The cast as lux character cards (the user's "At the table" design, 2026-11-06): a gold-edged card,
    the role in a gold pill, and a gold emblem beside each line. */
-.side-h.crowned { justify-content: center; gap: 16px; font: 600 15px/1 var(--display); letter-spacing: 0.3em; color: var(--gold); margin-bottom: 6px; }
-.side-h.crowned::before { content: ""; flex: 0 1 180px; height: 1px; background: linear-gradient(270deg, var(--line-strong), transparent); }
-.side-h.crowned::after { flex: 0 1 180px; }
-.side-h .crown { display: inline-flex; width: 22px; height: 22px; margin-left: -4px; color: var(--gold-hi); filter: drop-shadow(0 0 6px rgba(240, 217, 160, 0.35)); }
-.side-h .crown svg { width: 100%; height: 100%; }
-.company-side .cast { gap: 14px; }
-.company-side .cast article { padding: 14px 16px 18px; gap: 10px; border: 1px solid rgba(207, 169, 95, 0.55); border-radius: 16px; background: radial-gradient(120% 60% at 50% 0%, rgba(46, 86, 66, 0.35), transparent 70%), linear-gradient(180deg, #11231c, #0a1511); box-shadow: inset 0 1px 0 rgba(255, 232, 186, 0.1), inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 14px 34px rgba(0, 0, 0, 0.38); }
-.company-side .cast .portrait { margin: -14px -16px 4px; border-radius: 15px 15px 0 0; border-bottom: 1px solid rgba(207, 169, 95, 0.5); background: radial-gradient(60% 65% at 50% 40%, rgba(120, 170, 120, 0.28), rgba(30, 70, 50, 0.18) 55%, transparent 85%), linear-gradient(180deg, #17352a, #0c1a15); }
-.company-side .cast h4 { font-size: 26px; line-height: 1; }
-.cast em { align-self: flex-start; padding: 6px 16px 5px; border: 1px solid var(--gold); border-radius: 999px; font: 600 11px/1 var(--display); letter-spacing: 0.2em; color: var(--gold-hi); background: linear-gradient(180deg, rgba(207, 169, 95, 0.2), rgba(207, 169, 95, 0.05)); box-shadow: inset 0 1px 0 rgba(255, 236, 196, 0.22), inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 0 14px rgba(207, 169, 95, 0.14); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.company-side .cast em { font-size: 10.5px; }
-.cast .trait { display: flex; align-items: center; gap: 12px; margin-top: 2px; }
-.cast .ticon { flex: none; width: 32px; height: 32px; color: var(--gold); filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.55)) drop-shadow(0 0 8px rgba(207, 169, 95, 0.2)); }
-.cast .ticon svg { width: 100%; height: 100%; }
-.cast .trait p { padding-left: 12px; border-left: 1px solid var(--line-strong); color: var(--text); text-wrap: pretty; }
-.company-side .cast em { letter-spacing: 0.15em; padding: 6px 12px 5px; }
-@media (max-width: 640px) {
-  .side-h.crowned { font-size: 13px; letter-spacing: 0.2em; gap: 10px; white-space: nowrap; }
-  .side-h.crowned::before, .side-h.crowned::after { flex-basis: 56px; }
-  .company-side .cast { gap: 10px; }
-  .company-side .cast article { padding: 12px 12px 14px; gap: 8px; }
-  .company-side .cast .portrait { margin: -12px -12px 4px; }
-  .company-side .cast h4 { font-size: 22px; }
-  .company-side .cast em { font-size: 9px; letter-spacing: 0.1em; padding: 5px 9px 4px; }
-  .cast .trait { gap: 8px; }
-  .cast .ticon { width: 24px; height: 24px; }
-  .cast .trait p { padding-left: 9px; }
-}
 .rooms3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .rooms3 figure { margin: 0; min-width: 0; }
 .rooms3 img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
 .rooms3 figcaption { margin-top: 8px; font: 500 12px/1.3 var(--ui); letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); }
 
 /* ---------- timeline */
-.timeline { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; position: relative; }
-.timeline::before { content: ""; position: absolute; left: 0; right: 0; top: 31px; height: 1px; background: linear-gradient(90deg, var(--gold-lo), var(--gold), var(--gold-lo)); }
-.timeline li { position: relative; padding: 0 22px 0 0; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.timeline .dot { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, rgba(240, 217, 160, 0.2), var(--felt-2) 70%), var(--felt-2); border: 1px solid var(--line-strong); color: var(--gold-hi); position: relative; z-index: 1; }
-.timeline .dot .icon { width: 26px; height: 26px; }
-.timeline h4 { font: 600 25px/1.15 var(--serif); color: var(--ivory); }
-.timeline p { font-size: 16px; line-height: 1.5; color: var(--muted); }
 
 /* ---------- winds */
 .wind-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(10px, 2vw, 24px); max-width: 640px; }
-.wind { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.wind .tile3d { display: block; width: 156%; max-width: 270px; height: auto; flex: none; }
-.wind b { font: 600 13px/1 var(--ui); letter-spacing: 0.24em; text-transform: uppercase; color: var(--ivory); }
 
 /* ---------- no lonely last words */
 h1, h2, h3, h4, .title, .sub, .tagline, .final p { text-wrap: balance; }
@@ -304,22 +246,9 @@ html:not([lang="en"]) .title, html:not([lang="en"]) .tagline { line-height: 1.25
   .title { font-size: min(clamp(40px, 5.4vw, 72px), calc(112cqi / var(--len, 8))); }
 }
 /* On phones the one long title may take two lines rather than shrink below the others. */
-@media (max-width: 600px) { .ritual .title { white-space: normal; font-size: 40px; } }
 
 /* ---------- ritual */
-.ritual { background: radial-gradient(80% 60% at 20% 0%, #2a1a10, var(--felt) 70%); }
 /* A short interlude between chapters: one picture, three one-line notes. */
-.ritual > .wrap { padding-block: clamp(44px, 5vw, 64px); gap: 22px; }
-.ritual .title { font-size: clamp(34px, 3.8vw, 54px); }
-.ritual .sub { font-size: clamp(18px, 1.8vw, 21px); }
-.ritual .head { gap: 12px; }
-.ritual-row { display: grid; grid-template-columns: 1fr 1.15fr; gap: clamp(20px, 3vw, 40px); align-items: center; }
-.ritual-row .shot img { aspect-ratio: 21 / 9; object-fit: cover; object-position: 50% 52%; }
-.ritual-notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.ritual-notes article { display: flex; gap: 14px; align-items: center; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; background: rgba(20, 14, 9, 0.55); }
-.ritual-notes article .badge { flex: none; }
-.ritual-notes h4 { font: 600 19px/1.2 var(--serif); color: var(--ivory); margin-bottom: 2px; }
-.ritual-notes p { font-size: 14.5px; line-height: 1.45; color: var(--muted); }
 
 /* ---------- The House: plain text on the page, a hairline between story and contact, script accents */
 .script { font-family: var(--script); font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--gold-hi); }
@@ -347,12 +276,8 @@ html:not([lang="en"]) .title, html:not([lang="en"]) .tagline { line-height: 1.25
 @keyframes glint { 0%, 60% { background-position: 120% 0; } 85%, 100% { background-position: -20% 0; } }
 
 @media (max-width: 1080px) {
-  .cast { grid-template-columns: repeat(3, 1fr); }
-  .timeline { grid-template-columns: 1fr 1fr; row-gap: 36px; }
-  .timeline::before { display: none; }
 }
 @media (max-width: 960px) {
-  .ritual-row, .ritual-notes { grid-template-columns: 1fr; }
   .top nav { display: none; }
   .tools { margin-inline-start: auto; }
   .split, .split.flip, .about-grid { grid-template-columns: 1fr; }
@@ -366,7 +291,6 @@ html:not([lang="en"]) .title, html:not([lang="en"]) .tagline { line-height: 1.25
   .kicker { letter-spacing: 0.2em; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } .js .rv, .js .rule { opacity: 1 !important; transform: none !important; } .band > img, .band > video { transform: none !important; } .hero h1::after { display: none; } }
-@media (max-width: 640px) { .company-side .cast { grid-template-columns: 1fr 1fr; } .company-side .rooms3 { grid-template-columns: repeat(3, 1fr); gap: 8px; } .company-side .rooms3 figcaption { font-size: 9.5px; letter-spacing: 0.1em; } .wind .tile3d { width: 128%; } }
 
 /* =====================================================================================
    EMERALD SKIN (2026-11-06, the user's sixteen section references): deep emerald rooms lit
@@ -466,27 +390,8 @@ body { background: var(--velvet); }
 .band::after { background: linear-gradient(180deg, rgba(6, 22, 17, 0) 30%, rgba(6, 22, 17, 0.55) 62%, rgba(6, 22, 17, 0.94) 100%), linear-gradient(90deg, rgba(6, 22, 17, 0.55), transparent 55%); }
 
 /* ---------- The Regulars: framed portraits in a lit niche */
-#arrive .company-side .cast article { border-radius: 18px; border-color: rgba(227, 194, 124, 0.62); text-align: center; align-items: center; padding-bottom: 22px; box-shadow: inset 0 0 0 4px rgba(6, 22, 17, 0.85), inset 0 0 0 5px rgba(227, 194, 124, 0.2), 0 22px 44px rgba(0, 0, 0, 0.45); }
-#arrive .company-side .cast .portrait { align-self: stretch; border-radius: 17px 17px 0 0; background: radial-gradient(60% 60% at 50% 40%, rgba(240, 200, 130, 0.25), rgba(30, 80, 60, 0.25) 55%, transparent 85%), linear-gradient(180deg, #1b4334, #0b2219); }
-#arrive .cast em { align-self: center; }
-#arrive .cast .trait { flex-direction: column; gap: 8px; }
-#arrive .cast .trait p { padding: 0; border: 0; text-align: center; }
-#arrive .cast article::after { content: ""; display: block; width: 70%; height: 14px; margin-top: auto; background: var(--knot) 50% 50% / 14px 14px no-repeat, linear-gradient(90deg, transparent, var(--gold) 30%, transparent 44%, transparent 56%, var(--gold) 70%, transparent) 50% 50% / 100% 1px no-repeat; opacity: 0.85; }
-#arrive .company-side .cast h4 { font-size: 28px; }
 
 /* ---------- Learn: the Academy on a laptop, the steps on a gold line */
-.device { position: relative; }
-.device img { border-radius: 0; border: 0; box-shadow: none; }
-.device.laptop { padding: 0 6% 0; }
-.device.laptop img { padding: 14px 14px 18px; background: #060807; border-radius: 18px 18px 6px 6px; box-shadow: 0 0 0 1px rgba(214, 178, 106, 0.55), 0 0 0 5px #1a1d1c, 0 0 0 6px rgba(214, 178, 106, 0.25), 0 40px 80px rgba(0, 0, 0, 0.6); }
-.device.laptop .base { display: block; height: 18px; margin: 0 -6%; border-radius: 0 0 22px 22px / 0 0 14px 14px; background: linear-gradient(180deg, #c9ccd0, #8e9296 40%, #4a4d50); box-shadow: 0 18px 30px rgba(0, 0, 0, 0.55); position: relative; }
-.device.laptop .base::before { content: ""; position: absolute; left: 50%; top: 0; width: 16%; height: 7px; transform: translateX(-50%); border-radius: 0 0 10px 10px; background: linear-gradient(180deg, #6d7174, #9a9ea2); }
-.timeline::before { top: 40px; background: linear-gradient(90deg, transparent, var(--gold) 8%, var(--gold-hi) 50%, var(--gold) 92%, transparent); opacity: 0.8; }
-.timeline li { align-items: center; text-align: center; padding: 0 10px; }
-.timeline .dot { width: 82px; height: 82px; }
-.timeline .dot .icon { width: 30px; height: 30px; }
-.timeline h4 { font-size: 27px; margin-top: 6px; }
-.timeline p { color: #d6d0bf; font-size: 16.5px; }
 
 /* ---------- Play: the table in a gilt frame with engraved corners */
 .shot.framed { position: relative; padding: 10px; border-radius: 22px; background: linear-gradient(140deg, #f6e2ab, #9a7334 22%, #e9cd88 45%, #7d5a24 70%, #f0d595); box-shadow: 0 40px 90px rgba(0, 0, 0, 0.6), 0 0 60px rgba(214, 178, 106, 0.16); }
@@ -496,22 +401,13 @@ body { background: var(--velvet); }
   linear-gradient(var(--gold-hi), var(--gold-hi)) top right / 34px 2px no-repeat, linear-gradient(var(--gold-hi), var(--gold-hi)) top right / 2px 34px no-repeat,
   linear-gradient(var(--gold-hi), var(--gold-hi)) bottom left / 34px 2px no-repeat, linear-gradient(var(--gold-hi), var(--gold-hi)) bottom left / 2px 34px no-repeat,
   linear-gradient(var(--gold-hi), var(--gold-hi)) bottom right / 34px 2px no-repeat, linear-gradient(var(--gold-hi), var(--gold-hi)) bottom right / 2px 34px no-repeat; opacity: 0.85; filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.6)); }
-#play .notes { grid-template-columns: 1fr 1fr; }
-#play .notes li:first-child { border-color: rgba(240, 217, 160, 0.8); background: linear-gradient(180deg, rgba(34, 84, 62, 0.85), rgba(10, 34, 26, 0.9)); }
 
 /* ---------- Rounds: the four winds on a lacquered stand, each with its plaque */
 .wind-row.plinth { position: relative; padding: 0 4% 34px; max-width: 700px; }
 .wind-row.plinth::before { content: ""; position: absolute; left: -2%; right: -2%; bottom: 0; height: 46%; z-index: -1; border-radius: 50%; background: radial-gradient(60% 60% at 50% 40%, rgba(32, 96, 70, 0.9), #0b2c21 70%); box-shadow: 0 0 0 2px #6b3d1f, 0 0 0 3px rgba(227, 194, 124, 0.7), 0 14px 0 -2px #3a1d0e, 0 14px 0 0 rgba(227, 194, 124, 0.45), 0 40px 60px rgba(0, 0, 0, 0.55); }
 .wind-row.plinth { isolation: isolate; }
-.wind b { padding: 9px 18px 8px; border: 1px solid rgba(227, 194, 124, 0.8); border-radius: 8px; background: linear-gradient(180deg, rgba(20, 60, 46, 0.95), rgba(6, 26, 19, 0.95)); font: 600 12px/1 var(--display); letter-spacing: 0.3em; color: #f2dfae; box-shadow: inset 0 0 0 2px rgba(6, 22, 17, 0.9), inset 0 0 0 3px rgba(227, 194, 124, 0.25), 0 8px 16px rgba(0, 0, 0, 0.4); margin-top: 4px; }
-.wind .tile3d { filter: drop-shadow(0 18px 18px rgba(0, 0, 0, 0.5)); }
 
 /* ---------- Tea, gold and dice */
-.ritual { background: radial-gradient(60% 70% at 78% 30%, rgba(200, 130, 60, 0.16), transparent 65%), linear-gradient(180deg, #0a241c, #071c15); }
-.ritual-row .shot img { border-radius: 18px; border-color: rgba(227, 194, 124, 0.55); }
-.ritual-notes article { padding: 16px 20px; gap: 18px; }
-.ritual-notes .badge { width: 62px; height: 62px; }
-.ritual-notes h4 { font-style: italic; font-weight: 500; font-size: 23px; }
 
 /* ---------- Variations */
 /* Featured: six tall cards with the flag on top, as in the reference */
@@ -523,16 +419,6 @@ body { background: var(--velvet); }
 /* ---------- the Atelier, the details and Play for It */
 
 /* ---------- The Club: the club screen on a tablet on a gold stand */
-.device.tablet { padding: 0 0 26px; }
-.device.tablet img { padding: 12px; border-radius: 26px; background: #050706; box-shadow: 0 0 0 1px rgba(240, 217, 160, 0.9), 0 0 0 4px #2b2416, 0 0 0 5px rgba(227, 194, 124, 0.6), 0 0 40px rgba(214, 178, 106, 0.25), 0 40px 80px rgba(0, 0, 0, 0.6); }
-.device.tablet::after { content: ""; position: absolute; left: -4%; right: -4%; bottom: 0; height: 34px; z-index: -1; border-radius: 50%; background: radial-gradient(50% 50% at 50% 40%, #1c3d30, #071a13 70%); box-shadow: 0 0 0 1px rgba(227, 194, 124, 0.8), 0 8px 0 -1px #4a2f12, 0 8px 0 0 rgba(227, 194, 124, 0.5), 0 0 50px rgba(214, 178, 106, 0.25), 0 30px 40px rgba(0, 0, 0, 0.5); }
-#club .split { isolation: isolate; }
-#club .notes li { padding: 22px 24px; }
-#club .notes .badge { width: 62px; height: 62px; }
-#club .notes li > div { padding-inline-start: 18px; border-inline-start: 1px solid rgba(227, 194, 124, 0.4); }
-#club .notes li > div > b { font-size: 25px; }
-#club .notes li > div > span { font-size: 16px; }
-#club .sub { font-style: normal; font-family: var(--ui); font-weight: 400; font-size: clamp(22px, 2.2vw, 28px); }
 
 /* ---------- the closing invitation */
 .final { background: radial-gradient(50% 60% at 50% 38%, rgba(30, 90, 66, 0.55), transparent 70%), radial-gradient(40% 40% at 90% 10%, rgba(255, 220, 160, 0.08), transparent 70%), linear-gradient(180deg, #0a2a20, #061811); }
@@ -551,20 +437,12 @@ body { background: var(--velvet); }
 #about .head .kicker::after { content: ""; flex: 0 1 140px; height: 1px; background: linear-gradient(90deg, var(--gold), transparent); }
 
 /* ---------- phones and tablets */
-@media (max-width: 960px) {
-  .device.laptop { padding: 0 4%; }
-  .timeline .dot { width: 70px; height: 70px; }
-  .timeline::before { top: 34px; }
-}
 @media (max-width: 640px) {
-  .timeline li { align-items: flex-start; text-align: start; }
   .hero .motto::before, .hero .motto::after, .final .motto::before, .final .motto::after { width: 24px; margin: 0 10px; }
   .motto { letter-spacing: 0.26em; font-size: 12px; }
-  #play .notes { grid-template-columns: 1fr; }
   .shot.framed { padding: 6px; border-radius: 14px; }
   .shot.framed img { border-radius: 9px; }
   .shot.framed::after { inset: 12px; background-size: 20px 2px, 2px 20px, 20px 2px, 2px 20px, 20px 2px, 2px 20px, 20px 2px, 2px 20px; }
-  .wind b { padding: 7px 10px 6px; letter-spacing: 0.16em; font-size: 10px; }
   .btn { padding: 0 24px; }
 }
 @media (prefers-reduced-motion: reduce) { .notes li:hover, .ritual-notes article:hover { transform: none; } }
@@ -575,24 +453,13 @@ body { background: var(--velvet); }
 .hero .motto span + span, .final .motto span + span { margin-inline-start: 0.9em; }
 .kicker::before, .kicker::after { min-width: 16px; }
 .sub { max-width: 30ch; }
-#play .head .sub { max-width: none; }
 #about .sub.script, .sub.script { font-family: var(--script); font-style: normal; font-weight: 400; }
-@media (max-width: 1080px) and (min-width: 641px) { #club .notes { grid-template-columns: 1fr 1fr; } }
 .kicker { white-space: nowrap; }
 .kicker::after, .kicker::before { min-width: 0 !important; }
 html:not([lang="en"]) .kicker { white-space: normal; }
 @media (max-width: 640px) { .kicker { letter-spacing: 0.2em; font-size: 12px; gap: 12px; } }
 /* 3D objects on their stands (website/tools/featicons.*) in Play for It and The Club */
 .feat-ic { display: block; flex: none; height: auto; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.45)); transition: transform 0.6s cubic-bezier(.2, .7, .2, 1); }
-#club .notes .feat-ic { width: 92px; margin: -14px -6px -14px -10px; }
-#club .notes li:hover .feat-ic { transform: translateY(-4px); }
-@media (max-width: 640px) { #club .notes .feat-ic { width: 80px; } }
-@media (prefers-reduced-motion: reduce) { .feat-ic { transition: none; } #club .notes li:hover .feat-ic { transform: none; } }
-#club .notes li { padding: 16px 18px; gap: 12px; }
-#club .notes .feat-ic { width: 84px; margin: -12px -4px -12px -8px; }
-#club .notes li > div { padding-inline-start: 14px; }
-#club .notes li > div > b { font-size: 23px; }
-#club .notes li > div > span { font-size: 15px; }
 .hero .crest-lg { width: min(60vw, 290px); }
 .hero h1 img { width: min(86vw, 700px); }
 .hero .wrap { padding-block: 36px 84px; gap: 16px; }
@@ -618,15 +485,6 @@ html:not([lang="en"]) .kicker { white-space: normal; }
 
 /* ---------- The Regulars: the portrait fills the card, a short plate under it */
 .split.company { align-items: center; }
-#arrive .company-side .cast article { padding: 0 0 12px; gap: 6px; }
-#arrive .company-side .cast .portrait { margin: 0; aspect-ratio: 1 / 0.84; }
-#arrive .cast .portrait img { object-position: 50% 24%; }
-#arrive .company-side .cast h4 { margin-top: 10px; font-size: 27px; }
-#arrive .company-side .cast em { padding: 0; border: 0; background: none; box-shadow: none; font: 600 10.5px/1.2 var(--ui); letter-spacing: 0.26em; color: var(--gold-hi); overflow: visible; white-space: normal; text-align: center; }
-#arrive .cast .ticon { display: none; }
-#arrive .cast .trait { margin: 0; }
-#arrive .cast .trait p { padding: 0 14px; font-size: 14px; line-height: 1.4; color: #ddd8c8; }
-#arrive .cast article::after { margin-top: auto; width: 56%; }
 
 /* ---------- Rounds: larger tiles on the stand */
 .wind-row.plinth { max-width: 760px; }
@@ -636,7 +494,6 @@ html:not([lang="en"]) .kicker { white-space: normal; }
 /* the crest never rides up under the top bar on short screens */
 .hero .crest-lg { width: min(60vw, 290px, 30vh); }
 .hero .wrap { padding-block: 44px 56px; }
-.side-h.crowned > span:first-child { white-space: nowrap; }
 
 /* V57 (2026-11-13): the opening scene, The Regulars and Rounds sit on the user's reference paintings
    as whole scenes (never cut-outs); words stay HTML. --u is one reference pixel. */
@@ -665,57 +522,10 @@ html:not([lang="en"]) .kicker { white-space: normal; }
 }
 
 .scene-bg { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: left bottom; pointer-events: none; }
-.scene-reg::before { content: none; }
-.scene-reg .side-h { font: 600 14px/1 var(--display); letter-spacing: 0.34em; }
-.cast2 { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(10px, 1.1vw, 18px); }
-.cast2 article { position: relative; container-type: inline-size; aspect-ratio: 278 / 370; border-radius: 3.2% / 2.4%; overflow: hidden; box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45); background: #0c2a20; }
-.cast2 article > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.cast2 .plate { position: absolute; left: 7%; right: 7%; top: 62.6%; display: flex; flex-direction: column; align-items: center; text-align: center; }
-.cast2 h4 { font: 500 11.4cqw/1 var(--serif); color: #fbf6e8; letter-spacing: 0.01em; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
-.cast2 em { margin-top: 3.1cqw; font: 600 max(8px, 4.3cqw)/1 var(--ui); font-style: normal; letter-spacing: 0.24em; text-transform: uppercase; color: #e6bd62; white-space: nowrap; }
-.cast2 p { margin-top: 3.6cqw; font: 400 max(11.5px, 5.5cqw)/1.28 var(--ui); color: #f1ecdd; text-wrap: balance; }
-@media (min-width: 1000px) {
-  .scene-reg { min-height: min(56.28vw, 1182px); }
-  .scene-reg > .wrap { max-width: 2100px; padding: 4.4vw 5.6vw 4.6vw 8.6vw; }
-  .scene-reg .split.company { grid-template-columns: 31fr 51fr; gap: 4.2vw; align-items: start; }
-  .scene-reg .head { margin-top: 3.4vw; }
-  .scene-reg .sub { font-size: clamp(24px, 2.5vw, 44px); }
-  .scene-reg .story p { font-size: clamp(14px, 1.22vw, 20px); line-height: 1.5; }
-  .scene-reg .story { max-width: 30vw; }
-}
 @media (max-width: 999px) {
   .scene-bg { inset: 0 auto auto 0; width: 1100px; max-width: none; height: auto; -webkit-mask-image: linear-gradient(#000 60px, transparent 250px); mask-image: linear-gradient(#000 60px, transparent 250px); }
-  .scene-reg > .wrap { padding-top: 104px; }
-}
-@media (max-width: 639px) {
-  .cast2 { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: -16px; padding: 4px 16px 22px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  .cast2::-webkit-scrollbar { display: none; }
-  .cast2 article { flex: 0 0 66vw; scroll-snap-align: center; }
 }
 
-.scene-rounds { --sh: min(30.7vw, 645px); --u: calc(var(--sh) / 482); background: #06110d; }
-.scene-rounds::before { content: none; }
-.sr-art { position: relative; height: var(--sh); overflow: hidden; }
-.sr-in { position: absolute; top: 0; right: 0; height: 100%; aspect-ratio: 1570 / 482; }
-.sr-art { max-width: 2100px; margin: 0 auto; }
-.sr-in img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.sr-in b { position: absolute; left: calc(var(--x) / 1570 * 100%); top: 79.1%; transform: translate(-50%, -50%); font: 600 max(9px, calc(15 * var(--u)))/1 var(--display); letter-spacing: 0.22em; padding-left: 0.22em; text-transform: uppercase; color: #f0d48a; white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
-@media (min-width: 1280px) {
-  .scene-rounds { height: var(--sh); }
-  .scene-rounds .sr-art { position: absolute; inset: 0; z-index: 0; }
-  .scene-rounds > .wrap { position: absolute; inset: 0; max-width: 2100px; margin: 0 auto; padding: 0 0 0 8vw; justify-content: center; pointer-events: none; }
-  .scene-rounds .head { max-width: 31vw; pointer-events: auto; gap: calc(15 * var(--u)); }
-  .scene-rounds .title { font-size: calc(62 * var(--u)); }
-  .scene-rounds .sub { font-size: calc(28 * var(--u)); }
-  .scene-rounds .story p { font-size: max(13px, calc(16.5 * var(--u))); line-height: 1.5; }
-}
-@media (max-width: 1279px) {
-  .scene-rounds { --sh: min(60.25vw, 460px); }
-  .scene-rounds > .wrap { padding-bottom: 8px; }
-  .sr-in { right: calc(-80 * var(--u)); }
-  .sr-art { -webkit-mask-image: linear-gradient(transparent, #000 22%); mask-image: linear-gradient(transparent, #000 22%); }
-  .sr-in b { letter-spacing: 0.14em; padding-left: 0.14em; }
-}
 
 /* V58 (2026-11-13): Play for It and The Club notes are the reference cards, one whole picture each, words in HTML. */
 .pcards { display: grid; gap: clamp(10px, 1.2vw, 18px); padding: 0; margin: 0; list-style: none; }
@@ -723,41 +533,8 @@ html:not([lang="en"]) .kicker { white-space: normal; }
 .pcards > *::before, .pcards > *::after { content: none !important; }
 .pcards > * > img { display: block; width: 100%; height: auto; }
 .pcards .pc-text { position: absolute; }
-.club4 { grid-template-columns: repeat(4, 1fr); }
-.club4 > li { border-radius: 4.6% / 14.5%; overflow: hidden; }
-.club4 > li > img { transform: scale(1.028, 1.085); }
-.club4 .pc-text { border: 0 !important; padding: 0 !important; margin: 0 !important; left: 42.5%; right: 3%; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; gap: 1.6cqw; text-align: start; }
-.club4 b { font: 600 6.2cqw/1.1 var(--serif); color: #fbf6e8; letter-spacing: 0.01em; }
-.club4 span { font: 400 max(11px, 4.3cqw)/1.25 var(--ui); color: #e6dfcd; }
-@media (max-width: 1100px) { .club4 { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 600px) { .club4 { grid-template-columns: minmax(0, 420px); justify-content: center; } }
 
 /* V59 (2026-11-13): Tea, Gold & Dice on the reference scene. */
-.rt-notes > article { border-radius: 3.4% / 15%; overflow: hidden; }
-.rt-notes .pc-text { left: 21.5%; right: 3%; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; gap: 0.8cqw; text-align: start; }
-.rt-notes h4 { font: italic 500 5.9cqw/1.1 var(--serif); color: #fbf6e8; margin: 0; }
-.rt-notes p { font: 400 max(11px, 3.55cqw)/1.3 var(--ui); color: #e9e2d0; }
-.rt-art { display: none; }
-@media (min-width: 1100px) {
-  .scene-ritual { --sh: min(33.12vw, 696px); --u: calc(var(--sh) / 520); height: var(--sh); background: #06110d; }
-  .scene-ritual::before { content: none; }
-  .rt-art { display: block; position: absolute; inset: 0; z-index: 0; }
-  .rt-art img { display: block; height: 100%; width: auto; margin: 0 auto; }
-  .scene-ritual > .wrap { position: absolute; top: 0; bottom: 0; left: 50%; width: calc(1570 * var(--u)); max-width: none; transform: translateX(-50%); padding: 0; display: block; }
-  .scene-ritual .head { position: absolute; left: calc(88 * var(--u)); top: calc(34 * var(--u)); gap: calc(13 * var(--u)); width: calc(600 * var(--u)); }
-  .scene-ritual .title { font-size: calc(45 * var(--u)); }
-  .scene-ritual .sub { font-size: calc(22 * var(--u)); max-width: none; }
-  .scene-ritual .rt-tray { display: none; }
-  .scene-ritual .rt-notes { display: block; position: static; }
-  .scene-ritual .rt-notes > article { position: absolute !important; left: calc(var(--x) * var(--u)); top: calc(332 * var(--u)); width: calc(448 * var(--u)); height: calc(102 * var(--u)); border-radius: 0; overflow: visible; }
-  .scene-ritual .rt-notes > article > img { visibility: hidden; }
-}
-@media (max-width: 1099px) {
-  .scene-ritual > .wrap { gap: 18px; }
-  .rt-notes { grid-template-columns: repeat(3, 1fr); }
-  .rt-tray img { aspect-ratio: 900 / 290; width: 100%; height: auto; object-fit: cover; }
-}
-@media (max-width: 900px) { .rt-notes { grid-template-columns: minmax(0, 520px); justify-content: center; } }
 @media (max-width: 1023px) { .top nav { display: none; } .tools { margin-inline-start: auto; } }
 /* Retest 2: the language menu opens from the button's start edge on phones, so every name stays on screen */
 @media (max-width: 640px) { .lang-menu { inset-inline-end: auto; inset-inline-start: 0; } }
@@ -768,33 +545,8 @@ html:not([lang="en"]) .kicker { white-space: normal; }
 /* V60 (2026-11-13): And the Details uses the seven reference cards. */
 
 /* V61 (2026-11-13): Learn on the reference scene. */
-.ln-art { display: none; }
-.ln-crop img { width: 100%; height: auto; display: block; }
-@media (min-width: 1100px) {
-  .scene-learn { --sh: min(49.22vw, 1034px); --u: calc(var(--sh) / 880); height: var(--sh); background: #06110d; }
-  .scene-learn::before { content: none; }
-  .ln-art { display: block; position: absolute; inset: 0; z-index: 0; }
-  .ln-art img { display: block; height: 100%; width: auto; margin: 0 auto; }
-  .scene-learn > .wrap { position: absolute; top: 0; bottom: 0; left: 50%; width: calc(1788 * var(--u)); max-width: none; transform: translateX(-50%); padding: 0; display: block; }
-  .scene-learn .split { display: block; }
-  .scene-learn .ln-crop { display: none; }
-  .scene-learn .head { position: absolute; left: calc(1062 * var(--u)); top: calc(58 * var(--u)); width: calc(512 * var(--u)); gap: calc(15 * var(--u)); }
-  .scene-learn .title { font-size: calc(98 * var(--u)); line-height: 1; }
-  .scene-learn .sub { font-size: calc(41 * var(--u)); max-width: none; }
-  .scene-learn .story { display: flex; flex-direction: column; gap: calc(18 * var(--u)); }
-  .scene-learn .story p { font-size: max(13px, calc(23.5 * var(--u))); line-height: 1.34; margin: 0; }
-  .scene-learn .timeline { display: block; position: static; }
-  .scene-learn .timeline::before { content: none; }
-  .scene-learn .timeline li { position: absolute; left: calc(var(--x) * var(--u)); top: calc(708 * var(--u)); width: calc(280 * var(--u)); margin-left: calc(-140 * var(--u)); padding: 0; gap: calc(12 * var(--u)); }
-  .scene-learn .timeline .dot { display: none; }
-  .scene-learn .timeline h4 { font-size: calc(31 * var(--u)); }
-  .scene-learn .timeline p { font-size: max(12px, calc(21 * var(--u))); line-height: 1.38; color: #ece6d6; max-width: calc(230 * var(--u)); }
-}
 
 /* V62 (2026-11-13): Play opens on the reference's moon-gate strip, one whole picture fading into the section. */
-.pl-top { position: absolute; top: 0; right: 0; z-index: 0; width: 100%; min-width: 900px; max-width: none; height: auto; pointer-events: none; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
-.scene-play::before { content: none; }
-@media (max-width: 700px) { .pl-top { opacity: 0.6; } }
 
 /* V63 (2026-11-13): the closing scene and The House sit on their reference rooms. */
 .scene-final::before { content: none; }
@@ -830,46 +582,12 @@ html:not([lang="en"]) .kicker { white-space: normal; }
 }
 
 
-.cl-art { display: none; }
-@media (min-width: 1280px) {
-  .scene-club { --sh: min(44.52vw, 1000px); --u: calc(var(--sh) / 837); height: var(--sh); background: #06140f; padding: 0; }
-  .scene-club::before, .scene-club > .deco { display: none; content: none; }
-  .cl-art { display: block; position: absolute; inset: 0; z-index: 0; }
-  .cl-art img { display: block; height: 100%; width: auto; margin: 0 auto; }
-  .scene-club > .wrap { position: absolute; top: 0; bottom: 0; left: 50%; width: calc(1880 * var(--u)); max-width: none; transform: translateX(-50%); padding: 0; display: block; }
-  .scene-club .split { display: block; }
-  .scene-club .head { position: absolute; left: calc(1040 * var(--u)); top: calc(100 * var(--u)); width: calc(700 * var(--u)); gap: calc(16 * var(--u)); }
-  .scene-club .kicker { font-size: max(11px, calc(17 * var(--u))); gap: calc(22 * var(--u)); }
-  .scene-club .kicker .ring { width: calc(56 * var(--u)); height: calc(56 * var(--u)); }
-  .scene-club .title { font-size: calc(98 * var(--u)); line-height: 1; }
-  .scene-club .head .rule { margin-block: calc(4 * var(--u)); }
-  #club.scene-club .sub { font-size: calc(34 * var(--u)); max-width: none; }
-  .scene-club .story { display: flex; flex-direction: column; gap: calc(18 * var(--u)); }
-  .scene-club .story p { font-size: max(13px, calc(24 * var(--u))); line-height: 1.34; margin: 0; max-width: calc(640 * var(--u)); }
-  .scene-club .shot.device.tablet { position: absolute; left: calc(254 * var(--u)); top: calc(120 * var(--u)); width: calc(690 * var(--u)); height: calc(382 * var(--u)); margin: 0; padding: 0; border-radius: calc(20 * var(--u)); overflow: hidden; }
-  .scene-club .shot.device.tablet::after, .scene-club .shot.device.tablet::before { content: none; }
-  .scene-club .shot.device.tablet img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; padding: 0; border-radius: 0; box-shadow: none; background: none; }
-  .scene-club .club4 { display: block; position: static; margin: 0; }
-  .scene-club .club4 li { position: absolute; left: calc(var(--x) * var(--u)); top: calc(622 * var(--u)); width: calc(var(--w) * var(--u)); height: calc(121 * var(--u)); padding: 0; }
-  .scene-club .club4 li img { width: 100%; height: 100%; transform: none; }
-}
 
 
 /* Play: the heading and notes at the reference's scale. */
-#play .title { font-size: clamp(54px, 7vw, 104px); }
-#play .head .sub { font-size: clamp(22px, 2.3vw, 34px); }
-@media (min-width: 900px) {
-  #play .story p { font-size: clamp(17px, 1.45vw, 21px); line-height: 1.5; }
-  #play .notes li { padding: 22px 24px; }
-  #play .notes li > div > b { font-size: clamp(21px, 1.7vw, 25px); }
-  #play .notes li > div > span { font-size: clamp(15px, 1.2vw, 17px); }
-}
 /* V65 (2026-11-13): And the Details and Play for It sit in their reference rooms on wide screens; each card lies where the reference has it. */
 :lang(hi) .rt-n, :lang(ar) .rt-n { letter-spacing: 0.04em; margin-inline-end: 0; }
 /* Second pass against the references: heading scale in The Regulars and Rounds, larger rows in Variations, larger World Tour stamps. */
-@media (min-width: 1000px) { .scene-reg .title { font-size: min(3.7vw, 78px); } }
-.scene-rounds .sub { max-width: none; }
-@media (min-width: 1280px) { .scene-rounds .title { font-size: calc(78 * var(--u)); } .scene-rounds .story p { font-size: max(13px, calc(17.5 * var(--u))); } }
 @media (min-width: 1100px) {
   .scene-final { --u: calc(100vw / 1973); height: calc(797 * var(--u)); }
   .scene-final > .wrap { padding-block: calc(58 * var(--u)) 0; gap: calc(13 * var(--u)); }
@@ -881,7 +599,6 @@ html:not([lang="en"]) .kicker { white-space: normal; }
   .scene-final .btn { margin-top: calc(6 * var(--u)); min-height: max(50px, calc(72 * var(--u))); min-width: calc(400 * var(--u)); font-size: max(13px, calc(19 * var(--u))); }
 }
 /* Right-to-left: the Rounds words keep their place beside the painted tiles; the Variations dish moves clear of the words. */
-@media (min-width: 1280px) { [dir="rtl"] .scene-rounds > .wrap { direction: ltr; } [dir="rtl"] .scene-rounds .head { direction: rtl; } }
 /* the tile dish keeps clear of the kicker on narrow phones */
 /* Phone fixes (2026-11-13): the prologue painting drifts gently; Contact shows the reference's tile on its tray. */
 @keyframes pro-drift { from { transform: scale(1.03) translate3d(0, 0, 0); } to { transform: scale(1.12) translate3d(-1.6%, -1.2%, 0); } }
@@ -909,18 +626,10 @@ html:lang(hi) body * { letter-spacing: normal !important; }
 .chapter[tabindex="-1"]:focus { outline: none; }
 /* Jost draws the macron of ō beside the letter ("Jansō", "Shōwa"): those two letters come from a system sans */
 @font-face { font-family: "UI Macron"; src: local("Avenir Next"), local("Helvetica Neue"), local("Roboto"), local("Segoe UI"), local("Arial"), local("DejaVu Sans"); unicode-range: U+014C-014D, U+0304; }
-#learn { scroll-margin-top: 40px; }
-
-/* ---------- retest round 2 leftovers: readable floors and tap sizes (no layout changes) */
-.cast2 em { font-size: max(11px, 4.3cqw); letter-spacing: 0.16em; }
-.cast2 p { font-size: max(11px, 5.5cqw); line-height: 1.2; }
-.rt-notes p { font-size: max(12px, 3.55cqw); }
-.sr-in b { font-size: max(11px, calc(15 * var(--u))); letter-spacing: 0.14em; padding-left: 0.14em; }
 .scene-hero .motto { font-size: max(12px, calc(17 * var(--u))); }
 .scene-hero .hero-cta .btn { font-size: max(12px, calc(17 * var(--u))); min-height: max(44px, calc(58 * var(--u))); }
 @media (pointer: coarse) { .top nav a { padding-block: 14px; } }
 /* five Learn steps in two columns: the last one sits centred on its own row */
-@media (min-width: 641px) and (max-width: 1080px) { .timeline li:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: 50%; } }
 /* the variation filters wrap two by two on narrow phones, never leaving one alone */
 /* the three family rows open the matching view of all thirty-one */
 </style>
@@ -980,123 +689,140 @@ html:lang(hi) body * { letter-spacing: normal !important; }
   </section>
 
   <!-- I. The Regulars: AI players -->
-  <section class="chapter scene-reg" id="arrive">
-    <img class="scene-bg" src="scenes/regulars.jpg" srcset="scenes/regulars-1200.jpg 1200w, scenes/regulars.jpg 1672w" sizes="(max-width: 999px) 1100px, 100vw" alt="" aria-hidden="true" width="1672" height="941" loading="lazy">
-    <div class="wrap">
-      <div class="split company">
-        <div class="head">
-          <p class="kicker"><span class="ring"><span class="icon">{{ICON:armchair}}</span></span>Players worth beating</p>
-          <h2 class="title">The Regulars</h2>
-          <div class="rule"></div>
-          <p class="sub">Sharpen your game before you face the world.</p>
-          <div class="story">
-            <p>Five AI players, ready whenever you are. Practise until your reads are quick, then take your game online.</p>
-            <p>Short of a fourth? They fill any empty seat, each in a style of their own.</p>
-          </div>
+  <section class="chapter c-reg" id="arrive">
+    <img class="c-bg" src="scenes/regulars.jpg" srcset="scenes/regulars-1200.jpg 1200w, scenes/regulars.jpg 1672w" sizes="100vw" alt="" aria-hidden="true" width="1672" height="941" loading="lazy">
+    <div class="wrap c-reg-in">
+      <div class="head">
+        <p class="kicker"><span class="ring"><span class="icon">{{ICON:armchair}}</span></span>Players worth beating</p>
+        <h2 class="title">The Regulars</h2>
+        <div class="rule"></div>
+        <p class="sub">Sharpen your game before you face the world.</p>
+        <div class="story">
+          <p>Five AI players, ready whenever you are. Practise until your reads are quick, then take your game online.</p>
+          <p>Short of a fourth? They fill any empty seat, each in a style of their own.</p>
         </div>
-        <div class="company-side">
-          <h3 class="side-h"><span>At the table</span></h3>
-          <div class="cast2">
-            <article><img src="cast/mei.webp" alt="" width="556" height="740" loading="lazy"><div class="plate"><h4>Mei</h4><em>The Teacher</em><p>Explains every move as she plays.</p></div></article>
-            <article><img src="cast/rex.webp" alt="" width="556" height="740" loading="lazy"><div class="plate"><h4>Rex</h4><em>The Shark</em><p>Quick and aggressive. Leave a gap, he takes it.</p></div></article>
-            <article><img src="cast/hiro.webp" alt="" width="556" height="740" loading="lazy"><div class="plate"><h4>Hiro</h4><em>The Wall</em><p>Patient. Gives nothing away.</p></div></article>
-            <article><img src="cast/lucky.webp" alt="" width="556" height="740" loading="lazy"><div class="plate"><h4>Lucky</h4><em>The Gambler</em><p>Chases big hands, and sometimes lands them.</p></div></article>
-            <article><img src="cast/amara.webp" alt="" width="556" height="740" loading="lazy"><div class="plate"><h4>Amara</h4><em>The Zen Player</em><p>Calm and conservative. Rarely rattled.</p></div></article>
-            <article><img src="cast/friends.webp" alt="" width="556" height="740" loading="lazy"><div class="plate"><h4>Your Friends</h4><em>Always welcome</em><p>Start a table, share the link, and play together in seconds.</p></div></article>
-          </div>
-        </div>
+      </div>
+      <div class="c-reg-side">
+        <h3 class="c-side-h"><span>At the table</span></h3>
+        <ul class="c-cast">
+          <li><img src="cast/mei.webp" alt="" width="556" height="740" loading="lazy"><div class="c-plate"><h4>Mei</h4><em>The Teacher</em><p>Explains every move as she plays.</p></div></li>
+          <li><img src="cast/rex.webp" alt="" width="556" height="740" loading="lazy"><div class="c-plate"><h4>Rex</h4><em>The Shark</em><p>Quick and aggressive. Leave a gap, he takes it.</p></div></li>
+          <li><img src="cast/hiro.webp" alt="" width="556" height="740" loading="lazy"><div class="c-plate"><h4>Hiro</h4><em>The Wall</em><p>Patient. Gives nothing away.</p></div></li>
+          <li><img src="cast/lucky.webp" alt="" width="556" height="740" loading="lazy"><div class="c-plate"><h4>Lucky</h4><em>The Gambler</em><p>Chases big hands, and sometimes lands them.</p></div></li>
+          <li><img src="cast/amara.webp" alt="" width="556" height="740" loading="lazy"><div class="c-plate"><h4>Amara</h4><em>The Zen Player</em><p>Calm and conservative. Rarely rattled.</p></div></li>
+          <li><img src="cast/friends.webp" alt="" width="556" height="740" loading="lazy"><div class="c-plate"><h4>Your Friends</h4><em>Always welcome</em><p>Start a table, share the link, and play together in seconds.</p></div></li>
+        </ul>
       </div>
     </div>
   </section>
 
   <!-- II. Learn -->
-  <section class="chapter alt scene-learn" id="learn">
-    <div class="ln-art" aria-hidden="true"><img src="scenes/learn.jpg" srcset="scenes/learn-1200.jpg 1200w, scenes/learn.jpg 1788w" sizes="100vw" alt="" width="1788" height="880" loading="lazy"></div>
-    <div class="wrap">
-      <div class="split flip">
-        <div class="head">
-          <p class="kicker"><span class="ring"><span class="icon">{{ICON:book-open}}</span></span>The Academy</p>
-          <h2 class="title">Learn</h2>
-          <div class="rule"></div>
-          <p class="sub">Never played? Perfect.</p>
-          <div class="story">
-            <p>Mei sits beside you for your first hand, explaining each tile and suggesting your discard.</p>
-            <p>Then the Academy takes you from your first pung to reading the whole table, one short voiced lesson at a time.</p>
+  <section class="chapter alt c-learn" id="learn">
+    <div class="c-clip">
+      <div class="c-stage c-ln-stage">
+        <img class="c-ln-art" src="scenes/learn.jpg" srcset="scenes/learn-1200.jpg 1200w, scenes/learn.jpg 1788w" sizes="(min-width: 1100px) 100vw, 180vw" alt="" aria-hidden="true" width="1788" height="880" loading="lazy">
+        <div class="c-ln-screen" role="img" aria-label="The Academy on a laptop: the Foundations path, with The Basics and Play done, Scoring in progress and Winds and rounds next.">
+          <div class="c-ui" aria-hidden="true">
+            <div class="c-ui-bar"><span class="c-ui-logo"><img src="assets/crest-256.webp" alt="" width="24" height="24">JongClub</span><span class="c-ui-nav"><i>Home</i><i>Play</i><i class="on">Learn</i><i>Mini-games</i><i>Club</i></span><span class="c-ui-pts">{{ICON:star}}<b>1,240</b></span></div>
+            <div class="c-ui-top">
+              <div><p class="c-ui-eye">The Academy</p><p class="c-ui-h">Mahjong, step by step</p></div>
+              <div class="c-ui-prog"><p><span>My progress</span><b>2 of 8</b></p><span class="c-ui-meter"><i style="width: 31%"></i></span><small>Foundations · India Rules</small></div>
+            </div>
+            <div class="c-ui-tabs"><i class="on">Foundations <small>1–8</small></i><i>Mastering Mahjong <small>9–12</small></i><i>Variations <small>13+</small></i></div>
+            <ol class="c-ui-path">
+              <li class="done"><span class="c-ui-node">{{ICON:check}}</span><span class="c-ui-ic">{{ICON:book-open}}</span><span class="c-ui-t"><b>The Basics</b><em>Tiles, suits, sets and pairs</em></span><span class="c-ui-st">Done</span></li>
+              <li class="done"><span class="c-ui-node">{{ICON:check}}</span><span class="c-ui-ic">{{ICON:hand-helping}}</span><span class="c-ui-t"><b>Play</b><em>A guided game with Mei</em></span><span class="c-ui-st">Done</span></li>
+              <li class="now"><span class="c-ui-node">3</span><span class="c-ui-ic">{{ICON:calculator}}</span><span class="c-ui-t"><b>Scoring</b><em>What a win pays in India Rules</em><span class="c-ui-meter"><i style="width: 60%"></i></span></span><span class="c-ui-cta">Continue{{ICON:chevron-right}}</span></li>
+              <li><span class="c-ui-node">4</span><span class="c-ui-ic">{{ICON:clock-3}}</span><span class="c-ui-t"><b>Winds and rounds</b><em>Seat winds, the wall and the four rounds</em></span><span class="c-ui-go">Start</span></li>
+            </ol>
           </div>
         </div>
-        <figure class="shot ln-crop"><img src="scenes/learn-laptop.jpg" width="880" height="560" loading="lazy" alt="The Academy open on a laptop beside a tea bowl, two tiles and a branch of blossom."></figure>
       </div>
-      <ol class="timeline">
-        <li style="--x: 318"><span class="dot"><span class="icon">{{ICON:hand-helping}}</span></span><h4 role="heading" aria-level="3">Guided Game</h4><p>A real hand, with Mei beside you.</p></li>
-        <li style="--x: 601"><span class="dot"><span class="icon">{{ICON:mic}}</span></span><h4 role="heading" aria-level="3">Voiced Lessons</h4><p>Captioned lessons, each with a quick test.</p></li>
-        <li style="--x: 893"><span class="dot"><span class="icon">{{ICON:target}}</span></span><h4 role="heading" aria-level="3">Placement</h4><p>Already play? A short test finds your level.</p></li>
-        <li style="--x: 1180"><span class="dot"><span class="icon">{{ICON:calendar-check}}</span></span><h4 role="heading" aria-level="3">Daily Drills</h4><p>Eight quick questions a day.</p></li>
-        <li style="--x: 1468"><span class="dot"><span class="icon">{{ICON:chart-line}}</span></span><h4 role="heading" aria-level="3">Game Analysis</h4><p>See what went right and wrong.</p></li>
+    </div>
+    <div class="wrap c-ln-in">
+      <div class="head">
+        <p class="kicker"><span class="ring"><span class="icon">{{ICON:book-open}}</span></span>The Academy</p>
+        <h2 class="title">Learn</h2>
+        <div class="rule"></div>
+        <p class="sub">Never played? Perfect.</p>
+        <div class="story">
+          <p>Mei sits beside you for your first hand, explaining each tile and suggesting your discard.</p>
+          <p>Then the Academy takes you from your first pung to reading the whole table, one short voiced lesson at a time.</p>
+        </div>
+      </div>
+      <ol class="c-ln-feats">
+        <li style="--x: 318"><span class="c-dot">{{ICON:graduation-cap}}</span><h4 role="heading" aria-level="3">Guided Game</h4><p>A real hand, with Mei beside you.</p></li>
+        <li style="--x: 601"><span class="c-dot">{{ICON:mic}}</span><h4 role="heading" aria-level="3">Voiced Lessons</h4><p>Captioned lessons, each with a quick test.</p></li>
+        <li style="--x: 893"><span class="c-dot">{{ICON:target}}</span><h4 role="heading" aria-level="3">Placement</h4><p>Already play? A short test finds your level.</p></li>
+        <li style="--x: 1180"><span class="c-dot">{{ICON:calendar-check}}</span><h4 role="heading" aria-level="3">Daily Drills</h4><p>Eight quick questions a day.</p></li>
+        <li style="--x: 1468"><span class="c-dot">{{ICON:chart-line}}</span><h4 role="heading" aria-level="3">Game Analysis</h4><p>See what went right and wrong.</p></li>
       </ol>
     </div>
   </section>
 
   <!-- III. Play -->
-  <section class="scene-play chapter" id="play">
-    <img class="pl-top" src="scenes/play-top.jpg" alt="" aria-hidden="true" width="1182" height="290" loading="lazy">
-    <div class="wrap">
+  <section class="chapter c-play" id="play">
+    <img class="c-pl-top" src="scenes/play-top.jpg" alt="" aria-hidden="true" width="1182" height="290" loading="lazy">
+    <div class="wrap c-pl-in">
       <div class="head">
         <p class="kicker"><span class="ring"><span class="icon">{{ICON:play}}</span></span>At the table</p>
         <h2 class="title">Play</h2>
         <div class="rule"></div>
         <p class="sub">The real game, on a 3D table you can lean into.</p>
       </div>
-      <figure class="shot framed"><img src="shots/table-1800.jpg" srcset="shots/table-1800.jpg 1800w, shots/table.jpg 2400w" sizes="100vw" width="2400" height="1500" alt="A hand of India Rules in play on Classic Ivory tiles: the discards are filling the green felt, and Mei, Rex and Amara are at the table."></figure>
-      <div class="split">
+      <figure class="c-pl-shot"><img src="shots/play-2400.jpg" srcset="shots/play-1600.jpg 1600w, shots/play-2400.jpg 2400w, shots/play.jpg 3600w" sizes="(min-width: 1280px) min(94vw, 1760px), 100vw" width="3600" height="1800" loading="lazy" alt="A hand of India Rules in play on the green felt: discards fill the middle, Rex, Amara and Mei sit round the table, and the round, the last discard and a hint to throw the 3 Character float over it."></figure>
+      <div class="c-pl-foot">
         <div class="story">
           <p>Every discard is called aloud. Claims, kongs and wins play out on the felt as the camera follows.</p>
           <p>Stuck? JongBot suggests a play and explains why. Turn hints off when you're ready.</p>
         </div>
-        <ul class="notes">
-          <li><span class="badge"><span class="icon">{{ICON:lightbulb}}</span></span><div><b>JongBot Hints</b><span>What to play, and why</span></div></li>
-          <li><span class="badge"><span class="icon">{{ICON:volume-2}}</span></span><div><b>Table Callers</b><span>Every pung, out loud</span></div></li>
-          <li><span class="badge"><span class="icon">{{ICON:rotate-3d}}</span></span><div><b>Free Camera</b><span>Zoom, tilt and turn</span></div></li>
-          <li><span class="badge"><span class="icon">{{ICON:repeat}}</span></span><div><b>Replays</b><span>Review your key moments</span></div></li>
+        <ul class="c-pl-notes">
+          <li><span class="c-badge">{{ICON:lightbulb}}</span><div><b>JongBot Hints</b><span>What to play, and why</span></div></li>
+          <li><span class="c-badge">{{ICON:volume-2}}</span><div><b>Table Callers</b><span>Every pung, out loud</span></div></li>
+          <li><span class="c-badge">{{ICON:rotate-3d}}</span><div><b>Free Camera</b><span>Zoom, tilt and turn</span></div></li>
+          <li><span class="c-badge">{{ICON:repeat}}</span><div><b>Replays</b><span>Review your key moments</span></div></li>
         </ul>
       </div>
     </div>
   </section>
 
-  <section class="chapter alt scene-rounds" id="rounds">
-    <div class="wrap">
-    <div class="head">
-      <p class="kicker"><span class="ring"><span class="icon">{{ICON:clock-3}}</span></span>The four winds</p>
-      <h2 class="title">Rounds</h2>
-      <div class="rule"></div>
-      <p class="sub">One evening, all the way round the table.</p>
-      <div class="story">
-        <p>Four rounds, East to North. The deal passes on, and the prevailing wind changes what scores. Play one round over coffee, or all four.</p>
+  <section class="chapter alt c-rounds" id="rounds">
+    <div class="c-clip">
+      <div class="c-stage c-sr-stage">
+        <img src="scenes/rounds.jpg" srcset="scenes/rounds-1200.jpg 1200w, scenes/rounds.jpg 1570w" sizes="(min-width: 1100px) 100vw, 200vw" alt="Four ivory wind tiles with painted scenes standing on a lacquer stand" width="1570" height="482" loading="lazy">
+        <ul class="c-sr-winds"><li style="--x: 803">East</li><li style="--x: 989">South</li><li style="--x: 1174">West</li><li style="--x: 1360">North</li></ul>
       </div>
     </div>
-    </div>
-    <div class="sr-art" role="list">
-      <div class="sr-in"><img src="scenes/rounds.jpg" srcset="scenes/rounds-1200.jpg 1200w, scenes/rounds.jpg 1570w" sizes="(max-width: 1279px) 200vw, 100vw" alt="Four ivory wind tiles with painted scenes standing on a lacquer stand" width="1570" height="482" loading="lazy">
-        <b role="listitem" style="--x: 803">East</b><b role="listitem" style="--x: 989">South</b><b role="listitem" style="--x: 1174">West</b><b role="listitem" style="--x: 1360">North</b>
+    <div class="wrap c-sr-in">
+      <div class="head">
+        <p class="kicker"><span class="ring"><span class="icon">{{ICON:clock-3}}</span></span>The four winds</p>
+        <h2 class="title">Rounds</h2>
+        <div class="rule"></div>
+        <p class="sub">One evening, all the way round the table.</p>
+        <div class="story">
+          <p>Four rounds, East to North. The deal passes on, and the prevailing wind changes what scores. Play one round over coffee, or all four.</p>
+        </div>
       </div>
     </div>
   </section>
 
 
-  <section class="chapter ritual scene-ritual" id="ritual">
-    <div class="rt-art" aria-hidden="true"><img src="scenes/ritual.jpg" srcset="scenes/ritual-1200.jpg 1200w, scenes/ritual.jpg 1570w" sizes="100vw" alt="" width="1570" height="520" loading="lazy"></div>
-    <div class="wrap">
+  <section class="chapter c-ritual" id="ritual">
+    <div class="c-clip">
+      <div class="c-stage c-rt-stage"><img src="scenes/ritual.jpg" srcset="scenes/ritual-1200.jpg 1200w, scenes/ritual.jpg 1570w" sizes="(min-width: 1100px) 100vw, 200vw" alt="A lacquer tray with a steaming tea bowl, a red tea caddy, bone dice on a brass dish and gold ingots." width="1570" height="520" loading="lazy"></div>
+    </div>
+    <div class="wrap c-rt-in">
       <div class="head">
         <p class="kicker"><span class="ring"><span class="icon">{{ICON:coffee}}</span></span>Around the table</p>
         <h2 class="title">Tea, Gold &amp; Dice</h2>
         <div class="rule"></div>
         <p class="sub">A side table at every corner, as fine clubs lay it.</p>
       </div>
-      <figure class="shot rt-tray"><img src="scenes/ritual-tray-900.jpg" width="900" height="290" loading="lazy" alt="A lacquer tray with a steaming tea bowl, a red tea caddy, bone dice on a brass dish and gold ingots."></figure>
-      <div class="ritual-notes pcards rt-notes">
-        <article style="--x: 100"><img src="cards/ritual-tea.webp" alt="" width="896" height="204" loading="lazy" aria-hidden="true"><div class="pc-text"><h4 role="heading" aria-level="3">Pass the Tea</h4><p>Once a hand, pour a bowl for another player.</p></div></article>
-        <article style="--x: 562"><img src="cards/ritual-gold.webp" alt="" width="896" height="204" loading="lazy" aria-hidden="true"><div class="pc-text"><h4 role="heading" aria-level="3">Your Score, in Gold</h4><p>Coins and ingots rise and fall with your score.</p></div></article>
-        <article style="--x: 1027"><img src="cards/ritual-dice.webp" alt="" width="896" height="204" loading="lazy" aria-hidden="true"><div class="pc-text"><h4 role="heading" aria-level="3">The Dice Tray</h4><p>Two or three dice, rolled to break the wall.</p></div></article>
-      </div>
+      <ul class="c-rt-cards">
+        <li style="--x: 103"><span class="c-badge">{{ICON:coffee}}</span><div><h4 role="heading" aria-level="3">Pass the Tea</h4><p>Once a hand, pour a bowl for another player.</p></div></li>
+        <li style="--x: 566"><span class="c-badge">{{ICON:coins}}</span><div><h4 role="heading" aria-level="3">Your Score, in Gold</h4><p>Coins and ingots rise and fall with your score.</p></div></li>
+        <li style="--x: 1030"><span class="c-badge">{{ICON:dices}}</span><div><h4 role="heading" aria-level="3">The Dice Tray</h4><p>Two or three dice, rolled to break the wall.</p></div></li>
+      </ul>
     </div>
   </section>
 
@@ -1289,28 +1015,60 @@ html:lang(hi) body * { letter-spacing: normal !important; }
   </section>
 
   <!-- VI. Compete -->
-  <section class="chapter alt scene-club" id="club">
-    <img class="deco blossom" src="assets/deco/blossom.svg" alt="" aria-hidden="true" width="760" height="420" loading="lazy">
-    <div class="cl-art" aria-hidden="true"><img src="scenes/club.jpg" alt="" width="1880" height="837" loading="lazy"></div>
-    <div class="wrap">
-      <div class="split flip">
-        <div class="head">
-          <p class="kicker"><span class="ring"><span class="icon">{{ICON:trophy}}</span></span>Compete</p>
-          <h2 class="title">The Club</h2>
-          <div class="rule"></div>
-          <p class="sub">When you're ready for stronger company.</p>
-          <div class="story">
-            <p>Each variation has its own rating, Beginner to Master. Six-week seasons, each themed on a city, bring a league, a reward track and the Season Finals.</p>
-            <p>Or start a private club for your own circle.</p>
+  <section class="chapter alt c-club" id="club">
+    <div class="c-clip">
+      <div class="c-stage c-cl-stage">
+        <img class="c-cl-art" src="scenes/club.jpg" srcset="scenes/club-1200.jpg 1200w, scenes/club.jpg 1880w" sizes="(min-width: 1100px) 100vw, 190vw" alt="" aria-hidden="true" width="1880" height="837" loading="lazy">
+        <div class="c-cl-screen" role="img" aria-label="The Club in the app: your season, your rating and the next tournaments, with the club's top members.">
+          <div class="c-ui c-ui-club" aria-hidden="true">
+            <div class="c-ui-bar"><span class="c-ui-logo"><img src="assets/crest-256.webp" alt="" width="24" height="24">JongClub</span><span class="c-ui-nav"><i>Home</i><i>Play</i><i>Learn</i><i class="on">Club</i><i>Collection</i></span><span class="c-ui-pts">{{ICON:star}}<b>1,240</b></span></div>
+            <div class="c-ui-top">
+              <div><p class="c-ui-eye">Club</p><p class="c-ui-h">Friends, rankings and tournaments</p></div>
+            </div>
+            <div class="c-ui-tiles">
+              <div class="c-ui-season"><small>Club Season · Hong Kong</small><b>Harbour Lights</b><span class="c-ui-meter"><i style="width: 35%"></i></span><em>Step 7 of 20 · Week 3 of 6</em></div>
+              <div><small>Ranked · India Rules</small><b>1,412</b><em class="c-ui-tier">{{ICON:medal}}Silver</em></div>
+              <div><small>Tonight</small><b>Daily Tournament</b><em>16 players · 3 rounds</em><span class="c-ui-go">Join</span></div>
+            </div>
+            <div class="c-ui-cols">
+              <div class="c-ui-rank">
+                <p class="c-ui-lbl">Rankings · India Rules</p>
+                <ol>
+                  <li><span class="c-ui-n">1</span><span class="c-ui-av">SM</span><span class="c-ui-who"><b>Song Meixin</b><small>Beijing · Master</small></span><b class="c-ui-r">2,164</b></li>
+                  <li><span class="c-ui-n">2</span><span class="c-ui-av">YK</span><span class="c-ui-who"><b>Yuna Kurosawa</b><small>Kyoto · Diamond</small></span><b class="c-ui-r">1,987</b></li>
+                  <li><span class="c-ui-n">3</span><span class="c-ui-av">GL</span><span class="c-ui-who"><b>Grace Leung</b><small>Hong Kong · Platinum</small></span><b class="c-ui-r">1,764</b></li>
+                  <li class="me"><span class="c-ui-n">24</span><span class="c-ui-av">You</span><span class="c-ui-who"><b>You</b><small>Silver</small></span><b class="c-ui-r">1,412</b></li>
+                </ol>
+              </div>
+              <div class="c-ui-tour">
+                <p class="c-ui-lbl">Tournaments</p>
+                <ul>
+                  <li>{{ICON:trophy}}<span><b>Weekend Championship</b><small>Saturday · final table</small></span></li>
+                  <li>{{ICON:crown}}<span><b>Season Finals</b><small>Week 6 · Harbour Lights</small></span></li>
+                  <li>{{ICON:users}}<span><b>Private club</b><small>Thursday league · 8 members</small></span></li>
+                </ul>
+              </div>
+            </div>
           </div>
         </div>
-        <figure class="shot device tablet"><img src="shots/club-1800.jpg" srcset="shots/club-1800.jpg 1800w, shots/club.jpg 3600w" sizes="(max-width: 960px) 100vw, 55vw" width="3600" height="2250" alt="The Club: seasons, ranked play, tournaments and members to follow."></figure>
       </div>
-      <ul class="notes pcards club4">
-        <li style="--x: 116; --w: 400"><img src="cards/club-ratings.webp" alt="" width="824" height="264" loading="lazy" aria-hidden="true"><div class="pc-text"><b>Ratings</b><span>One per variation</span></div></li>
-        <li style="--x: 543; --w: 373"><img src="cards/club-seasons.webp" alt="" width="824" height="264" loading="lazy" aria-hidden="true"><div class="pc-text"><b>Seasons</b><span>Six weeks, one city</span></div></li>
-        <li style="--x: 943; --w: 395"><img src="cards/club-tournaments.webp" alt="" width="824" height="264" loading="lazy" aria-hidden="true"><div class="pc-text"><b>Tournaments</b><span>Daily to Season Finals</span></div></li>
-        <li style="--x: 1365; --w: 399"><img src="cards/club-clubs.webp" alt="" width="824" height="264" loading="lazy" aria-hidden="true"><div class="pc-text"><b>Private Clubs</b><span>Your own weekly league</span></div></li>
+    </div>
+    <div class="wrap c-cl-in">
+      <div class="head">
+        <p class="kicker"><span class="ring"><span class="icon">{{ICON:trophy}}</span></span>Compete</p>
+        <h2 class="title">The Club</h2>
+        <div class="rule"></div>
+        <p class="sub">When you're ready for stronger company.</p>
+        <div class="story">
+          <p>Each variation has its own rating, Beginner to Master. Six-week seasons, each themed on a city, bring a league, a reward track and the Season Finals.</p>
+          <p>Or start a private club for your own circle.</p>
+        </div>
+      </div>
+      <ul class="c-cl-cards">
+        <li style="--x: 116; --w: 400"><img src="cards/club-ratings.webp" alt="" width="824" height="264" loading="lazy" aria-hidden="true"><div><b>Ratings</b><span>One per variation</span></div></li>
+        <li style="--x: 543; --w: 373"><img src="cards/club-seasons.webp" alt="" width="824" height="264" loading="lazy" aria-hidden="true"><div><b>Seasons</b><span>Six weeks, one city</span></div></li>
+        <li style="--x: 943; --w: 395"><img src="cards/club-tournaments.webp" alt="" width="824" height="264" loading="lazy" aria-hidden="true"><div><b>Tournaments</b><span>Daily to Season Finals</span></div></li>
+        <li style="--x: 1365; --w: 399"><img src="cards/club-clubs.webp" alt="" width="824" height="264" loading="lazy" aria-hidden="true"><div><b>Private Clubs</b><span>Your own weekly league</span></div></li>
       </ul>
     </div>
   </section>
