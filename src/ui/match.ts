@@ -1765,10 +1765,11 @@ export class MatchController {
     let vars: Record<string, string>;
     if (this.hudMode === 'console' && this.ctl) {
       // The console: JongBot and Mei stand at its foot (unless moved), and its contents scroll above them.
+      // Their cards are position: fixed, so offsetParent is always null: test for a box instead.
       const cw = parseFloat(getComputedStyle(document.body).getPropertyValue('--console-w')) || 300;
       const head = this.ctl.conHead.getBoundingClientRect().bottom || 70;
       vars = { '--dock-bottom': '14px', '--dock-w': `${Math.round(cw - 28)}px`, '--dock-h': `${Math.round(H * 0.42)}px`, '--dock-tall': `${Math.round(Math.max(160, H - head - 28))}px` };
-      const docked = [this.els.bot, this.opts.coach?.el].filter((el): el is HTMLElement => !!el && !el.hidden && el.offsetParent !== null && !el.classList.contains('floating') && getComputedStyle(el).display !== 'none');
+      const docked = [this.els.bot, this.opts.coach?.el].filter((el): el is HTMLElement => !!el && !el.hidden && el.isConnected && el.getClientRects().length > 0 && !el.classList.contains('floating') && getComputedStyle(el).display !== 'none');
       const tall = Math.max(0, ...docked.map((el) => el.getBoundingClientRect().height));
       const want = tall ? `${Math.round(tall + 20)}px` : '0px';
       if (this.ctl.conDock.style.height !== want) this.ctl.conDock.style.height = want;
