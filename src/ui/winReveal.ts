@@ -218,13 +218,12 @@ export function openArea(overlay: HTMLElement, card: HTMLElement): { left: numbe
  */
 export function winShotArea(overlay: HTMLElement, banner: HTMLElement | null, own: boolean): { left: number; top: number; right: number; bottom: number } {
   const area = openArea(overlay, h('div'));
-  // The seat plates stand aside for the win moment: the hand may use the table's whole width, and, for an
-  // opponent's hand (seen from the front, across the table), its whole height too.
+  // The seat plates stand aside for the win moment: the hand may use the whole table.
   const stage = document.getElementById('stage')?.getBoundingClientRect();
   if (stage && stage.width) {
     area.left = stage.left + 16;
     area.right = stage.right - 16;
-    if (!own) area.bottom = stage.bottom - 28;
+    area.bottom = stage.bottom - (own ? 44 : 28);
   }
   const b = banner && !banner.hidden ? banner.getBoundingClientRect() : null;
   if (b && b.height) area.top = Math.max(area.top, Math.min(b.bottom + 6, window.innerHeight * 0.5));

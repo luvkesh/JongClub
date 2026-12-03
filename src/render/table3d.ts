@@ -3518,6 +3518,9 @@ export class TableRenderer {
     } else if (rel !== 0) {
       // A side hand runs up the screen: stand back on your side and high enough to see all of it.
       pos.set(at.x * 0.45, at.y + 8.2, at.z + 6);
+    } else if (seat === this.shotSeat) {
+      // The win shot on your own hand comes in close over your rack, still high enough to see the sets you called beyond it.
+      pos.set(at.x, at.y + 4.7, at.z + 3.7);
     } else {
       // Your own hand: from higher up, so the sets you called (lying flat beyond the rack) show over the standing tiles.
       pos.set(at.x, at.y + 7.5, at.z + 3.6);
