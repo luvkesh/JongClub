@@ -86,25 +86,14 @@ p { margin: 0; }
 .lang-menu button { width: 100%; text-align: start; padding: 10px 12px; border: 0; border-radius: 5px; background: none; color: var(--text); font: 400 15px/1.2 var(--ui); cursor: pointer; }
 .lang-menu button:hover, .lang-menu button[aria-current="true"] { background: rgba(207, 169, 95, 0.12); color: var(--gold-hi); }
 
-
 /* ---------- hero */
-.hero { position: relative; text-align: center; background: radial-gradient(55% 70% at 50% 28%, #1c3a30, var(--felt) 72%); overflow: hidden; }
+
 /* The opening scene: a warm club interior, softly out of focus, seen through a round moon gate. */
-.hero::before { content: ""; position: absolute; inset: 0; background: radial-gradient(46% 26% at 50% 80%, rgba(6, 10, 8, 0.62), transparent 100%), radial-gradient(42% 52% at 50% 42%, rgba(10, 26, 20, 0.72), rgba(10, 26, 20, 0.35) 60%, rgba(6, 10, 8, 0.15) 80%), linear-gradient(180deg, rgba(6, 10, 8, 0.55), transparent 22%, transparent 70%, var(--felt) 100%), url(assets/hero-bg-1800.jpg) center 40% / cover no-repeat; }
-.hero::before { content: ""; position: absolute; inset: 0; background: radial-gradient(46% 26% at 50% 80%, rgba(6, 10, 8, 0.62), transparent 100%), radial-gradient(42% 52% at 50% 42%, rgba(10, 26, 20, 0.72), rgba(10, 26, 20, 0.35) 60%, rgba(6, 10, 8, 0.15) 80%), linear-gradient(180deg, rgba(6, 10, 8, 0.55), transparent 22%, transparent 70%, var(--felt) 100%), image-set(url(assets/hero-bg-1800.jpg) 1x, url(assets/hero-bg.jpg) 2x) center 40% / cover no-repeat; }
-.hero-media { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1.2s ease; }
-.hero-media.ready { opacity: 1; }
-.hero-media video { width: 100%; height: 100%; object-fit: cover; object-position: center 40%; display: block; }
-.hero-media::after { content: ""; position: absolute; inset: 0; background: radial-gradient(46% 26% at 50% 80%, rgba(6, 10, 8, 0.62), transparent 100%), radial-gradient(42% 52% at 50% 42%, rgba(10, 26, 20, 0.72), rgba(10, 26, 20, 0.35) 60%, rgba(6, 10, 8, 0.15) 80%), linear-gradient(180deg, rgba(6, 10, 8, 0.55), transparent 22%, transparent 70%, var(--felt) 100%); }
-.hero .wrap { z-index: 1; }
-.hero .wrap { position: relative; padding-block: 56px 80px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
-.hero .crest-lg { width: min(64vw, 340px); aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 30px 60px rgba(0, 0, 0, 0.55)); animation: settle 1.6s cubic-bezier(.2, .7, .2, 1) both; }
-.hero h1 { line-height: 0; }
-.hero h1 img { width: min(88vw, 760px); height: auto; }
+
 .tagline { font: 600 clamp(30px, 4.4vw, 52px)/1.1 var(--serif); color: var(--ivory); letter-spacing: 0.04em; }
 .lead { max-width: 40ch; font: 300 clamp(19px, 2vw, 23px)/1.55 var(--ui); color: var(--text); }
 .motto { display: flex; justify-content: center; gap: 1.2em; font: 600 13px/1 var(--ui); letter-spacing: 0.32em; text-transform: uppercase; color: var(--gold-hi); }
-.hero-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 8px; }
+
 @keyframes settle { from { transform: scale(0.95) rotate(-5deg); opacity: 0.5; } }
 
 /* ---------- chapter heads: icon and chapter label above, big title, gold rule, sub-line */
@@ -138,64 +127,25 @@ p { margin: 0; }
 .notes li > div > span { display: block; font-size: 14.5px; line-height: 1.4; color: var(--muted); }
 
 /* ---------- full-bleed picture band with a pull quote */
-.band { position: relative; min-height: clamp(420px, 62vw, 760px); display: grid; align-items: end; overflow: hidden; border-top: 1px solid var(--line); }
-.band > img, .band > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.band > .rtour { position: absolute; inset: 0; }
-.rtour video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.9s ease; }
-.rtour video.on { opacity: 1; }
-.rtour::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(6, 8, 7, 0.72), rgba(6, 8, 7, 0.28) 24%, transparent 42%), linear-gradient(90deg, rgba(6, 8, 7, 0.55), transparent 62%); }
-#interlude::after { background: linear-gradient(180deg, rgba(8, 9, 10, 0) 26%, rgba(8, 9, 10, 0.55) 58%, rgba(8, 9, 10, 0.94) 100%); }
-#interlude .quote { text-shadow: 0 2px 24px rgba(0, 0, 0, 0.8); }
-.rt-title { position: absolute; z-index: 2; left: 0; right: 0; top: clamp(28px, 6vw, 80px); margin: 0; display: grid; justify-items: center; pointer-events: none; }
-.rt-n { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; gap: 12px; font: 600 clamp(26px, 3.4vw, 46px)/1.1 var(--serif); color: var(--ivory); text-shadow: 0 2px 18px rgba(0, 0, 0, 0.75); opacity: 0; letter-spacing: 0.02em; }
-.rt-n::after { content: ""; width: 72px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold-hi), transparent); transform: scaleX(0); }
-.rt-n.show { animation: rt-in 3.6s cubic-bezier(.2, .7, .2, 1) both; }
-.rt-n.show::after { animation: rt-rule 3.6s cubic-bezier(.2, .7, .2, 1) both; }
+
 @keyframes rt-in { 0% { opacity: 0; transform: translateY(14px); letter-spacing: 0.14em; filter: blur(6px); } 22% { opacity: 1; transform: none; letter-spacing: 0.04em; filter: blur(0); } 78% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
 @keyframes rt-rule { 0%, 12% { transform: scaleX(0); } 40%, 80% { transform: scaleX(1); } 100% { transform: scaleX(0.4); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .rt-n.show, .rt-n.show::after { animation: none; opacity: 1; transform: none; } }
-.band::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 9, 10, 0) 30%, rgba(8, 9, 10, 0.88) 100%); }
-.band .wrap { position: relative; z-index: 1; width: 100%; padding-block: 0 clamp(40px, 6vw, 80px); }
-.quote { max-width: 24ch; font: 600 clamp(30px, 4.4vw, 58px)/1.18 var(--serif); color: var(--ivory); text-shadow: 0 4px 30px rgba(0, 0, 0, 0.6); }
-.quote .icon { display: block; width: 40px; height: 40px; color: var(--gold); margin-bottom: 16px; }
-.band small { display: block; margin-top: 16px; font: 500 13px/1.3 var(--ui); letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold-hi); }
 
 /* ---------- numerals band */
 .numerals { border-top: 1px solid var(--line); background: var(--velvet); }
 .numerals .wrap { padding-block: clamp(56px, 7vw, 96px); display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
-.num { display: flex; flex-direction: column; gap: 8px; padding-left: 20px; border-left: 1px solid var(--line-strong); }
-.num b { font: 600 clamp(56px, 8vw, 112px)/0.9 var(--display); background: linear-gradient(180deg, var(--gold-hi), var(--gold) 55%, var(--gold-lo)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.num span { font: 500 13px/1.4 var(--ui); letter-spacing: 0.22em; text-transform: uppercase; color: var(--text); }
+
 /* A rendered 3D icon over each number (website/tools/staticons.*). */
-.num-ic { display: block; width: clamp(108px, 11vw, 156px); height: auto; aspect-ratio: 1; margin: -10px 0 0 -14px; transition: transform 0.6s cubic-bezier(.2,.7,.2,1); }
-.num:hover .num-ic { transform: translateY(-4px) rotate(-2deg); }
-[dir="rtl"] .num-ic { margin: -10px -14px 0 0; }
-@media (max-width: 640px) { .num-ic { width: 100px; margin: -6px 0 0 -10px; } [dir="rtl"] .num-ic { margin: -6px -10px 0 0; } }
-@media (prefers-reduced-motion: reduce) { .num-ic { transition: none; } .num:hover .num-ic { transform: none; } }
 
 /* ---------- companions */
-.cast { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
-.cast article { padding: 20px 16px; border: 1px solid var(--line); border-radius: 8px; background: rgba(11, 21, 18, 0.5); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.cast h4 { font: 600 23px/1.1 var(--serif); color: var(--ivory); }
-.cast em { font: 500 11.5px/1.3 var(--ui); font-style: normal; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); }
-.cast p { font-size: 15px; line-height: 1.45; color: var(--muted); }
+
 /* The Regulars: companions beside the story, each under its own small heading. */
 .split.company { align-items: start; }
 .company .story p { font-size: 17px; line-height: 1.65; }
 .company-side { display: flex; flex-direction: column; gap: 14px; }
 .side-h { display: flex; align-items: center; gap: 14px; font: 600 12px/1 var(--ui); letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold); }
 .side-h::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line-strong), transparent); }
-.company-side .rooms3 { margin-bottom: 18px; }
-.company-side .cast { grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.company-side .cast article { padding: 14px 14px 16px; gap: 6px; }
-.cast .portrait { position: relative; display: block; margin: -14px -14px 6px; aspect-ratio: 1; border-radius: 7px 7px 0 0; overflow: hidden; background: radial-gradient(70% 70% at 50% 38%, rgba(240, 200, 130, 0.22), rgba(120, 70, 30, 0.10) 55%, transparent 80%), linear-gradient(180deg, #1d2a24, #0e1714); border-bottom: 1px solid var(--line); }
-.cast .portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transform: scale(1.06); transition: transform 0.8s cubic-bezier(.2, .7, .2, 1); }
-.cast article:hover .portrait img { transform: scale(1.1); }
-.company-side .cast .badge { width: 38px; height: 38px; }
-.company-side .cast .badge .icon { width: 18px; height: 18px; }
-.company-side .cast h4 { font-size: 20px; }
-.company-side .cast em { font-size: 10.5px; }
-.company-side .cast p { font-size: 13.5px; }
+
 /* The cast as lux character cards (the user's "At the table" design, 2026-11-06): a gold-edged card,
    the role in a gold pill, and a gold emblem beside each line. */
 .side-h.crowned { justify-content: center; gap: 16px; font: 600 15px/1 var(--display); letter-spacing: 0.3em; color: var(--gold); margin-bottom: 6px; }
@@ -203,33 +153,19 @@ p { margin: 0; }
 .side-h.crowned::after { flex: 0 1 180px; }
 .side-h .crown { display: inline-flex; width: 22px; height: 22px; margin-left: -4px; color: var(--gold-hi); filter: drop-shadow(0 0 6px rgba(240, 217, 160, 0.35)); }
 .side-h .crown svg { width: 100%; height: 100%; }
-.company-side .cast { gap: 14px; }
-.company-side .cast article { padding: 14px 16px 18px; gap: 10px; border: 1px solid rgba(207, 169, 95, 0.55); border-radius: 16px; background: radial-gradient(120% 60% at 50% 0%, rgba(46, 86, 66, 0.35), transparent 70%), linear-gradient(180deg, #11231c, #0a1511); box-shadow: inset 0 1px 0 rgba(255, 232, 186, 0.1), inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 14px 34px rgba(0, 0, 0, 0.38); }
-.company-side .cast .portrait { margin: -14px -16px 4px; border-radius: 15px 15px 0 0; border-bottom: 1px solid rgba(207, 169, 95, 0.5); background: radial-gradient(60% 65% at 50% 40%, rgba(120, 170, 120, 0.28), rgba(30, 70, 50, 0.18) 55%, transparent 85%), linear-gradient(180deg, #17352a, #0c1a15); }
-.company-side .cast h4 { font-size: 26px; line-height: 1; }
-.cast em { align-self: flex-start; padding: 6px 16px 5px; border: 1px solid var(--gold); border-radius: 999px; font: 600 11px/1 var(--display); letter-spacing: 0.2em; color: var(--gold-hi); background: linear-gradient(180deg, rgba(207, 169, 95, 0.2), rgba(207, 169, 95, 0.05)); box-shadow: inset 0 1px 0 rgba(255, 236, 196, 0.22), inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 0 14px rgba(207, 169, 95, 0.14); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.company-side .cast em { font-size: 10.5px; }
-.cast .trait { display: flex; align-items: center; gap: 12px; margin-top: 2px; }
-.cast .ticon { flex: none; width: 32px; height: 32px; color: var(--gold); filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.55)) drop-shadow(0 0 8px rgba(207, 169, 95, 0.2)); }
-.cast .ticon svg { width: 100%; height: 100%; }
-.cast .trait p { padding-left: 12px; border-left: 1px solid var(--line-strong); color: var(--text); text-wrap: pretty; }
-.company-side .cast em { letter-spacing: 0.15em; padding: 6px 12px 5px; }
+
 @media (max-width: 640px) {
   .side-h.crowned { font-size: 13px; letter-spacing: 0.2em; gap: 10px; white-space: nowrap; }
   .side-h.crowned::before, .side-h.crowned::after { flex-basis: 56px; }
-  .company-side .cast { gap: 10px; }
-  .company-side .cast article { padding: 12px 12px 14px; gap: 8px; }
-  .company-side .cast .portrait { margin: -12px -12px 4px; }
-  .company-side .cast h4 { font-size: 22px; }
-  .company-side .cast em { font-size: 9px; letter-spacing: 0.1em; padding: 5px 9px 4px; }
-  .cast .trait { gap: 8px; }
-  .cast .ticon { width: 24px; height: 24px; }
-  .cast .trait p { padding-left: 9px; }
+  
+  
+  
+  
+  
+  
+  
+  
 }
-.rooms3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.rooms3 figure { margin: 0; min-width: 0; }
-.rooms3 img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
-.rooms3 figcaption { margin-top: 8px; font: 500 12px/1.3 var(--ui); letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); }
 
 /* ---------- timeline */
 .timeline { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; position: relative; }
@@ -241,100 +177,30 @@ p { margin: 0; }
 .timeline p { font-size: 16px; line-height: 1.5; color: var(--muted); }
 
 /* ---------- winds */
-.wind-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(10px, 2vw, 24px); max-width: 640px; }
-.wind { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.wind .tile3d { display: block; width: 156%; max-width: 270px; height: auto; flex: none; }
-.wind b { font: 600 13px/1 var(--ui); letter-spacing: 0.24em; text-transform: uppercase; color: var(--ivory); }
 
 /* ---------- no lonely last words */
-h1, h2, h3, h4, .title, .sub, .tagline, .final p, .subhead p, .car-info p { text-wrap: balance; }
+h1, h2, h3, h4, .title, .sub, .tagline, .final p, .subhead p { text-wrap: balance; }
 p, li span { text-wrap: pretty; }
 /* ---------- mini-games */
-.mg-mosaic { display: grid; grid-template-columns: 1.9fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px; margin: 0 0 clamp(28px, 4vw, 48px); }
-.mg-mosaic .main { grid-row: span 2; }
-.mg-mosaic .shot { margin: 0; display: flex; }
-.mg-mosaic .shot img { width: 100%; height: 100%; object-fit: cover; }
-.games { list-style: none; margin: clamp(32px, 4vw, 52px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-.games li { display: flex; gap: 14px; align-items: flex-start; padding: 16px 16px 18px; border: 1px solid var(--line); border-radius: 8px; background: rgba(9, 14, 11, 0.45); }
+
 /* Each icon is the game's own 24-frame sprite sheet: still at rest, swaying like the hub when you point at it (or while it is on screen, on touch). */
-.games .gicon { --sz: 84px; flex: none; width: var(--sz); height: var(--sz); margin: -12px -4px -12px -10px; background-repeat: no-repeat; background-position: 0 0; background-size: calc(var(--sz) * 24) var(--sz); filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)); transition: transform 0.35s cubic-bezier(.2, .7, .2, 1); }
-.games li:hover .gicon, .games li.sway .gicon { animation: g-sway 2.4s steps(24) infinite; }
-.games li:hover .gicon { transform: translateY(-2px) scale(1.06); }
+
 @keyframes g-sway { to { background-position: calc(var(--sz) * -24) 0; } }
-.games b { display: block; font-family: var(--serif); font-weight: 600; font-size: 19px; line-height: 1.2; color: var(--ivory); margin-bottom: 4px; }
-.games div > span { display: block; font-size: 14px; line-height: 1.5; color: var(--muted); }
-@media (max-width: 1080px) { .games { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 960px) { .mg-mosaic { grid-template-columns: 1fr 1fr; grid-template-rows: auto; } .mg-mosaic .main { grid-column: span 2; grid-row: auto; } }
-@media (max-width: 640px) { .games { gap: 10px; } .games li { flex-direction: column; gap: 6px; padding: 12px 12px 14px; } .games .gicon { --sz: 60px; margin: -4px 0 0 -4px; } .games b { font-size: 17px; } .games div > span { font-size: 13px; } }
-@media (prefers-reduced-motion: reduce) { .games li:hover .gicon { transform: none; } .games li:hover .gicon, .games li.sway .gicon { animation: none; } }
-[dir="rtl"] .games .gicon { margin: -6px -6px -6px 0; }
+
 /* ---------- variations */
-.vhead { display: flex; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
-.vhead .big { font: 600 clamp(96px, 14vw, 180px)/0.8 var(--display); background: linear-gradient(180deg, var(--gold-hi), var(--gold) 55%, var(--gold-lo)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.vhead p { max-width: 34ch; font-size: 19px; color: var(--text); padding-bottom: 6px; }
-.families { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.families li { display: flex; gap: 16px; align-items: center; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: rgba(11, 21, 18, 0.5); }
-.families b { flex: none; width: 52px; font: 600 40px/1 var(--display); text-align: center; background: linear-gradient(180deg, var(--gold-hi), var(--gold) 55%, var(--gold-lo)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
 /* Gold numerals paint only inside their box; tight line heights cut the glyph tops, so the box grows without moving the layout. */
-.num b, .vhead .big, .families b { padding-block: 0.18em; margin-block: -0.18em; }
-.families h4 { font: 600 22px/1.15 var(--serif); color: var(--ivory); }
-.families p { font-size: 15px; line-height: 1.45; color: var(--muted); }
-#variations .split { align-items: stretch; }
-#variations .split > .shot { display: flex; }
-#variations .split > .shot img { height: 100%; object-fit: cover; object-position: left top; }
-#variations .vhead .big { font-size: clamp(96px, 11vw, 150px); }
-.vkit { margin: 0; align-self: center; border: 1px solid var(--line); border-radius: 8px; background: rgba(11, 21, 18, 0.5); overflow: hidden; }
-.vk-head { display: flex; align-items: center; gap: 18px; padding: 18px 24px; border-bottom: 1px solid var(--line); background: radial-gradient(80% 140% at 0% 50%, rgba(207, 169, 95, 0.12), transparent 70%); }
-.vk-head img { width: 64px; height: auto; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55)); }
-.vk-head span { font: 500 12px/1.3 var(--ui); letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold); }
-.vkit ul { list-style: none; margin: 0; padding: 4px 24px; }
-.vkit li { display: flex; align-items: center; gap: 18px; padding: 14px 0; font: 600 clamp(19px, 1.6vw, 22px)/1.2 var(--serif); color: var(--ivory); }
-.vkit li + li { border-top: 1px solid var(--line); }
-.vkit li .ring { width: 44px; height: 44px; }
-.vtour { margin-top: clamp(28px, 3.5vw, 48px); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: clamp(20px, 3vw, 48px); padding: clamp(22px, 3vw, 36px) clamp(20px, 3vw, 40px); border: 1px solid var(--line); border-radius: 8px; background: radial-gradient(60% 120% at 100% 50%, rgba(207, 169, 95, 0.10), transparent 70%), rgba(11, 21, 18, 0.5); }
-.vtour h3 { margin: 10px 0 6px; font: 600 clamp(28px, 2.8vw, 38px)/1.1 var(--serif); color: var(--ivory); }
-.vtour .vt-text > p:last-child { margin: 0; color: var(--muted); }
-.vt-stamps { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; max-width: 640px; }
-.pstamp { --r: -6deg; width: 82px; height: 82px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1.5px dashed rgba(207, 169, 95, 0.7); box-shadow: inset 0 0 0 4px rgba(11, 21, 18, 0.9), inset 0 0 0 5px rgba(207, 169, 95, 0.35); background: rgba(207, 169, 95, 0.05); transform: rotate(var(--r)); }
-.pstamp:nth-child(2) { --r: 5deg; } .pstamp:nth-child(3) { --r: -2deg; } .pstamp:nth-child(4) { --r: 8deg; } .pstamp:nth-child(5) { --r: -9deg; } .pstamp:nth-child(6) { --r: 3deg; } .pstamp:nth-child(7) { --r: -4deg; }
-.pstamp i { font-style: normal; font-size: 24px; line-height: 1; }
-.pstamp b { font: 600 8.5px/1.1 var(--ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold-hi); text-align: center; max-width: 64px; }
-@media (max-width: 860px) { .vtour { grid-template-columns: 1fr; } .vt-stamps { justify-content: flex-start; } .pstamp { width: 70px; height: 70px; } .pstamp i { font-size: 20px; } }
-.vgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
-@media (max-width: 1100px) { .vgrid { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 700px) { .vgrid { grid-template-columns: 1fr 1fr; gap: 8px; } .vcard { padding: 12px; gap: 10px; } .vcard .flag { font-size: 24px; } .vcard b { font-size: 16px; } }
-.vcard { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 6px; background: rgba(11, 21, 18, 0.5); min-width: 0; }
-.vcard .flag { font-size: 30px; line-height: 1; }
-.vcard b { display: block; font: 600 18px/1.2 var(--serif); color: var(--ivory); }
-.vcard small { display: block; font: 500 10.5px/1.4 var(--ui); letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
+
+     
+
 /* India Rules, the club's main game, leads on a row of its own so the other thirty keep even rows. */
-.vcard.home-game { grid-column: 1 / -1; padding: 18px 22px; border-color: var(--line-strong); background: radial-gradient(70% 160% at 0% 50%, rgba(207, 169, 95, 0.14), transparent 70%), rgba(11, 21, 18, 0.6); }
-.vcard.home-game .flag { font-size: 38px; }
-.vcard.home-game b { font-size: 24px; }
+
 /* Phone sizes, after the base card rules so they apply (the 700px block above comes first and loses to them). */
-@media (max-width: 700px) { .vcard { padding: 12px; gap: 10px; } .vcard .flag { font-size: 24px; } .vcard b { font-size: 16px; } .vcard small { letter-spacing: 0.1em; } .vcard.home-game { padding: 14px 16px; } .vcard.home-game .flag { font-size: 32px; } .vcard.home-game b { font-size: 21px; } }
 
 /* ---------- the Atelier: pieces shown like jewellery */
-.atelier { background: radial-gradient(70% 50% at 50% 0%, #1d1a12, var(--velvet) 70%); border-top: 1px solid var(--line); }
-.atelier > .wrap { padding-block: clamp(80px, 10vw, 140px); display: flex; flex-direction: column; gap: clamp(48px, 6vw, 80px); }
-.atelier .head { align-items: center; text-align: center; }
-.atelier .head .rule { background: linear-gradient(90deg, transparent, var(--gold), transparent); width: 120px; }
-.atelier .sub { max-width: 40ch; }
-.atelier .story { max-width: 62ch; text-align: center; margin: 0 auto; }
-.piece { margin: 0; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.case { position: relative; border-radius: 10px; padding: 1px; background: linear-gradient(145deg, rgba(240, 217, 160, 0.7), rgba(143, 106, 44, 0.25) 40%, rgba(240, 217, 160, 0.55)); box-shadow: 0 40px 90px rgba(0, 0, 0, 0.6); }
-.case img { display: block; width: 100%; height: auto; aspect-ratio: 480 / 264; object-fit: cover; border-radius: 9px; }
-.case::after { content: ""; position: absolute; inset: 1px; border-radius: 9px; pointer-events: none; background: radial-gradient(60% 50% at 50% 0%, rgba(255, 240, 210, 0.16), transparent 70%); }
-.piece figcaption { display: flex; flex-direction: column; gap: 6px; }
-.piece h3 { font: 600 clamp(25px, 2.4vw, 33px)/1.15 var(--serif); color: var(--ivory); letter-spacing: 0.03em; }
-.piece p { font-size: 16px; line-height: 1.5; color: var(--muted); }
-.price { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; font: 600 12px/1 var(--ui); letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-hi); padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 999px; }
-.price .icon { width: 15px; height: 15px; }
+
 .masterpiece { display: grid; grid-template-columns: 1.5fr 1fr; gap: clamp(28px, 4vw, 56px); align-items: center; }
-.masterpiece .piece h3 { font-size: clamp(34px, 4vw, 54px); }
-.masterpiece .eyebrow { font: 500 12px/1 var(--ui); letter-spacing: 0.3em; text-transform: uppercase; color: var(--gold); }
-.vitrine { display: grid; grid-template-columns: repeat(2, 1fr); gap: clamp(36px, 4vw, 56px) clamp(24px, 3vw, 40px); }
-.vitrine.three { grid-template-columns: repeat(3, 1fr); }
+
 .subhead { display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center; }
 .subhead h3 { font: 600 clamp(30px, 3.6vw, 48px)/1.1 var(--serif); color: var(--ivory); }
 .subhead p { max-width: 54ch; color: var(--muted); }
@@ -365,72 +231,15 @@ p, li span { text-wrap: pretty; }
 .subhead.orn h3::after { content: ""; display: block; width: 72px; height: 1px; margin: 16px auto 0; background: linear-gradient(90deg, transparent, var(--gold) 20%, var(--gold-hi) 50%, var(--gold) 80%, transparent); }
 
 /* ---------- the collection carousel: pick a category, then one piece at a time */
-.car { display: flex; flex-direction: column; gap: clamp(24px, 3vw, 36px); scroll-margin-top: 90px; }
-.car-tabs { display: flex; justify-content: center; gap: 6px; padding: 6px; margin: 0 auto; border: 1px solid var(--line-strong); border-radius: 999px; background: rgba(20, 18, 12, 0.6); }
-.car-tabs button { display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 22px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: 600 13px/1 var(--ui); letter-spacing: 0.16em; text-transform: uppercase; cursor: pointer; transition: background 0.3s, color 0.3s; }
-.car-tabs button .icon { width: 18px; height: 18px; }
-.car-tabs button small { font: 500 12px/1 var(--ui); letter-spacing: 0.05em; opacity: 0.7; }
-.car-tabs button[aria-selected="true"] { background: linear-gradient(180deg, var(--gold-hi), var(--gold) 60%, #b48d47); color: #1b160c; }
-.car-panel[hidden] { display: none; }
-.car-stage { display: grid; grid-template-columns: 1.55fr 1fr; gap: clamp(24px, 4vw, 56px); align-items: center; }
-.car-view { position: relative; }
-.slide { display: none; }
-.slide.on { display: contents; }
-.car-view .case img { aspect-ratio: 480 / 264; }
-.car-view { --nx: 0; --ny: 0; --sy: 0; transform: perspective(1400px) rotateY(calc(var(--nx) * 2.2deg)) rotateX(calc(var(--ny) * -1.6deg)); transition: transform 0.9s cubic-bezier(.2, .7, .2, 1); }
-.car-view .case img, .car-view .case video.orbit { transform: translate3d(calc(var(--nx) * -1.8%), calc(var(--ny) * -1.5% + var(--sy) * 2.6%), 0) scale(1.1); transition: transform 0.9s cubic-bezier(.2, .7, .2, 1); will-change: transform; }
-.case video.orbit { position: absolute; inset: 1px; width: calc(100% - 2px); height: calc(100% - 2px); object-fit: cover; border-radius: 9px; opacity: 0; transition: opacity 0.8s ease; pointer-events: none; }
-.case video.orbit.live { opacity: 1; }
-.car-view .case .glint { position: absolute; inset: 1px; border-radius: 9px; z-index: 1; pointer-events: none; mix-blend-mode: screen; opacity: 0.85; background: radial-gradient(34% 60% at calc(50% + var(--nx) * 34%) calc(32% + var(--ny) * 26% - var(--sy) * 30%), rgba(255, 233, 196, 0.26), rgba(255, 220, 170, 0.08) 45%, transparent 72%), linear-gradient(calc(100deg + var(--nx) * 14deg), transparent 38%, rgba(255, 246, 222, 0.07) 50%, transparent 62%); transition: background-position 0.9s; }
-@media (prefers-reduced-motion: reduce) { .car-view, .car-view .case img { transform: none; transition: none; } }
 
-#car-tiles .case img { aspect-ratio: 20 / 11; }
-#car-rooms .case img { aspect-ratio: 16 / 9; }
-.car-info { position: relative; display: flex; flex-direction: column; gap: 14px; min-height: 260px; justify-content: center; padding: clamp(24px, 3vw, 40px); border: 1px solid var(--line-strong); border-radius: 6px; background: linear-gradient(180deg, rgba(22, 18, 12, 0.78), rgba(9, 8, 6, 0.85)); box-shadow: inset 0 0 0 4px rgba(10, 9, 7, 0.9), inset 0 0 0 5px rgba(207, 169, 95, 0.28), 0 24px 50px rgba(0, 0, 0, 0.45); }
 /* Engraved corners on the plaque. */
-.car-info::before { content: ""; position: absolute; inset: 10px; pointer-events: none; background:
-  linear-gradient(var(--gold), var(--gold)) top left / 18px 1px no-repeat, linear-gradient(var(--gold), var(--gold)) top left / 1px 18px no-repeat,
-  linear-gradient(var(--gold), var(--gold)) top right / 18px 1px no-repeat, linear-gradient(var(--gold), var(--gold)) top right / 1px 18px no-repeat,
-  linear-gradient(var(--gold), var(--gold)) bottom left / 18px 1px no-repeat, linear-gradient(var(--gold), var(--gold)) bottom left / 1px 18px no-repeat,
-  linear-gradient(var(--gold), var(--gold)) bottom right / 18px 1px no-repeat, linear-gradient(var(--gold), var(--gold)) bottom right / 1px 18px no-repeat; opacity: 0.8; }
-.car-info::after { content: none; }
-.car-info .eyebrow { font: 500 12px/1 var(--ui); letter-spacing: 0.3em; text-transform: uppercase; color: var(--gold); }
-.car-info h3 { font: 600 clamp(34px, 4vw, 54px)/1.08 var(--serif); color: var(--ivory); }
-.car-info p { font-size: 17px; line-height: 1.55; color: var(--text); max-width: 40ch; }
-.car-nav { display: flex; align-items: center; gap: 14px; margin-top: 26px; }
-.car-nav button { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line-strong); background: rgba(20, 18, 12, 0.6); color: var(--gold-hi); display: grid; place-items: center; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
-.car-nav button:hover { border-color: var(--gold); background: rgba(207, 169, 95, 0.12); }
-.car-nav .count { font: 500 14px/1 var(--ui); letter-spacing: 0.18em; color: var(--muted); min-width: 64px; text-align: center; }
+
 /* The strip sits in a framed bar, like a jeweller's tray, with arrows only where there is more to see. */
-.tstrip { position: relative; display: flex; align-items: stretch; gap: 4px; margin-top: 20px; padding: 8px; border: 1px solid var(--line-strong); border-radius: 10px; background: linear-gradient(180deg, rgba(28, 22, 14, 0.7), rgba(10, 9, 7, 0.75)); box-shadow: inset 0 1px 0 rgba(234, 208, 154, 0.12), 0 14px 30px rgba(0, 0, 0, 0.35); }
-.tarrow { flex: none; width: 34px; border: 0; border-radius: 6px; background: transparent; color: var(--gold-hi); display: grid; place-items: center; cursor: pointer; }
-.tarrow:hover { background: rgba(207, 169, 95, 0.1); }
-.tarrow .icon { width: 20px; height: 20px; }
-.tarrow[hidden] { display: none; }
-[dir="rtl"] .tarrow .icon { transform: scaleX(-1); }
-.thumbs { flex: 1; min-width: 0; display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px; scrollbar-width: none; scroll-snap-type: x proximity; }
-.thumbs .tn { display: block; padding: 7px 6px 6px; font: 600 10.5px/1.2 var(--ui); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.thumbs button[aria-current="true"] .tn { color: var(--gold-hi); }
-html:not([lang="en"]) .thumbs .tn { letter-spacing: 0.04em; }
-.thumbs::-webkit-scrollbar { display: none; }
+
 /* A slim gold scroll line under the strip that thickens when you reach for it. */
-.tbar { position: relative; height: 14px; margin: 2px 4px 0; cursor: pointer; touch-action: none; }
-.tbar::before { content: ""; position: absolute; inset: 6px 0; border-radius: 2px; background: rgba(207, 169, 95, 0.14); transition: inset 0.2s ease; }
-.tbar span { position: absolute; top: 6px; bottom: 6px; left: 0; width: 30%; border-radius: 999px; background: linear-gradient(90deg, var(--gold), var(--gold-hi)); opacity: 0.7; transition: top 0.2s ease, bottom 0.2s ease, opacity 0.2s ease; }
-.tbar.none { visibility: hidden; }
-.car-panel:hover .tbar span, .tbar.drag span { opacity: 0.9; }
-.tbar:hover::before, .tbar.drag::before { inset: 2px 0; border-radius: 4px; }
-.tbar:hover span, .tbar.drag span { top: 2px; bottom: 2px; opacity: 1; }
-.thumbs button { flex: none; width: 150px; background: rgba(20, 18, 12, 0.6) !important; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; cursor: pointer; opacity: 0.55; transition: opacity 0.3s, border-color 0.3s, box-shadow 0.3s, transform 0.3s; scroll-snap-align: center; }
-.thumbs button img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 5px; }
-#car-tiles .thumbs button img { aspect-ratio: 20 / 11; object-fit: cover; }
-#car-racks .thumbs button img { aspect-ratio: 480 / 264; object-fit: contain; }
-.thumbs button:hover { opacity: 0.9; border-color: var(--line-strong); }
-.thumbs button[aria-current="true"] { opacity: 1; border-color: var(--gold-hi); box-shadow: 0 0 0 1px var(--gold-hi), 0 6px 18px rgba(0, 0, 0, 0.5); }
-.js .slide.on .case, .js .slide.on .car-info > * { animation: carin 0.7s cubic-bezier(.2, .7, .2, 1) both; }
-.js .slide.on .car-info > :nth-child(2) { animation-delay: 0.06s; } .js .slide.on .car-info > :nth-child(3) { animation-delay: 0.12s; } .js .slide.on .car-info > :nth-child(4) { animation-delay: 0.18s; }
+
+  
 @keyframes carin { from { opacity: 0; transform: translateY(10px) scale(0.99); } }
-@media (max-width: 640px) { .car-tabs { gap: 4px; max-width: 100%; } .car-tabs button { white-space: nowrap; gap: 6px; padding: 0 12px; letter-spacing: 0.08em; } .car-tabs button .icon { width: 16px; height: 16px; } .car-tabs button small { display: none; } .thumbs button { width: 120px; } .car-info { min-height: 0; } }
 
 /* ---------- other languages: matching faces for each script, and right-to-left for Arabic */
 html[lang="zh-Hans"] { --display: "Noto Serif SC", serif; --serif: "Noto Serif SC", serif; --ui: "Noto Sans SC", "Jost", sans-serif; }
@@ -438,91 +247,34 @@ html[lang="zh-Hant"] { --display: "Noto Serif TC", serif; --serif: "Noto Serif T
 html[lang="ja"] { --display: "Noto Serif JP", serif; --serif: "Noto Serif JP", serif; --ui: "Noto Sans JP", "Jost", sans-serif; }
 html[lang="ar"] { --display: "Noto Naskh Arabic", serif; --serif: "Noto Naskh Arabic", serif; --ui: "Noto Sans Arabic", "Jost", sans-serif; }
 html[lang="hi"] { --display: "Noto Serif Devanagari", serif; --serif: "Noto Serif Devanagari", serif; --ui: "Noto Sans Devanagari", "Jost", sans-serif; }
-html:not([lang="en"]) .kicker, html:not([lang="en"]) .btn, html:not([lang="en"]) .top nav a, html:not([lang="en"]) .motto, html:not([lang="en"]) .price, html:not([lang="en"]) .car-tabs button { letter-spacing: 0.04em; }
-html:not([lang="en"]) .title, html:not([lang="en"]) .car-info h3, html:not([lang="en"]) .tagline { line-height: 1.25; letter-spacing: 0; }
+html:not([lang="en"]) .kicker, html:not([lang="en"]) .btn, html:not([lang="en"]) .top nav a, html:not([lang="en"]) .motto { letter-spacing: 0.04em; }
+html:not([lang="en"]) .title, html:not([lang="en"]) .tagline { line-height: 1.25; letter-spacing: 0; }
 [dir="rtl"] .rule { transform-origin: right; }
-[dir="rtl"] .car-nav .icon, [dir="rtl"] .btn .icon { transform: scaleX(-1); }
-[dir="rtl"] .num { padding-left: 0; padding-right: 20px; border-left: 0; border-right: 1px solid var(--line-strong); }
+[dir="rtl"] .btn .icon { transform: scaleX(-1); }
 
 /* ---------- Mei's guided tour */
-.mei-tool { overflow: hidden; padding: 0; }
-.mei-tool img, .mei-face img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; grid-area: 1 / 1; }
-.mei-tool .m, .mei-face .m { grid-area: 1 / 1; font: 600 16px/1 var(--display); color: var(--gold-hi); }
-.mei-tool img + .m, .mei-face img + .m { display: none; }
-.mei-tool.noimg .m, .mei-face.noimg .m { display: block; }
-.mei-tool[aria-pressed="true"] { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(207, 169, 95, 0.35); }
-.mei-dot { position: fixed; z-index: 20; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(20px, calc(env(safe-area-inset-bottom, 0px) + 12px)); direction: ltr; display: flex; flex-direction: row-reverse; align-items: center; gap: 10px; pointer-events: none; }
-.mei-dot.placed { bottom: auto; top: var(--mei-y); }
+
 /* After Mei finishes a section: a quiet cue to carry on down. */
-.mei-next { position: fixed; z-index: 19; right: calc(max(16px, env(safe-area-inset-right, 0px)) + 64px); bottom: calc(max(20px, calc(env(safe-area-inset-bottom, 0px) + 12px)) + 7px); transform: translateY(8px); display: inline-flex; flex-direction: row; align-items: center; gap: 6px; padding: 10px 14px 10px 18px; border: 1px solid var(--line-strong); border-radius: 999px; background: rgba(10, 12, 10, 0.92); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); color: var(--gold-hi); font: 600 11px/1 var(--ui); letter-spacing: 0.24em; text-transform: uppercase; cursor: pointer; opacity: 0; transition: opacity 0.5s ease, transform 0.5s ease; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); }
-.mei-next.show { opacity: 1; transform: none; }
-.mei-next .icon { width: 18px; height: 18px; animation: mei-bob 1.6s ease-in-out infinite; }
-.mei-next:hover, .mei-next:focus-visible { color: var(--ivory); border-color: var(--gold); }
+
 @keyframes mei-bob { 0%, 100% { transform: translateY(-2px); opacity: 0.7; } 50% { transform: translateY(3px); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .mei-next .icon { animation: none; } .mei-next { transition: opacity 0.2s; } }
-.mei-dot.dragging .mei-orb { cursor: grabbing; transform: scale(1.08); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6); }
-.mei-dot:not(.dragging) { transition: top 0.25s cubic-bezier(.2, .7, .2, 1); }
-[dir="rtl"] .mei-bubble { direction: rtl; padding: 9px 14px 9px 8px; }
-.mei-dot[hidden] { display: none; }
-.mei-orb { pointer-events: auto; position: relative; flex: none; width: 52px; height: 52px; padding: 0; border-radius: 50%; border: 1px solid var(--gold); display: grid; place-items: center; background: var(--felt-3); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5); cursor: grab; touch-action: none; animation: rise 0.5s cubic-bezier(.2, .7, .2, 1) both; -webkit-tap-highlight-color: transparent; }
-.mei-orb img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; grid-area: 1 / 1; }
-.mei-orb .m { grid-area: 1 / 1; font: 600 16px/1 var(--display); color: var(--gold-hi); display: none; }
-.mei-orb.noimg .m { display: block; }
-.mei-orb .ring { position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--gold-hi); opacity: 0; pointer-events: none; }
-.mei-dot.talking .ring { animation: talk 1.4s ease-out infinite; }
-.mei-orb .pz { position: absolute; inset: 0; border-radius: 50%; background: rgba(6, 12, 10, 0.55); display: none; }
-.mei-orb .pz::before, .mei-orb .pz::after { content: ""; position: absolute; top: 34%; width: 4px; height: 32%; border-radius: 1px; background: var(--ivory); }
-.mei-orb .pz::before { left: 40%; } .mei-orb .pz::after { right: 40%; }
-.mei-dot.paused .pz { display: block; }
-.mei-orb:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 4px; }
-.mei-bubble { pointer-events: auto; display: flex; align-items: center; gap: 8px; max-width: min(320px, calc(100vw - 96px)); padding: 9px 8px 9px 14px; border: 1px solid var(--line-strong); border-radius: 14px; background: rgba(11, 21, 18, 0.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5); font-size: 14px; line-height: 1.45; color: var(--text); opacity: 0; transform: translateY(6px); visibility: hidden; transition: opacity 0.25s, transform 0.25s, visibility 0s 0.25s; }
-.mei-dot.show .mei-bubble { opacity: 1; transform: none; visibility: visible; transition: opacity 0.25s, transform 0.25s; }
-.mei-x { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
-.mei-x:hover { color: var(--gold-hi); border-color: var(--gold); }
-.mei-x .icon { width: 16px; height: 16px; display: block; grid-area: 1 / 1; }
+
+ 
+
 /* Captions are optional: the CC button hides the words and leaves Mei's controls. */
-.mei-cc[aria-pressed="true"] { color: var(--gold-hi); }
-.mei-cc .cc-off, .mei-dot.nocap .mei-cc .cc-on { display: none; }
-.mei-dot.nocap .mei-cc .cc-off { display: block; }
-.mei-dot.nocap .mei-caption { display: none; }
-.mei-dot.nocap .mei-bubble { padding: 7px; }
-@media (max-width: 640px) { .mei-orb { width: 46px; height: 46px; } .mei-bubble { font-size: 13px; } }
-@media (prefers-reduced-motion: reduce) { .mei-dot.talking .ring { animation: none; opacity: 0.8; } }
-.mei-invite { position: fixed; z-index: 20; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(20px, calc(env(safe-area-inset-bottom, 0px) + 12px)); direction: ltr; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); animation: rise 0.6s cubic-bezier(.2, .7, .2, 1) both; }
-.mei-invite[hidden] { display: none; }
-.mi-pill { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px 8px 8px 20px; border: 1px solid var(--gold); border-radius: 999px; background: rgba(11, 21, 18, 0.94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55); }
-[dir="rtl"] .mi-pill { direction: rtl; padding: 8px 20px 8px 8px; }
-.mi-pill b { font: 500 16px/1.2 var(--ui); color: var(--ivory); white-space: nowrap; }
-.mi-start { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 18px; border: 1px solid rgba(255, 240, 210, 0.6); border-radius: 999px; background: linear-gradient(180deg, var(--gold-hi), var(--gold)); color: #15110a; font: 700 12px/1 var(--ui); letter-spacing: 0.16em; text-transform: uppercase; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
-.mi-start .icon { width: 17px; height: 17px; }
-.mi-start:hover { filter: brightness(1.06); }
-.mi-no { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
-.mi-no .icon { width: 18px; height: 18px; }
-.mi-no:hover, .mi-no:focus-visible { color: var(--ivory); border-color: var(--gold); }
-.mi-start:focus-visible, .mi-no:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 3px; }
-.mei-invite .mei-face { width: 56px; height: 56px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5); }
-.mei-face { position: relative; flex: none; width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--gold); display: grid; place-items: center; background: var(--felt-3); }
-.mei-face .ring { position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--gold-hi); opacity: 0; }
-.mei-card.talking .ring { animation: talk 1.4s ease-out infinite; }
+
 @keyframes talk { 0% { opacity: 0.8; transform: scale(0.92); } 100% { opacity: 0; transform: scale(1.18); } }
-.mei-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
-.mei-body b { font: 600 20px/1.2 var(--serif); color: var(--ivory); }
-.mei-body > span { font-size: 15px; line-height: 1.45; color: var(--text); }
-.mei-caption { min-height: 2.9em; }
-#mei-live .mei-caption { min-height: 0; }
-.mei-actions { display: flex; align-items: center; gap: 14px; margin-top: 6px; flex-wrap: wrap; }
-.mei-actions .btn { min-height: 42px; padding: 0 18px; font-size: 12px; }
+
 .link { border: 0; background: none; color: var(--muted); font: 500 14px/1 var(--ui); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.mei-card.live .tool { flex: none; }
+
 @media (max-width: 640px) {
-  .mi-pill { gap: 8px; padding: 6px 6px 6px 14px; }
-  .mi-pill b { font-size: 14px; white-space: normal; max-width: 9.5em; }
-  .mi-start { min-height: 36px; padding: 0 14px; }
-  .mi-no { width: 36px; height: 36px; }
-  .mei-invite .mei-face { width: 46px; height: 46px; }
-  .mei-actions { margin-top: 2px; gap: 12px; }
-  .mei-actions .btn { min-height: 38px; padding: 0 14px; }
-  .mei-caption { min-height: 0; font-size: 14px; }
+  
+  
+  
+  
+  
+  
+  
+  
   .top .wrap { gap: 10px; }
   .tools { gap: 6px; }
   .top .btn { padding: 0 14px; }
@@ -555,10 +307,6 @@ html:not([lang="en"]) .title, html:not([lang="en"]) .car-info h3, html:not([lang
 .final .crest-md { width: 170px; height: 170px; object-fit: contain; }
 .final h2 { font: 600 clamp(40px, 6vw, 80px)/1.05 var(--serif); color: var(--ivory); }
 .final p { max-width: 44ch; color: var(--text); }
-
-footer { border-top: 1px solid var(--line); }
-footer .wrap { padding-block: 24px; display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: space-between; align-items: center; color: var(--muted); font-size: 13px; }
-
 
 /* ---------- titles: always one line, sized to their column */
 .head { container-type: inline-size; }
@@ -610,36 +358,28 @@ footer .wrap { padding-block: 24px; display: flex; flex-wrap: wrap; gap: 10px 24
 .studio-logo { width: min(100%, 360px); height: auto; }
 .studio-story { display: flex; flex-direction: column; gap: 14px; }
 .studio-story p { color: var(--text); }
-.foot-studio { display: inline-flex; align-items: center; gap: 10px; }
 
 /* ---------- ornament between chapters: a small gold diamond on the rule */
-.chapter, .atelier, .numerals { position: relative; }
-.chapter::before, .atelier::before { content: none; }
+.chapter, .numerals { position: relative; }
+.chapter::before { content: none; }
 
 /* ---------- motion: gentle reveals as you scroll (only with JS, never with reduced motion) */
 .js .rv { opacity: 0; transform: translateY(26px); transition: opacity 0.9s cubic-bezier(.2, .7, .2, 1), transform 0.9s cubic-bezier(.2, .7, .2, 1); transition-delay: var(--d, 0s); }
 .js .rv.in { opacity: 1; transform: none; }
 .js .rule { transform-origin: left; transform: scaleX(0); transition: transform 1.2s cubic-bezier(.2, .7, .2, 1) 0.25s; }
-.js .atelier .rule { transform-origin: center; }
+
 .js .in .rule, .js .rule.in { transform: none; }
-.js .case { overflow: hidden; }
-.js .case::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255, 244, 214, 0.28) 50%, transparent 65%); transform: translateX(-120%); }
-.js .piece.in .case::before { animation: sheen 1.6s cubic-bezier(.3, .6, .2, 1) calc(var(--d, 0s) + 0.35s) both; }
+
 @keyframes sheen { to { transform: translateX(120%); } }
-.piece .case { transition: transform 0.5s cubic-bezier(.2, .7, .2, 1), box-shadow 0.5s; }
-.piece:hover .case { transform: translateY(-4px); box-shadow: 0 50px 100px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(240, 217, 160, 0.4); }
-.band > img, .band > video, .band > .rtour { will-change: transform; transform: translate3d(0, var(--py, 0px), 0) scale(1.12); }
-.hero .crest-lg { will-change: transform; }
-.js .hero .wrap > * { animation: rise 1.2s cubic-bezier(.2, .7, .2, 1) both; }
-.js .hero .wrap > :nth-child(2) { animation-delay: 0.15s; } .js .hero .wrap > :nth-child(3) { animation-delay: 0.3s; } .js .hero .wrap > :nth-child(4) { animation-delay: 0.42s; } .js .hero .wrap > :nth-child(5) { animation-delay: 0.54s; } .js .hero .wrap > :nth-child(6) { animation-delay: 0.66s; }
+
+    
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
-.hero h1 { position: relative; }
-.hero h1::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, rgba(255, 246, 220, 0.55) 50%, transparent 60%) no-repeat; background-size: 250% 100%; -webkit-mask: var(--wm) center / contain no-repeat; mask: var(--wm) center / contain no-repeat; animation: glint 7s ease-in-out 1.5s infinite; }
+
 @keyframes glint { 0%, 60% { background-position: 120% 0; } 85%, 100% { background-position: -20% 0; } }
 
 @media (max-width: 1080px) {
   .earn { grid-template-columns: 1fr 1fr; }
-  .cast { grid-template-columns: repeat(3, 1fr); }
+  
   .timeline { grid-template-columns: 1fr 1fr; row-gap: 36px; }
   .timeline::before { display: none; }
 }
@@ -649,20 +389,20 @@ footer .wrap { padding-block: 24px; display: flex; flex-wrap: wrap; gap: 10px 24
   .tools { margin-inline-start: auto; }
   .split, .split.flip, .about-grid, .masterpiece { grid-template-columns: 1fr; }
   .split.flip > .shot, .split.flip > .media { order: 0; }
-  .vitrine.three, .earn { grid-template-columns: 1fr 1fr; }
-  .car-stage { grid-template-columns: 1fr; }
+  .earn { grid-template-columns: 1fr 1fr; }
+  
   .numerals .wrap { grid-template-columns: 1fr 1fr; row-gap: 40px; }
 }
 @media (max-width: 640px) {
   body { font-size: 17px; }
   .brand .wm { display: none; }
-  .cast, .rooms3, .vitrine, .vitrine.three, .earn, .timeline { grid-template-columns: 1fr; }
+  .earn, .timeline { grid-template-columns: 1fr; }
   .extras { grid-template-columns: 1fr 1fr; } .extra, .extra:nth-child(n + 5) { grid-column: auto; }
   .motto { letter-spacing: 0.22em; gap: 0.8em; }
   .kicker { letter-spacing: 0.2em; }
 }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } .js .rv, .js .rule { opacity: 1 !important; transform: none !important; } .band > img, .band > video { transform: none !important; } .hero h1::after { display: none; } }
-@media (max-width: 640px) { .company-side .cast { grid-template-columns: 1fr 1fr; } .company-side .rooms3 { grid-template-columns: repeat(3, 1fr); gap: 8px; } .company-side .rooms3 figcaption { font-size: 9.5px; letter-spacing: 0.1em; } .wind .tile3d { width: 128%; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } .js .rv, .js .rule { opacity: 1 !important; transform: none !important; }   }
+
 @media (max-width: 640px) { .subhead.orn .kicker::before, .subhead.orn .kicker::after { display: none; } .extras { grid-template-columns: 1fr; } .extra .medal, .extra:nth-child(n + 5) .medal { width: 84px; height: 84px; } }
 
 /* =====================================================================================
@@ -685,29 +425,29 @@ footer .wrap { padding-block: 24px; display: flex; flex-wrap: wrap; gap: 10px 24
 body { background: var(--velvet); }
 
 /* ---------- rooms: every section is an emerald room with lantern light, not a flat panel */
-.chapter, .chapter.alt, .atelier, .numerals, .final, .ritual { position: relative; overflow: hidden; border-top: 0; isolation: isolate; }
+.chapter, .chapter.alt, .numerals, .final, .ritual { position: relative; overflow: hidden; border-top: 0; isolation: isolate; }
 .chapter { background: radial-gradient(70% 55% at 82% 8%, rgba(214, 160, 82, 0.10), transparent 60%), radial-gradient(90% 80% at 10% 100%, rgba(18, 70, 52, 0.55), transparent 70%), linear-gradient(180deg, #0a251d, #071d16); }
 .chapter.alt { background: radial-gradient(60% 50% at 12% 6%, rgba(214, 160, 82, 0.09), transparent 60%), radial-gradient(90% 80% at 90% 100%, rgba(20, 78, 58, 0.5), transparent 70%), linear-gradient(180deg, #0c2a21, #08201a); }
 /* a soft hairline of gold between rooms, brightest in the middle */
-.chapter::after, .atelier::after, .numerals::after, .final::after { content: ""; position: absolute; top: 0; left: 8%; right: 8%; height: 1px; z-index: 1; background: linear-gradient(90deg, transparent, rgba(214, 178, 106, 0.38) 30%, rgba(240, 217, 160, 0.6) 50%, rgba(214, 178, 106, 0.38) 70%, transparent); pointer-events: none; }
+.chapter::after, .numerals::after, .final::after { content: ""; position: absolute; top: 0; left: 8%; right: 8%; height: 1px; z-index: 1; background: linear-gradient(90deg, transparent, rgba(214, 178, 106, 0.38) 30%, rgba(240, 217, 160, 0.6) 50%, rgba(214, 178, 106, 0.38) 70%, transparent); pointer-events: none; }
 /* window light falling in from the top right, like the references */
 .chapter::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(118deg, transparent 58%, rgba(255, 226, 170, 0.035) 64%, transparent 70%, rgba(255, 226, 170, 0.03) 76%, transparent 82%); }
-.chapter > .wrap, .atelier > .wrap, .numerals > .wrap, .final > .wrap { position: relative; z-index: 1; }
+.chapter > .wrap, .numerals > .wrap, .final > .wrap { position: relative; z-index: 1; }
 
 /* the drawn cherry branch in a corner; it never covers the words */
 .deco.blossom { position: absolute; top: -8px; left: -10px; z-index: 0; width: clamp(240px, 30vw, 460px); height: auto; pointer-events: none; opacity: 0.95; filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.35)); }
 .deco.blossom.flip { left: auto; right: -10px; transform: scaleX(-1); }
-.hero .deco.blossom { z-index: 1; width: clamp(260px, 34vw, 560px); top: 0; }
+
 .chapter .deco.blossom { opacity: 0.85; }
-@media (max-width: 760px) { .deco.blossom { width: 200px; opacity: 0.6 !important; top: -14px; } .hero .deco.blossom { width: 220px; } }
+@media (max-width: 760px) { .deco.blossom { width: 200px; opacity: 0.6 !important; top: -14px; }  }
 
 /* ---------- headings: kicker with a ring and a trailing line, ivory Cinzel, a knot rule, italic gold sub-line */
 .kicker { color: var(--gold-hi); letter-spacing: 0.32em; font-weight: 500; }
-.head > .kicker::after, .vt-text .kicker::after { content: ""; flex: 0 1 140px; height: 1px; background: linear-gradient(90deg, var(--gold), transparent); }
+.head > .kicker::after { content: ""; flex: 0 1 140px; height: 1px; background: linear-gradient(90deg, var(--gold), transparent); }
 .ring { width: 48px; height: 48px; border: 1px solid rgba(227, 194, 124, 0.7); background: radial-gradient(circle at 35% 30%, rgba(240, 217, 160, 0.22), rgba(8, 28, 21, 0.9) 70%); box-shadow: inset 0 0 0 3px rgba(6, 22, 17, 0.9), inset 0 0 0 4px rgba(227, 194, 124, 0.25), 0 0 18px rgba(214, 178, 106, 0.18); }
 .title { background: linear-gradient(180deg, #fbf3df 20%, #e6d3a8 80%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 3px 14px rgba(0, 0, 0, 0.45)); letter-spacing: 0.035em; padding-block: 0.06em; }
 .rule { width: min(280px, 70%); height: 18px; background: var(--knot) 50% 50% / 18px 18px no-repeat, linear-gradient(90deg, var(--gold) 0, var(--gold-hi) 40%, transparent 44%, transparent 56%, var(--gold-hi) 60%, transparent) 50% 50% / 100% 1px no-repeat; }
-.atelier .head .rule, .final .rule, .rule.knot, .subhead .rule, .mg-head .rule, #minigames .head .rule { width: min(300px, 70%); background: var(--knot) 50% 50% / 18px 18px no-repeat, linear-gradient(90deg, transparent, var(--gold) 20%, var(--gold-hi) 42%, transparent 44%, transparent 56%, var(--gold-hi) 58%, var(--gold) 80%, transparent) 50% 50% / 100% 1px no-repeat; }
+.final .rule, .rule.knot, .subhead .rule { width: min(300px, 70%); background: var(--knot) 50% 50% / 18px 18px no-repeat, linear-gradient(90deg, transparent, var(--gold) 20%, var(--gold-hi) 42%, transparent 44%, transparent 56%, var(--gold-hi) 58%, var(--gold) 80%, transparent) 50% 50% / 100% 1px no-repeat; }
 .sub { font: italic 500 clamp(24px, 2.6vw, 34px)/1.25 var(--serif); color: var(--gold-hi); background: linear-gradient(180deg, #f6e2ab, #d4ab5e); -webkit-background-clip: text; background-clip: text; color: transparent; padding: 0.06em 0.12em 0.1em 0; }
 .story p { color: #ddd8c8; }
 .subhead h3 { background: linear-gradient(180deg, #fbf3df 20%, #e6d3a8 80%); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -725,54 +465,41 @@ body { background: var(--velvet); }
 .tool { border-color: rgba(214, 178, 106, 0.4); background: rgba(10, 34, 26, 0.6); }
 
 /* ---------- the lux card: gold hairline, green glass, a light along the top edge */
-.notes li, .ritual-notes article, .families li, .vkit, .vcard, .vtour, .games li, .extra, .earn article, .company-side .cast article, .mg-feat li, .club-notes li {
+.notes li, .ritual-notes article, .extra, .earn article, .club-notes li {
   position: relative; border: 1px solid var(--card-edge); border-radius: 16px; background: var(--card);
   box-shadow: inset 0 1px 0 rgba(255, 236, 196, 0.12), inset 0 0 0 1px rgba(0, 0, 0, 0.3), 0 18px 40px rgba(0, 0, 0, 0.35);
 }
-.notes li::before, .ritual-notes article::before, .families li::before, .vkit::before, .vtour::before, .extra::before, .earn article::before, .company-side .cast article::before, .games li::before, .vcard::before {
+.notes li::before, .ritual-notes article::before, .extra::before, .earn article::before {
   content: ""; position: absolute; top: -1px; left: 18%; right: 18%; height: 1px; pointer-events: none; z-index: 1;
   background: linear-gradient(90deg, transparent, rgba(255, 233, 186, 0.95), transparent); box-shadow: 0 0 10px 1px rgba(240, 210, 140, 0.35);
 }
-.notes li::after, .families li::after, .vkit::after, .extra::after, .earn article::after { content: ""; position: absolute; bottom: -1px; left: 25%; right: 25%; height: 1px; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(227, 194, 124, 0.6), transparent); transform: none; width: auto; }
-.notes li, .ritual-notes article, .families li, .games li, .vcard { transition: transform 0.4s cubic-bezier(.2, .7, .2, 1), border-color 0.4s, box-shadow 0.4s; }
-.notes li:hover, .ritual-notes article:hover, .families li:hover, .games li:hover, .vcard:hover { transform: translateY(-3px); border-color: rgba(240, 217, 160, 0.75); box-shadow: inset 0 1px 0 rgba(255, 236, 196, 0.16), 0 24px 46px rgba(0, 0, 0, 0.45), 0 0 26px rgba(214, 178, 106, 0.14); }
+.notes li::after, .extra::after, .earn article::after { content: ""; position: absolute; bottom: -1px; left: 25%; right: 25%; height: 1px; pointer-events: none; background: linear-gradient(90deg, transparent, rgba(227, 194, 124, 0.6), transparent); transform: none; width: auto; }
+.notes li, .ritual-notes article { transition: transform 0.4s cubic-bezier(.2, .7, .2, 1), border-color 0.4s, box-shadow 0.4s; }
+.notes li:hover, .ritual-notes article:hover { transform: translateY(-3px); border-color: rgba(240, 217, 160, 0.75); box-shadow: inset 0 1px 0 rgba(255, 236, 196, 0.16), 0 24px 46px rgba(0, 0, 0, 0.45), 0 0 26px rgba(214, 178, 106, 0.14); }
 .badge { width: 54px; height: 54px; border: 1px solid rgba(227, 194, 124, 0.75); background: radial-gradient(circle at 35% 30%, rgba(240, 217, 160, 0.28), rgba(8, 28, 21, 0.95) 72%); box-shadow: inset 0 0 0 3px rgba(6, 22, 17, 0.85), inset 0 0 0 4px rgba(227, 194, 124, 0.3), 0 0 16px rgba(214, 178, 106, 0.2); color: #f6e2ab; }
 .badge .icon { width: 24px; height: 24px; }
 .notes li > div > b { font: 600 21px/1.2 var(--serif); letter-spacing: 0.01em; }
 .notes li { padding: 18px 22px; gap: 18px; }
 
 /* quatrefoil badges, as the references draw them under Learn and around the table */
-.timeline .dot, .ritual-notes .badge, .mg-feat .badge { border: 0; border-radius: 0; background: var(--cloud) center / contain no-repeat; box-shadow: none; filter: drop-shadow(0 0 12px rgba(214, 178, 106, 0.28)) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.4)); color: #f6e2ab; }
+.timeline .dot, .ritual-notes .badge { border: 0; border-radius: 0; background: var(--cloud) center / contain no-repeat; box-shadow: none; filter: drop-shadow(0 0 12px rgba(214, 178, 106, 0.28)) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.4)); color: #f6e2ab; }
 
 /* ---------- hero */
-.hero { background: radial-gradient(60% 70% at 50% 30%, #18402f, var(--velvet) 75%); }
-.hero .wrap { gap: 18px; padding-block: 48px 92px; }
-.hero .rule.knot { margin: -4px 0 -2px; }
+
 .tagline { font: italic 500 clamp(36px, 5vw, 64px)/1.08 var(--serif); letter-spacing: 0.02em; background: linear-gradient(180deg, #fbe7b4, #d6b066 70%, #b98f45); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 18px rgba(0, 0, 0, 0.6)); padding: 0.04em 0.14em 0.1em; }
-.hero .lead { color: #f1ead8; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.75); }
+
 .motto { align-items: center; gap: 0.9em; letter-spacing: 0.4em; font-size: 14px; }
 .motto span + span::before { content: "·"; margin-right: 0.9em; color: var(--gold); letter-spacing: 0; }
 .motto { font-weight: 500; }
-.hero .motto, .final .motto { gap: 0; }
-.hero .motto span + span::before, .final .motto span + span::before { margin: 0 0.75em 0 0.35em; }
-.hero .motto::before, .hero .motto::after, .final .motto::before, .final .motto::after { content: ""; width: clamp(40px, 12vw, 180px); height: 1px; margin: 0 22px; background: linear-gradient(90deg, transparent, var(--gold)); }
-.hero .motto::after, .final .motto::after { background: linear-gradient(90deg, var(--gold), transparent); }
+.final .motto { gap: 0; }
+.final .motto span + span::before { margin: 0 0.75em 0 0.35em; }
+.final .motto::before, .final .motto::after { content: ""; width: clamp(40px, 12vw, 180px); height: 1px; margin: 0 22px; background: linear-gradient(90deg, transparent, var(--gold)); }
+.final .motto::after { background: linear-gradient(90deg, var(--gold), transparent); }
 /* the full stops of "Learn. Play. Master." stay in the text for translations; the dots take their place visually */
-.hero-cta { gap: 18px; margin-top: 12px; }
 
 /* ---------- picture bands: the quote with a gold mark and a knot rule */
-.band .quote .icon { color: var(--gold-hi); width: 44px; height: 44px; }
-.band .rule.knot { margin-top: 26px; width: 300px; background: var(--knot) 50% 50% / 18px 18px no-repeat, linear-gradient(90deg, var(--gold), var(--gold-hi) 44%, transparent 46%, transparent 54%, var(--gold-hi) 56%, transparent) 50% 50% / 100% 1px no-repeat; }
-.band::after { background: linear-gradient(180deg, rgba(6, 22, 17, 0) 30%, rgba(6, 22, 17, 0.55) 62%, rgba(6, 22, 17, 0.94) 100%), linear-gradient(90deg, rgba(6, 22, 17, 0.55), transparent 55%); }
 
 /* ---------- The Regulars: framed portraits in a lit niche */
-#arrive .company-side .cast article { border-radius: 18px; border-color: rgba(227, 194, 124, 0.62); text-align: center; align-items: center; padding-bottom: 22px; box-shadow: inset 0 0 0 4px rgba(6, 22, 17, 0.85), inset 0 0 0 5px rgba(227, 194, 124, 0.2), 0 22px 44px rgba(0, 0, 0, 0.45); }
-#arrive .company-side .cast .portrait { align-self: stretch; border-radius: 17px 17px 0 0; background: radial-gradient(60% 60% at 50% 40%, rgba(240, 200, 130, 0.25), rgba(30, 80, 60, 0.25) 55%, transparent 85%), linear-gradient(180deg, #1b4334, #0b2219); }
-#arrive .cast em { align-self: center; }
-#arrive .cast .trait { flex-direction: column; gap: 8px; }
-#arrive .cast .trait p { padding: 0; border: 0; text-align: center; }
-#arrive .cast article::after { content: ""; display: block; width: 70%; height: 14px; margin-top: auto; background: var(--knot) 50% 50% / 14px 14px no-repeat, linear-gradient(90deg, transparent, var(--gold) 30%, transparent 44%, transparent 56%, var(--gold) 70%, transparent) 50% 50% / 100% 1px no-repeat; opacity: 0.85; }
-#arrive .company-side .cast h4 { font-size: 28px; }
 
 /* ---------- Learn: the Academy on a laptop, the steps on a gold line */
 .device { position: relative; }
@@ -796,15 +523,8 @@ body { background: var(--velvet); }
   linear-gradient(var(--gold-hi), var(--gold-hi)) top right / 34px 2px no-repeat, linear-gradient(var(--gold-hi), var(--gold-hi)) top right / 2px 34px no-repeat,
   linear-gradient(var(--gold-hi), var(--gold-hi)) bottom left / 34px 2px no-repeat, linear-gradient(var(--gold-hi), var(--gold-hi)) bottom left / 2px 34px no-repeat,
   linear-gradient(var(--gold-hi), var(--gold-hi)) bottom right / 34px 2px no-repeat, linear-gradient(var(--gold-hi), var(--gold-hi)) bottom right / 2px 34px no-repeat; opacity: 0.85; filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.6)); }
-#play .notes { grid-template-columns: 1fr 1fr; }
-#play .notes li:first-child { border-color: rgba(240, 217, 160, 0.8); background: linear-gradient(180deg, rgba(34, 84, 62, 0.85), rgba(10, 34, 26, 0.9)); }
 
 /* ---------- Rounds: the four winds on a lacquered stand, each with its plaque */
-.wind-row.plinth { position: relative; padding: 0 4% 34px; max-width: 700px; }
-.wind-row.plinth::before { content: ""; position: absolute; left: -2%; right: -2%; bottom: 0; height: 46%; z-index: -1; border-radius: 50%; background: radial-gradient(60% 60% at 50% 40%, rgba(32, 96, 70, 0.9), #0b2c21 70%); box-shadow: 0 0 0 2px #6b3d1f, 0 0 0 3px rgba(227, 194, 124, 0.7), 0 14px 0 -2px #3a1d0e, 0 14px 0 0 rgba(227, 194, 124, 0.45), 0 40px 60px rgba(0, 0, 0, 0.55); }
-.wind-row.plinth { isolation: isolate; }
-.wind b { padding: 9px 18px 8px; border: 1px solid rgba(227, 194, 124, 0.8); border-radius: 8px; background: linear-gradient(180deg, rgba(20, 60, 46, 0.95), rgba(6, 26, 19, 0.95)); font: 600 12px/1 var(--display); letter-spacing: 0.3em; color: #f2dfae; box-shadow: inset 0 0 0 2px rgba(6, 22, 17, 0.9), inset 0 0 0 3px rgba(227, 194, 124, 0.25), 0 8px 16px rgba(0, 0, 0, 0.4); margin-top: 4px; }
-.wind .tile3d { filter: drop-shadow(0 18px 18px rgba(0, 0, 0, 0.5)); }
 
 /* ---------- Tea, gold and dice */
 .ritual { background: radial-gradient(60% 70% at 78% 30%, rgba(200, 130, 60, 0.16), transparent 65%), linear-gradient(180deg, #0a241c, #071c15); }
@@ -814,101 +534,26 @@ body { background: var(--velvet); }
 .ritual-notes h4 { font-style: italic; font-weight: 500; font-size: 23px; }
 
 /* ---------- Variations */
-.vhead { align-items: center; gap: 22px; }
-#variations .vhead .big { font-size: clamp(110px, 12vw, 170px); filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.5)); }
-.vhead p { font: italic 500 clamp(24px, 2.4vw, 32px)/1.25 var(--serif); color: #f2dfae; max-width: 18ch; padding-bottom: 0; }
-.families { gap: 14px; }
-.families li { padding: 18px 26px; gap: 22px; }
-.families b { width: 64px; font-size: 54px; padding-right: 18px; border-right: 1px solid rgba(227, 194, 124, 0.45); box-sizing: content-box; }
-.families h4 { font-size: 27px; }
-.vkit { border-radius: 18px; }
-.vk-head { border-bottom-color: rgba(227, 194, 124, 0.3); background: radial-gradient(80% 140% at 0% 50%, rgba(214, 178, 106, 0.14), transparent 70%); }
-.vk-head span { font: 600 clamp(22px, 2vw, 28px)/1.2 var(--serif); letter-spacing: 0.01em; text-transform: none; color: #f2dfae; }
-.vkit li + li { border-top-color: rgba(227, 194, 124, 0.2); }
-.vtabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; padding-bottom: 12px; border-bottom: 1px solid rgba(227, 194, 124, 0.25); margin-bottom: -12px; }
-.vtabs[hidden], .mg-tabs[hidden], .vmore[hidden] { display: none; }
-.vtabs button, .mg-tabs button { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 22px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: #ddd8c8; font: 500 15.5px/1 var(--ui); letter-spacing: 0.02em; cursor: pointer; transition: background 0.3s, color 0.3s, border-color 0.3s; }
-.vtabs button:hover, .mg-tabs button:hover { color: var(--gold-hi); }
-.vtabs button[aria-selected="true"], .mg-tabs button[aria-selected="true"] { background: linear-gradient(180deg, #fbe7b4, #e3c27c 50%, #c69b4f); color: #1c1609; font-weight: 600; box-shadow: 0 0 22px rgba(227, 194, 124, 0.3); }
-.vgrid { align-items: stretch; }
-.vcard[hidden], .vgroup[hidden], .games li[hidden] { display: none !important; }
-.vgroup { grid-column: 1 / -1; margin: 14px 0 -2px; display: flex; align-items: center; gap: 14px; font: 600 12.5px/1 var(--ui); letter-spacing: 0.28em; text-transform: uppercase; color: var(--gold-hi); }
-.vgroup::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(227, 194, 124, 0.45), transparent); }
-.vcard { border-radius: 14px; }
+
 /* Featured: six tall cards with the flag on top, as in the reference */
-.vgrid[data-mode="featured"] { grid-template-columns: repeat(6, 1fr); }
-.vgrid[data-mode="featured"] .vcard { flex-direction: column; justify-content: center; text-align: center; gap: 12px; padding: 22px 12px 20px; }
-.vgrid[data-mode="featured"] .vcard.home-game { grid-column: auto; padding: 22px 12px 20px; }
-.vgrid[data-mode="featured"] .vcard .flag, .vgrid[data-mode="featured"] .vcard.home-game .flag { font-size: 46px; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.45)); }
-.vgrid[data-mode="featured"] .vcard b, .vgrid[data-mode="featured"] .vcard.home-game b { font-size: 22px; }
-.vgrid[data-mode="featured"] .vcard small { margin-top: 6px; }
-.vmore { display: flex; justify-content: center; margin-top: -8px; }
-.vmore .btn { min-width: min(100%, 320px); }
-.vmore .btn .icon { width: 18px; height: 18px; }
-.vmore [data-more="0"] .icon { transform: rotate(180deg); }
-.vtour { border-radius: 18px; padding: clamp(24px, 3vw, 40px) clamp(22px, 3.4vw, 48px); }
-.vtour h3 { font-family: var(--display); font-size: clamp(32px, 3.4vw, 48px); background: linear-gradient(180deg, #fbf3df 20%, #e6d3a8 80%); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.pstamp { width: 92px; height: 92px; border: 1.5px solid rgba(227, 194, 124, 0.8); box-shadow: inset 0 0 0 4px rgba(8, 28, 21, 0.95), inset 0 0 0 5px rgba(227, 194, 124, 0.4), 0 0 0 4px rgba(8, 28, 21, 0.6), 0 0 0 5px rgba(227, 194, 124, 0.25), 0 10px 20px rgba(0, 0, 0, 0.4); background: radial-gradient(circle at 40% 30%, rgba(240, 217, 160, 0.14), rgba(8, 28, 21, 0.9) 70%); }
-@media (max-width: 1100px) { .vgrid[data-mode="featured"] { grid-template-columns: repeat(3, 1fr); } }
-@media (max-width: 700px) { .vgrid[data-mode="featured"] { grid-template-columns: 1fr 1fr; } .vtabs button { padding: 0 14px; font-size: 14px; } .families b { font-size: 42px; width: 48px; padding-right: 12px; } .families h4 { font-size: 22px; } .families li { padding: 14px 16px; gap: 14px; } }
 
 /* ---------- Mini-games: a centred head, captions on the pictures, the full list with tabs */
-#minigames .head { align-items: center; text-align: center; }
-#minigames .head > .kicker::before { content: ""; flex: 0 1 140px; height: 1px; background: linear-gradient(270deg, var(--gold), transparent); order: -1; }
-#minigames .head .sub { max-width: none; font-size: clamp(22px, 2.2vw, 28px); }
-#minigames .head { position: relative; }
-#minigames::before { background: radial-gradient(40% 30% at 6% 8%, rgba(220, 70, 50, 0.16), transparent 70%), radial-gradient(40% 30% at 94% 8%, rgba(220, 70, 50, 0.16), transparent 70%); }
-.mg-mosaic .shot { position: relative; border-radius: 18px; overflow: hidden; border: 1px solid rgba(227, 194, 124, 0.6); box-shadow: 0 30px 70px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(0, 0, 0, 0.3); }
-.mg-mosaic .shot img { border: 0; border-radius: 0; box-shadow: none; }
-.mg-mosaic figcaption { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 48px clamp(14px, 2vw, 26px) clamp(12px, 1.6vw, 22px); background: linear-gradient(180deg, transparent, rgba(4, 16, 12, 0.88)); color: var(--ivory); }
-.mg-name b { display: block; font: 600 clamp(19px, 1.8vw, 30px)/1.15 var(--serif); color: #fbf3df; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7); }
-.mg-name em { display: block; margin-top: 6px; font: 600 11px/1 var(--ui); font-style: normal; letter-spacing: 0.3em; text-transform: uppercase; color: var(--gold-hi); }
-.mg-play { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: var(--gold-hi); border: 1.5px solid rgba(227, 194, 124, 0.85); background: rgba(6, 22, 17, 0.6); transition: background 0.3s, transform 0.3s; }
-.mg-play:hover { background: rgba(227, 194, 124, 0.2); transform: scale(1.06); }
-.mg-play .icon { width: 18px; height: 18px; margin-left: 3px; }
-#minigames .split { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 30px; }
-#minigames .split .story { align-items: center; max-width: 64ch; }
-#minigames .split .story p { font-size: 19px; }
-#minigames .split .notes { width: 100%; grid-template-columns: repeat(4, 1fr); text-align: start; }
-.mg-explore { display: flex; justify-content: center; align-items: center; gap: 24px; margin-top: -6px; }
-.mg-explore::before, .mg-explore::after { content: ""; width: clamp(40px, 14vw, 220px); height: 18px; background: var(--knot) 100% 50% / 16px 16px no-repeat, linear-gradient(90deg, transparent, var(--gold)) 0 50% / calc(100% - 22px) 1px no-repeat; }
-.mg-explore::after { transform: scaleX(-1); }
-.mg-explore .icon { width: 18px; height: 18px; }
-.games-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 28px; margin-top: clamp(30px, 4vw, 56px); scroll-margin-top: 90px; }
-.games-head .subhead { align-items: flex-start; text-align: start; }
-.mg-tabs { display: flex; flex-wrap: wrap; gap: 10px; }
-.mg-tabs button { border-color: rgba(227, 194, 124, 0.55); min-height: 48px; padding: 0 22px; }
-.mg-tabs button .icon { width: 20px; height: 20px; }
-.games { margin-top: 0; gap: 16px; }
-.games li { border-radius: 14px; padding: 18px 18px 20px; }
-@media (max-width: 1080px) { #minigames .split .notes { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 640px) { #minigames .split .notes { grid-template-columns: 1fr; } .mg-tabs button { padding: 0 14px; min-height: 42px; font-size: 14px; } .mg-explore::before, .mg-explore::after { display: none; } .mg-play { width: 38px; height: 38px; } .mg-mosaic figcaption { padding-top: 30px; } }
 
 /* ---------- the numbers: each 3D piece in a lit arch, on a gold stand */
 .numerals { background: radial-gradient(50% 80% at 50% 110%, rgba(214, 160, 82, 0.12), transparent 70%), linear-gradient(180deg, #071d16, #06170f); }
 .numerals .wrap { gap: clamp(14px, 2.4vw, 34px); padding-block: clamp(64px, 8vw, 110px); }
-.num { position: relative; align-items: center; text-align: center; padding: clamp(20px, 2vw, 30px) 10px 24px; border: 0; }
-.num::before { content: ""; position: absolute; inset: 0 4% 32%; z-index: -1; border: 1px solid rgba(227, 194, 124, 0.55); border-bottom: 0; border-radius: 50% 50% 0 0 / 34% 34% 0 0; -webkit-mask: linear-gradient(180deg, #000 55%, transparent); mask: linear-gradient(180deg, #000 55%, transparent); background: radial-gradient(60% 50% at 50% 30%, rgba(214, 178, 106, 0.08), transparent 70%); }
-.num-ic, [dir="rtl"] .num-ic { margin: 0 auto -4px; width: clamp(110px, 12vw, 170px); position: relative; z-index: 1; }
-.num .num-ic + b { position: relative; }
-.num > b::before { content: ""; position: absolute; left: 50%; top: -0.36em; width: clamp(120px, 12vw, 180px); height: 16px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(50% 50% at 50% 50%, rgba(255, 220, 150, 0.5), rgba(214, 178, 106, 0.22) 55%, transparent 72%); }
-.num b { font-size: clamp(60px, 7vw, 100px); margin-top: 16px; }
-.num span { letter-spacing: 0.32em; color: #f1ead8; }
-.num span::after { content: ""; display: block; width: 130px; height: 14px; margin: 14px auto 0; background: var(--knot) 50% 50% / 14px 14px no-repeat, linear-gradient(90deg, transparent, var(--gold) 30%, transparent 44%, transparent 56%, var(--gold) 70%, transparent) 50% 50% / 100% 1px no-repeat; }
+
 .numerals::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 40%; z-index: 0; pointer-events: none; background: url(assets/deco/waves.svg) left bottom / 46% 100% no-repeat, url(assets/deco/waves.svg) right bottom / 46% 100% no-repeat; opacity: 0.55; }
 .numerals::before { background: url(assets/deco/waves.svg) left bottom / 46% 100% no-repeat; }
 .numerals .wrap::after { content: ""; position: absolute; right: calc(50% - 50vw); bottom: 0; width: 46vw; height: 40%; pointer-events: none; z-index: -1; background: url(assets/deco/waves.svg) center / 100% 100% no-repeat; transform: scaleX(-1); opacity: 0.55; }
 @media (max-width: 860px) { .numerals .wrap { grid-template-columns: 1fr 1fr; row-gap: 26px; } }
 
 /* ---------- the Atelier, the details and Play for It */
-.atelier { background: radial-gradient(60% 40% at 50% 0%, rgba(214, 160, 82, 0.12), transparent 70%), linear-gradient(180deg, #0a251d, #071c15); }
-.atelier .head .kicker::before, .atelier .head .kicker::after, #earn .subhead .kicker::before, #earn .subhead .kicker::after { content: ""; flex: 0 1 120px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
-.atelier .head .kicker::after, #earn .subhead .kicker::after { background: linear-gradient(90deg, var(--gold), transparent); }
-.atelier .head .kicker::before, #earn .subhead .kicker::before { order: -1; }
-.car-tabs { border-color: rgba(227, 194, 124, 0.55); background: rgba(6, 26, 19, 0.75); }
-.car-info { border-color: rgba(227, 194, 124, 0.6); border-radius: 16px; background: linear-gradient(180deg, rgba(20, 54, 42, 0.85), rgba(6, 24, 18, 0.92)); box-shadow: inset 0 0 0 4px rgba(6, 22, 17, 0.9), inset 0 0 0 5px rgba(227, 194, 124, 0.25), 0 24px 50px rgba(0, 0, 0, 0.45); }
-.tstrip { background: linear-gradient(180deg, rgba(16, 46, 36, 0.8), rgba(6, 22, 17, 0.85)); border-color: rgba(227, 194, 124, 0.5); border-radius: 14px; }
-.car-nav button { background: rgba(6, 26, 19, 0.75); }
+
+#earn .subhead .kicker::before, #earn .subhead .kicker::after { content: ""; flex: 0 1 120px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
+#earn .subhead .kicker::after { background: linear-gradient(90deg, var(--gold), transparent); }
+#earn .subhead .kicker::before { order: -1; }
+
 #details { background: radial-gradient(60% 50% at 50% 0%, rgba(214, 178, 106, 0.08), transparent 70%); }
 .extra { border-radius: 16px; padding: 18px 20px 18px 14px; gap: 18px; }
 .extra .medal { filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 14px rgba(214, 178, 106, 0.12)); }
@@ -957,10 +602,8 @@ body { background: var(--velvet); }
 .house-contact { border-left-color: rgba(227, 194, 124, 0.45); padding-bottom: clamp(120px, 14vw, 200px); }
 .house-contact .contact-list .icon { color: var(--gold-hi); }
 .house-story .house-lede { color: #fbf3df; }
-footer { border-top: 1px solid rgba(227, 194, 124, 0.35); background: #051510; }
-footer .wrap { padding-block: 28px; font-size: 14px; color: #e9e1cc; }
-.foot-motto { font: 500 13px/1 var(--ui); letter-spacing: 0.36em; text-transform: uppercase; color: var(--gold-hi); }
-@media (max-width: 760px) { .house-tile { display: none; } .house-contact { padding-bottom: 0; } footer .wrap { justify-content: center; text-align: center; } }
+
+@media (max-width: 760px) { .house-tile { display: none; } .house-contact { padding-bottom: 0; }  }
 
 /* ---------- phones and tablets */
 @media (max-width: 960px) {
@@ -970,44 +613,42 @@ footer .wrap { padding-block: 28px; font-size: 14px; color: #e9e1cc; }
 }
 @media (max-width: 640px) {
   .timeline li { align-items: flex-start; text-align: start; }
-  .hero .motto::before, .hero .motto::after, .final .motto::before, .final .motto::after { width: 24px; margin: 0 10px; }
+  .final .motto::before, .final .motto::after { width: 24px; margin: 0 10px; }
   .motto { letter-spacing: 0.26em; font-size: 12px; }
-  #play .notes { grid-template-columns: 1fr; }
+  
   .shot.framed { padding: 6px; border-radius: 14px; }
   .shot.framed img { border-radius: 9px; }
   .shot.framed::after { inset: 12px; background-size: 20px 2px, 2px 20px, 20px 2px, 2px 20px, 20px 2px, 2px 20px, 20px 2px, 2px 20px; }
-  .wind b { padding: 7px 10px 6px; letter-spacing: 0.16em; font-size: 10px; }
+  
   .earn article { padding: 26px 18px 22px; }
   .promise { letter-spacing: 0.08em; font-size: 13px; }
   .promise::before, .promise::after { display: none; }
   .btn { padding: 0 24px; }
-  .vtabs { justify-content: center; }
+  
   .extra > div { padding-inline-start: 14px; }
-  .numerals .num span::after { width: 90px; }
+  
 }
-@media (prefers-reduced-motion: reduce) { .notes li:hover, .ritual-notes article:hover, .families li:hover, .games li:hover, .vcard:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .notes li:hover, .ritual-notes article:hover { transform: none; } }
 
 /* skin fixes */
-.vmore [hidden] { display: none !important; }
+
 .motto span + span::before { content: none; }
-.hero .motto span + span::before, .final .motto span + span::before { content: none; }
-.hero .motto span + span, .final .motto span + span { margin-inline-start: 0.9em; }
-#minigames .head > .kicker, .atelier .head .kicker, #earn .subhead .kicker, .subhead.orn .kicker, .games-head .kicker { white-space: nowrap; }
+.final .motto span + span::before { content: none; }
+.final .motto span + span { margin-inline-start: 0.9em; }
+#earn .subhead .kicker, .subhead.orn .kicker { white-space: nowrap; }
 .kicker::before, .kicker::after { min-width: 16px; }
-#minigames::before { background: radial-gradient(14% 12% at 4% 6%, rgba(230, 90, 60, 0.14), transparent 70%), radial-gradient(14% 12% at 96% 6%, rgba(230, 90, 60, 0.14), transparent 70%); }
+
 .sub { max-width: 30ch; }
-#play .head .sub { max-width: none; }
+
 #about .sub.script, .sub.script { font-family: var(--script); font-style: normal; font-weight: 400; }
 .extra .medal { width: 86px; height: 86px; }
 .extra:nth-child(n + 5) .medal { width: 100px; height: 100px; }
-#minigames .split .notes li { padding: 16px 18px; gap: 14px; }
-#minigames .split .notes .badge { width: 48px; height: 48px; }
-#minigames .split .notes li > div > b { font-size: 19px; }
+
 @media (max-width: 1080px) and (min-width: 641px) { .extra, .extra:nth-child(n + 5) { grid-column: span 6; } .extra:last-child { grid-column: 4 / span 6; } #club .notes { grid-template-columns: 1fr 1fr; } }
 .kicker { white-space: nowrap; }
 .kicker::after, .kicker::before { min-width: 0 !important; }
 html:not([lang="en"]) .kicker { white-space: normal; }
-@media (max-width: 640px) { .kicker { letter-spacing: 0.2em; font-size: 12px; gap: 12px; } .mg-name b { font-size: 15px; } .mg-name em { font-size: 9.5px; } .mg-mosaic figcaption { padding: 26px 10px 10px; } }
+@media (max-width: 640px) { .kicker { letter-spacing: 0.2em; font-size: 12px; gap: 12px; }    }
 /* 3D objects on their stands (website/tools/featicons.*) in Play for It and The Club */
 .feat-ic { display: block; flex: none; height: auto; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.45)); transition: transform 0.6s cubic-bezier(.2, .7, .2, 1); }
 .earn .feat-ic { width: clamp(150px, 13vw, 190px); margin: -14px auto -6px; }
@@ -1020,12 +661,6 @@ html:not([lang="en"]) .kicker { white-space: normal; }
 #club .notes li > div { padding-inline-start: 14px; }
 #club .notes li > div > b { font-size: 23px; }
 #club .notes li > div > span { font-size: 15px; }
-.hero .crest-lg { width: min(60vw, 290px); }
-.hero h1 img { width: min(86vw, 700px); }
-.hero .wrap { padding-block: 36px 84px; gap: 16px; }
-.vt-stamps { max-width: 720px; }
-@media (min-width: 861px) { .pstamp { width: 84px; height: 84px; } }
-@media (max-width: 640px) { .mg-tabs { gap: 6px; } .mg-tabs button { padding: 0 11px; gap: 6px; font-size: 13.5px; } .mg-tabs button .icon { width: 16px; height: 16px; } }
 
 /* =====================================================================================
    V52 (2026-11-12): the earlier video-led site, with the parts of the user's references
@@ -1033,7 +668,7 @@ html:not([lang="en"]) .kicker { white-space: normal; }
    cards, title-case card names. Nothing here is a pasted or cropped picture.
    ===================================================================================== */
 .chapter > .wrap { padding-block: clamp(56px, 6.2vw, 92px); gap: clamp(28px, 3.2vw, 46px); }
-.title, .subhead.orn h3, #details .subhead h3, .vtour h3, .final h2 { background: linear-gradient(180deg, #fff6dc 6%, #f6e2ab 36%, #d9b061 64%, #b98a3e 80%, #ecd08f 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.title, .subhead.orn h3, #details .subhead h3, .final h2 { background: linear-gradient(180deg, #fff6dc 6%, #f6e2ab 36%, #d9b061 64%, #b98a3e 80%, #ecd08f 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 /* lantern light at the edges of each room and a faint glow on the floor */
 .chapter::before { background:
   radial-gradient(220px 220px at 0% 38%, rgba(255, 168, 84, 0.13), transparent 70%),
@@ -1048,18 +683,8 @@ html:not([lang="en"]) .kicker { white-space: normal; }
 
 /* ---------- The Regulars: the portrait fills the card, a short plate under it */
 .split.company { align-items: center; }
-#arrive .company-side .cast article { padding: 0 0 12px; gap: 6px; }
-#arrive .company-side .cast .portrait { margin: 0; aspect-ratio: 1 / 0.84; }
-#arrive .cast .portrait img { object-position: 50% 24%; }
-#arrive .company-side .cast h4 { margin-top: 10px; font-size: 27px; }
-#arrive .company-side .cast em { padding: 0; border: 0; background: none; box-shadow: none; font: 600 10.5px/1.2 var(--ui); letter-spacing: 0.26em; color: var(--gold-hi); overflow: visible; white-space: normal; text-align: center; }
-#arrive .cast .ticon { display: none; }
-#arrive .cast .trait { margin: 0; }
-#arrive .cast .trait p { padding: 0 14px; font-size: 14px; line-height: 1.4; color: #ddd8c8; }
-#arrive .cast article::after { margin-top: auto; width: 56%; }
 
 /* ---------- Rounds: larger tiles on the stand */
-.wind-row.plinth { max-width: 760px; }
 
 /* ---------- The House: the tile on a lacquer stand */
 div.house-tile { filter: none; width: clamp(190px, 20vw, 290px); bottom: -34px; display: grid; justify-items: center; isolation: isolate; }
@@ -1069,63 +694,16 @@ div.house-tile::before { content: ""; position: absolute; left: 0; right: 0; bot
 /* ---------- Mei's tour never sits on top of the page.
    The invitation is part of the opening scene; while she guides, her words run in a bar along the
    bottom edge and the page is given that much room underneath. */
-.hero .mei-invite { position: static; margin-top: 6px; max-width: 100%; }
-.hero .mei-invite[hidden] { display: flex; visibility: hidden; }
-.hero .mei-invite .mei-face { box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5); }
-.mei-dot, .mei-dot.placed { position: fixed; z-index: 20; left: 0; right: 0; top: auto !important; bottom: 0; flex-direction: row; justify-content: center; align-items: center; gap: 12px; pointer-events: auto;
-  padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
-  background: #051510; border-top: 1px solid rgba(214, 178, 106, 0.5); box-shadow: 0 -14px 34px rgba(0, 0, 0, 0.45); transition: none; }
-.mei-dot .mei-orb { width: 44px; height: 44px; cursor: pointer; animation: none; box-shadow: none; touch-action: auto; }
-.mei-dot .mei-bubble, .mei-dot.show .mei-bubble { flex: 0 1 820px; min-width: 0; max-width: none; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; opacity: 1; visibility: visible; transform: none; transition: none; font-size: 15px; line-height: 1.4; }
-.mei-dot .mei-caption { flex: 1; min-width: 0; min-height: 2.8em; display: flex; align-items: center; color: #f1ead8; }
-.mei-dot.nocap .mei-bubble { flex: 0 0 auto; padding: 0; }
-.mei-dot.nocap .mei-caption { display: none; }
-.mei-dot .mei-next { position: static; flex: none; transform: none; opacity: 1; padding: 0 14px 0 16px; min-height: 36px; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; transition: none; }
-.mei-dot .mei-next[hidden] { display: none; }
+
 body:has(#mei-live:not([hidden])) { padding-bottom: var(--mei-bar, calc(62px + env(safe-area-inset-bottom, 0px))); }
-@media (max-width: 640px) {
-  .mei-dot, .mei-dot.placed { gap: 8px; padding-inline: 10px; }
-  .mei-dot .mei-orb { width: 38px; height: 38px; }
-  .mei-dot .mei-bubble, .mei-dot.show .mei-bubble { font-size: 13px; line-height: 1.35; gap: 6px; }
-  .mei-dot .mei-caption { min-height: 4.05em; }
-  .mei-dot .mei-next { padding: 0; width: 34px; min-height: 34px; justify-content: center; border-radius: 50%; }
-  .mei-dot .mei-next > span:first-child { display: none; }
-  .mei-dot .mei-x { width: 30px; height: 30px; }
-  .hero .mei-invite { margin-top: 2px; }
-}
+
 /* the crest never rides up under the top bar on short screens */
-.hero .crest-lg { width: min(60vw, 290px, 30vh); }
-.hero .wrap { padding-block: 44px 56px; }
+
 @media (max-width: 760px) { div.house-tile { display: grid; position: relative; right: auto; bottom: auto; order: 3; margin: 30px auto 6px; width: 210px; } }
 .side-h.crowned > span:first-child { white-space: nowrap; }
 
 /* V57 (2026-11-13): the opening scene, The Regulars and Rounds sit on the user's reference paintings
    as whole scenes (never cut-outs); words stay HTML. --u is one reference pixel. */
-.scene-hero { --sh: min(50.18vw, 1054px); --u: calc(var(--sh) / 856); min-height: var(--sh); background: #070d0a; }
-.scene-hero::before { content: none; }
-.sh-art { position: absolute; top: 0; left: 0; right: 0; height: var(--sh); overflow: hidden; }
-.sh-art img { position: absolute; top: 0; left: 50%; height: 100%; width: auto; max-width: none; transform: translateX(-50%); }
-.scene-hero .wrap { max-width: none; min-height: var(--sh); padding: calc(350 * var(--u)) 16px calc(26 * var(--u)); gap: 0; }
-.scene-hero h1 img { width: min(calc(652 * var(--u)), 90vw); display: block; }
-.scene-hero .rule.knot, .js .scene-hero .rule.knot { width: calc(250 * var(--u)); margin: calc(2 * var(--u)) 0 0; transform: none; }
-.scene-hero .tagline { margin-top: calc(6 * var(--u)); font-size: calc(47 * var(--u)); line-height: 1.12; }
-.scene-hero .lead { margin-top: calc(22 * var(--u)); max-width: calc(570 * var(--u)); font: 400 calc(22 * var(--u))/1.4 var(--ui); }
-.scene-hero .motto { margin-top: calc(34 * var(--u)); font-size: calc(17 * var(--u)); letter-spacing: 0.36em; }
-.hero.scene-hero .motto::before, .hero.scene-hero .motto::after { width: calc(96 * var(--u)); margin: 0 calc(22 * var(--u)); }
-.scene-hero .hero-cta { margin-top: calc(40 * var(--u)); gap: calc(26 * var(--u)); flex-wrap: nowrap; }
-.scene-hero .hero-cta .btn { min-height: calc(58 * var(--u)); min-width: calc(286 * var(--u)); padding: 0 calc(26 * var(--u)); border-radius: 999px; font-size: calc(17 * var(--u)); letter-spacing: 0.12em; white-space: nowrap; }
-.scene-hero .hero-cta .btn.ghost { border: 1px solid rgba(227, 194, 124, 0.85); background: linear-gradient(180deg, #123a2c, #0a241b); color: var(--gold-hi); box-shadow: inset 0 0 0 3px rgba(6, 22, 17, 0.9), inset 0 0 0 4px rgba(227, 194, 124, 0.25), 0 10px 26px rgba(0, 0, 0, 0.45); }
-.scene-hero .hero-cta .btn .icon { width: calc(20 * var(--u)); height: calc(20 * var(--u)); min-width: 14px; min-height: 14px; }
-.scene-hero .mei-invite { margin-top: calc(16 * var(--u)); }
-@media (max-width: 999px) {
-  .scene-hero { --sh: max(50.2vw, min(128vw, 92svh)); }
-  .sh-art { -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); }
-  .scene-hero .lead { font-size: max(14.5px, calc(22 * var(--u))); max-width: min(92vw, max(300px, calc(540 * var(--u)))); margin-top: calc(16 * var(--u)); }
-  .scene-hero .motto { font-size: max(11px, calc(17 * var(--u))); margin-top: calc(24 * var(--u)); letter-spacing: 0.28em; }
-  .scene-hero .hero-cta { margin-top: calc(28 * var(--u)); gap: max(10px, calc(26 * var(--u))); }
-  .scene-hero .hero-cta .btn { min-height: max(44px, calc(58 * var(--u))); min-width: 0; padding: 0 max(14px, calc(26 * var(--u))); font-size: max(11px, calc(17 * var(--u))); letter-spacing: 0.08em; gap: 7px; }
-  .scene-hero .mei-invite { margin-top: 14px; }
-}
 
 .scene-bg { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: left bottom; pointer-events: none; }
 .scene-reg::before { content: none; }
@@ -1267,9 +845,6 @@ body:has(#mei-live:not([hidden])) { padding-bottom: var(--mei-bar, calc(62px + e
 }
 
 /* V62 (2026-11-13): Play opens on the reference's moon-gate strip, one whole picture fading into the section. */
-.pl-top { position: absolute; top: 0; right: 0; z-index: 0; width: 100%; min-width: 900px; max-width: none; height: auto; pointer-events: none; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
-.scene-play::before { content: none; }
-@media (max-width: 700px) { .pl-top { opacity: 0.6; } }
 
 /* V63 (2026-11-13): the closing scene and The House sit on their reference rooms. */
 .scene-final::before, .scene-about::before { content: none; }
@@ -1280,32 +855,6 @@ body:has(#mei-live:not([hidden])) { padding-bottom: var(--mei-bar, calc(62px + e
 @media (max-width: 999px) { .scene-about .scene-bg { display: none; } }
 /* V64 (2026-11-13): prologue on its reference painting, the reference room opens the interlude, the numbers band
    sits in the reference arches, The Club on its reference scene, Variations and Mini-games open on reference strips. */
-.q-out em { font-style: italic; color: var(--gold-hi); }
-.scene-pro > img { transform: none; will-change: auto; object-position: 22% 50%; }
-@media (min-width: 900px) {
-  .scene-pro { --u: calc(100vw / 1893); min-height: 0; height: calc(831 * var(--u)); display: block; }
-  .scene-pro::after { background: radial-gradient(34% 30% at 31% 68%, rgba(3, 20, 13, 0.5), transparent 100%); }
-  .scene-pro .wrap { position: absolute; left: calc(285 * var(--u)); top: calc(430 * var(--u)); width: calc(655 * var(--u)); max-width: none; padding: 0; }
-  .scene-pro .quote { max-width: none; font-size: calc(57.5 * var(--u)); line-height: 1.02; color: #fbf4e2; }
-  .scene-pro .quote .icon { width: calc(40 * var(--u)); height: calc(40 * var(--u)); margin-bottom: calc(14 * var(--u)); }
-  .scene-pro .rule.knot { margin-top: calc(30 * var(--u)); width: calc(332 * var(--u)); }
-}
-.rt-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; transition: opacity 1.2s ease; }
-.rt-still.off { opacity: 0; }
-.rt-n { flex-direction: column; gap: 14px; font: 400 clamp(13px, 1.25vw, 22px)/1.2 var(--ui); letter-spacing: 0.32em; text-transform: uppercase; padding: 0 clamp(90px, 11vw, 200px);
-  background: linear-gradient(90deg, transparent, var(--gold-hi)) left bottom 0.55em / clamp(60px, 6.6vw, 126px) 1px no-repeat, linear-gradient(270deg, transparent, var(--gold-hi)) right bottom 0.55em / clamp(60px, 6.6vw, 126px) 1px no-repeat; }
-.rt-n::before { content: ""; width: clamp(28px, 2.4vw, 44px); aspect-ratio: 1; background: var(--knot) center / contain no-repeat; }
-.rt-n::after { content: none; }
-.rt-title { top: clamp(18px, 2.2vw, 46px); }
-.scene-int .rtour::after { background: linear-gradient(180deg, rgba(6, 8, 7, 0.3), transparent 30%); }
-#interlude.scene-int::after { background: linear-gradient(180deg, rgba(8, 9, 10, 0) 45%, rgba(8, 9, 10, 0.5) 100%); }
-.scene-int .quote .icon { width: 150px; background: linear-gradient(90deg, var(--gold-hi), transparent) 64px 50% / 86px 1px no-repeat; }
-.scene-int .quote .icon svg { width: 44px; height: 44px; display: block; }
-@media (min-width: 900px) {
-  .scene-int { min-height: 0; height: 44.65vw; }
-  .scene-int .wrap { max-width: none; padding: 0 7.8vw 8vw; }
-  .scene-int .quote { font-size: 3.75vw; max-width: 46vw; line-height: 1.12; }
-}
 
 .scene-num { display: flex; flex-wrap: wrap; background: #06110d; max-width: 2172px; margin-inline: auto; }
 .scene-num::before, .scene-num::after { content: none; }
@@ -1340,29 +889,8 @@ body:has(#mei-live:not([hidden])) { padding-bottom: var(--mei-bar, calc(62px + e
   .scene-club .club4 li img { width: 100%; height: 100%; transform: none; }
 }
 
-.var-top { position: absolute; top: 0; right: 0; z-index: 0; width: 100%; min-width: 1000px; max-width: none; height: auto; pointer-events: none; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
-.scene-var::before { content: none; }
-.scene-var > .wrap > .head { margin-bottom: clamp(20px, 2.4vw, 34px); }
-.vsplit { display: grid; grid-template-columns: 1.75fr 1fr; gap: clamp(18px, 2.4vw, 34px); align-items: stretch; margin-bottom: clamp(28px, 4vw, 56px); }
-.vsplit .families { margin: 0; justify-content: space-between; }
-.vsplit .families li { flex: 1; }
-.vsplit .vkit { align-self: stretch; }
-@media (max-width: 900px) { .vsplit { grid-template-columns: 1fr; } }
-@media (max-width: 700px) { .var-top { width: 520px; min-width: 0; right: -128px; top: 8px; } }
-
-.mg-top { position: absolute; top: 0; z-index: 0; width: 50%; height: max(152px, 16.92vw); pointer-events: none; background: url(scenes/mg-top.jpg) left top / max(900px, 200%) auto no-repeat; }
-.mg-top.l { left: 0; -webkit-mask-image: linear-gradient(90deg, #000 62%, transparent), linear-gradient(#000 60%, transparent); mask-image: linear-gradient(90deg, #000 62%, transparent), linear-gradient(#000 60%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
-.mg-top.r { right: 0; background-position: right top; -webkit-mask-image: linear-gradient(270deg, #000 62%, transparent), linear-gradient(#000 60%, transparent); mask-image: linear-gradient(270deg, #000 62%, transparent), linear-gradient(#000 60%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
-.scene-mg::before { content: none; }
 /* Play: the heading and notes at the reference's scale. */
-#play .title { font-size: clamp(54px, 7vw, 104px); }
-#play .head .sub { font-size: clamp(22px, 2.3vw, 34px); }
-@media (min-width: 900px) {
-  #play .story p { font-size: clamp(17px, 1.45vw, 21px); line-height: 1.5; }
-  #play .notes li { padding: 22px 24px; }
-  #play .notes li > div > b { font-size: clamp(21px, 1.7vw, 25px); }
-  #play .notes li > div > span { font-size: clamp(15px, 1.2vw, 17px); }
-}
+
 /* V65 (2026-11-13): And the Details and Play for It sit in their reference rooms on wide screens; each card lies where the reference has it. */
 @media (min-width: 1280px) {
   #details, #earn { --W: min(100vw, 2100px); position: relative; width: var(--W); margin-inline: calc(50% - var(--W) / 2); padding: 0; border-radius: 0; background: none; display: block; isolation: isolate; }
@@ -1387,29 +915,12 @@ body:has(#mei-live:not([hidden])) { padding-bottom: var(--mei-bar, calc(62px + e
   #earn .promise { position: absolute; left: 0; right: 0; top: calc(684 * var(--u)); margin: 0; font-size: calc(18 * var(--u)); letter-spacing: 0.2em; }
 }
 .scene-num { direction: ltr; }
-:lang(hi) .sn span, :lang(ar) .sn span, :lang(hi) .promise, :lang(ar) .promise, :lang(hi) .rt-n, :lang(ar) .rt-n { letter-spacing: 0.04em; margin-inline-end: 0; }
+:lang(hi) .sn span, :lang(ar) .sn span, :lang(hi) .promise, :lang(ar) .promise { letter-spacing: 0.04em; margin-inline-end: 0; }
 /* Second pass against the references: heading scale in The Regulars and Rounds, larger rows in Variations, larger World Tour stamps. */
 @media (min-width: 1000px) { .scene-reg .title { font-size: min(3.7vw, 78px); } }
 .scene-rounds .sub { max-width: none; }
 @media (min-width: 1280px) { .scene-rounds .title { font-size: calc(78 * var(--u)); } .scene-rounds .story p { font-size: max(13px, calc(17.5 * var(--u))); } }
-@media (min-width: 1000px) {
-  .vsplit .families b { font-size: clamp(54px, 4.6vw, 72px); width: 86px; }
-  .vsplit .families h4 { font-size: clamp(27px, 2.3vw, 34px); }
-  .vsplit .families p { font-size: clamp(15px, 1.15vw, 17px); }
-  .vsplit .vk-head span { font-size: clamp(24px, 2.2vw, 32px); }
-  .vsplit .vkit li { font-size: clamp(20px, 1.75vw, 26px); }
-  #variations .vhead p { font-size: clamp(26px, 2.7vw, 40px); }
-  #variations .story p { font-size: clamp(16px, 1.3vw, 19px); }
-}
-@media (min-width: 1280px) {
-  .vt-stamps { max-width: none; flex-wrap: nowrap; gap: 16px; }
-  .pstamp { width: 112px; height: 112px; gap: 6px; }
-  .pstamp i { font-size: 32px; }
-  .pstamp b { font-size: 10.5px; max-width: 84px; }
-  .pstamp:nth-child(n + 6) { display: none; }
-  .vtour h3 { font-size: clamp(40px, 3.8vw, 58px); }
-  .vtour .vt-text > p:last-child { font-size: 18px; color: #e3dccb; }
-}
+
 @media (min-width: 1100px) {
   .scene-final { --u: calc(100vw / 1973); height: calc(797 * var(--u)); }
   .scene-final > .wrap { padding-block: calc(58 * var(--u)) 0; gap: calc(13 * var(--u)); }
@@ -1420,36 +931,28 @@ body:has(#mei-live:not([hidden])) { padding-bottom: var(--mei-bar, calc(62px + e
   .scene-final .motto { font-size: max(12px, calc(20 * var(--u))); margin: 0; }
   .scene-final .btn { margin-top: calc(6 * var(--u)); min-height: max(50px, calc(72 * var(--u))); min-width: calc(400 * var(--u)); font-size: max(13px, calc(19 * var(--u))); }
 }
-.families li { position: relative; overflow: hidden; }
-.fam-art { position: absolute; right: 0; top: 50%; height: min(100%, 92px); width: auto; transform: translateY(-50%); pointer-events: none; }
-[dir="rtl"] .fam-art { right: auto; left: 0; transform: translateY(-50%) scaleX(-1); }
-.families li > div { position: relative; z-index: 1; }
-@media (min-width: 1000px) { .vsplit .fam-art { height: min(100%, 118px); } .vsplit .families li > div { padding-inline-end: 42%; } }
-@media (max-width: 700px) { .fam-art { height: 56px; top: auto; bottom: 0; transform: none; opacity: 0.55; } [dir="rtl"] .fam-art { transform: scaleX(-1); } }
+
 /* Right-to-left: the Rounds words keep their place beside the painted tiles; the Variations dish moves clear of the words. */
 @media (min-width: 1280px) { [dir="rtl"] .scene-rounds > .wrap { direction: ltr; } [dir="rtl"] .scene-rounds .head { direction: rtl; } }
-@media (min-width: 701px) { [dir="rtl"] .var-top { transform: translateX(-34%); -webkit-mask-image: linear-gradient(270deg, transparent, #000 30%), linear-gradient(#000 70%, transparent); mask-image: linear-gradient(270deg, transparent, #000 30%), linear-gradient(#000 70%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; } }
-@media (max-width: 700px) { [dir="rtl"] .var-top { right: auto; left: -128px; transform: scaleX(1); } }
+
 /* the tile dish keeps clear of the kicker on narrow phones */
-@media (max-width: 400px) { .var-top { width: 440px; right: -140px; } }
-@media (max-width: 420px) { [dir="rtl"] .var-top { left: -200px; } }
+
 /* Phone fixes (2026-11-13): the prologue painting drifts gently; Contact shows the reference's tile on its tray. */
 @keyframes pro-drift { from { transform: scale(1.03) translate3d(0, 0, 0); } to { transform: scale(1.12) translate3d(-1.6%, -1.2%, 0); } }
-.scene-pro > img { animation: pro-drift 28s ease-in-out infinite alternate; transform-origin: 60% 55%; will-change: transform; }
+
 @media (max-width: 999px) {
   .scene-about div.house-tile { display: block; position: relative; right: auto; bottom: auto; order: 3; width: min(100%, 520px); margin: 18px 0 -8px auto; filter: none; }
   .scene-about div.house-tile::before { content: none; }
   .scene-about div.house-tile img { display: block; width: 100%; height: auto; margin: 0; filter: none; border-radius: 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 34%, #000 86%, transparent), linear-gradient(transparent, #000 22%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 34%, #000 86%, transparent), linear-gradient(transparent, #000 22%, #000 86%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
 }
 /* Big numerals (user 2026-11-13: "use a different font for the numbers"): the reference's high-contrast serif. */
-.sn b, .vhead .big, .families b { font-family: "Playfair Display", "Cormorant Garamond", Georgia, serif; font-weight: 600; font-variant-numeric: lining-nums; letter-spacing: 0; }
+.sn b { font-family: "Playfair Display", "Cormorant Garamond", Georgia, serif; font-weight: 600; font-variant-numeric: lining-nums; letter-spacing: 0; }
 /* Retest 2026-11-13: Cormorant's old-style figures made "11 Portrait Frames" read as "ıı" and "3D" drop below the line; lining figures everywhere */
 body { font-variant-numeric: lining-nums; }
 /* Retest: a sideways swipe on the collection picture reaches the page script instead of being taken by the browser */
-.car-stage { touch-action: pan-y; }
+
 /* Retest 2026-11-13, languages: numbers and prices keep their order in Arabic; Devanagari letters never get pulled apart; Japanese breaks at phrase boundaries */
-[dir="rtl"] .car .count { direction: ltr; unicode-bidi: isolate; }
-[dir="rtl"] .price { unicode-bidi: plaintext; }
+
 html:lang(hi) body * { letter-spacing: normal !important; }
 :lang(ja) { word-break: auto-phrase; }
 /* Retest 2026-11-13: between phone and full desktop (iPad portrait and landscape) the stacked sections sat 16px from the screen edge while their neighbours had wide margins */
@@ -1460,67 +963,40 @@ html:lang(hi) body * { letter-spacing: normal !important; }
 /* Arabic: the House painting keeps its tile on the right (a mirrored tile would read backwards), so the columns stay put and only the text runs right to left. */
 @media (min-width: 1000px) { [dir="rtl"] .scene-about .house { direction: ltr; } [dir="rtl"] .scene-about .house > * { direction: rtl; } [dir="rtl"] .scene-about .head { width: 58.3%; margin-left: 0; margin-right: auto; align-self: flex-end; } }
 /* Interlude: a soft dark pool behind the quote so it reads over bright room footage. */
-#interlude.scene-int::after { background: radial-gradient(70% 90% at 12% 100%, rgba(6, 8, 7, 0.82), rgba(6, 8, 7, 0.5) 45%, transparent 75%), linear-gradient(180deg, rgba(8, 9, 10, 0) 45%, rgba(8, 9, 10, 0.5) 100%); }
-[dir="rtl"] #interlude.scene-int::after { background: radial-gradient(70% 90% at 88% 100%, rgba(6, 8, 7, 0.82), rgba(6, 8, 7, 0.5) 45%, transparent 75%), linear-gradient(180deg, rgba(8, 9, 10, 0) 45%, rgba(8, 9, 10, 0.5) 100%); }
-#interlude .quote { text-shadow: 0 2px 6px rgba(0, 0, 0, 0.75), 0 2px 28px rgba(0, 0, 0, 0.9); }
+
 /* Atelier thumbnails: names wrap to two lines instead of being cut. */
-.thumbs .tn { white-space: normal; overflow: visible; text-overflow: clip; letter-spacing: 0.1em; min-height: calc(2.4em + 13px); display: flex; align-items: center; justify-content: center; text-wrap: balance; }
+
 /* Tile sets keep their outer tiles in view. */
-#car-tiles .car-view .case img { transform: translate3d(calc(var(--nx) * -1%), calc(var(--ny) * -1% + var(--sy) * 1.4%), 0) scale(1.03); }
-@media (prefers-reduced-motion: reduce) { #car-tiles .car-view .case img { transform: none; } }
+
 /* Phone: the family rows keep their words clear of the gold landscapes. */
-@media (max-width: 700px) { .fam-art { opacity: 0.22; height: 48px; } }
 
 /* Ask Mei (2026-11-13): a short block after Learn with a sample conversation set in HTML. */
-.askmei { position: relative; background: radial-gradient(60% 90% at 78% 50%, rgba(28, 58, 48, 0.55), transparent 70%), var(--felt); }
-.askmei .wrap { padding-top: clamp(56px, 7vw, 96px); padding-bottom: clamp(56px, 7vw, 96px); }
-.am-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: clamp(32px, 5vw, 72px); align-items: center; }
-.am-cta { margin: 26px 0 0; }
+
 .chapter[tabindex="-1"]:focus { outline: none; }
 /* Jost draws the macron of ō beside the letter ("Jansō", "Shōwa"): those two letters come from a system sans */
 @font-face { font-family: "UI Macron"; src: local("Avenir Next"), local("Helvetica Neue"), local("Roboto"), local("Segoe UI"), local("Arial"), local("DejaVu Sans"); unicode-range: U+014C-014D, U+0304; }
 #learn { scroll-margin-top: 40px; }
-.am-note { margin: 12px 0 0; font-size: 14px; opacity: .78; }
-.am-chat { display: flex; flex-direction: column; gap: 14px; padding: clamp(18px, 2.4vw, 30px); border: 1px solid var(--line-strong); border-radius: 14px; background: linear-gradient(180deg, rgba(22, 44, 37, 0.78), rgba(9, 14, 12, 0.9)); box-shadow: 0 34px 80px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 236, 190, 0.08); }
-.am-q { align-self: flex-end; max-width: 82%; margin: 0; padding: 12px 18px; border: 1px solid rgba(227, 194, 124, 0.45); border-radius: 16px 16px 4px 16px; background: linear-gradient(180deg, rgba(227, 194, 124, 0.2), rgba(227, 194, 124, 0.08)); color: var(--ivory); font-size: 17px; line-height: 1.4; }
-.am-a { display: flex; align-items: flex-start; gap: 12px; max-width: 92%; }
-.am-a > img { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--gold); object-fit: cover; background: var(--felt-3); }
-.am-bubble { padding: 14px 18px; border: 1px solid var(--line); border-radius: 4px 16px 16px 16px; background: rgba(6, 10, 9, 0.72); }
-.am-bubble p { margin: 0; font-size: 17px; line-height: 1.5; color: var(--text); }
-.am-bubble p + p { margin-top: 8px; }
-.am-lesson { display: inline-flex; align-items: center; gap: 9px; margin-top: 12px; padding: 7px 14px; border: 1px solid rgba(227, 194, 124, 0.5); border-radius: 999px; color: var(--gold-hi); font: 500 14px/1.2 var(--ui); }
-.am-lesson .icon { width: 16px; height: 16px; flex: none; }
-.am-lesson .icon svg { width: 100%; height: 100%; display: block; }
-[dir="rtl"] .am-q { border-radius: 16px 16px 16px 4px; }
-[dir="rtl"] .am-bubble { border-radius: 16px 4px 16px 16px; }
-@media (max-width: 899px) { .am-grid { grid-template-columns: 1fr; } .am-q, .am-a { max-width: 100%; } .am-q { max-width: 90%; } }
-@media (max-width: 480px) { .am-a > img { width: 38px; height: 38px; } .am-q, .am-bubble p { font-size: 16px; } }
 
 /* ---------- retest round 2 leftovers: readable floors and tap sizes (no layout changes) */
-.vcard small, .thumbs .tn { font-size: 12px; }
-.pstamp b { font-size: 10.5px; max-width: 76px; }
-@media (min-width: 1000px) { .pstamp b { font-size: 11px; max-width: 84px; } }
-.mg-name em { font-size: 12px; }
+
 .sn span { font-size: max(12px, 2.05cqw); letter-spacing: 0.22em; margin-inline-end: -0.22em; }
 .cast2 em { font-size: max(11px, 4.3cqw); letter-spacing: 0.16em; }
 .cast2 p { font-size: max(11px, 5.5cqw); line-height: 1.2; }
 .rt-notes p { font-size: max(12px, 3.55cqw); }
 .sr-in b { font-size: max(11px, calc(15 * var(--u))); letter-spacing: 0.14em; padding-left: 0.14em; }
-.scene-hero .motto { font-size: max(12px, calc(17 * var(--u))); }
-.scene-hero .hero-cta .btn { font-size: max(12px, calc(17 * var(--u))); min-height: max(44px, calc(58 * var(--u))); }
-.tarrow { width: 44px; }
-@media (max-width: 640px) { .mg-play { width: 40px; height: 40px; } }
-.vgroup { scroll-margin-top: 90px; }
+
 .contact-list a { display: inline-block; padding-block: 8px; }
-@media (max-width: 640px) { .mi-start { min-height: 40px; } .mi-no { width: 40px; height: 40px; } }
+
 @media (pointer: coarse) { .top nav a { padding-block: 14px; } }
 /* five Learn steps in two columns: the last one sits centred on its own row */
 @media (min-width: 641px) and (max-width: 1080px) { .timeline li:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: 50%; } }
 /* the variation filters wrap two by two on narrow phones, never leaving one alone */
-@media (max-width: 430px) { html:not([lang="en"]) .vtabs { display: grid; grid-template-columns: 1fr 1fr; } html:not([lang="en"]) .vtabs button { justify-content: center; } }
+
 /* the three family rows open the matching view of all thirty-one */
-.families li[role="button"] { cursor: pointer; }
-.families li[role="button"]:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 3px; }
+
+
+{{FINAL_CSS}}
+{{TRYHAND_CSS}}
 </style>
 
 <header class="top">
@@ -1555,40 +1031,32 @@ html:lang(hi) body * { letter-spacing: normal !important; }
 </header>
 
 <main id="top">
-  <section class="hero scene-hero" id="welcome">
-    <div class="sh-art" aria-hidden="true"><img src="scenes/hero.jpg" srcset="scenes/hero-1200.jpg 1200w, scenes/hero.jpg 1706w" sizes="(max-width: 999px) 255vw, 100vw" alt="" width="1706" height="856" fetchpriority="high"></div>
-    <div class="wrap">
-      <h1 style="--wm: url({{WORDMARK}})"><img src="{{WORDMARK}}" alt="JongClub"></h1>
-      <div class="rule knot" aria-hidden="true"></div>
+    <section class="hero2" id="welcome">
+    <div class="cine" aria-hidden="true"><img src="video/hero-poster.jpg" alt="" width="1920" height="964" fetchpriority="high"><video muted loop playsinline preload="none" disablepictureinpicture data-src="video/hero.mp4" data-sm="video/hero-720.mp4"></video></div>
+    <div class="h2-in">
+      <h1><img src="assets/logo-official.webp" srcset="assets/logo-official-520.webp 520w, assets/logo-official.webp 1040w" sizes="(max-width: 700px) 60vw, 400px" alt="JongClub" width="1040" height="1239"></h1>
       <p class="tagline">The Table Awaits.</p>
+      <div class="orn" aria-hidden="true"></div>
       <p class="lead">A private mahjong club, a teacher at your side, and tiles made like jewellery.</p>
       <p class="motto"><span>Learn.</span><span>Play.</span><span>Master.</span></p>
       <div class="hero-cta">
         <a class="btn gold" href="{{GAME}}" target="_blank" rel="noopener"><span class="icon">{{ICON:play}}</span>Sit at the table</a>
-        <a class="btn ghost" href="#arrive">Spend an evening</a>
+        <button type="button" class="btn ghost" data-tryhand><span class="icon">{{ICON:hand}}</span>Try a Hand</button>
       </div>
-      <aside class="mei-invite" id="mei-invite" hidden aria-label="Guided tour">
-        <div class="mi-pill">
-          <b>Let Mei show you around.</b>
-          <button type="button" class="mi-start" id="mei-yes"><span class="icon">{{ICON:volume-2}}</span>Start</button>
-          <button type="button" class="mi-no" id="mei-no" aria-label="No thanks" title="No thanks"><span class="icon">{{ICON:volume-x}}</span></button>
-        </div>
-        <span class="mei-face"><img src="tour/mei.webp" alt=""><span class="m">M</span></span>
-      </aside>
     </div>
   </section>
 
-  <section class="band scene-pro" id="prologue" aria-label="Prologue">
-    <img src="scenes/prologue.jpg" srcset="scenes/prologue-1200.jpg 1200w, scenes/prologue.jpg 1893w" sizes="100vw" width="1893" height="831" loading="lazy" alt="The club table set for the evening: green felt, walls of tiles, tea and a lantern, cherry blossom at the edge.">
-    <div class="wrap">
+    <section class="cineband" id="prologue" aria-label="Prologue">
+    <div class="cine" role="img" aria-label="The club table set for the evening: green felt, walls of tiles, tea and a lantern, cherry blossom at the edge."><img src="video/prologue-poster.jpg" alt="" width="1920" height="844" loading="lazy"><video muted loop playsinline preload="none" disablepictureinpicture data-src="video/prologue.mp4" data-sm="video/prologue-720.mp4"></video></div>
+    <div class="cb-text">
       <p class="quote"><span class="icon">{{ICON:quote}}</span><span class="q-src" data-hl="tiles on felt">Every great evening begins with tiles on felt and a seat pulled out for you.</span><span class="q-out" aria-hidden="true"></span></p>
-      <div class="rule knot" aria-hidden="true"></div>
+      <div class="orn left" aria-hidden="true"></div>
     </div>
   </section>
 
   <!-- I. The Regulars: AI players -->
   <section class="chapter scene-reg" id="arrive">
-    <img class="scene-bg" src="scenes/regulars.jpg" srcset="scenes/regulars-1200.jpg 1200w, scenes/regulars.jpg 1672w" sizes="(max-width: 999px) 1100px, 100vw" alt="" aria-hidden="true" width="1672" height="941" loading="lazy">
+    <img class="scene-bg" src="scenes/regulars.jpg" srcset="scenes/regulars-1200.jpg 1200w, scenes/regulars.jpg 1672w, scenes/regulars-2x.jpg 3344w" sizes="(max-width: 999px) 1100px, 100vw" alt="" aria-hidden="true" width="1672" height="941" loading="lazy">
     <div class="wrap">
       <div class="split company">
         <div class="head">
@@ -1618,7 +1086,7 @@ html:lang(hi) body * { letter-spacing: normal !important; }
 
   <!-- II. Learn -->
   <section class="chapter alt scene-learn" id="learn">
-    <div class="ln-art" aria-hidden="true"><img src="scenes/learn.jpg" srcset="scenes/learn-1200.jpg 1200w, scenes/learn.jpg 1788w" sizes="100vw" alt="" width="1788" height="880" loading="lazy"></div>
+    <div class="ln-art" aria-hidden="true"><img src="scenes/learn.jpg" srcset="scenes/learn-1200.jpg 1200w, scenes/learn.jpg 1788w, scenes/learn-2x.jpg 3576w" sizes="100vw" alt="" width="1788" height="880" loading="lazy"></div>
     <div class="wrap">
       <div class="split flip">
         <div class="head">
@@ -1631,7 +1099,15 @@ html:lang(hi) body * { letter-spacing: normal !important; }
             <p>Then the Academy takes you from your first pung to reading the whole table, one short voiced lesson at a time.</p>
           </div>
         </div>
-        <figure class="shot ln-crop"><img src="scenes/learn-laptop.jpg" width="880" height="560" loading="lazy" alt="The Academy open on a laptop beside a tea bowl, two tiles and a branch of blossom."></figure>
+        <a class="scr-pos laptop" href="{{GAME_LEARN}}" target="_blank" rel="noopener" aria-label="The Academy: lessons in order, each with its progress. Open the Academy."><div class="scr academy" aria-hidden="true">
+            <div class="scr-bar"><img src="{{CREST_SM}}" alt=""><b>JongClub</b><nav><span>Home</span><span>Play</span><span class="on">Learn</span><span>Mini-games</span><span>Club</span></nav><img class="scr-me" src="tour/mei.webp" alt=""></div>
+            <div class="scr-body">
+              <div class="scr-top"><div><small>The Academy</small><h5>Mahjong, step by step</h5></div><div class="scr-prog"><span>Foundations</span><i><i style="width:28%"></i></i><em>2 of 7</em></div></div>
+              <div class="scr-row now"><span class="th-face" style="--c:0;--r:3"></span><div><small>Level 1</small><b>Mahjong for beginners</b><span>The tiles, sets and your first hand.</span></div><span class="scr-done">{{ICON:check}}</span><span class="scr-btn gold">Review</span></div>
+              <div class="scr-row next"><span class="th-face" style="--c:4;--r:3"></span><div><small>Level 2</small><b>Scoring in India Rules</b><span>What a hand is worth, and who pays.</span></div><i class="scr-bar2"><i style="width:45%"></i></i><span class="scr-btn gold">Continue</span></div>
+              <div class="scr-row"><span class="th-face" style="--c:1;--r:3"></span><div><small>Level 3</small><b>Winds, rounds and the deal</b><span>Seats, the round wind and the dice.</span></div><span class="scr-btn">Start</span></div>
+            </div>
+          </div></a>
       </div>
       <ol class="timeline">
         <li style="--x: 318"><span class="dot"><span class="icon">{{ICON:hand-helping}}</span></span><h4 role="heading" aria-level="3">Guided Game</h4><p>A real hand, with Mei beside you.</p></li>
@@ -1643,44 +1119,10 @@ html:lang(hi) body * { letter-spacing: normal !important; }
     </div>
   </section>
 
-  <!-- Ask Mei: a short block after Learn -->
-  <section class="chapter askmei" id="askmei">
-    <div class="wrap">
-      <div class="am-grid">
-        <div class="head">
-          <p class="kicker"><span class="ring"><span class="icon">{{ICON:circle-help}}</span></span>Ask Mei</p>
-          <h2 class="title">Ask Mei Anything</h2>
-          <div class="rule"></div>
-          <p class="sub">A question at the table? Just ask.</p>
-          <div class="story">
-            <p>Mei answers from the club's own rule sheets and lessons, across all 31 variations, and points you to the lesson that explains it.</p>
-          </div>
-          <p class="am-cta"><a class="btn gold" href="{{GAME}}" target="_blank" rel="noopener"><span class="icon">{{ICON:graduation-cap}}</span>Ask Mei in the Academy</a></p>
-          <p class="am-note">Mei opens to every member when the club goes live.</p>
-        </div>
-        <div class="am-chat" role="group" aria-label="A sample conversation with Mei">
-          <p class="am-q">What is a passport in the East round?</p>
-          <div class="am-a">
-            <img src="tour/mei.webp" alt="Mei" width="512" height="512" loading="lazy">
-            <div class="am-bubble">
-              <p>A passport is a small pattern, such as three pairs in one suit, that can take the place of sets in the East round.</p>
-              <p>Your table may make one compulsory to win.</p>
-              <span class="am-lesson"><span class="icon">{{ICON:graduation-cap}}</span><span>Lesson: India Rules, the East round</span></span>
-            </div>
-          </div>
-          <p class="am-q">Can I win without one?</p>
-          <div class="am-a">
-            <img src="tour/mei.webp" alt="" width="512" height="512" loading="lazy">
-            <div class="am-bubble"><p>Yes, unless your table made it compulsory before the game.</p></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
+  
 
   <!-- III. Play -->
-  <section class="scene-play chapter" id="play">
-    <img class="pl-top" src="scenes/play-top.jpg" alt="" aria-hidden="true" width="1182" height="290" loading="lazy">
+    <section class="play2" id="play">
     <div class="wrap">
       <div class="head">
         <p class="kicker"><span class="ring"><span class="icon">{{ICON:play}}</span></span>At the table</p>
@@ -1688,13 +1130,17 @@ html:lang(hi) body * { letter-spacing: normal !important; }
         <div class="rule"></div>
         <p class="sub">The real game, on a 3D table you can lean into.</p>
       </div>
-      <figure class="shot framed"><img src="shots/table-1800.jpg" srcset="shots/table-1800.jpg 1800w, shots/table.jpg 2400w" sizes="100vw" width="2400" height="1500" alt="A hand of India Rules in play on Classic Ivory tiles: the discards are filling the green felt, and Mei, Rex and Amara are at the table."></figure>
-      <div class="split">
+      <figure class="p2-stage">
+        <img src="shots/table-1800.jpg" srcset="shots/table-1800.jpg 1800w, shots/table.jpg 2400w" sizes="(max-width: 1480px) 96vw, 1450px" width="2400" height="1500" loading="lazy" alt="A hand of India Rules in play on Classic Ivory tiles: the discards are filling the green felt, and Mei, Rex and Amara are at the table.">
+      </figure>
+      <p class="p2-cap"><span class="live-dot" aria-hidden="true"></span>The game itself, as it plays</p>
+      <a class="p2-go btn gold" href="{{GAME}}" target="_blank" rel="noopener"><span class="icon">{{ICON:play}}</span>Play now</a>
+      <div class="p2-foot">
         <div class="story">
           <p>Every discard is called aloud. Claims, kongs and wins play out on the felt as the camera follows.</p>
           <p>Stuck? JongBot suggests a play and explains why. Turn hints off when you're ready.</p>
         </div>
-        <ul class="notes">
+        <ul class="feats">
           <li><span class="badge"><span class="icon">{{ICON:lightbulb}}</span></span><div><b>JongBot Hints</b><span>What to play, and why</span></div></li>
           <li><span class="badge"><span class="icon">{{ICON:volume-2}}</span></span><div><b>Table Callers</b><span>Every pung, out loud</span></div></li>
           <li><span class="badge"><span class="icon">{{ICON:rotate-3d}}</span></span><div><b>Free Camera</b><span>Zoom, tilt and turn</span></div></li>
@@ -1717,7 +1163,7 @@ html:lang(hi) body * { letter-spacing: normal !important; }
     </div>
     </div>
     <div class="sr-art" role="list">
-      <div class="sr-in"><img src="scenes/rounds.jpg" srcset="scenes/rounds-1200.jpg 1200w, scenes/rounds.jpg 1570w" sizes="(max-width: 1279px) 200vw, 100vw" alt="Four ivory wind tiles with painted scenes standing on a lacquer stand" width="1570" height="482" loading="lazy">
+      <div class="sr-in"><img src="scenes/rounds.jpg" srcset="scenes/rounds-1200.jpg 1200w, scenes/rounds.jpg 1570w, scenes/rounds-2x.jpg 3140w" sizes="(max-width: 1279px) 200vw, 100vw" alt="Four ivory wind tiles with painted scenes standing on a lacquer stand" width="1570" height="482" loading="lazy">
         <b role="listitem" style="--x: 803">East</b><b role="listitem" style="--x: 989">South</b><b role="listitem" style="--x: 1174">West</b><b role="listitem" style="--x: 1360">North</b>
       </div>
     </div>
@@ -1725,7 +1171,7 @@ html:lang(hi) body * { letter-spacing: normal !important; }
 
 
   <section class="chapter ritual scene-ritual" id="ritual">
-    <div class="rt-art" aria-hidden="true"><img src="scenes/ritual.jpg" srcset="scenes/ritual-1200.jpg 1200w, scenes/ritual.jpg 1570w" sizes="100vw" alt="" width="1570" height="520" loading="lazy"></div>
+    <div class="rt-art" aria-hidden="true"><img src="scenes/ritual.jpg" srcset="scenes/ritual-1200.jpg 1200w, scenes/ritual.jpg 1570w, scenes/ritual-2x.jpg 3140w" sizes="100vw" alt="" width="1570" height="520" loading="lazy"></div>
     <div class="wrap">
       <div class="head">
         <p class="kicker"><span class="ring"><span class="icon">{{ICON:coffee}}</span></span>Around the table</p>
@@ -1742,31 +1188,33 @@ html:lang(hi) body * { letter-spacing: normal !important; }
     </div>
   </section>
 
-  <section class="chapter scene-var" id="variations">
-    <img class="var-top" src="scenes/var-top.jpg" alt="" aria-hidden="true" width="1122" height="237">
+  <section class="var2" id="variations">
     <div class="wrap">
+      <div class="v2-head">
         <div class="head">
           <p class="kicker"><span class="ring"><span class="icon">{{ICON:layers}}</span></span>The Mahjong family</p>
-          <div class="vhead"><span class="big">31</span><p>ways to play, from India to Hong Kong, Riichi and Dubai.</p></div>
+          <div class="vhead"><span class="big" data-count>31</span><p>ways to play, from India to Hong Kong, Riichi and Dubai.</p></div>
           <div class="rule"></div>
           <div class="story">
             <p>Every version played properly, with its own scoring, lesson and cheat sheet.</p>
           </div>
         </div>
+        <picture class="v2-dish" aria-hidden="true"><img src="scenes/var-dish.webp" alt="" width="1100" height="474" loading="lazy"></picture>
+      </div>
       <div class="vsplit">
           <ul class="families">
-            <li><b>7</b><div><h4>Formal Rulesets</h4><p>Kept by governing bodies, from Riichi to EMA.</p></div><img class="fam-art" src="cards/fam-formal.webp" alt="" aria-hidden="true" loading="lazy"></li>
-            <li><b>18</b><div><h4>Regional Families</h4><p>How each place plays at home, from Hong Kong to Korea.</p></div><img class="fam-art" src="cards/fam-regional.webp" alt="" aria-hidden="true" loading="lazy"></li>
-            <li><b>6</b><div><h4>House-Rule Traditions</h4><p>Kept by clubs and families, from Dubai to India.</p></div><img class="fam-art" src="cards/fam-house.webp" alt="" aria-hidden="true" loading="lazy"></li>
+            <li><b>7</b><div><h4>Formal Rulesets</h4></div><img class="fam-art" src="cards/fam-formal.webp" alt="" aria-hidden="true" loading="lazy"></li>
+            <li><b>18</b><div><h4>Regional Families</h4></div><img class="fam-art" src="cards/fam-regional.webp" alt="" aria-hidden="true" loading="lazy"></li>
+            <li><b>6</b><div><h4>House-Rule Traditions</h4></div><img class="fam-art" src="cards/fam-house.webp" alt="" aria-hidden="true" loading="lazy"></li>
           </ul>
         <figure class="vkit" aria-label="Every variation comes with its own rules, a voiced lesson, a scoring guide, AI players who know it and a one-page cheat sheet.">
-          <div class="vk-head"><img src="winds/wind-east.webp" alt="" width="200" height="200"><span>Each one comes with</span></div>
+          <div class="vk-head"><span>Each one comes with</span></div>
           <ul>
-            <li><span class="ring"><span class="icon">{{ICON:scroll-text}}</span></span><span>Its own rules</span></li>
-            <li><span class="ring"><span class="icon">{{ICON:mic}}</span></span><span>A voiced lesson</span></li>
-            <li><span class="ring"><span class="icon">{{ICON:calculator}}</span></span><span>A scoring guide</span></li>
-            <li><span class="ring"><span class="icon">{{ICON:bot}}</span></span><span>AI players who know it</span></li>
-            <li><span class="ring"><span class="icon">{{ICON:file-text}}</span></span><span>A one-page cheat sheet</span></li>
+            <li><span class="icon">{{ICON:scroll-text}}</span><span>Its own rules</span></li>
+            <li><span class="icon">{{ICON:mic}}</span><span>A voiced lesson</span></li>
+            <li><span class="icon">{{ICON:calculator}}</span><span>A scoring guide</span></li>
+            <li><span class="icon">{{ICON:bot}}</span><span>AI players who know it</span></li>
+            <li><span class="icon">{{ICON:file-text}}</span><span>A one-page cheat sheet</span></li>
           </ul>
         </figure>
       </div>
@@ -1822,43 +1270,37 @@ html:lang(hi) body * { letter-spacing: normal !important; }
           <p class="kicker"><span class="ring"><span class="icon">{{ICON:globe}}</span></span>Passport</p>
           <h3>World Tour</h3>
           <p>Thirty-four destinations, each with its own table and a stamp to earn.</p>
+          <a class="btn ghost sm" href="{{GAME_TOUR}}" target="_blank" rel="noopener"><span>Open your passport</span><span class="icon">{{ICON:chevron-right}}</span></a>
         </div>
-        <div class="vt-stamps" aria-label="Destinations"><span class="pstamp"><i aria-hidden="true">🇭🇰</i><b>Hong Kong</b></span><span class="pstamp"><i aria-hidden="true">🇯🇵</i><b>Japan</b></span><span class="pstamp"><i aria-hidden="true">🇹🇼</i><b>Taiwan</b></span><span class="pstamp"><i aria-hidden="true">🇦🇪</i><b>UAE</b></span><span class="pstamp"><i aria-hidden="true">🇸🇬</i><b>Singapore</b></span><span class="pstamp"><i aria-hidden="true">🇰🇷</i><b>Korea</b></span><span class="pstamp"><i aria-hidden="true">🇺🇸</i><b>USA</b></span></div>
+        <div class="vt-stamps" aria-label="Destinations"><span class="pstamp"><i aria-hidden="true">🇭🇰</i><b>Hong Kong</b></span><span class="pstamp"><i aria-hidden="true">🇯🇵</i><b>Japan</b></span><span class="pstamp"><i aria-hidden="true">🇹🇼</i><b>Taiwan</b></span><span class="pstamp"><i aria-hidden="true">🇦🇪</i><b>UAE</b></span><span class="pstamp"><i aria-hidden="true">🇸🇬</i><b>Singapore</b></span><span class="pstamp"><i aria-hidden="true">🇰🇷</i><b>Korea</b></span><span class="pstamp"><i aria-hidden="true">🇺🇸</i><b>USA</b></span><span class="pstamp"><i aria-hidden="true">🇮🇳</i><b>India</b></span><span class="pstamp more"><b>+26</b></span></div>
       </div>
     </div>
   </section>
 
-  <section class="chapter alt scene-mg" id="minigames">
-    <div class="mg-top l" aria-hidden="true"></div><div class="mg-top r" aria-hidden="true"></div>
+  <section class="mg2" id="minigames">
+    <div class="mg-lanterns" aria-hidden="true"></div>
     <div class="wrap">
-      <div class="head">
+      <div class="head center">
         <p class="kicker"><span class="ring"><span class="icon">{{ICON:puzzle}}</span></span>Games for one</p>
         <h2 class="title">Mini-games</h2>
         <div class="rule"></div>
         <p class="sub">Twenty solo games in 3D, on your own tiles, table and room.</p>
       </div>
       <div class="mg-mosaic">
-        <figure class="shot main"><img src="minigames/solitaire-1800.jpg" srcset="minigames/solitaire-1800.jpg 1800w, minigames/solitaire.jpg 2880w" sizes="(max-width: 960px) 100vw, 64vw" loading="lazy" alt="Mahjong Solitaire laid out in the Turtle layout on Gilded Porcelain tiles, on the club table."><figcaption><span class="mg-name"><b>Mahjong Solitaire</b><em>Featured</em></span><a class="mg-play" href="{{GAME}}" target="_blank" rel="noopener" aria-label="Play Mahjong Solitaire"><span class="icon">{{ICON:play}}</span></a></figcaption></figure>
-        <figure class="shot"><img src="minigames/dimensions-1800.jpg" srcset="minigames/dimensions-1800.jpg 1800w, minigames/dimensions.jpg 2880w" sizes="(max-width: 960px) 100vw, 34vw" loading="lazy" alt="3D Mahjong Dimensions: a block of obsidian tile cubes turned on the table to show free pairs."><figcaption><span class="mg-name"><b>3D Mahjong Dimensions</b></span><a class="mg-play" href="{{GAME}}" target="_blank" rel="noopener" aria-label="Play 3D Mahjong Dimensions"><span class="icon">{{ICON:play}}</span></a></figcaption></figure>
-        <figure class="shot"><img src="minigames/triple-1800.jpg" srcset="minigames/triple-1800.jpg 1800w, minigames/triple.jpg 2880w" sizes="(max-width: 960px) 100vw, 34vw" loading="lazy" alt="Mahjong Triple Match with jade tiles gathering in a seven-place lacquered tray."><figcaption><span class="mg-name"><b>Mahjong Triple Match</b></span><a class="mg-play" href="{{GAME}}" target="_blank" rel="noopener" aria-label="Play Mahjong Triple Match"><span class="icon">{{ICON:play}}</span></a></figcaption></figure>
+        <a class="mg-card main" href="{{GAME_MINI:solitaire}}" target="_blank" rel="noopener" aria-label="Play Mahjong Solitaire"><img src="minigames/solitaire-1800.jpg" srcset="minigames/solitaire-1800.jpg 1800w, minigames/solitaire.jpg 2880w" sizes="(max-width: 960px) 100vw, 62vw" loading="lazy" alt="Mahjong Solitaire laid out in the Turtle layout on Gilded Porcelain tiles, on the club table."><span class="mg-cap"><span class="mg-name"><b>Mahjong Solitaire</b><em>Featured</em></span><span class="mg-play"><span class="icon">{{ICON:play}}</span><em>Play</em></span></span></a>
+        <a class="mg-card " href="{{GAME_MINI:dimensions}}" target="_blank" rel="noopener" aria-label="Play 3D Mahjong Dimensions"><img src="minigames/dimensions-1800.jpg" srcset="minigames/dimensions-1800.jpg 1800w, minigames/dimensions.jpg 2880w" sizes="(max-width: 960px) 100vw, 36vw" loading="lazy" alt="3D Mahjong Dimensions: a block of obsidian tile cubes turned on the table to show free pairs."><span class="mg-cap"><span class="mg-name"><b>3D Mahjong Dimensions</b></span><span class="mg-play"><span class="icon">{{ICON:play}}</span><em>Play</em></span></span></a>
+        <a class="mg-card " href="{{GAME_MINI:triple}}" target="_blank" rel="noopener" aria-label="Play Mahjong Triple Match"><img src="minigames/triple-1800.jpg" srcset="minigames/triple-1800.jpg 1800w, minigames/triple.jpg 2880w" sizes="(max-width: 960px) 100vw, 36vw" loading="lazy" alt="Mahjong Triple Match with jade tiles gathering in a seven-place lacquered tray."><span class="mg-cap"><span class="mg-name"><b>Mahjong Triple Match</b></span><span class="mg-play"><span class="icon">{{ICON:play}}</span><em>Play</em></span></span></a>
       </div>
-      <div class="split">
-        <div class="story">
-          <p>Between hands or on a quiet evening, the Mini-games are always open.</p>
-          <p>Each has a short how-to, your best scores, and Easy, Medium and Hard levels.</p>
-        </div>
-        <ul class="notes">
-          <li><span class="badge"><span class="icon">{{ICON:calendar-days}}</span></span><div><b>The Daily Puzzle</b><span>One board for all, +150 JP</span></div></li>
-          <li><span class="badge"><span class="icon">{{ICON:coins}}</span></span><div><b>Jong Points</b><span>Up to 600 JP a day per game</span></div></li>
-          <li><span class="badge"><span class="icon">{{ICON:gauge}}</span></span><div><b>Three Levels</b><span>Harder boards pay more</span></div></li>
-          <li><span class="badge"><span class="icon">{{ICON:shield-check}}</span></span><div><b>Rating Untouched</b><span>Mini-games never change it</span></div></li>
-        </ul>
-      </div>
+      <p class="mg-lede">Between hands or on a quiet evening, the Mini-games are always open. Each has a short how-to, your best scores, and Easy, Medium and Hard levels.</p>
+      <ul class="feats four">
+        <li><span class="badge"><span class="icon">{{ICON:calendar-days}}</span></span><div><b>The Daily Puzzle</b><span>One board for all, +150 JP</span></div></li>
+        <li><span class="badge"><span class="icon">{{ICON:coins}}</span></span><div><b>Jong Points</b><span>Up to 600 JP a day per game</span></div></li>
+        <li><span class="badge"><span class="icon">{{ICON:gauge}}</span></span><div><b>Three Levels</b><span>Harder boards pay more</span></div></li>
+        <li><span class="badge"><span class="icon">{{ICON:shield-check}}</span></span><div><b>Rating Untouched</b><span>Mini-games never change it</span></div></li>
+      </ul>
       <p class="mg-explore"><button type="button" class="btn gold" id="mg-explore"><span>Explore all 20 games</span><span class="icon">{{ICON:chevron-down}}</span></button></p>
       <div class="games-head">
-        <div class="subhead">
-          <p class="kicker"><span class="ring"><span class="icon">{{ICON:puzzle}}</span></span>All mini-games</p>
-        </div>
+        <p class="kicker"><span class="ring"><span class="icon">{{ICON:puzzle}}</span></span>All mini-games</p>
         <div class="mg-tabs" role="tablist" aria-label="Mini-games" hidden>
           <button type="button" role="tab" data-c="all" aria-selected="true"><span class="icon">{{ICON:star}}</span>All</button>
           <button type="button" role="tab" data-c="logic" aria-selected="false"><span class="icon">{{ICON:brain}}</span>Logic</button>
@@ -1867,51 +1309,55 @@ html:lang(hi) body * { letter-spacing: normal !important; }
         </div>
       </div>
       <ul class="games">
-        <li data-c="logic"><span class="gicon" style="background-image:url(minigames/sheet-solitaire.webp)" aria-hidden="true"></span><div><b>Mahjong Solitaire</b><span>Match free pairs. Six layouts, from Turtle to Garden.</span></div></li>
-        <li data-c="logic"><span class="gicon" style="background-image:url(minigames/sheet-connect.webp)" aria-hidden="true"></span><div><b>Mahjong Connect</b><span>Join pairs with a path of two turns or fewer.</span></div></li>
-        <li data-c="spatial"><span class="gicon" style="background-image:url(minigames/sheet-cascade.webp)" aria-hidden="true"></span><div><b>Mahjong Cascade</b><span>Connect with gravity. Tiles fall and set up chains.</span></div></li>
-        <li data-c="spatial"><span class="gicon" style="background-image:url(minigames/sheet-dimensions.webp)" aria-hidden="true"></span><div><b>3D Mahjong Dimensions</b><span>Turn a block of tile cubes to find free pairs.</span></div></li>
-        <li data-c="logic"><span class="gicon" style="background-image:url(minigames/sheet-triple.webp)" aria-hidden="true"></span><div><b>Mahjong Triple Match</b><span>Collect three of a kind in a seven-place lacquered tray.</span></div></li>
-        <li data-c="logic"><span class="gicon" style="background-image:url(minigames/sheet-slide.webp)" aria-hidden="true"></span><div><b>Mahjong Slide</b><span>Slide rows and columns to bring pairs face to face.</span></div></li>
-        <li data-c="spatial"><span class="gicon" style="background-image:url(minigames/sheet-tower.webp)" aria-hidden="true"></span><div><b>Mahjong Tower</b><span>Take a tall tower apart from the top.</span></div></li>
-        <li data-c="logic"><span class="gicon" style="background-image:url(minigames/sheet-shuffle.webp)" aria-hidden="true"></span><div><b>Mahjong Shuffle</b><span>Solitaire where the tiles change places every few pairs.</span></div></li>
-        <li data-c="logic"><span class="gicon" style="background-image:url(minigames/sheet-memory.webp)" aria-hidden="true"></span><div><b>Mahjong Memory</b><span>Find every pair in as few turns as you can.</span></div></li>
-        <li data-c="speed"><span class="gicon" style="background-image:url(minigames/sheet-match3.webp)" aria-hidden="true"></span><div><b>Mahjong Match-3</b><span>Swap tiles to line up three of a kind. Four makes a Dragon.</span></div></li>
-        <li data-c="speed"><span class="gicon" style="background-image:url(minigames/sheet-timed.webp)" aria-hidden="true"></span><div><b>Timed Mahjong</b><span>Beat the clock. Every pair wins back a few seconds.</span></div></li>
-        <li data-c="speed"><span class="gicon" style="background-image:url(minigames/sheet-blitz.webp)" aria-hidden="true"></span><div><b>Mahjong Blitz</b><span>Ninety seconds. Clear as many pairs as you can.</span></div></li>
-        <li data-c="logic"><span class="gicon" style="background-image:url(minigames/sheet-hex.webp)" aria-hidden="true"></span><div><b>Mahjong Hex</b><span>A honeycomb of tiles. A tile is free with three open sides in a row.</span></div></li>
-        <li data-c="logic"><span class="gicon" style="background-image:url(minigames/sheet-colour.webp)" aria-hidden="true"></span><div><b>Mahjong Colour Match</b><span>Sort mixed rows until each one holds a single suit.</span></div></li>
-        <li data-c="speed"><span class="gicon" style="background-image:url(minigames/sheet-survival.webp)" aria-hidden="true"></span><div><b>Mahjong Survival</b><span>Rows creep toward you. Match the free ends and hold the line.</span></div></li>
-        <li data-c="logic"><span class="gicon" style="background-image:url(minigames/sheet-treasure.webp)" aria-hidden="true"></span><div><b>Mahjong Treasure Hunt</b><span>Read the Dots clues to dig up hidden flowers and seasons.</span></div></li>
-        <li data-c="speed"><span class="gicon" style="background-image:url(minigames/sheet-boss.webp)" aria-hidden="true"></span><div><b>Mahjong Boss Challenge</b><span>Match pairs to strike a giant tile before it strikes back.</span></div></li>
-        <li data-c="speed"><span class="gicon" style="background-image:url(minigames/sheet-chain.webp)" aria-hidden="true"></span><div><b>Mahjong Chain Reaction</b><span>Clear touching groups of one suit. Bigger groups score more.</span></div></li>
-        <li data-c="speed"><span class="gicon" style="background-image:url(minigames/sheet-rush.webp)" aria-hidden="true"></span><div><b>Mahjong Puzzle Rush</b><span>Pick the tile that makes a pung or a run, against the clock.</span></div></li>
-        <li data-c="spatial"><span class="gicon" style="background-image:url(minigames/sheet-dungeon.webp)" aria-hidden="true"></span><div><b>Mahjong Dungeon</b><span>Lead the Red Dragon past monsters to the key and the door.</span></div></li>
+        <li data-c="logic"><a href="{{GAME_MINI:solitaire}}" target="_blank" rel="noopener"><span class="gicon" style="background-image:url(minigames/sheet-solitaire.webp)" aria-hidden="true"></span><span class="g-text"><b>Mahjong Solitaire</b><span>Match free pairs. Six layouts, from Turtle to Garden.</span></span><span class="g-foot"><em>Logic</em><span class="g-play"><span>Play</span><span class="icon">{{ICON:play}}</span></span></span></a></li>
+        <li data-c="logic"><a href="{{GAME_MINI:connect}}" target="_blank" rel="noopener"><span class="gicon" style="background-image:url(minigames/sheet-connect.webp)" aria-hidden="true"></span><span class="g-text"><b>Mahjong Connect</b><span>Join pairs with a path of two turns or fewer.</span></span><span class="g-foot"><em>Logic</em><span class="g-play"><span>Play</span><span class="icon">{{ICON:play}}</span></span></span></a></li>
+        <li data-c="spatial"><a href="{{GAME_MINI:cascade}}" target="_blank" rel="noopener"><span class="gicon" style="background-image:url(minigames/sheet-cascade.webp)" aria-hidden="true"></span><span class="g-text"><b>Mahjong Cascade</b><span>Connect with gravity. Tiles fall and set up chains.</span></span><span class="g-foot"><em>Spatial</em><span class="g-play"><span>Play</span><span class="icon">{{ICON:play}}</span></span></span></a></li>
+        <li data-c="spatial"><a href="{{GAME_MINI:dimensions}}" target="_blank" rel="noopener"><span class="gicon" style="background-image:url(minigames/sheet-dimensions.webp)" aria-hidden="true"></span><span class="g-text"><b>3D Mahjong Dimensions</b><span>Turn a block of tile cubes to find free pairs.</span></span><span class="g-foot"><em>Spatial</em><span class="g-play"><span>Play</span><span class="icon">{{ICON:play}}</span></span></span></a></li>
+        <li data-c="logic"><a href="{{GAME_MINI:triple}}" target="_blank" rel="noopener"><span class="gicon" style="background-image:url(minigames/sheet-triple.webp)" aria-hidden="true"></span><span class="g-text"><b>Mahjong Triple Match</b><span>Collect three of a kind in a seven-place lacquered tray.</span></span><span class="g-foot"><em>Logic</em><span class="g-play"><span>Play</span><span class="icon">{{ICON:play}}</span></span></span></a></li>
+        <li data-c="logic"><a href="{{GAME_MINI:slide}}" target="_blank" rel="noopener"><span class="gicon" style="background-image:url(minigames/sheet-slide.webp)" aria-hidden="true"></span><span class="g-text"><b>Mahjong Slide</b><span>Slide rows and columns to bring pairs face to face.</span></span><span class="g-foot"><em>Logic</em><span class="g-play"><span>Play</span><span class="icon">{{ICON:play}}</span></span></span></a></li>
+        <li data-c="spatial"><a href="{{GAME_MINI:tower}}" target="_blank" rel="noopener"><span class="gicon" style="background-image:url(minigames/sheet-tower.webp)" aria-hidden="true"></span><span class="g-text"><b>Mahjong Tower</b><span>Take a tall tower apart from the top.</span></span><span class="g-foot"><em>Spatial</em><span class="g-play"><span>Play</span><span class="icon">{{ICON:play}}</span></span></span></a></li>
+        <li data-c="logic"><a href="{{GAME_MINI:shuffle}}" target="_blank" rel="noopener"><span class="gicon" style="background-image:url(minigames/sheet-shuffle.webp)" aria-hidden="true"></span><span class="g-text"><b>Mahjong Shuffle</b><span>Solitaire where the tiles change places every few pairs.</span></span><span class="g-foot"><em>Logic</em><span class="g-play"><span>Play</span><span class="icon">{{ICON:play}}</span></span></span></a></li>
+        <li data-c="logic"><a href="{{GAME_MINI:memory}}" target="_blank" rel="noopener"><span class="gicon" style="background-image:url(minigames/sheet-memory.webp)" aria-hidden="true"></span><span class="g-text"><b>Mahjong Memory</b><span>Find every pair in as few turns as you can.</span></span><span class="g-foot"><em>Logic</em><span class="g-play"><span>Play</span><span class="icon">{{ICON:play}}</span></span></span></a></li>
+        <li data-c="speed"><a href="{{GAME_MINI:match3}}" target="_blank" rel="noopener"><span class="gicon" style="background-image:url(minigames/sheet-match3.webp)" aria-hidden="true"></span><span class="g-text"><b>Mahjong Match-3</b><span>Swap tiles to line up three of a kind. Four makes a Dragon.</span></span><span class="g-foot"><em>Speed</em><span class="g-play"><span>Play</span><span class="icon">{{ICON:play}}</span></span></span></a></li>
+        <li data-c="speed"><a href="{{GAME_MINI:timed}}" target="_blank" rel="noopener"><span class="gicon" style="background-image:url(minigames/sheet-timed.webp)" aria-hidden="true"></span><span class="g-text"><b>Timed Mahjong</b><span>Beat the clock. Every pair wins back a few seconds.</span></span><span class="g-foot"><em>Speed</em><span class="g-play"><span>Play</span><span class="icon">{{ICON:play}}</span></span></span></a></li>
+        <li data-c="speed"><a href="{{GAME_MINI:blitz}}" target="_blank" rel="noopener"><span class="gicon" style="background-image:url(minigames/sheet-blitz.webp)" aria-hidden="true"></span><span class="g-text"><b>Mahjong Blitz</b><span>Ninety seconds. Clear as many pairs as you can.</span></span><span class="g-foot"><em>Speed</em><span class="g-play"><span>Play</span><span class="icon">{{ICON:play}}</span></span></span></a></li>
+        <li data-c="logic"><a href="{{GAME_MINI:hex}}" target="_blank" rel="noopener"><span class="gicon" style="background-image:url(minigames/sheet-hex.webp)" aria-hidden="true"></span><span class="g-text"><b>Mahjong Hex</b><span>A honeycomb of tiles. A tile is free with three open sides in a row.</span></span><span class="g-foot"><em>Logic</em><span class="g-play"><span>Play</span><span class="icon">{{ICON:play}}</span></span></span></a></li>
+        <li data-c="logic"><a href="{{GAME_MINI:colour}}" target="_blank" rel="noopener"><span class="gicon" style="background-image:url(minigames/sheet-colour.webp)" aria-hidden="true"></span><span class="g-text"><b>Mahjong Colour Match</b><span>Sort mixed rows until each one holds a single suit.</span></span><span class="g-foot"><em>Logic</em><span class="g-play"><span>Play</span><span class="icon">{{ICON:play}}</span></span></span></a></li>
+        <li data-c="speed"><a href="{{GAME_MINI:survival}}" target="_blank" rel="noopener"><span class="gicon" style="background-image:url(minigames/sheet-survival.webp)" aria-hidden="true"></span><span class="g-text"><b>Mahjong Survival</b><span>Rows creep toward you. Match the free ends and hold the line.</span></span><span class="g-foot"><em>Speed</em><span class="g-play"><span>Play</span><span class="icon">{{ICON:play}}</span></span></span></a></li>
+        <li data-c="logic"><a href="{{GAME_MINI:treasure}}" target="_blank" rel="noopener"><span class="gicon" style="background-image:url(minigames/sheet-treasure.webp)" aria-hidden="true"></span><span class="g-text"><b>Mahjong Treasure Hunt</b><span>Read the Dots clues to dig up hidden flowers and seasons.</span></span><span class="g-foot"><em>Logic</em><span class="g-play"><span>Play</span><span class="icon">{{ICON:play}}</span></span></span></a></li>
+        <li data-c="speed"><a href="{{GAME_MINI:boss}}" target="_blank" rel="noopener"><span class="gicon" style="background-image:url(minigames/sheet-boss.webp)" aria-hidden="true"></span><span class="g-text"><b>Mahjong Boss Challenge</b><span>Match pairs to strike a giant tile before it strikes back.</span></span><span class="g-foot"><em>Speed</em><span class="g-play"><span>Play</span><span class="icon">{{ICON:play}}</span></span></span></a></li>
+        <li data-c="speed"><a href="{{GAME_MINI:chain}}" target="_blank" rel="noopener"><span class="gicon" style="background-image:url(minigames/sheet-chain.webp)" aria-hidden="true"></span><span class="g-text"><b>Mahjong Chain Reaction</b><span>Clear touching groups of one suit. Bigger groups score more.</span></span><span class="g-foot"><em>Speed</em><span class="g-play"><span>Play</span><span class="icon">{{ICON:play}}</span></span></span></a></li>
+        <li data-c="speed"><a href="{{GAME_MINI:rush}}" target="_blank" rel="noopener"><span class="gicon" style="background-image:url(minigames/sheet-rush.webp)" aria-hidden="true"></span><span class="g-text"><b>Mahjong Puzzle Rush</b><span>Pick the tile that makes a pung or a run, against the clock.</span></span><span class="g-foot"><em>Speed</em><span class="g-play"><span>Play</span><span class="icon">{{ICON:play}}</span></span></span></a></li>
+        <li data-c="spatial"><a href="{{GAME_MINI:dungeon}}" target="_blank" rel="noopener"><span class="gicon" style="background-image:url(minigames/sheet-dungeon.webp)" aria-hidden="true"></span><span class="g-text"><b>Mahjong Dungeon</b><span>Lead the Red Dragon past monsters to the key and the door.</span></span><span class="g-foot"><em>Spatial</em><span class="g-play"><span>Play</span><span class="icon">{{ICON:play}}</span></span></span></a></li>
       </ul>
     </div>
   </section>
 
   <section class="numerals scene-num" aria-label="The club in numbers">
     <div class="nrow">
-      <div class="sn" style="--cx: 32.7"><b>31</b><span>Variations</span></div>
-      <div class="sn" style="--cx: 77.8"><b>34</b><span>Destinations</span></div>
+      <div class="sn" style="--cx: 32.7"><b data-count>31</b><span>Variations</span></div>
+      <div class="sn" style="--cx: 77.8"><b data-count>34</b><span>Destinations</span></div>
     </div>
     <div class="nrow">
-      <div class="sn" style="--cx: 22.5"><b>{{N_TILESETS}}</b><span>Tile sets</span></div>
-      <div class="sn" style="--cx: 67.9"><b>{{N_ROOMS}}</b><span>Rooms</span></div>
+      <div class="sn" style="--cx: 22.5"><b data-count>{{N_TILESETS}}</b><span>Tile sets</span></div>
+      <div class="sn" style="--cx: 67.9"><b data-count>{{N_ROOMS}}</b><span>Rooms</span></div>
     </div>
   </section>
 
   <!-- IV. Collect -->
   <section class="atelier" id="collect">
     <div class="wrap">
-      <div class="head">
-        <p class="kicker"><span class="ring"><span class="icon">{{ICON:gem}}</span></span>The collection</p>
-        <h2 class="title">The Atelier</h2>
-        <div class="rule"></div>
-        <p class="sub">Tiles, racks and rooms made like jewellery.</p>
-        <div class="story">
-          <p>Every set is its own object, not a recolour: its own body, engraving, calligraphy, even its own click on the felt.</p>
+      <div class="at-head">
+        <div class="head">
+          <p class="kicker"><span class="ring"><span class="icon">{{ICON:gem}}</span></span>The collection</p>
+          <h2 class="title">The Atelier</h2>
+          <div class="rule"></div>
+        </div>
+        <div class="at-intro">
+          <p class="sub">Tiles, racks and rooms made like jewellery.</p>
+          <div class="story">
+            <p>Every set is its own object, not a recolour: its own body, engraving, calligraphy, even its own click on the felt.</p>
+          </div>
         </div>
       </div>
 
@@ -1934,27 +1380,29 @@ html:lang(hi) body * { letter-spacing: normal !important; }
         <h3>Play for It</h3>
       </div>
       <div class="earn pcards earn4">
-        <article style="--x: 204"><img src="cards/earn-coins.webp" alt="" width="744" height="740" loading="lazy" aria-hidden="true"><div class="pc-text"><h4>Jong Points</h4><p>Earned at the table, in lessons, challenges and Mini-games. Spent in the Atelier.</p></div></article>
-        <article style="--x: 592"><img src="cards/earn-calendar.webp" alt="" width="744" height="740" loading="lazy" aria-hidden="true"><div class="pc-text"><h4>The Season Track</h4><p>Twenty reward steps each season. Nothing on it is for sale.</p></div></article>
-        <article style="--x: 980"><img src="cards/earn-stamp.webp" alt="" width="744" height="740" loading="lazy" aria-hidden="true"><div class="pc-text"><h4>World Tour Stamps</h4><p>Seven destinations give you their table cloth when you play there, and a win in Hong Kong, Tokyo or a Dubai club opens that city's own room.</p></div></article>
-        <article style="--x: 1369"><img src="cards/earn-tag.webp" alt="" width="744" height="740" loading="lazy" aria-hidden="true"><div class="pc-text"><h4>Buy Jong Points</h4><p>From launch, top up to reach a piece sooner. Season rewards stay earned only.</p></div></article>
+        <article style="--x: 204"><img src="cards/earn-coins.webp" alt="" width="744" height="740" loading="lazy" aria-hidden="true"><em class="pc-tag earned">Earned by playing</em><div class="pc-text"><h4>Jong Points</h4><p>Earned at the table, in lessons, challenges and Mini-games. Spent in the Atelier.</p></div></article>
+        <article style="--x: 592"><img src="cards/earn-calendar.webp" alt="" width="744" height="740" loading="lazy" aria-hidden="true"><em class="pc-tag season">Seasonal · earned only</em><div class="pc-text"><h4>The Season Track</h4><p>Twenty reward steps each season. Nothing on it is for sale.</p></div></article>
+        <article style="--x: 980"><img src="cards/earn-stamp.webp" alt="" width="744" height="740" loading="lazy" aria-hidden="true"><em class="pc-tag earned">Earned by travelling</em><div class="pc-text"><h4>World Tour Stamps</h4><p>Seven destinations give you their table cloth when you play there, and a win in Hong Kong, Tokyo or a Dubai club opens that city's own room.</p></div></article>
+        <article style="--x: 1369"><img src="cards/earn-tag.webp" alt="" width="744" height="740" loading="lazy" aria-hidden="true"><em class="pc-tag buy">Optional purchase</em><div class="pc-text"><h4>Buy Jong Points</h4><p>From launch, top up to reach a piece sooner. Season rewards stay earned only.</p></div></article>
       </div>
       <p class="promise"><span class="icon">{{ICON:shield-check}}</span>Nothing in the Atelier changes gameplay or your rating.</p>
       </div>
     </div>
   </section>
 
-  <section class="band scene-int" id="interlude" aria-label="Interlude">
-    {{BAND_ROOMS}}
-    <div class="wrap">
+    <section class="cineband tour" id="interlude" aria-label="Interlude">
+    <div class="cine" role="img" aria-label="A slow walk through the club's rooms, from the Forbidden City to Dubai, Tokyo and Hong Kong."><img src="video/interlude-poster.jpg" alt="" width="1920" height="858" loading="lazy"><video muted loop playsinline preload="none" disablepictureinpicture data-src="video/interlude.mp4" data-sm="video/interlude-720.mp4"></video></div>
+    <p class="cb-place" aria-hidden="true"><span>Forbidden City</span></p>
+    <div class="cb-text">
       <p class="quote"><span class="icon">{{ICON:quote}}</span>One game, played differently in every city it reached.</p>
+      <div class="orn left" aria-hidden="true"></div>
     </div>
   </section>
 
   <!-- VI. Compete -->
   <section class="chapter alt scene-club" id="club">
     <img class="deco blossom" src="assets/deco/blossom.svg" alt="" aria-hidden="true" width="760" height="420" loading="lazy">
-    <div class="cl-art" aria-hidden="true"><img src="scenes/club.jpg" alt="" width="1880" height="837" loading="lazy"></div>
+    <div class="cl-art" aria-hidden="true"><img src="scenes/club.jpg" srcset="scenes/club-1200.jpg 1200w, scenes/club.jpg 1880w, scenes/club-2x.jpg 3760w" sizes="100vw" alt="" width="1880" height="837" loading="lazy"></div>
     <div class="wrap">
       <div class="split flip">
         <div class="head">
@@ -1967,7 +1415,19 @@ html:lang(hi) body * { letter-spacing: normal !important; }
             <p>Or start a private club for your own circle.</p>
           </div>
         </div>
-        <figure class="shot device tablet"><img src="shots/club-1800.jpg" srcset="shots/club-1800.jpg 1800w, shots/club.jpg 3600w" sizes="(max-width: 960px) 100vw, 55vw" width="3600" height="2250" alt="The Club: seasons, ranked play, tournaments and members to follow."></figure>
+        <a class="scr-pos tablet" href="{{GAME_CLUB}}" target="_blank" rel="noopener" aria-label="The Club: seasons, ranked play, tournaments and a league table. Open the Club."><div class="scr clubscr" aria-hidden="true">
+            <div class="scr-bar"><img src="{{CREST_SM}}" alt=""><b>JongClub</b><nav><span>Home</span><span>Play</span><span>Learn</span><span class="on">Club</span><span>Collection</span></nav><img class="scr-me" src="tour/mei.webp" alt=""></div>
+            <div class="scr-body">
+              <div class="scr-top"><div><small>The Club</small><h5>Friends, rankings and tournaments</h5></div><div class="scr-rank"><span class="icon">{{ICON:trophy}}</span><div><b>Gold II</b><span>India Rules · 1,486</span></div></div></div>
+              <div class="scr-tiles"><div><span class="icon">{{ICON:sun-moon}}</span><b>Club Season</b><span>Harbour Lights · step 8 of 20</span><i><i style="width:40%"></i></i></div><div><span class="icon">{{ICON:medal}}</span><b>Ranked</b><span>One rating per variation</span></div><div><span class="icon">{{ICON:trophy}}</span><b>Tournaments</b><span>Daily to Season Finals</span></div><div><span class="icon">{{ICON:users}}</span><b>Private Clubs</b><span>Your own weekly league</span></div></div>
+              <div class="scr-list"><small>League table</small>
+                <div><em>1</em><i class="av" style="background-image:url(cast/hiro.webp)"></i><b>Hiro</b><span>Diamond</span><strong>2,236</strong></div>
+                <div><em>2</em><i class="av" style="background-image:url(cast/rex.webp)"></i><b>Rex</b><span>Platinum</span><strong>1,774</strong></div>
+                <div class="me"><em>3</em><i class="av" style="background-image:url(cast/friends.webp)"></i><b>You</b><span>Gold II</span><strong>1,486</strong></div>
+                <div><em>4</em><i class="av" style="background-image:url(cast/amara.webp)"></i><b>Amara</b><span>Gold I</span><strong>1,443</strong></div>
+              </div>
+            </div>
+          </div></a>
       </div>
       <ul class="notes pcards club4">
         <li style="--x: 116; --w: 400"><img src="cards/club-ratings.webp" alt="" width="824" height="264" loading="lazy" aria-hidden="true"><div class="pc-text"><b>Ratings</b><span>One per variation</span></div></li>
@@ -1979,9 +1439,9 @@ html:lang(hi) body * { letter-spacing: normal !important; }
   </section>
 
   <section class="final scene-final" id="final">
-    <img class="scene-bg" src="scenes/final.jpg" srcset="scenes/final-1200.jpg 1200w, scenes/final.jpg 1973w" sizes="(max-width: 999px) 250vw, 100vw" alt="" aria-hidden="true" width="1973" height="797" loading="lazy">
+    <div class="cine" aria-hidden="true"><img src="video/final-poster.jpg" alt="" width="1920" height="776" loading="lazy"><video muted loop playsinline preload="none" disablepictureinpicture data-src="video/final.mp4" data-sm="video/final-720.mp4"></video></div>
     <div class="wrap">
-      <img class="crest-md" src="{{CREST_SM}}" alt="">
+      <img class="crest-md" src="assets/logo-official-520.webp" alt="" width="520" height="620" loading="lazy">
       <h2>The Table Awaits.</h2>
       <p>Your seat is set, and Mei is waiting.</p>
       <p class="motto"><span>Learn.</span><span>Play.</span><span>Master.</span></p>
@@ -1990,7 +1450,7 @@ html:lang(hi) body * { letter-spacing: normal !important; }
   </section>
 
   <section class="chapter alt scene-about" id="about">
-    <img class="scene-bg" src="scenes/about.jpg" srcset="scenes/about-1200.jpg 1200w, scenes/about.jpg 1746w" sizes="100vw" alt="" aria-hidden="true" width="1746" height="800" loading="lazy">
+    <img class="scene-bg" src="scenes/about.jpg" srcset="scenes/about-1200.jpg 1200w, scenes/about.jpg 1746w, scenes/about-2x.jpg 3492w" sizes="100vw" alt="" aria-hidden="true" width="1746" height="800" loading="lazy">
     <div class="wrap">
       <div class="head">
         <p class="kicker"><span class="ring"><span class="icon">{{ICON:info}}</span></span>The studio</p>
@@ -2019,15 +1479,66 @@ html:lang(hi) body * { letter-spacing: normal !important; }
 </main>
 
 
-<div class="mei-dot" id="mei-live" hidden>
-  <button type="button" class="mei-orb" id="mei-orb" aria-label="Mei is guiding you. Tap to pause." aria-describedby="mei-caption"><img src="tour/mei.webp" alt=""><span class="m">M</span><span class="ring"></span><span class="pz" aria-hidden="true"></span></button>
-  <div class="mei-bubble" id="mei-bubble" role="status">
-    <span class="mei-caption" id="mei-caption">Scroll, and I'll tell you about each part of the club.</span>
-    <button type="button" class="mei-x mei-cc" id="mei-cc" aria-pressed="true" aria-label="Captions" title="Captions"><span class="icon cc-on">{{ICON:captions}}</span><span class="icon cc-off">{{ICON:captions-off}}</span></button>
-    <button type="button" class="mei-x" id="mei-stop" aria-label="End the tour" title="End the tour"><span class="icon">{{ICON:volume-x}}</span></button>
+<div class="mei-fab" id="mei-live">
+  <button type="button" class="mei-tab" id="mei-tab" aria-label="Show Mei, your guide" hidden><img src="tour/mei.webp" alt=""><span class="m">M</span></button>
+  <button type="button" class="mei-orb" id="mei-orb" aria-expanded="false" aria-controls="mei-panel" aria-label="Mei, your guide. Open her panel."><img src="tour/mei.webp" alt="" draggable="false"><span class="m">M</span><span class="ring" aria-hidden="true"></span></button>
+  <span class="mei-hint" id="mei-hint" hidden>Tour the club with Mei</span>
+  <div class="mei-panel" id="mei-panel" role="group" aria-label="Mei, your guide" hidden>
+    <div class="mp-head"><b>Mei</b><span>Your guide</span>
+      <button type="button" class="mp-x" id="mei-min" aria-label="Minimise to the edge" title="Minimise to the edge"><span class="icon">{{ICON:chevron-right}}</span></button>
+      <button type="button" class="mp-x" id="mei-close" aria-label="Close" title="Close"><span class="icon">{{ICON:x}}</span></button>
+    </div>
+    <p class="mei-caption" id="mei-caption" aria-live="polite">Let me show you around. I will tell you about each part of the club as you scroll.</p>
+    <div class="mp-ctl">
+      <button type="button" class="mp-start" id="mei-yes"><span class="icon">{{ICON:volume-2}}</span><span>Start the tour</span></button>
+      <button type="button" class="mp-btn mp-pause" id="mei-pause" aria-pressed="false"><span class="icon i-pause">{{ICON:pause}}</span><span class="icon i-play">{{ICON:play}}</span><span>Pause</span></button>
+      <button type="button" class="mp-btn mp-ic" id="mei-cc" aria-pressed="true" aria-label="Hide captions" title="Hide captions"><span class="icon cc-on">{{ICON:captions}}</span><span class="icon cc-off">{{ICON:captions-off}}</span></button>
+      <button type="button" class="mp-btn mp-ic" id="mei-stop" aria-label="End the tour" title="End the tour"><span class="icon">{{ICON:volume-x}}</span></button>
+    </div>
+    <p class="mp-ask"><span class="icon">{{ICON:circle-help}}</span><span>Ask Mei anything at the table</span><em>Coming soon</em></p>
   </div>
   <button type="button" class="mei-next" id="mei-next" aria-label="Continue" hidden><span>Continue</span><span class="icon">{{ICON:chevron-down}}</span></button>
 </div>
+
+<div class="th" id="tryhand" role="dialog" aria-modal="true" aria-labelledby="th-title" hidden>
+  <div class="th-bar">
+    <h2 id="th-title">Try a Hand</h2>
+    <div class="th-steps"><i></i><i></i><i></i><i></i><span>Turn 1 of 4</span></div>
+    <button type="button" class="th-x" aria-label="Leave the table" title="Leave the table"><span class="icon">{{ICON:x}}</span></button>
+  </div>
+  <div class="th-stage">
+    <div class="th-seat s-top"><i class="av" style="background-image:url(cast/hiro.webp)"></i><div><b>Hiro</b><span>The Wall</span></div></div>
+    <div class="th-seat s-left"><i class="av" style="background-image:url(cast/amara.webp)"></i><div><b>Amara</b><span>The Zen Player</span></div></div>
+    <div class="th-seat s-right"><i class="av" style="background-image:url(cast/rex.webp)"></i><div><b>Rex</b><span>The Shark</span></div></div>
+    <div class="th-table" aria-hidden="true">
+      <div class="th-felt">
+        <div class="th-backs top"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="th-backs left"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="th-backs right"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="th-pond"></div>
+      </div>
+    </div>
+    <p class="th-call" aria-hidden="true"></p>
+    <div class="th-win" hidden>
+      <div class="th-card">
+        <h3>Mahjong!</h3>
+        <div class="orn" aria-hidden="true"></div>
+        <p>Four sets and a pair, won on your own draw.</p>
+        <div class="th-sets"></div>
+        <p class="th-note">That was one hand. The club has thirty-one ways to play, and Mei teaches every one.</p>
+        <div class="th-ctas">
+          <a class="btn gold" href="{{GAME}}" target="_blank" rel="noopener"><span class="icon">{{ICON:play}}</span>Sit at the table</a>
+          <button type="button" class="btn ghost" data-th-again><span class="icon">{{ICON:repeat}}</span>Play it again</button>
+          <button type="button" class="btn ghost" data-th-close>Back to the club</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="th-you">
+    <div class="th-mei" role="status"><img src="tour/mei.webp" alt="Mei" width="104" height="104"><p></p></div>
+    <div class="th-acts"></div>
+    <div class="th-rack"><div class="th-melds" aria-label="Your sets on the table"></div><div class="th-hand" aria-label="Your hand"></div></div>
+  </div>
+</div>
+<template id="i18n-extra">{{EXTRA_STRINGS}}</template>
 <script>{{ZEN}}</script>
 <script>
 (() => {
@@ -2036,7 +1547,7 @@ html:lang(hi) body * { letter-spacing: normal !important; }
 
   // ---- the header follows you down the page
   const links = new Map([...document.querySelectorAll('.top nav a[data-sec]')].map((a) => [a.dataset.sec, a]));
-  const owner = { askmei: 'learn', rounds: 'play', ritual: 'play', variations: 'play', interlude: 'collect', final: 'club' };
+  const owner = { rounds: 'play', ritual: 'play', variations: 'play', interlude: 'collect', final: 'club' };
   const spy = new IntersectionObserver((es) => es.forEach((e) => {
     if (!e.isIntersecting) return;
     const id = owner[e.target.id] || e.target.id;
@@ -2126,13 +1637,6 @@ html:lang(hi) body * { letter-spacing: normal !important; }
       stage.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
       stage.addEventListener('pointerup', (e) => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 40) show(at + ((dx < 0) !== (document.dir === 'rtl') ? 1 : -1)); });
     });
-  });
-
-  // ---- moving pictures: still for anyone who asked for less motion
-  document.querySelectorAll('.band video').forEach((v) => {
-    if (still) { v.removeAttribute('autoplay'); v.pause(); return; }
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); });
-    io.observe(v);
   });
 
   // ---- the club's music (the game's own ensemble), off until you ask for it
@@ -2229,163 +1733,9 @@ html:lang(hi) body * { letter-spacing: normal !important; }
 </script>
 
 
-<script>
-(() => {
-  // Mei's guided tour: she speaks about the section you settle on, 500ms after scrolling stops,
-  // and fades out as soon as you move on. Off until you ask; the choice is remembered.
-  const LINES = {{TOUR}};
-  const KEY = 'jongclub.site.tour.v1';
-  const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
-  const btn = document.getElementById('mei-btn'), invite = document.getElementById('mei-invite'), live = document.getElementById('mei-live'), cap = document.getElementById('mei-caption'), orb = document.getElementById('mei-orb');
-  const t = (en) => (window.__t ? window.__t(en) : en);
-  // The caption keeps its English source, so a language change translates what is showing, even after she has finished.
-  let capEn = null;
-  const setCap = (en) => { capEn = en; cap.textContent = t(en); };
-  document.addEventListener('jc:lang', () => { if (capEn) cap.textContent = t(capEn); });
-  // Her captions repeat what she says aloud, so screen readers hear them only while she is silent.
-  const bubble = document.getElementById('mei-bubble');
-  const quietCaptions = (v) => bubble && (v ? bubble.setAttribute('aria-live', 'off') : bubble.removeAttribute('aria-live'));
-  document.querySelectorAll('.mei-tool img, .mei-face img, .mei-orb img').forEach((img) => img.addEventListener('error', () => { img.parentElement.classList.add('noimg'); img.remove(); }));
-  const sections = Object.keys(LINES).map((k) => document.getElementById(k)).filter(Boolean).sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
-  // When Mei has finished a section, a cue invites the visitor on to the next; any scroll hides it.
-  const nextBtn = document.getElementById('mei-next');
-  let nextTo = null, cueAt = 0, pin = null, pinAt = 0;
-  // Mei's bar is given its exact height under the page, so it never lies over the last lines.
-  if (window.ResizeObserver) new ResizeObserver(() => { const h = live.offsetHeight; if (h) document.body.style.setProperty('--mei-bar', h + 'px'); }).observe(live);
-  const hideCue = () => { if (!nextTo) return; nextTo = null; nextBtn.classList.remove('show'); setTimeout(() => { if (!nextTo) nextBtn.hidden = true; }, 500); };
-  const showCue = (key) => {
-    const i = sections.findIndex((s) => s.id === key), nx = sections[i + 1];
-    if (i < 0 || !nx || current() !== key) return;
-    nextTo = nx; cueAt = scrollY; nextBtn.hidden = false; requestAnimationFrame(() => nextBtn.classList.add('show'));
-  };
-  nextBtn.addEventListener('click', () => { const nx = nextTo; hideCue(); if (nx) { pin = nx.id; pinAt = performance.now(); } if (nx) nx.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); if (nx) { if (!nx.hasAttribute('tabindex')) nx.setAttribute('tabindex', '-1'); nx.focus({ preventScroll: true }); } });
-  let on = false, paused = false, audio = null, playingKey = null, doneKey = null, lastSection = null, settle = 0, capTimer = 0, peekT = 0, itemT = 0;
-  // Captions stay hidden; tapping, holding, hovering or focusing the circle shows them for a moment.
-  const peek = (ms = 3500) => { live.classList.add('show'); clearTimeout(peekT); if (ms) peekT = setTimeout(() => { if (!live.matches(':hover') && !live.contains(document.activeElement)) live.classList.remove('show'); }, ms); };
-  // Mei plays through one Web Audio context unlocked by the visitor's tap. iPhone Safari refuses
-  // <audio> started from a scroll timer, so every later section would stay silent otherwise.
-  let actx = null, voice = null;
-  const unlock = () => {
-    window.__playback && window.__playback();
-    if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; actx = new C(); voice = actx.createGain(); voice.connect(actx.destination); }
-    if (actx.state !== 'running' && !paused) actx.resume().catch(() => {});
-    const b = actx.createBuffer(1, 1, 22050), s0 = actx.createBufferSource(); s0.buffer = b; s0.connect(actx.destination); try { s0.start(0); } catch {}
-  };
-  const buffers = new Map();
-  const load = (key) => {
-    if (!buffers.has(key)) buffers.set(key, fetch(LINES[key].src).then((r) => r.arrayBuffer()).then((ab) => new Promise((res, rej) => actx.decodeAudioData(ab, res, rej))).catch((e) => { buffers.delete(key); throw e; }));
-    return buffers.get(key);
-  };
-  const setPaused = (v) => {
-    paused = v; live.classList.toggle('paused', v);
-    window.__attr(orb, 'aria-label', v ? 'Mei is paused. Tap to carry on.' : 'Mei is guiding you. Tap to pause.');
-    if (v) { clearTimeout(settle); if (actx) actx.suspend().catch(() => {}); live.classList.remove('talking'); window.__duck && window.__duck(false); }
-    else { unlock(); if (audio && audio.sec !== current()) { fadeOut(); lastSection = null; } if (audio) { live.classList.add('talking'); window.__duck && window.__duck(true); } else onScroll(); }
-  };
-  // After Continue, the section it scrolled to keeps the floor while it is on screen (also while the smooth scroll is still bringing it up), so short sections
-  // (the prologue, World Tour, the interlude) get their own line instead of the next section's.
-  const current = () => { const mid = innerHeight / 2; if (pin) { const p = document.getElementById(pin), r = p && p.getBoundingClientRect(); if (r && r.top < innerHeight && r.bottom > 90) return pin; if (performance.now() - pinAt > 4000) pin = null; } let best = null; for (const s of sections) { const r = s.getBoundingClientRect(); if (r.top <= mid && r.bottom > mid) best = s; } return best && best.id; };
-  const fadeOut = () => {
-    if (!audio) return;
-    const a = audio; audio = null; playingKey = null; quietCaptions(false); live.classList.remove('talking'); clearInterval(capTimer);
-    if (a.src) { const now = actx.currentTime; a.gain.gain.cancelScheduledValues(now); a.gain.gain.setValueAtTime(a.gain.gain.value, now); a.gain.gain.linearRampToValueAtTime(0, now + 0.35); try { a.src.stop(now + 0.4); } catch {} }
-    window.__duck && window.__duck(false);
-  };
-  const speak = (key) => {
-    const L = LINES[key]; if (!L || !actx) return;
-    fadeOut(); hideCue();
-    const a = { key, sec: key.startsWith('item-') ? 'collect' : key, src: null, gain: actx.createGain(), t0: 0 }; audio = a; playingKey = key;
-    if (!key.startsWith('item-')) lastSection = key;
-    a.gain.connect(voice);
-    const cues = L.cues;
-    setCap(cues[0].text);
-    load(key).then((buf) => {
-      if (audio !== a) return;
-      const src = actx.createBufferSource(); src.buffer = buf; src.connect(a.gain); a.src = src; a.t0 = actx.currentTime;
-      src.onended = () => { if (audio !== a) return; audio = null; playingKey = null; doneKey = key; quietCaptions(false); live.classList.remove('talking'); clearInterval(capTimer); window.__duck && window.__duck(false); if (!key.startsWith('item-')) showCue(key); };
-      src.start(); quietCaptions(true);
-      if (!paused) { live.classList.add('talking'); window.__duck && window.__duck(true); }
-      const sync = () => { const el = actx.currentTime - a.t0; let c = cues[0]; for (const x of cues) if (el + 0.05 >= x.t) c = x; if (capEn !== c.text) setCap(c.text); };
-      clearInterval(capTimer); capTimer = setInterval(sync, 150);
-      // Fetch the neighbouring sections so the next one starts at once.
-      const ks = Object.keys(LINES), i = ks.indexOf(key); [ks[i + 1], ks[i - 1]].forEach((k) => k && load(k).catch(() => {}));
-    }).catch(() => { if (audio === a) { audio = null; playingKey = null; } });
-  };
-  const onScroll = () => {
-    if (nextTo && Math.abs(scrollY - cueAt) > 24) hideCue();
-    if (!on || paused) return;
-    const k = current();
-    if (audio && k !== audio.sec) { fadeOut(); clearTimeout(itemT); }
-    clearTimeout(settle);
-    settle = setTimeout(() => { const k2 = current(); if (k2 && k2 !== lastSection && (!audio || audio.sec !== k2)) speak(k2); }, 500);
-  };
-  const setOn = (v) => {
-    // Focus inside Mei's bar would fall to the page when it hides, so it goes back to her header button.
-    const refocus = !v && live.contains(document.activeElement);
-    on = v; store.set(KEY, v ? '1' : '0'); btn.setAttribute('aria-pressed', v); invite.hidden = true; live.hidden = !v; paused = false; live.classList.remove('paused', 'show');
-    if (v) { window.__attr(orb, 'aria-label', 'Mei is guiding you. Tap to pause.'); unlock(); doneKey = null; lastSection = null; onScroll(); peek(4000); } else { clearTimeout(settle); fadeOut(); hideCue(); if (refocus) btn.focus(); }
-  };
-  addEventListener('scroll', onScroll, { passive: true });
-  // A piece in the Atelier gets its own line once it has been on show for half a second.
-  addEventListener('jc:item', (e) => {
-    if (!on || paused || !LINES[e.detail] || current() !== 'collect') return;
-    clearTimeout(itemT); clearTimeout(settle);
-    if (audio) fadeOut();
-    itemT = setTimeout(() => speak(e.detail), 500);
-  });
-  btn.addEventListener('click', () => setOn(!on));
-  document.getElementById('mei-yes').addEventListener('click', () => setOn(true));
-  document.getElementById('mei-no').addEventListener('click', () => { invite.hidden = true; store.set(KEY, '0'); });
-  document.getElementById('mei-stop').addEventListener('click', () => setOn(false));
-  const ccBtn = document.getElementById('mei-cc'), CC_KEY = 'jongclub.site.captions';
-  const setCaptions = (v) => { live.classList.toggle('nocap', !v); ccBtn.setAttribute('aria-pressed', String(v)); window.__attr(ccBtn, 'aria-label', v ? 'Hide captions' : 'Show captions'); window.__attr(ccBtn, 'title', v ? 'Hide captions' : 'Show captions'); };
-  setCaptions(store.get(CC_KEY) !== '0');
-  ccBtn.addEventListener('click', () => { const v = live.classList.contains('nocap'); store.set(CC_KEY, v ? '1' : '0'); setCaptions(v); });
-  // The circle floats on the right edge: drag it up or down (a drag never counts as a tap), hold to read the caption.
-  let holdT = 0, held = false, drag = null, dragged = false;
-  const Y_KEY = 'jongclub.site.mei-y.v1';
-  const clampY = (y) => { const top = (document.querySelector('.top')?.getBoundingClientRect().bottom || 64) + 12; const bottom = innerHeight - orb.offsetHeight - 20; return Math.max(top, Math.min(bottom, y)); };
-  const place = (y) => { live.classList.add('placed'); live.style.setProperty('--mei-y', clampY(y) + 'px'); };
-  const saveY = () => { try { sessionStorage.setItem(Y_KEY, parseFloat(live.style.getPropertyValue('--mei-y'))); } catch {} };
-  try { const y = sessionStorage.getItem(Y_KEY); if (y !== null) place(+y); } catch {}
-  addEventListener('resize', () => { if (live.classList.contains('placed')) place(parseFloat(live.style.getPropertyValue('--mei-y'))); });
-  orb.addEventListener('pointerdown', (e) => {
-    held = false; dragged = false; clearTimeout(holdT);
-    drag = { y0: e.clientY, top: live.getBoundingClientRect().top, id: e.pointerId };
-    try { orb.setPointerCapture(e.pointerId); } catch {}
-    holdT = setTimeout(() => { if (!dragged) { held = true; peek(0); } }, 450);
-  });
-  orb.addEventListener('pointermove', (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const dy = e.clientY - drag.y0;
-    if (!dragged && Math.abs(dy) < 6) return;
-    if (!dragged) { dragged = true; clearTimeout(holdT); live.classList.add('dragging'); }
-    place(drag.top + dy);
-  });
-  const release = () => {
-    clearTimeout(holdT);
-    if (dragged) { live.classList.remove('dragging'); saveY(); }
-    else if (held) peek(1800);
-    drag = null;
-  };
-  orb.addEventListener('pointerup', release); orb.addEventListener('pointercancel', release);
-  orb.addEventListener('contextmenu', (e) => e.preventDefault());
-  orb.addEventListener('keydown', (e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); place(live.getBoundingClientRect().top + (e.key === 'ArrowUp' ? -40 : 40)); saveY(); } });
-  orb.addEventListener('click', () => { if (dragged || held) { dragged = false; held = false; return; } if (!on) { setOn(true); return; } setPaused(!paused); peek(); });
-  live.addEventListener('mouseenter', () => peek(0)); live.addEventListener('mouseleave', () => peek(1200));
-  orb.addEventListener('focus', () => peek(0)); orb.addEventListener('blur', () => peek(1200));
-  // Escape ends the tour, unless it was closing the language menu.
-  addEventListener('keydown', (e) => { if (e.key !== 'Escape' || window.__langEsc === e) return; if (!invite.hidden) { invite.hidden = true; return; } if (on) setOn(false); });
-  document.addEventListener('visibilitychange', () => { if (!actx || paused || !on) return; document.hidden ? actx.suspend().catch(() => {}) : actx.resume().catch(() => {}); });
-  const saved = store.get(KEY);
-  if (saved === '1') {
-    // Sound needs a tap first, so a returning visitor's tour resumes on their first tap or key.
-    btn.setAttribute('aria-pressed', 'true'); live.hidden = false; setCap('Tap anywhere and I will carry on the tour.'); window.__attr(orb, 'aria-label', 'Mei is paused. Tap to carry on.'); peek(6000);
-    const first = (e) => { removeEventListener('click', first, true); removeEventListener('touchend', first, true); removeEventListener('keydown', first, true); if (on) return; if (e.target.closest && e.target.closest('#mei-stop, #mei-btn, #mei-orb')) return; on = true; window.__attr(orb, 'aria-label', 'Mei is guiding you. Tap to pause.'); unlock(); doneKey = null; lastSection = null; onScroll(); };
-    addEventListener('click', first, true); addEventListener('touchend', first, true); addEventListener('keydown', first, true);
-  } else if (saved !== '0') setTimeout(() => { if (!on) invite.hidden = false; }, 1800);
-})();
-</script>
+<script>{{TOUR_JS}}</script>
+<script>{{SITE_JS}}</script>
+<script>{{TRYHAND_JS}}</script>
 <script>
 (() => {
   const root = document.documentElement;
@@ -2393,10 +1743,10 @@ html:lang(hi) body * { letter-spacing: normal !important; }
   if (still || !('IntersectionObserver' in window)) return;
   root.classList.add('js');
   // Reveal: chapter heads, copy, pictures, cards, each group staggered.
-  const groups = ['.head', '.story', '.shot', '.media', '.notes li', '.cast article', '.timeline li', '.vcard', '.piece', '.earn article', '.extra', '.ritual-notes article', '.wind', '.stamp', '.num', '.card', '.subhead', '.quote', '.promise'];
+  const groups = ['.head', '.story', '.shot', '.notes li', '.cast2 article', '.timeline li', '.earn article', '.extra', '.ritual-notes article', '.subhead', '.cb-text', '.promise', '.p2-stage', '.feats li', '.families li', '.vkit', '.vtour', '.mg-card', '.games li', '.car', '.at-intro', '.scr-pos'];
   const els = [];
   for (const sel of groups) document.querySelectorAll(sel).forEach((el, i) => {
-    if (el.closest('.hero')) return;
+    if (el.closest('.hero2') || el.classList.contains('rv')) return;
     el.classList.add('rv');
     const sib = [...el.parentElement.children].indexOf(el);
     el.style.setProperty('--d', Math.min(sib, 8) * 0.07 + 's');
@@ -2404,25 +1754,6 @@ html:lang(hi) body * { letter-spacing: normal !important; }
   });
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
   els.forEach((el) => io.observe(el));
-  // Count the big numerals up once.
-  document.querySelectorAll('.num b, .sn b, .vhead .big').forEach((b) => {
-    const to = +b.textContent; if (!to) return;
-    const o = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; o.disconnect(); const t0 = performance.now();
-      const step = (t) => { const k = Math.min(1, (t - t0) / 1400); b.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }, { threshold: 0.6 });
-    b.textContent = '0'; o.observe(b);
-  });
-  // Depth: picture bands drift slower than the page; the hero crest floats up.
-  const bands = [...document.querySelectorAll('.band')];
-  const crest = document.querySelector('.hero .crest-lg');
-  let ticking = false;
-  const frame = () => {
-    ticking = false;
-    const vh = innerHeight;
-    for (const b of bands) { const r = b.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) continue; const p = (r.top + r.height / 2 - vh / 2) / vh; b.firstElementChild.style.setProperty('--py', (p * -60).toFixed(1) + 'px'); }
-    if (crest) { const y = Math.min(scrollY, vh); crest.style.transform = `translateY(${(y * 0.18).toFixed(1)}px) rotate(${(y * 0.008).toFixed(2)}deg)`; crest.style.opacity = String(Math.max(0.2, 1 - y / (vh * 1.1))); }
-  };
-  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }, { passive: true });
-  frame();
 })();
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const views = [...document.querySelectorAll('.car-view')];
@@ -2440,37 +1771,6 @@ html:lang(hi) body * { letter-spacing: normal !important; }
     addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
     onScroll();
   }
-  document.querySelectorAll('.rtour').forEach((t) => {
-    const clips = JSON.parse(t.dataset.clips || '[]'); if (!clips.length) return;
-    const vs = [...t.querySelectorAll('video')], ns = [...t.querySelectorAll('.rt-n')];
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let i = 0, cur = 0, started = false, fading = false;
-    const title = (k) => { ns.forEach((n) => n.classList.remove('show')); const n = ns[k]; if (n) { void n.offsetWidth; n.classList.add('show'); } };
-    // Phones and tablets get the 720p clips: two 1440p streams crossfading stutter there.
-    const small = innerWidth <= 1100 || navigator.maxTouchPoints > 1;
-    const file = (k) => (small ? clips[k][0].replace('.mp4', '-720.mp4') : clips[k][0]);
-    const load = (v, k) => { if (!v.src.endsWith(file(k))) { v.src = file(k); v.preload = 'auto'; v.load(); } };
-    const next = () => {
-      if (fading) return; fading = true;
-      const a = vs[cur], b = vs[1 - cur]; i = (i + 1) % clips.length; load(b, i);
-      b.currentTime = 0; b.play().catch(() => {});
-      b.classList.add('on'); a.classList.remove('on'); title(i);
-      setTimeout(() => { a.pause(); load(a, (i + 1) % clips.length); cur = 1 - cur; fading = false; }, 950);
-    };
-    vs.forEach((v) => v.addEventListener('timeupdate', () => { if (v === vs[cur] && v.duration && v.currentTime > v.duration - 0.9) next(); }));
-    vs[0].classList.add('on');
-    const pic = t.querySelector('.rt-still');
-    if (still) { ns[0] && ns[0].classList.add('show'); return; }
-    // The painted room stays up until the first clip is truly running, then fades into it.
-    if (pic) vs[0].addEventListener('playing', () => setTimeout(() => pic.classList.add('off'), 900), { once: true });
-    new IntersectionObserver((es) => es.forEach((e) => {
-      const v = vs[cur];
-      if (e.isIntersecting) {
-        if (!started) { started = true; load(vs[0], 0); title(0); setTimeout(() => load(vs[1], 1), 2500); }
-        v.play().catch(() => {}); }
-      else v.pause();
-    }), { threshold: 0.35 }).observe(t);
-  });
   // Rooms: the room on show turns slowly in 3D while the carousel is on screen.
   const orbits = [...document.querySelectorAll('video.orbit')];
   if (orbits.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -2491,10 +1791,6 @@ html:lang(hi) body * { letter-spacing: normal !important; }
     const pump = () => { const img = queue.shift(); if (!img) return; img.loading = 'eager'; (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(pump); };
     setTimeout(() => { for (let k = 0; k < 3; k++) pump(); }, 600);
   });
-  const vwarm = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { const v = e.target; if (v.preload !== 'auto' && (v.currentSrc || v.querySelector('source') || v.getAttribute('src'))) { v.preload = 'auto'; } vwarm.unobserve(v); } }), { rootMargin: '150% 0px 150% 0px' });
-  document.querySelectorAll('video').forEach((v) => { if (!v.classList.contains('orbit')) vwarm.observe(v); });
-  const heroV = document.getElementById('hero-video');
-  if (heroV && !matchMedia('(prefers-reduced-motion: reduce)').matches) { heroV.addEventListener('playing', () => heroV.parentElement.classList.add('ready'), { once: true }); heroV.play().catch(() => {}); }
 </script>
 <script>
 (() => {
@@ -2573,10 +1869,23 @@ html:lang(hi) body * { letter-spacing: normal !important; }
 })();
 </script>
 
-<footer>
+<footer class="foot">
   <div class="wrap">
-    <span>JongClub.com</span>
-    <span class="foot-motto">Learn. Play. Master.</span>
-    <span class="foot-studio"><img src="assets/chacklate-mark.svg" alt="" width="28" height="28">© 2026 {{COMPANY}}</span>
+    <a class="foot-brand" href="#top" aria-label="JongClub home"><img src="{{CREST_SM}}" alt="" width="256" height="256" loading="lazy"><img class="wm" src="{{WORDMARK}}" alt="JongClub" loading="lazy"></a>
+    <nav class="foot-nav" aria-label="Footer">
+      <a href="#learn">Learn</a><a href="#play">Play</a><a href="#minigames">Mini-games</a><a href="#collect">Collection</a><a href="#club">Club</a><a href="#about">About</a>
+    </nav>
+    <div class="foot-contact">
+      <a href="mailto:bite@chacklate.com" dir="ltr"><span class="icon">{{ICON:mail}}</span>bite@chacklate.com</a>
+      <a href="https://www.instagram.com/jongclub/" target="_blank" rel="noopener" dir="ltr"><span class="icon">{{ICON:instagram}}</span>@JongClub</a>
+      <a href="https://www.instagram.com/chacklate/" target="_blank" rel="noopener" dir="ltr"><span class="icon">{{ICON:instagram}}</span>@chacklate</a>
+    </div>
+  </div>
+  <div class="foot-base">
+    <div class="wrap">
+      <span>JongClub.com</span>
+      <span class="foot-motto">Learn. Play. Master.</span>
+      <span class="foot-studio"><img src="assets/chacklate-mark.svg" alt="" width="28" height="28">© 2026 {{COMPANY}}</span>
+    </div>
   </div>
 </footer>

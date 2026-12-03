@@ -115,6 +115,13 @@ for src, dst in [("png/jongclub-crest-1024.webp", "crest-1024.webp"), ("png/jong
     if dst.endswith(".svg"):
         data = re.sub(rb"<metadata>.*?</metadata>", b"", data, flags=re.S)
     open(os.path.join(assets, dst), "wb").write(data)
+# the official logo (crest and wordmark together), for the hero and the final call
+from PIL import Image as _I
+_logo = _I.open(os.path.join(BRAND, "transparent", "jongclub-logo-1024.png")).convert("RGBA")
+for _w, _n in [(1024, "logo-official.webp"), (520, "logo-official-520.webp")]:
+    _out = os.path.join(assets, _n)
+    if not os.path.exists(_out):
+        _logo.resize((_w, round(_logo.height * _w / _logo.width)), _I.LANCZOS).save(_out, quality=92)
 # the studio's placeholder mark (brand/chacklate), cream lettering for the dark page
 for src, dst in [("chacklate/chacklate-logo-dark-bg.svg", "chacklate-logo.svg"), ("chacklate/chacklate-mark.svg", "chacklate-mark.svg")]:
     data = re.sub(rb"<metadata>.*?</metadata>", b"", open(os.path.join(BRAND, src), "rb").read(), flags=re.S)
@@ -260,6 +267,15 @@ for key, label in groups:
     extras.append(f'<div class="extra" style="--x: {bx[0] - 5}; --y: {bx[1] - 5}; --w: {bx[2] - bx[0] + 11}; --h: {bx[3] - bx[1] + 11}">{art}<div class="pc-text"><b>{n} {word}</b><span>{html.escape(names)} and more</span></div></div>')
 
 page = open(os.path.join(HERE, "index.template.html")).read()
+src = lambda n: open(os.path.join(HERE, n)).read().strip()
+# Words the scripts say (the Try a Hand demo, Mei's panel): listed here so the translators see them.
+extra = json.load(open(os.path.join(HERE, "extra-strings.json")))
+page = (page.replace("{{FINAL_CSS}}", src("final.css")).replace("{{TRYHAND_CSS}}", src("tryhand.css"))
+        .replace("{{TOUR_JS}}", src("tour.js")).replace("{{SITE_JS}}", src("site.js")).replace("{{TRYHAND_JS}}", src("tryhand.js"))
+        .replace("{{EXTRA_STRINGS}}", "".join(f"<p>{html.escape(x)}</p>" for x in extra)))
+# Deep links into the game: it opens the named screen when it loads (src/ui/deeplink.ts in the game).
+page = re.sub(r"\{\{GAME_MINI:([a-z0-9-]+)\}\}", lambda m: GAME + "?open=mini-" + m.group(1), page)
+page = page.replace("{{GAME_LEARN}}", GAME + "?open=learn").replace("{{GAME_CLUB}}", GAME + "?open=club").replace("{{GAME_TOUR}}", GAME + "?open=passport")
 page = re.sub(r"\{\{ICON:([a-z0-9-]+)\}\}", lambda m: icon(m.group(1)), page)
 page = (page
         .replace("{{FAVICON}}", data_uri(os.path.join(BRAND, "png", "jongclub-crest-64.png"), "image/png"))
@@ -269,8 +285,6 @@ page = (page
         .replace("{{COMPANY}}", COMPANY)
         .replace("{{GAME}}", GAME)
         .replace("{{CAROUSEL}}", carousel)
-        .replace("{{BAND_OPENING}}", band("opening", "room-taipei", "The match opening in the Taipei Night Market room: the automatic table shuffles and builds the walls."))
-        .replace("{{BAND_ROOMS}}", rooms_tour("A slow walk through the club's rooms, from the Forbidden City to Dubai, Tokyo and Hong Kong."))
         .replace("{{EXTRAS}}", "\n".join(extras))
         .replace("{{N_TILESETS}}", str(len(cat["tiles"]))).replace("{{N_ROOMS}}", str(len(cat["envs"]))))
 # one-line chapter titles: the CSS sizes each by its character count

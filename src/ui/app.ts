@@ -46,7 +46,7 @@ import { labsHost, loadSettings, persistSettings, showSettings, type StoredSetti
 import { devPanel, labsButton } from '../dev/panel';
 import { icon } from './icons';
 import { applyVolumes, musicButton } from './musicToggle';
-import { minigamesScreen } from './screens/minigames';
+import { minigamesScreen, playById } from './screens/minigames';
 import { storeScreen } from './screens/store';
 import { pointsPill } from './economySheets';
 import type { MiniApp } from '../minigames/play';
@@ -144,7 +144,13 @@ export class App {
     const joinWatch = !linkCode && !!before?.spectate;
     const SCREENS: Screen[] = ['home', 'play', 'versions', 'learn', 'passport', 'club', 'collection', 'profile', 'daily', 'tournaments', 'atelier', 'minigames', 'seasons', 'store'];
     // A club invite link (?club=CODE) opens the Club screen, which opens the clubs page.
-    this.go(joinCode ? 'play' : takeClubInvite() ? 'club' : SCREENS.includes(hash) ? hash : 'home');
+    // A link from the website can name a screen (?open=learn, club, passport) or one mini-game (?open=mini-solitaire).
+    // The name stays in the address, so a refresh opens the same place again.
+    const openLink = (() => { try { return new URL(location.href).searchParams.get('open')?.trim().toLowerCase() ?? ''; } catch { return ''; } })();
+    const openMini = /^mini-([a-z0-9]{2,20})$/.exec(openLink)?.[1] ?? null;
+    const openScreen = openMini ? 'minigames' : SCREENS.includes(openLink as Screen) ? (openLink as Screen) : null;
+    this.go(joinCode ? 'play' : takeClubInvite() ? 'club' : openScreen ?? (SCREENS.includes(hash) ? hash : 'home'));
+    if (openMini && !joinCode && this.screen === 'minigames') playById(this.miniApp(), openMini);
     window.addEventListener('hashchange', () => {
       const h = location.hash.slice(1) as Screen;
       if (!SCREENS.includes(h) || h === this.screen || this.match || this.replay) return;

@@ -1,0 +1,5 @@
+{"w":1920,"h":858,"dur":12,"img":"interlude-plate.jpg","depth":"int-depth.png","seed":9,
+ "cam":{"ax":0.03,"ay":0.01,"z0":1.06,"za":0.022,"cx":0.5,"cy":0.45,"focus":0.4},
+ "glows":[
+  {"x":0.5,"y":0.75,"r":0.5,"base":-0.05,"amp":0.16,"sp":1,"ph":0.2,"col":"1.0,0.75,0.4","add":0.015}],
+ "motes":{"n":60,"a":0.45},"breath":0.03,"vig":0.92,"grain":0.016}
