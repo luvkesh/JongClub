@@ -23,6 +23,8 @@
 .lh { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
 .lh .kicker::before, .lh .kicker::after, .mg-head .kicker::before, .mg-head .kicker::after { content: ""; flex: 0 1 90px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
 .lh .kicker::after, .mg-head .kicker::after { background: linear-gradient(90deg, var(--gold), transparent); }
+:root .lh .kicker, :root .mg-head .kicker { white-space: nowrap; max-width: 100%; }
+@media (max-width: 420px) { .lh .kicker::before, .lh .kicker::after, .mg-head .kicker::before, .mg-head .kicker::after { flex-basis: 24px; } }
 .lh .kicker::before, .mg-head .kicker::before { order: -1; }
 .lh h3 { font: 600 clamp(36px, 4.4vw, 64px)/1.08 var(--display); letter-spacing: 0.04em; background: var(--gold-text); -webkit-background-clip: text; background-clip: text; color: transparent; padding-block: 0.06em; filter: drop-shadow(0 3px 14px rgba(0, 0, 0, 0.45)); }
 .lh p:not(.kicker) { font-size: clamp(17px, 1.4vw, 20px); color: #e6dfcd; }
@@ -121,6 +123,8 @@
 }
 @media (max-width: 1080px) {
   .vr-top { grid-template-columns: 1fr; }
+  .vr-fams { grid-template-columns: 1fr; gap: 10px; }
+  .vr-fams button { padding: 14px 18px; }
   .vr-kit ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
   .vr-kit li + li { border-top: 0; }
   .vr-kit li { border-bottom: 1px solid rgba(227, 194, 124, 0.16); }
@@ -140,8 +144,8 @@
   .vr-kit h3 { padding-inline-end: 80px; }
   .vr-bar { justify-content: center; }
   .vr-bar::after { display: none; }
-  .vr-tabs { justify-content: center; border-radius: 22px; }
-  .vr-tabs button { padding: 0 14px; font-size: 14px; min-height: 42px; }
+  .vr-tabs { display: grid; grid-template-columns: 1fr 1fr; width: 100%; border-radius: 24px; }
+  .vr-tabs button { justify-content: center; padding: 0 10px; font-size: 14px; min-height: 42px; }
   .vr-grid, .vr-grid[data-mode="featured"], .vr-grid:not([data-mode="featured"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .vr-card { padding: 12px; gap: 10px; }
   .vr-card b { font-size: 17px; }
@@ -211,10 +215,9 @@
 .mg-arrow .icon { width: 13px; height: 13px; margin-inline-start: 2px; }
 [dir="rtl"] .mg-arrow .icon { transform: scaleX(-1); }
 .mg-list a:hover .mg-arrow, .mg-list a:focus-visible .mg-arrow { opacity: 1; transform: none; }
-@media (max-width: 1180px) { .mg-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } .mg-notes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1180px) { .mg-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } .mg-notes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mg-feat { grid-template-columns: 1fr 1fr; } .mg-card.main { grid-column: 1 / -1; grid-row: auto; aspect-ratio: 2880 / 1518; } }
 @media (max-width: 860px) {
-  .mg-feat { grid-template-columns: 1fr 1fr; }
-  .mg-card.main { grid-column: 1 / -1; grid-row: auto; aspect-ratio: 2880 / 1518; }
   .mg-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mg-all-head { flex-direction: column; align-items: center; text-align: center; }
   .mg-all-head > div:first-child { align-items: center; }
@@ -231,9 +234,11 @@
   .mg-notes { grid-template-columns: 1fr; }
   .mg-list { grid-template-columns: 1fr; gap: 10px; }
   .mg-list .gicon { --sz: 72px; }
-  .mg-tabs { justify-content: center; border-radius: 22px; }
-  .mg-tabs button { padding: 0 13px; font-size: 14px; min-height: 42px; gap: 6px; }
+  .mg-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; gap: 2px; }
+  .mg-tabs button { justify-content: center; padding: 0 6px; font-size: 14px; min-height: 42px; gap: 6px; }
+  .mg-all-head > div:last-child { width: 100%; }
 }
+@media (max-width: 420px) { .mg-tabs button .icon { display: none; } }
 @media (prefers-reduced-motion: reduce) { .mg-list a:hover .gicon, .mg-list li.sway .gicon { animation: none; } .mg-card img, .mg-list a, .vr-fams button, .vr-card, .vr-stamp { transition: none; } }
 
 /* ------------------------------------------------------------------------------------------
@@ -382,7 +387,7 @@ html:not([lang="en"]) .thumbs .tn { letter-spacing: 0.02em; text-transform: none
 @media (max-width: 640px) {
   .er-groups { grid-template-columns: 1fr; }
   .er-cards { grid-auto-flow: row; }
-  .er-promise { letter-spacing: 0.08em; font-size: 13px; }
+  .er-promise { flex-direction: column; gap: 8px; letter-spacing: 0.08em; font-size: 13px; }
   .er-promise::before, .er-promise::after { display: none; }
 }
 
