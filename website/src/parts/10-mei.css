@@ -112,7 +112,10 @@ html:not([lang="en"]) .mei-lab small, html:not([lang="en"]) .mp-sec h3, html:not
   .mei-hint p { font-size: 14px; }
   .mei-panel, .mei-panel[data-side="left"] { left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); top: auto; bottom: max(8px, env(safe-area-inset-bottom, 0px)); width: auto; max-height: min(74vh, 74svh); border-radius: 18px; }
   .mp-head { padding: 12px 12px 12px 14px; }
-  .mp-sec { padding: 13px 14px; }
+  .mp-sec { padding: 12px 14px; }
+  .mp-sec > p, .mp-chat .q, .mp-chat .a { font-size: 13.5px; }
+  .mp-chat .a { padding: 8px 12px; }
+  .mp-try .mp-btn { margin-top: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mei-fl, .mei-hint, .mei-panel { animation: none; }

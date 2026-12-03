@@ -100,8 +100,8 @@
   // The hand is as large as the screen allows: one row on wide screens, two rows of seven on narrow phones.
   const fit = () => {
     const W = Math.min(innerWidth - 32, 1180), H = innerHeight;
-    let tw = Math.min(80, W / 14.8, H * 0.15), two = false;
-    if (tw < 40) { tw = Math.min(64, W / 7.7, H * 0.085); two = true; }
+    let tw = Math.min(80, W / 15.5, H * 0.14), two = false;
+    if (tw < 40) { tw = Math.min(64, W / 8.4, H * 0.085); two = true; }
     handEl.style.setProperty('--tw', Math.floor(tw) + 'px'); handEl.classList.toggle('two', two);
   };
   addEventListener('resize', () => { if (!th.hidden) fit(); }, { passive: true });
