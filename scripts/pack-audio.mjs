@@ -42,3 +42,12 @@ pack('pitch', [...pitch.matchAll(/"([0-9a-z]+)": '(data:audio\/mpeg;base64,[^']+
 const callers = readFileSync('src/audio/callers.gen.ts', 'utf8');
 const voices = JSON.parse(callers.slice(callers.indexOf('= [') + 2, callers.lastIndexOf(';')));
 pack('callers', voices.flatMap((v) => Object.entries(v.clips).map(([p, url]) => [`${v.id}|${p}`, url])));
+
+// The table sound effects (about 400 KB): fetched whole when sound starts, so the page itself
+// carries no inline audio.
+const sfx = readFileSync('src/audio/sfx.gen.ts', 'utf8');
+const sfxEntries = [];
+for (const m of sfx.matchAll(/(\w+): \[([\s\S]*?)\]/g)) {
+  [...m[2].matchAll(/'(data:audio\/mpeg;base64,[^']+)'/g)].forEach((u, i) => sfxEntries.push([`${m[1]}|${i}`, u[1]]));
+}
+pack('sfx', sfxEntries);
