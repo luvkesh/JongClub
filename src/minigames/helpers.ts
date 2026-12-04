@@ -135,6 +135,13 @@ export const FAMILY_KINDS: number[][] = [
 ];
 
 /** A small wooden lane or tray laid on the felt under tiles (Colour Match rows, Dungeon floor). */
+/**
+ * Height of the wooden trays and floors laid on the felt (Colour Match lanes, the Dungeon floor);
+ * tiles stand on top. Thinner than this, the tray's top meets the table's own surface and the
+ * two flicker through each other in stripes.
+ */
+export const PLINTH = 0.035;
+
 export function woodMaterial(color = '#5b321b') {
   return new THREE.MeshPhysicalMaterial({ color, roughness: 0.42, clearcoat: 0.7, clearcoatRoughness: 0.25 });
 }

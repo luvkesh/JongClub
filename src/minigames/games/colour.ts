@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { tr } from '../../i18n';
 import { registerMiniGame } from '../registry';
 import { FLAT } from '../board';
-import { FAMILY_KINDS, GameClock, UndoStack, family, woodMaterial } from '../helpers';
+import { FAMILY_KINDS, GameClock, UndoStack, family, PLINTH, woodMaterial } from '../helpers';
 import type { Rng } from '../../engine/rng';
 import type { MiniHost, MiniLevel, MiniSession } from '../types';
 
@@ -153,10 +153,10 @@ class ColourSession implements MiniSession {
     this.ids = d.lanes.map((l) => l.map(() => id++));
     this.total = id;
     const b = host.board;
-    this.trayGeo = this.rows ? new THREE.BoxGeometry(CAP * (b.w + 0.03) + 0.1, 0.02, b.h + 0.1) : new THREE.BoxGeometry(b.w + 0.1, 0.02, CAP * (b.h + 0.03) + 0.1);
+    this.trayGeo = this.rows ? new THREE.BoxGeometry(CAP * (b.w + 0.03) + 0.1, PLINTH, b.h + 0.1) : new THREE.BoxGeometry(b.w + 0.1, PLINTH, CAP * (b.h + 0.03) + 0.1);
     this.g.lanes.forEach((_, l) => {
       const m = new THREE.Mesh(this.trayGeo, this.trayMat);
-      m.position.copy(this.slot(l, (CAP - 1) / 2)).setY(0.01);
+      m.position.copy(this.slot(l, (CAP - 1) / 2)).setY(PLINTH / 2);
       m.receiveShadow = true;
       this.trays.add(m);
     });
@@ -175,8 +175,8 @@ class ColourSession implements MiniSession {
   private slot(l: number, s: number) {
     const b = this.host.board;
     const n = this.g.lanes.length;
-    if (this.rows) return new THREE.Vector3((s - (CAP - 1) / 2) * (b.w + 0.03), b.d / 2 + 0.02, (l - (n - 1) / 2) * (b.h + 0.2));
-    return new THREE.Vector3((l - (n - 1) / 2) * (b.w + 0.2), b.d / 2 + 0.02, (s - (CAP - 1) / 2) * (b.h + 0.03));
+    if (this.rows) return new THREE.Vector3((s - (CAP - 1) / 2) * (b.w + 0.03), b.d / 2 + PLINTH, (l - (n - 1) / 2) * (b.h + 0.2));
+    return new THREE.Vector3((l - (n - 1) / 2) * (b.w + 0.2), b.d / 2 + PLINTH, (s - (CAP - 1) / 2) * (b.h + 0.03));
   }
 
   private laneOf(id: number) {

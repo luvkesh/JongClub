@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { tr } from '../../i18n';
 import { registerMiniGame } from '../registry';
 import { FLAT, FLAT_DOWN } from '../board';
-import { FLOWER_KINDS, GameClock, SEASON_KINDS, woodMaterial } from '../helpers';
+import { FLOWER_KINDS, GameClock, SEASON_KINDS, PLINTH, woodMaterial } from '../helpers';
 import { rankOf } from '../../engine/tiles';
 import type { Rng } from '../../engine/rng';
 import type { MiniHost, MiniLevel, MiniSession } from '../types';
@@ -154,8 +154,8 @@ class DungeonSession implements MiniSession {
     this.hp = this.maxHp = this.st.hp;
     this.hints = HINTS[host.level];
     const b = host.board;
-    this.floor = new THREE.Mesh(new THREE.BoxGeometry(this.st.w * (b.w + 0.08) + 0.12, 0.02, this.st.h * (b.h + 0.08) + 0.12), this.floorMat);
-    this.floor.position.y = 0.01;
+    this.floor = new THREE.Mesh(new THREE.BoxGeometry(this.st.w * (b.w + 0.08) + 0.12, PLINTH, this.st.h * (b.h + 0.08) + 0.12), this.floorMat);
+    this.floor.position.y = PLINTH / 2;
     this.floor.receiveShadow = true;
     b.root.add(this.floor);
     host.camera.home = { yaw: 0, pitch: 60 };
@@ -174,11 +174,11 @@ class DungeonSession implements MiniSession {
     const b = this.host.board;
     const x = i % this.st.w,
       y = Math.floor(i / this.st.w);
-    return new THREE.Vector3((x - (this.st.w - 1) / 2) * (b.w + 0.08), b.d / 2 + 0.02, (y - (this.st.h - 1) / 2) * (b.h + 0.08));
+    return new THREE.Vector3((x - (this.st.w - 1) / 2) * (b.w + 0.08), b.d / 2 + PLINTH, (y - (this.st.h - 1) / 2) * (b.h + 0.08));
   }
   private heroPos(i: number) {
     const b = this.host.board;
-    return this.world(i).setY((b.h / 2) * Math.cos(0.55) + 0.03).add(new THREE.Vector3(0, 0, (b.h / 2) * Math.sin(0.55) * 0.5));
+    return this.world(i).setY((b.h / 2) * Math.cos(0.55) + PLINTH + 0.01).add(new THREE.Vector3(0, 0, (b.h / 2) * Math.sin(0.55) * 0.5));
   }
 
   /** Turn face up every room within the lantern's reach of where you have been. */
@@ -325,7 +325,7 @@ class DungeonSession implements MiniSession {
       this.hp = 0;
       this.refresh();
       // The hero falls over.
-      b.moveTo(HERO_ID, { pos: this.world(i).setY(b.d / 2 + 0.02), quat: FLAT_DOWN }, { dur: 0.5 });
+      b.moveTo(HERO_ID, { pos: this.world(i).setY(b.d / 2 + PLINTH), quat: FLAT_DOWN }, { dur: 0.5 });
       window.setTimeout(() => this.end(false), 600);
     }
   }
