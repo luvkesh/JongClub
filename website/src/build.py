@@ -52,6 +52,27 @@ def rooms_tour(alt):
             f'<div class="ct-nav" role="group" aria-label="Destinations">{dots}</div>')
 
 
+def clip_key(text):
+    """The game's key for a recorded line (src/audio/clipKey.ts): FNV-1a over the UTF-16 units of the tidied text."""
+    t = re.sub(r"\s+", " ", text).strip().encode("utf-16-le")
+    h = 0x811C9DC5
+    for i in range(0, len(t), 2):
+        h = ((h ^ (t[i] | t[i + 1] << 8)) * 0x01000193) & 0xFFFFFFFF
+    digits, out = "0123456789abcdefghijklmnopqrstuvwxyz", ""
+    while True:
+        h, r = divmod(h, 36)
+        out = digits[r] + out
+        if not h:
+            return out
+
+
+def game_clips():
+    """Mei's recorded pitch lines from the game (src/audio/pitch.gen.ts), by clip key. The website plays the same
+    recordings for every Atelier piece, so they are kept once, in the game, and written out here at build time."""
+    src = open(os.path.join(SITE, "..", "src", "audio", "pitch.gen.ts")).read()
+    return {k: base64.b64decode(b) for k, b in re.findall(r'"([0-9a-z]+)":\s*[\'"]data:audio/mpeg;base64,([^\'"]+)', src)}
+
+
 def tour():
     lines = json.load(open(os.path.join(SITE, "tour", "lines.json")))
     cp = os.path.join(SITE, "tour", "captions.json")
@@ -105,6 +126,14 @@ def strings(page):
             seen.add(x); out.append(x)
     return out
 
+
+# Mei's Atelier lines (tour/mei-item-*.mp3) are the game's own recordings, written from the game's source
+_clips = game_clips()
+for _k, _text in json.load(open(os.path.join(SITE, "tour", "lines.json"))).items():
+    if _k.startswith("item-"):
+        _key = clip_key(_text if isinstance(_text, str) else " ".join(x if isinstance(x, str) else x["zh"] for x in _text))
+        assert _key in _clips, f"tour line {_k} has no recording in the game's pitch clips"
+        open(os.path.join(SITE, "tour", f"mei-{_k}.mp3"), "wb").write(_clips[_key])
 
 # brand assets published beside the page
 assets = os.path.join(SITE, "assets")
