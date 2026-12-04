@@ -226,6 +226,15 @@ function profileComplete(g: MahjongGame, seat: number, extra: number): boolean {
   return shanten(c, g.players[seat].melds.length, g.shapesFor(seat)) === -1;
 }
 
+/** Why a complete hand was not a win (FUZZ_WHY=1): the hand and the engine's score lines. */
+function missWhy(g: MahjongGame, seat: number, kind: number, selfDrawn: boolean): string {
+  const pl = g.players[seat];
+  const hand = pl.hand.map((t) => t.kind).filter((k, i) => !(selfDrawn && k === kind && i === pl.hand.findIndex((x) => x.kind === kind)));
+  const ev = g.evaluateWin(seat, kind, selfDrawn, !selfDrawn);
+  const sc = ev?.score;
+  return `hand ${JSON.stringify(hand)} melds ${JSON.stringify(pl.melds.map((m) => [m.type, m.tiles.map((t) => t.kind), m.concealed]))} flowers ${pl.flowers.length} eval ${sc ? `${sc.value}${sc.unit} q=${sc.qualifies} ${sc.items.map((i) => i.name + ':' + i.value).join(',')}` : 'null'} furiten ${g.isFuriten(seat)} teams ${!!g.table?.teams} ctxEval ${!!(g.state.phase.kind === 'claims' && g.evaluateWin(seat, kind, false, true, false, { winTileId: g.state.phase.tile.id, discarder: g.state.phase.discarder }))}`;
+}
+
 export interface Fuzz2Opts {
   length?: GameLength;
   force?: Record<string, string>;
@@ -342,11 +351,11 @@ export function fuzz2Match(variation: string, seed: number, stats: Fuzz2Stats, o
       // Wins the generator did not offer on a complete plain hand (for review).
       if (ph.kind === 'claims' && !ph.robKong && g.discardWins()) {
         for (let s = 0; s < n; s++) {
-          if (s === ph.discarder || ph.options[s]?.some((o) => o.type === 'win') || g.isFuriten(s)) continue;
+          if (s === ph.discarder || ph.options[s]?.some((o) => o.type === 'win') || g.isFuriten(s) || !g.winFrom(s, ph.discarder)) continue;
           if (g.isWild(ph.tile.kind)) continue;
           if (profileComplete(g, s, ph.tile.kind) && g.profile.minValue === 0) {
             stats.missedWins++;
-            if (stats.examples.length < 12) stats.examples.push(`${variation} seed ${seed} h${h}: seat ${s} complete on discard ${ph.tile.kind} not offered`);
+            if (stats.examples.length < 12) stats.examples.push(`${variation} seed ${seed} h${h}: seat ${s} complete on discard ${ph.tile.kind} not offered${process.env.FUZZ_WHY ? ' ' + missWhy(g, s, ph.tile.kind, false) : ''}`);
           }
         }
       }
@@ -354,7 +363,7 @@ export function fuzz2Match(variation: string, seed: number, stats: Fuzz2Stats, o
         const p = g.profile;
         if (!p.card && !p.big && !p.wilds && !p.seatShapes && !p.claimAllowed && shanten(g.concealedCounts(ph.seat), g.players[ph.seat].melds.length, g.shapesFor(ph.seat)) === -1) {
           stats.missedWins++;
-          if (stats.examples.length < 12) stats.examples.push(`${variation} seed ${seed} h${h}: seat ${ph.seat} complete on own draw ${ph.drawn.kind} not offered`);
+          if (stats.examples.length < 12) stats.examples.push(`${variation} seed ${seed} h${h}: seat ${ph.seat} complete on own draw ${ph.drawn.kind} not offered${process.env.FUZZ_WHY ? ' ' + missWhy(g, ph.seat, ph.drawn.kind, true) : ''}`);
         }
       }
       const x = (s: number) => seats[s];
