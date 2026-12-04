@@ -19,17 +19,17 @@
   .placement .quiz-option .meld { flex-wrap: wrap; justify-content: center; }
 }
 .placement-done { margin-top: var(--s4); }
-.placement-done .k { display: block; margin-bottom: 4px; font: 500 var(--fs-2xs)/1 var(--ui); letter-spacing: 0.18em; text-transform: uppercase; color: var(--brass); }
+.placement-done .k { display: block; margin-bottom: 4px; font: 500 var(--fs-2xs)/1 var(--ui); letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); }
 .placement-done ul { margin: 0; padding-left: 18px; }
 .placement-done p { margin: 0; color: var(--ivory); }
 
 .placement-offer {
   display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; margin-bottom: var(--s5); padding: 14px 18px;
   border: 1px solid var(--line-strong); border-radius: var(--r-lg);
-  background: linear-gradient(90deg, rgba(201, 165, 107, 0.12), rgba(201, 165, 107, 0.03));
+  background: linear-gradient(90deg, rgb(var(--gold-rgb) / 0.12), rgb(var(--gold-rgb) / 0.03));
 }
 .placement-offer > div:first-child { display: flex; flex-direction: column; gap: 2px; flex: 1 1 240px; }
-.placement-offer b { font: 400 18px/1.25 var(--display); color: var(--brass-hi); }
+.placement-offer b { font: 400 18px/1.25 var(--display-clear); color: var(--gold-hi); }
 .placement-offer span { font-size: 13.5px; color: var(--muted); }
 .placement-offer-btns { display: flex; gap: 8px; margin-left: auto; }
 .learn-head .learn-head-links { display: flex; flex-wrap: wrap; gap: 8px; }

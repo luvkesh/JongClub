@@ -1,8 +1,10 @@
 """Builds website/index.html from the template.
 
 Usage: python3 website/src/build.py
-Publish website/index.html with website/assets/*, shots/*, rooms/* and collection/* as its files.
-Icons are Lucide (ISC, see src/icons/LICENSE-lucide), inlined at build time.
+Publish website/index.html with site.css, fonts/*, assets/*, shots/*, rooms/* and collection/* as its files.
+The styles come from the shared style guide in design/ (tokens, fonts) plus src/css/site.css and src/parts/*.css,
+written to website/site.css; the page itself carries no CSS.
+Icons come from the style guide (design/icons: JongClub drawings and Lucide, ISC), inlined at build time.
 """
 import base64, html, json, os, re, shutil
 
@@ -15,7 +17,8 @@ COMPANY = "Chacklate LLP"
 
 
 def icon(name):
-    s = open(os.path.join(HERE, "icons", name + ".svg")).read()
+    # one icon set for the game and the website: the style guide's design/icons (see design/README.md, Icons)
+    s = open(os.path.join(SITE, "..", "design", "icons", name + ".svg")).read()
     s = re.sub(r"<!--.*?-->", "", s, flags=re.S)
     # files that went through the shared folder carry provenance metadata; the page does not need it
     s = re.sub(r"<metadata>.*?</metadata>", "", s, flags=re.S)
@@ -48,6 +51,27 @@ def rooms_tour(alt):
             f'<video class="ct-v" muted playsinline preload="none" tabindex="-1"></video></div>'
             f'<p class="ct-title" aria-hidden="true">{names}</p>'
             f'<div class="ct-nav" role="group" aria-label="Destinations">{dots}</div>')
+
+
+def clip_key(text):
+    """The game's key for a recorded line (src/audio/clipKey.ts): FNV-1a over the UTF-16 units of the tidied text."""
+    t = re.sub(r"\s+", " ", text).strip().encode("utf-16-le")
+    h = 0x811C9DC5
+    for i in range(0, len(t), 2):
+        h = ((h ^ (t[i] | t[i + 1] << 8)) * 0x01000193) & 0xFFFFFFFF
+    digits, out = "0123456789abcdefghijklmnopqrstuvwxyz", ""
+    while True:
+        h, r = divmod(h, 36)
+        out = digits[r] + out
+        if not h:
+            return out
+
+
+def game_clips():
+    """Mei's recorded pitch lines from the game (src/audio/pitch.gen.ts), by clip key. The website plays the same
+    recordings for every Atelier piece, so they are kept once, in the game, and written out here at build time."""
+    src = open(os.path.join(SITE, "..", "src", "audio", "pitch.gen.ts")).read()
+    return {k: base64.b64decode(b) for k, b in re.findall(r'"([0-9a-z]+)":\s*[\'"]data:audio/mpeg;base64,([^\'"]+)', src)}
 
 
 def tour():
@@ -103,6 +127,14 @@ def strings(page):
             seen.add(x); out.append(x)
     return out
 
+
+# Mei's Atelier lines (tour/mei-item-*.mp3) are the game's own recordings, written from the game's source
+_clips = game_clips()
+for _k, _text in json.load(open(os.path.join(SITE, "tour", "lines.json"))).items():
+    if _k.startswith("item-"):
+        _key = clip_key(_text if isinstance(_text, str) else " ".join(x if isinstance(x, str) else x["zh"] for x in _text))
+        assert _key in _clips, f"tour line {_k} has no recording in the game's pitch clips"
+        open(os.path.join(SITE, "tour", f"mei-{_k}.mp3"), "wb").write(_clips[_key])
 
 # brand assets published beside the page
 assets = os.path.join(SITE, "assets")
@@ -333,7 +365,23 @@ def _parts(ext):
     if not os.path.isdir(PARTS):
         return ""
     return "\n".join(f"/* part: {f} */\n" + open(os.path.join(PARTS, f)).read() for f in sorted(os.listdir(PARTS)) if f.endswith(ext))
-page = page.replace("</style>", _parts(".css") + "\n</style>", 1)
+
+# ---- the stylesheet: none of it lives in the page. site.css is the shared style guide (design/: tokens, fonts, components),
+# then the website's own sheet (src/css/site.css), then the section parts, in that order.
+DESIGN = os.path.normpath(os.path.join(SITE, "..", "design"))
+def _css(path, label):
+    return f"/* {label} */\n" + open(path).read().strip() + "\n"
+sheet = (_css(os.path.join(DESIGN, "tokens.css"), "design/tokens.css")
+         + _css(os.path.join(DESIGN, "fonts.css"), "design/fonts.css")
+         + _css(os.path.join(DESIGN, "components.css"), "design/components.css")
+         + _css(os.path.join(HERE, "css", "site.css"), "website/src/css/site.css")
+         + _parts(".css"))
+open(os.path.join(SITE, "site.css"), "w").write(sheet)
+# the embedded faces design/fonts.css names, published beside it
+os.makedirs(os.path.join(SITE, "fonts"), exist_ok=True)
+for f in os.listdir(os.path.join(DESIGN, "fonts")):
+    if f.endswith(".woff2"):
+        shutil.copyfile(os.path.join(DESIGN, "fonts", f), os.path.join(SITE, "fonts", f))
 _js = _parts(".js")
 if _js:
     page = page.replace("</body>", f"<script>\n{_js}\n</script>\n</body>", 1) if "</body>" in page else page + f"\n<script>\n{_js}\n</script>\n"

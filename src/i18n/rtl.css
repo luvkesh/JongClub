@@ -12,10 +12,10 @@
 [dir='rtl'] .bot-table th { text-align: right; }
 [dir='rtl'] .bot-table th { padding: 4px 0 4px 6px; }
 [dir='rtl'] .card > .card-close { right: auto; left: 18px; }
-[dir='rtl'] .standings li.me { padding-left: 0; padding-right: 10px; box-shadow: inset -2px 0 0 var(--brass-hi); background: linear-gradient(270deg, rgba(201, 165, 107, 0.1), transparent 70%); }
+[dir='rtl'] .standings li.me { padding-left: 0; padding-right: 10px; box-shadow: inset -2px 0 0 var(--gold-hi); background: linear-gradient(270deg, rgb(var(--gold-rgb) / 0.1), transparent 70%); }
 [dir='rtl'] .chip.sm { margin-left: 0; margin-right: 8px; }
-[dir='rtl'] .insight { border-left: 0; border-right: 2px solid var(--jade); border-radius: var(--r-sm) 0 0 var(--r-sm); background: linear-gradient(270deg, rgba(63, 138, 109, 0.12), rgba(63, 138, 109, 0.03)); }
-[dir='rtl'] .narration { border-left: 1px solid var(--line-soft); border-right: 2px solid var(--brass); }
+[dir='rtl'] .insight { border-left: 0; border-right: 2px solid var(--jade); border-radius: var(--r-sm) 0 0 var(--r-sm); background: linear-gradient(270deg, rgb(var(--jade-rgb) / 0.12), rgb(var(--jade-rgb) / 0.03)); }
+[dir='rtl'] .narration { border-left: 1px solid var(--line-soft); border-right: 2px solid var(--gold); }
 [dir='rtl'] .lesson-progress i.quiz-dot { margin-left: 0; margin-right: 4px; }
 [dir='rtl'] .bot-depth,
 [dir='rtl'] .verdict,

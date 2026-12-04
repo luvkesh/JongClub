@@ -11,8 +11,8 @@
 /* A dark medallion with a fine gold ring behind each model, like the table's controls. */
 .mode-icon::before {
   content: ''; position: absolute; inset: 3%; z-index: -1; border-radius: 50%;
-  background: radial-gradient(circle at 50% 40%, rgba(124, 199, 160, 0.22), rgba(63, 138, 109, 0.08) 55%, rgba(9, 13, 11, 0.5) 100%);
-  border: 1px solid var(--line-strong); box-shadow: inset 0 1px 0 rgba(234, 208, 154, 0.18);
+  background: radial-gradient(circle at 50% 40%, rgb(var(--jade-hi-rgb) / 0.22), rgb(var(--jade-rgb) / 0.08) 55%, rgb(var(--ink-rgb) / 0.5) 100%);
+  border: 1px solid var(--line-strong); box-shadow: inset 0 1px 0 rgb(var(--gold-hi-rgb) / 0.18);
 }
 .mode:hover:not(:disabled):not(.locked) .mode-icon,
 .mode:focus-visible .mode-icon,
@@ -31,8 +31,8 @@
 /* Play: the modes in two labelled groups, Single player then Multiplayer. */
 .mode-groups { display: flex; flex-direction: column; gap: var(--s5); }
 .mode-group { display: flex; flex-direction: column; gap: var(--s3); }
-.mode-group-head { display: flex; align-items: center; gap: 10px; font: 600 21px/1.2 var(--display); color: var(--ivory); }
+.mode-group-head { display: flex; align-items: center; gap: 10px; font: 600 21px/1.2 var(--display-clear); color: var(--ivory); }
 .mode-group-head::after { content: ''; flex: 1; height: 0; border-top: 1px solid var(--line-soft); margin-left: 6px; }
-.mode-group-head .ico { width: 20px; height: 20px; color: var(--brass-hi); }
+.mode-group-head .ico { width: 20px; height: 20px; color: var(--gold-hi); }
 .mode-groups .modes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 900px) { .mode-groups .modes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

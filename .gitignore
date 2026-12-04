@@ -14,3 +14,13 @@ __pycache__/
 /phone.png
 reviews/i18n/cache/
 reviews/i18n/log-*.txt
+# Copied from design/fonts by website/src/build.py at build time (the style guide keeps one copy):
+/website/fonts/
+# Written by website/src/build.py from their one source, so the repository keeps a single copy:
+# Mei's Atelier lines come from the game's recordings (src/audio/pitch.gen.ts), the crest and marks from brand/.
+/website/tour/mei-item-*.mp3
+/website/assets/crest-1024.webp
+/website/assets/crest-256.webp
+/website/assets/wordmark.svg
+/website/assets/chacklate-logo.svg
+/website/assets/chacklate-mark.svg

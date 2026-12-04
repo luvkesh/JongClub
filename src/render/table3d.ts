@@ -1513,7 +1513,7 @@ export class TableRenderer {
       g.translate(x, y);
       g.rotate(a - Math.PI / 2);
       g.fillStyle = active ? '#f1d9a6' : '#b89a6a';
-      g.font = '600 64px Marcellus, Georgia, serif';
+      g.font = '600 64px Cinzel, Georgia, serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.fillText(seatWinds[seat], 0, 0);

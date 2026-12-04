@@ -6,13 +6,13 @@
 /* ------------------------------------------------------------ countdown ring */
 .hud .timer {
   position: relative; width: 46px; height: 46px; flex: 0 0 46px; border: 0; border-radius: 50%;
-  display: grid; place-items: center; background: rgba(9, 13, 11, 0.82); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  display: grid; place-items: center; background: rgb(var(--ink-rgb) / 0.82); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
 }
 .hud .timer[hidden] { display: none; }
 .hud .timer svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
-.hud .timer .t-track { fill: none; stroke: rgba(201, 165, 107, 0.16); stroke-width: 1.5; }
-.hud .timer .t-arc { fill: none; stroke: var(--brass-hi); stroke-width: 2; stroke-linecap: round; transition: stroke 0.6s ease; }
+.hud .timer .t-track { fill: none; stroke: rgb(var(--gold-rgb) / 0.16); stroke-width: 1.5; }
+.hud .timer .t-arc { fill: none; stroke: var(--gold-hi); stroke-width: 2; stroke-linecap: round; transition: stroke 0.6s ease; }
 .hud .timer .t-num { position: relative; font: 500 15px/1 var(--ui); font-variant-numeric: tabular-nums lining-nums; color: var(--ivory); letter-spacing: 0.02em; }
 /* The last seconds warm to a soft amber, never a flashing red. */
 .hud .timer.low .t-arc { stroke: var(--warn); }
@@ -32,11 +32,11 @@
 .wb-inner { position: relative; padding: 26px 18px 18px; }
 .wb-stroke { position: absolute; left: 4%; right: 4%; top: 22px; height: 96px; opacity: 0; }
 .wb-stroke svg { width: 100%; height: 100%; display: block; }
-.wb-stroke path { fill: rgba(12, 10, 7, 0.78); }
-.wb-stroke path.dry { fill: none; stroke: rgba(201, 165, 107, 0.22); stroke-width: 1.2; }
+.wb-stroke path { fill: rgb(var(--ink-rgb) / 0.78); }
+.wb-stroke path.dry { fill: none; stroke: rgb(var(--gold-rgb) / 0.22); stroke-width: 1.2; }
 .wb-word {
   position: relative; display: inline-flex; align-items: flex-start; gap: 14px;
-  font: italic 500 clamp(52px, 9vw, 92px)/1.05 var(--display); letter-spacing: 0.01em;
+  font: italic 500 clamp(52px, 9vw, 92px)/1.05 var(--display-clear); letter-spacing: 0.01em;
   background: linear-gradient(180deg, #fff6df 18%, #e9cd93 58%, #b48a4e); -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 6px 24px rgba(0, 0, 0, 0.9));
   clip-path: inset(0 100% 0 0);
@@ -46,9 +46,9 @@
   font-style: normal; padding: 6px 5px; border-radius: 4px; writing-mode: vertical-rl; letter-spacing: 0.06em;
   box-shadow: inset 0 0 0 2px rgba(251, 233, 221, 0.35), 0 4px 14px rgba(0, 0, 0, 0.5); margin-top: 14px; opacity: 0;
 }
-.wb-sub { margin-top: 8px; font: italic 400 17px var(--display); color: var(--ivory); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95); opacity: 0; }
-.wb-hand { margin-top: 10px; display: inline-flex; gap: 14px; align-items: baseline; padding: 6px 16px; border-radius: 999px; background: rgba(9, 13, 11, 0.72); border: 1px solid var(--line); opacity: 0; }
-.wb-name { font: 500 13px var(--ui); letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--brass-hi); }
+.wb-sub { margin-top: 8px; font: italic 400 17px var(--display-clear); color: var(--ivory); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95); opacity: 0; }
+.wb-hand { margin-top: 10px; display: inline-flex; gap: 14px; align-items: baseline; padding: 6px 16px; border-radius: 999px; background: rgb(var(--ink-rgb) / 0.72); border: 1px solid var(--line); opacity: 0; }
+.wb-name { font: 500 13px var(--ui); letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--gold-hi); }
 .wb-pts { font: 600 16px var(--ui); font-variant-numeric: tabular-nums lining-nums; color: var(--ivory); }
 
 .win-banner.on .wb-stroke { animation: wb-fade 0.7s 0.15s ease-out forwards; }
@@ -79,12 +79,12 @@
 
 /* ------------------------------------------------------------ table helpers */
 /* Tiles in your tray that match the latest discard: a quiet jade underline. */
-.tray-tile.match { box-shadow: 0 0 0 2px rgba(124, 199, 160, 0.75), 0 4px 10px rgba(0, 0, 0, 0.4); border-radius: 6px; }
+.tray-tile.match { box-shadow: 0 0 0 2px rgb(var(--jade-hi-rgb) / 0.75), 0 4px 10px rgba(0, 0, 0, 0.4); border-radius: 6px; }
 
 /* Waiting on: the tiles that complete your hand, with copies left. */
 .waits {
   display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 12px; border-radius: 999px;
-  background: rgba(9, 13, 11, 0.8); border: 1px solid rgba(124, 199, 160, 0.45); pointer-events: auto;
+  background: rgb(var(--ink-rgb) / 0.8); border: 1px solid rgb(var(--jade-hi-rgb) / 0.45); pointer-events: auto;
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
 }
 .waits[hidden] { display: none; }
@@ -105,7 +105,7 @@
 .seat-0 .seat-river { top: auto; bottom: calc(100% + 8px); }
 .seat .seat-river.up { top: auto; bottom: calc(100% + 8px); }
 .seat-1 .seat-river { left: auto; right: 0; }
-.sr-head { font: 500 10.5px var(--ui); letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--brass); margin-bottom: 8px; }
+.sr-head { font: 500 10.5px var(--ui); letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--gold); margin-bottom: 8px; }
 .sr-tiles { display: flex; flex-wrap: wrap; gap: 3px; }
 .sr-tiles .tile2d.mini { width: 24px; }
 .sr-empty { color: var(--muted); font-size: 13px; }
@@ -117,7 +117,7 @@
 .keys-table td:first-child { white-space: nowrap; width: 1%; padding-right: 16px; }
 .keys-table kbd {
   display: inline-block; min-width: 24px; padding: 3px 7px; margin-right: 4px; text-align: center;
-  font: 500 12px var(--ui); color: var(--brass-hi); border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px; background: var(--sunken);
+  font: 500 12px var(--ui); color: var(--gold-hi); border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px; background: var(--sunken);
 }
 /* No keyboard on touch screens: the shortcuts button stays out of the way. */
 @media (pointer: coarse) { .hud .keys-btn { display: none; } }
@@ -145,15 +145,15 @@
   display: flex; flex-direction: column; gap: 12px;
 }
 .hud-drawer .drawer-sec { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.hud-drawer .drawer-cap { font: 500 10.5px var(--ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); }
+.hud-drawer .drawer-cap { font: 500 10.5px var(--ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
 .hud-drawer .view-controls, .hud-drawer > .drawer-sec > :not(.drawer-cap) { flex-direction: row; position: static; }
 .hud-drawer .drawer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .hud-drawer .drawer-item {
-  min-height: 40px; padding: 0 10px; border-radius: var(--r); border: 1px solid var(--line); background: rgba(9, 13, 11, 0.6);
+  min-height: 40px; padding: 0 10px; border-radius: var(--r); border: 1px solid var(--line); background: rgb(var(--ink-rgb) / 0.6);
   color: var(--ivory); font: 500 13px var(--ui); text-align: left; cursor: pointer; overflow-wrap: anywhere;
 }
-.hud-drawer .drawer-item.on { border-color: var(--brass); color: var(--brass-hi); }
-.hud-drawer .drawer-item:hover { border-color: var(--brass-hi); }
+.hud-drawer .drawer-item.on { border-color: var(--gold); color: var(--gold-hi); }
+.hud-drawer .drawer-item:hover { border-color: var(--gold-hi); }
 
 @media (max-width: 700px), (max-height: 500px) {
   .hud .more-btn { display: grid; }
@@ -215,7 +215,7 @@
 
 /* Landscape phones: the status line sits right over your exposed sets, so it gets a dark backing to stay readable. */
 @media (max-height: 500px) and (min-aspect-ratio: 85/100) {
-  .hud .hand-status { background: rgba(9, 13, 11, 0.8); border-radius: 8px; padding: 3px 8px; opacity: 1; }
+  .hud .hand-status { background: rgb(var(--ink-rgb) / 0.8); border-radius: 8px; padding: 3px 8px; opacity: 1; }
 }
 
 /* ------------------------------------------------------------ landscape phones (iPhone and Android held sideways)
@@ -285,7 +285,7 @@
 .bot-tabs button { border: 1px solid transparent; background: none; color: var(--muted); cursor: pointer; font: 500 12px/1.2 var(--ui); letter-spacing: 0.01em; border-radius: 999px; min-height: 30px; }
 .bot-tab { flex: 1 1 auto; padding: 4px 8px; white-space: nowrap; }
 .bot-tab:hover, .bot-step:hover { color: var(--ivory); }
-.bot-tab.on { color: var(--brass-hi); border-color: rgba(201, 165, 107, 0.4); background: linear-gradient(180deg, rgba(234, 208, 154, 0.18), rgba(201, 165, 107, 0.1)); }
+.bot-tab.on { color: var(--gold-hi); border-color: rgb(var(--gold-rgb) / 0.4); background: linear-gradient(180deg, rgb(var(--gold-hi-rgb) / 0.18), rgb(var(--gold-rgb) / 0.1)); }
 .bot-step { flex: none; width: 28px; font-size: 16px !important; }
 .bot-tab-s { display: none; }
 /* Narrow panels use the short names: Do, Why?, Analyse. */
@@ -320,7 +320,7 @@
   .hud:has(.last-discard:not([hidden])) > .hud-views { top: var(--ld-end, calc(env(safe-area-inset-top, 0px) + 196px)); }
 }
 /* The variation's name above the round (match.ts). */
-.round-var { font: 600 10px/1.2 var(--ui); letter-spacing: 0.2em; text-transform: uppercase; color: var(--brass); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46vw; }
+.round-var { font: 600 10px/1.2 var(--ui); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); margin-bottom: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 46vw; }
 @media (max-aspect-ratio: 85/100), (max-height: 500px) { .round-var { font-size: 9px; letter-spacing: 0.14em; margin-bottom: 1px; } }
 /* Phones upright: a small chip pinned to the right edge under the menu, off the rivers: the tile and its name.
    The rest of the line stays for screen readers. */
@@ -335,7 +335,7 @@
 }
 
 /* The 2D hand tray (phones) reads as your tile rack: the tiles stand on a wooden ledge with a brass edge. */
-.tray { padding-bottom: 14px !important; border-radius: 10px 10px 6px 6px; background: linear-gradient(to bottom, transparent calc(100% - 16px), #6b4528 calc(100% - 16px), #3b2416 calc(100% - 5px), #21140a 100%); box-shadow: inset 0 -12px 0 -11px rgba(201, 164, 106, 0.6); }
+.tray { padding-bottom: 14px !important; border-radius: 10px 10px 6px 6px; background: linear-gradient(to bottom, transparent calc(100% - 16px), #6b4528 calc(100% - 16px), #3b2416 calc(100% - 5px), #21140a 100%); box-shadow: inset 0 -12px 0 -11px rgb(var(--gold-rgb) / 0.6); }
 
 /* ------------------------------------------------------------ performance */
 /* Nothing over the live table blurs what is behind it. The table is redrawn every frame, so a
@@ -358,14 +358,14 @@
 .draw-btn .ico { width: 18px; height: 18px; }
 /* The title: an emblem beside the variation and round. */
 .round-badge:has(.round-emblem) { display: flex; align-items: center; gap: 12px; }
-.round-emblem { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; border: 1px solid var(--line-strong); color: var(--brass-hi); background: radial-gradient(circle at 50% 35%, rgba(234, 208, 154, 0.14), transparent 70%); }
+.round-emblem { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; border: 1px solid var(--line-strong); color: var(--gold-hi); background: radial-gradient(circle at 50% 35%, rgb(var(--gold-hi-rgb) / 0.14), transparent 70%); }
 .round-emblem .ico { width: 17px; height: 17px; }
 .round-text { min-width: 0; }
 /* Your turn: one strip, emblem, "Your turn · Tap a tile to discard". */
-.btn.turn-strip { display: inline-flex; align-items: center; gap: 10px; opacity: 1; border-color: var(--line-strong); background: rgba(9, 13, 11, 0.86); color: var(--ivory); letter-spacing: 0.08em; }
-.btn.turn-strip .ico { width: 17px; height: 17px; color: var(--brass-hi); }
-.btn.turn-strip b { color: var(--brass-hi); font-weight: 600; letter-spacing: 0.16em; }
-.btn.turn-strip .ts-dot { color: var(--brass-lo); }
+.btn.turn-strip { display: inline-flex; align-items: center; gap: 10px; opacity: 1; border-color: var(--line-strong); background: rgb(var(--ink-rgb) / 0.86); color: var(--ivory); letter-spacing: 0.08em; }
+.btn.turn-strip .ico { width: 17px; height: 17px; color: var(--gold-hi); }
+.btn.turn-strip b { color: var(--gold-hi); font-weight: 600; letter-spacing: 0.16em; }
+.btn.turn-strip .ts-dot { color: var(--gold-lo); }
 @media (max-aspect-ratio: 85/100), (max-height: 500px) {
   .hud-tools .icon-btn { width: 40px; height: 40px; }
   .hud-tools .icon-btn svg { width: 21px; height: 21px; }
@@ -425,15 +425,15 @@
   display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 40px; padding: 0 6px 0 14px; flex: 1 1 auto;
   background: none; border: 0; color: var(--ivory); cursor: pointer; text-align: start; font: inherit;
 }
-.jongbot.compact .bot-mark { color: var(--brass-hi); font-size: 11px; flex: none; }
+.jongbot.compact .bot-mark { color: var(--gold-hi); font-size: 11px; flex: none; }
 .jongbot.compact .bot-line { margin: 0; font-size: 15px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .jongbot.compact .bot-warn-dot { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--down, #e0876f); color: #1a0f0b; font: 700 12px/1 var(--ui); }
-.jongbot.compact .bot-say { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin-inline-end: 1px; border: 0; border-radius: 50%; background: none; color: var(--brass-hi); cursor: pointer; }
+.jongbot.compact .bot-say { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin-inline-end: 1px; border: 0; border-radius: 50%; background: none; color: var(--gold-hi); cursor: pointer; }
 .jongbot.compact .bot-say:hover, .jongbot.compact .bot-more:hover .bot-line { color: #fff6e0; }
 .jongbot.compact .bot-say .ico { width: 19px; height: 19px; }
 .jongbot .bot-head { display: flex; align-items: center; gap: 8px; }
-.jongbot .bot-less { margin-inline-start: auto; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: none; color: var(--brass-hi); cursor: pointer; font-size: 15px; line-height: 1; }
-.jongbot .bot-less:hover { border-color: var(--brass); }
+.jongbot .bot-less { margin-inline-start: auto; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: none; color: var(--gold-hi); cursor: pointer; font-size: 15px; line-height: 1; }
+.jongbot .bot-less:hover { border-color: var(--gold); }
 /* Upright phones keep JongBot in the stack above your tiles: the one line spans it. */
 @media (max-aspect-ratio: 85/100) {
   .jongbot.compact:not(.collapsed) { padding: 0; max-height: none; }
@@ -479,7 +479,7 @@
   .hud .seat-1:has(> .seat-sets), .hud .seat-3:has(> .seat-sets) { border-radius: 16px; min-width: 112px; }
   .seat-set { display: inline-flex; gap: 1px; }
   .seat-sets .tile2d.mini, .seat-back { width: 13px; border-radius: 2px; }
-  .seat-back { display: block; aspect-ratio: 3 / 4; background: linear-gradient(180deg, #3f8a6c, #1f5a46); box-shadow: inset 0 0 0 1px rgba(232, 203, 146, 0.35); }
+  .seat-back { display: block; aspect-ratio: 3 / 4; background: linear-gradient(180deg, var(--jade), #1f5a46); box-shadow: inset 0 0 0 1px rgba(232, 203, 146, 0.35); }
 }
 /* Landscape phones too: while JongBot's card names your discard, the plain "Your turn" bar over the middle of the table steps aside. */
 @media (max-height: 500px) and (min-aspect-ratio: 85/100) {
@@ -534,8 +534,8 @@
 /* The table's face-up tiles: flat pictures mapped onto their 3D faces (TableRenderer.updateRiver2d), as clear as your hand. */
 .river-2d { position: absolute; width: 100%; height: 100%; overflow: hidden; pointer-events: none; z-index: 1; }
 .river-2d[hidden] { display: none; }
-.river-2d img { position: absolute; left: 0; top: 0; width: 60px; height: 80px; display: block; border-radius: 6px / 6px; background: #f6efdf; transform-origin: 0 0; backface-visibility: hidden; box-shadow: inset 0 0 0 0.5px rgba(80, 60, 30, 0.25); }
-.river-2d img.last { box-shadow: 0 0 0 2px var(--brass-hi, #e8cb92), 0 0 10px 2px rgba(232, 203, 146, 0.55); }
+.river-2d img { position: absolute; left: 0; top: 0; width: 60px; height: 80px; display: block; border-radius: 6px / 6px; background: var(--ivory); transform-origin: 0 0; backface-visibility: hidden; box-shadow: inset 0 0 0 0.5px rgba(80, 60, 30, 0.25); }
+.river-2d img.last { box-shadow: 0 0 0 2px var(--gold-hi, #e8cb92), 0 0 10px 2px rgba(232, 203, 146, 0.55); }
 
 /* Mei's guide can fold into her portrait (coach.ts Hide); tapping the portrait opens it again. */
 .coach button.narrator { border: 0; padding: 0; cursor: default; }
@@ -560,14 +560,14 @@
   /* Just under the top player's plate, on its own dark pill: over the plate it ran through the name and score. */
   .hud .toast, .hud:has(> .coach:not([hidden])) .toast {
     top: calc(var(--talk-top, 120px) + 30px); width: max-content; max-width: calc(100vw - 2 * var(--gutter));
-    padding: 7px 18px 8px; border-radius: 14px; background: rgba(9, 13, 11, 0.9); border: 1px solid var(--line-strong); box-shadow: var(--shadow-1);
+    padding: 7px 18px 8px; border-radius: 14px; background: rgb(var(--ink-rgb) / 0.9); border: 1px solid var(--line-strong); box-shadow: var(--shadow-1);
   }
   .hud .toast-main { font-size: 22px; }
   .hud .toast-sub { font-size: 13px; margin-top: 4px; }
 }
 /* JongBot passport planner (India Rules passport rounds). */
 .jongbot .bot-pp { margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(201, 162, 74, 0.35); }
-.jongbot .bot-pp-title { font: 600 12px/1.2 var(--ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--brass-hi); margin-bottom: 4px; }
+.jongbot .bot-pp-title { font: 600 12px/1.2 var(--ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold-hi); margin-bottom: 4px; }
 .jongbot .bot-pp-row { margin: 6px 0; }
 .jongbot .bot-pp-name { font-size: 13px; line-height: 1.3; }
 .jongbot .bot-pp-away { margin-inline-start: 8px; font-size: 11.5px; color: #cbbd9c; }
@@ -581,11 +581,11 @@
 .pp-pick { flex-basis: 100%; min-width: 0; max-width: 100%; display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; margin-top: 4px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .pp-pick::-webkit-scrollbar { display: none; }
 .pp-pick[hidden] { display: none; }
-.pp-pick .pp-label { font: 600 11px/1 var(--ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass-hi); }
-.pp-pick .pp-chip { display: inline-flex; align-items: baseline; gap: 6px; min-height: 32px; padding: 4px 12px; border-radius: 16px; border: 1px solid rgba(201, 162, 74, 0.45); background: rgba(10, 14, 12, 0.72); color: #f3e6c4; font: 500 12.5px/1.2 var(--ui); cursor: pointer; flex: none; max-width: 260px; white-space: nowrap; }
+.pp-pick .pp-label { font: 600 11px/1 var(--ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold-hi); }
+.pp-pick .pp-chip { display: inline-flex; align-items: baseline; gap: 6px; min-height: 32px; padding: 4px 12px; border-radius: 16px; border: 1px solid rgba(201, 162, 74, 0.45); background: rgb(var(--ink-rgb) / 0.72); color: #f3e6c4; font: 500 12.5px/1.2 var(--ui); cursor: pointer; flex: none; max-width: 260px; white-space: nowrap; }
 .pp-pick .pp-chip .pp-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pp-pick .pp-label { flex: none; }
-.pp-pick .pp-chip.on { background: linear-gradient(180deg, #e3c37a, #b88c3c); color: #1a130a; border-color: #f0d79a; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+.pp-pick .pp-chip.on { background: linear-gradient(180deg, #e3c37a, #b88c3c); color: var(--gold-ink); border-color: #f0d79a; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
 .pp-pick .pp-away { font-size: 11px; opacity: 0.8; }
 
 /* India Rules passport rounds: gold edge on your passport tiles, red edge on tiles that feed a shown passport. */
@@ -601,7 +601,7 @@
   .hud .seat-1 .seat-pp, .hud .seat-3 .seat-pp { max-width: 100%; flex-direction: column; align-items: flex-start; gap: 2px; white-space: normal; }
   .hud .seat-1 .seat-pp-name, .hud .seat-3 .seat-pp-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: break-word; hyphens: auto; line-height: 1.15; }
 }
-.jongbot .bot-call { margin-top: 6px; padding: 5px 8px; border-inline-start: 3px solid var(--brass-hi); background: rgba(201, 162, 74, 0.12); border-radius: 4px; font-size: 12.5px; line-height: 1.35; }
+.jongbot .bot-call { margin-top: 6px; padding: 5px 8px; border-inline-start: 3px solid var(--gold-hi); background: rgba(201, 162, 74, 0.12); border-radius: 4px; font-size: 12.5px; line-height: 1.35; }
 /* Your sets at the left of the tray's extras line, set-aside flowers at the right, so the two never merge. */
 .tray-extras > .tray-sets { margin-right: auto; }
 .tray-extras > .tray-bonus:not(.tray-sets) { margin-left: auto; }
