@@ -78,7 +78,7 @@
     tablist(document.querySelector('.mg-tabs'), (t) => {
       const c = t.dataset.c;
       items.forEach((li) => (li.hidden = c !== 'all' && li.dataset.c !== c));
-      list.setAttribute('aria-labelledby', t.id);
+      (document.getElementById('mg-panel') || list).setAttribute('aria-labelledby', t.id);
     });
     // The sprite sheets load once the reader is within two screens of the section.
     const mg = document.getElementById('minigames');
