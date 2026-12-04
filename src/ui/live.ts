@@ -333,11 +333,11 @@ function beginLive(host: LiveHost, s: TableSession, back?: { seat: number; hand:
   const seated = mine >= 0;
   const opts: MatchOptions = { seed: start.seed, seats, link, mode: t.ranked ? 'ranked' : 'multiplayer', ranked: t.ranked && seated };
   const snap = s.hostSnapshot();
-  if (back && snap) opts.resume = { hand: snap.h, round: snap.round as never, scores: snap.scores, pot: snap.pot, goulash: !!snap.goulash };
+  if (back && snap) opts.resume = { hand: snap.h, round: snap.round as never, scores: snap.scores, pot: snap.pot, goulash: !!snap.goulash, extra: !!snap.extra };
   else if (!seated) {
     // Spectators: watch from the host's seat, joining at the current hand.
     opts.viewSeat = 0;
-    if (snap && snap.h > 0) opts.resume = { hand: snap.h, round: snap.round as never, scores: snap.scores, pot: snap.pot, goulash: !!snap.goulash };
+    if (snap && snap.h > 0) opts.resume = { hand: snap.h, round: snap.round as never, scores: snap.scores, pot: snap.pot, goulash: !!snap.goulash, extra: !!snap.extra };
   }
   host.liveStarted(s);
   host.startMatch(t.cfg, opts);

@@ -163,3 +163,28 @@ describe('the hand review agrees with JongBot', () => {
     expect(r.verdict).not.toBe('blunder');
   });
 });
+
+describe('India Rules extra game: a table picked up between hands knows it is the extra game', () => {
+  it('resumed at the extra game (live rejoin, late spectator, replay), a drawn extra game ends the match', async () => {
+    const { buildProfile } = await import('../src/club/sim');
+    const { resumeAt } = await import('../src/net/replay');
+    const make = () => new MahjongGame(buildProfile('india', 'fullNews', { indiaRounds: 'ESWN' }), ['A', 'B', 'C', 'D'], 3);
+    const drawn = (g: MahjongGame, pot: number) => {
+      g.state.riichiPot = pot;
+      g.state.phase = { kind: 'handOver', result: { type: 'draw', payments: [], deltas: [0, 0, 0, 0] } } as never;
+    };
+    const host = make();
+    host.state.round = { ...host.state.round, windIndex: 3, dealerHand: 3, dealerSeat: 3, handsPlayed: 15 };
+    drawn(host, 200);
+    expect(host.advance()).toBe(false);
+    expect(host.state.extraGame).toBe(true);
+    // A second table picks the match up at the start of the extra game, as a rejoin does.
+    const joiner = make();
+    resumeAt(joiner, { round: structuredClone(host.state.round), scores: host.players.map((p) => p.score), pot: host.state.riichiPot, goulash: host.state.goulash, extra: host.state.extraGame });
+    expect(joiner.state.extraGame).toBe(true);
+    drawn(host, 300);
+    drawn(joiner, 300);
+    expect(joiner.advance()).toBe(host.advance());
+    expect(joiner.matchOver).toBe(true);
+  });
+});

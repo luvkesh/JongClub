@@ -270,7 +270,7 @@ export function fuzz2Match(variation: string, seed: number, stats: Fuzz2Stats, o
   const probeShare = opts.probes === false ? 0 : 0.15;
   const handLogs: Action[][] = [];
   const finals: string[] = [];
-  const starts: { round: GameState['round']; scores: number[]; pot: number; goulash?: boolean }[] = [];
+  const starts: { round: GameState['round']; scores: number[]; pot: number; goulash?: boolean; extra?: boolean }[] = [];
   const started = Date.now();
   // Rigged deals cannot be replayed from the seed.
   const riggedHands = new Set<number>();
@@ -281,7 +281,7 @@ export function fuzz2Match(variation: string, seed: number, stats: Fuzz2Stats, o
     const seats = Array.from({ length: n }, (_, s) => new Wild(s, handSeed(seed + 31 * s, h), declineWin));
     const ais = Array.from({ length: n }, (_, s) => (rng.next() < aiShare ? new AiPlayer(s, 'strategic', 'zen', handSeed(seed + 77 * s, h)) : null));
     const roundBefore = structuredClone(g.state.round);
-    starts.push({ round: roundBefore, scores: g.players.map((p) => p.score), pot: g.state.riichiPot, goulash: g.state.goulash });
+    starts.push({ round: roundBefore, scores: g.players.map((p) => p.score), pot: g.state.riichiPot, goulash: g.state.goulash, extra: g.state.extraGame });
     g.startHand(handSeed(seed, h));
     const rigThis = rng.next() < rigShare;
     let rigged = false;
@@ -505,7 +505,7 @@ export function fuzz2Match(variation: string, seed: number, stats: Fuzz2Stats, o
     // Resume (as a live table does after a reload): a fresh game at the next hand's start point.
     if (!over && rng.next() < 0.25) {
       const c = new MahjongGame(profile, names, seed);
-      resumeAt(c, { round: g.state.round, scores: g.players.map((p) => p.score), pot: g.state.riichiPot, goulash: g.state.goulash });
+      resumeAt(c, { round: g.state.round, scores: g.players.map((p) => p.score), pot: g.state.riichiPot, goulash: g.state.goulash, extra: g.state.extraGame });
       c.matchOver = g.matchOver;
       g = c;
     }

@@ -176,7 +176,7 @@ export interface MatchOptions {
   /** Stop after this many hands (daily challenges). */
   maxHands?: number;
   /** Join a running match at the start of hand `hand` (late spectators). */
-  resume?: { hand: number; round: RoundState; scores: number[]; pot: number; /** The hand after a wall game (goulash): it deals and exchanges differently. */ goulash?: boolean };
+  resume?: { hand: number; round: RoundState; scores: number[]; pot: number; /** The hand after a wall game (goulash): it deals and exchanges differently. */ goulash?: boolean; /** India Rules: the extra game after a drawn last game. */ extra?: boolean };
   /** Guided game: Mei talks the player through the hand. */
   coach?: TutorialCoach;
   /** Practice table: every opponent plays face up, so you can watch their hands come together. No points, no rating. */
@@ -2390,6 +2390,7 @@ export class MatchController {
       this.game.players.forEach((p, i) => (p.score = resume.scores[i] ?? p.score));
       this.game.state.riichiPot = resume.pot;
       if (resume.goulash) this.game.state.goulash = true;
+      if (resume.extra) this.game.state.extraGame = true;
     }
     // A live player whose tab froze never runs out their own clock: well past their longest clock (with a
     // wide margin for a slow device still catching up), the host hands the seat to an AI. Untimed tables wait.
@@ -2422,7 +2423,7 @@ export class MatchController {
       }
       this.handStartScores = this.game.players.map((p) => p.score);
       // Where this hand began, so its summary can walk the hand again (the passport review).
-      this.handStart = { hand: this.handNo, round: structuredClone(this.game.state.round), scores: this.handStartScores, pot: this.game.state.riichiPot, goulash: this.game.state.goulash };
+      this.handStart = { hand: this.handNo, round: structuredClone(this.game.state.round), scores: this.handStartScores, pot: this.game.state.riichiPot, goulash: this.game.state.goulash, extra: this.game.state.extraGame };
       this.game.startHand(handSeed(this.matchSeed, this.handNo));
       this.tea.startHand(this.handNo);
       this.opts.link?.handStarted(this.handNo, this.game);
@@ -2772,7 +2773,7 @@ export class MatchController {
   private drawSpent = 0;
   /** Everyone's score as the current hand was dealt, to reconcile the summary rows with the bank. */
   private handStartScores?: number[];
-  private handStart?: { hand: number; round: RoundState; scores: number[]; pot: number; goulash?: boolean | 1 };
+  private handStart?: { hand: number; round: RoundState; scores: number[]; pot: number; goulash?: boolean | 1; extra?: boolean };
 
   /** Solo tables stop the clock while something else has your attention. */
   private clockPaused() {
