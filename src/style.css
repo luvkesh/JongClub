@@ -25,6 +25,8 @@
 }
 
 * { box-sizing: border-box; }
+/* Line icons from the style guide (design/icons): one stroke weight, set by the token. */
+svg.ico { stroke-width: var(--icon-stroke); }
 html, body { height: 100%; margin: 0; }
 /* iPhone Safari enlarges text when the phone is turned sideways unless told not to. */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }

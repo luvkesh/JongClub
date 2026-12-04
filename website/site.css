@@ -117,6 +117,8 @@
   --shadow-1: 0 1px 0 rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.28);
   --shadow-2: 0 24px 70px rgba(0, 0, 0, 0.6), 0 2px 0 rgba(0, 0, 0, 0.4);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* line icons (design/icons): one stroke weight everywhere */
+  --icon-stroke: 1.7;
   /* Fine grain, drawn inline so nothing external loads. */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.9 0 0 0 0 0.75 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --surface: linear-gradient(180deg, rgb(var(--gold-hi-rgb) / 0.035), rgb(var(--gold-hi-rgb) / 0) 42%), var(--grain), var(--panel);
@@ -178,7 +180,7 @@ img { max-width: 100%; }
 h1, h2, h3, h4 { margin: 0; font-weight: 600; text-wrap: balance; }
 p { margin: 0; }
 .icon { width: 22px; height: 22px; flex: none; display: inline-block; }
-.icon svg { width: 100%; height: 100%; display: block; stroke-width: 1.6; }
+.icon svg { width: 100%; height: 100%; display: block; stroke-width: var(--icon-stroke); }
 
 /* ---------- buttons */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 30px; border-radius: 2px; text-decoration: none; font: 600 13px/1 var(--ui); letter-spacing: 0.2em; text-transform: uppercase; transition: transform 0.2s, border-color 0.2s, color 0.2s; }

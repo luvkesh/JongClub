@@ -4,7 +4,7 @@ Usage: python3 website/src/build.py
 Publish website/index.html with site.css, fonts/*, assets/*, shots/*, rooms/* and collection/* as its files.
 The styles come from the shared style guide in design/ (tokens, fonts) plus src/css/site.css and src/parts/*.css,
 written to website/site.css; the page itself carries no CSS.
-Icons are Lucide (ISC, see src/icons/LICENSE-lucide), inlined at build time.
+Icons come from the style guide (design/icons: JongClub drawings and Lucide, ISC), inlined at build time.
 """
 import base64, html, json, os, re, shutil
 
@@ -17,7 +17,8 @@ COMPANY = "Chacklate LLP"
 
 
 def icon(name):
-    s = open(os.path.join(HERE, "icons", name + ".svg")).read()
+    # one icon set for the game and the website: the style guide's design/icons (see design/README.md, Icons)
+    s = open(os.path.join(SITE, "..", "design", "icons", name + ".svg")).read()
     s = re.sub(r"<!--.*?-->", "", s, flags=re.S)
     # files that went through the shared folder carry provenance metadata; the page does not need it
     s = re.sub(r"<metadata>.*?</metadata>", "", s, flags=re.S)

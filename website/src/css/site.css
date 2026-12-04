@@ -19,7 +19,7 @@ img { max-width: 100%; }
 h1, h2, h3, h4 { margin: 0; font-weight: 600; text-wrap: balance; }
 p { margin: 0; }
 .icon { width: 22px; height: 22px; flex: none; display: inline-block; }
-.icon svg { width: 100%; height: 100%; display: block; stroke-width: 1.6; }
+.icon svg { width: 100%; height: 100%; display: block; stroke-width: var(--icon-stroke); }
 
 /* ---------- buttons */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 30px; border-radius: 2px; text-decoration: none; font: 600 13px/1 var(--ui); letter-spacing: 0.2em; text-transform: uppercase; transition: transform 0.2s, border-color 0.2s, color 0.2s; }
