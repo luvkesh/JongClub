@@ -10,8 +10,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.normpath(os.path.join(HERE, ".."))
 BRAND = os.path.normpath(os.path.join(HERE, "..", "..", "brand"))
 GAME = "https://claude.ai/artifact/VN7r7NMHe5kzcG5jzaDr3g"
-# The parent company. The user confirmed this spelling on 2026-10-16.
-COMPANY = "Chacklate Experiences"
+# The parent company's legal name (the user's word on 2026-12-04: "Chacklate LLP across all websites and games").
+COMPANY = "Chacklate LLP"
 
 
 def icon(name):

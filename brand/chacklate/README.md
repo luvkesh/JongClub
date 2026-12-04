@@ -1,4 +1,4 @@
-# Chacklate Experiences mark (placeholder)
+# Chacklate LLP mark (placeholder)
 
 A designed placeholder for the studio behind JongClub, made because no official Chacklate logo was found (the Nibbland repository holds only a README). Swap these files for the official logo when it exists; the website reads `chacklate-logo-dark-bg.svg` and `chacklate-mark.svg`.
 
