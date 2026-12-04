@@ -16,6 +16,7 @@ import { AiPlayer, type Difficulty, type Personality } from '../../src/ai/player
 import { claimHint, handStatus, turnHint, type Hint } from '../../src/ai/jongbot';
 import { handNow, onShow, waitScores } from '../../src/ai/handScore';
 import { currentWaits } from '../../src/ai/evaluate';
+import { reviewClaim, reviewDiscard } from '../../src/ai/review';
 import { MahjongGame } from '../../src/engine/game';
 import { Rng } from '../../src/engine/rng';
 import { VARIATIONS } from '../../src/engine/rules';
@@ -99,8 +100,17 @@ function run(spec: string, seed: number, hands: number) {
         else if (ph.kind === 'roundChoice') act({ t: 'rc', s: ph.seat, c: ais[ph.seat].roundChoice(g) });
         else if (ph.kind === 'ticTacToe') ais.forEach((q, s) => act({ t: 'tt', s, ids: q.ticTacToePick(g).map((t) => t.id) }));
         else if (ph.kind === 'turn') {
-          if (ph.seat === 0) checkTurn(g, tag());
-          act(decisionAction(ph.seat, ais[ph.seat].decideTurn(g)));
+          if (ph.seat === 0) {
+            const t = performance.now();
+            checkTurn(g, tag());
+            const d = performance.now() - t;
+            if (d > 900) flag('slow advice', `${tag()}: ${d.toFixed(0)} ms for the turn checks`);
+          }
+          const t = performance.now();
+          const dec = ais[ph.seat].decideTurn(g);
+          const d = performance.now() - t;
+          if (d > 400) flag('slow bot', `${tag()}: ${ais[ph.seat].difficulty} ${d.toFixed(0)} ms card ${g.state.cards?.[ph.seat]} hand ${JSON.stringify(g.players[ph.seat].hand.map((t) => t.kind))} melds ${JSON.stringify(g.meldShapes(ph.seat))} wild ${JSON.stringify(g.state.wildKinds ?? [])}`);
+          act(decisionAction(ph.seat, dec));
         } else if (ph.kind === 'claims') {
           if (ph.discarder !== 0 && !g.pendingClaimSeats().includes(0)) checkClaim(g, undefined, ph.tile.kind, tag());
           for (const s of g.pendingClaimSeats()) {
@@ -132,6 +142,15 @@ function checkTurn(g: MahjongGame, tag: string) {
     if (h.action === 'discard' && h.focusKind !== undefined && !pl.hand.some((t) => t.kind === h.focusKind)) flag('discard not in hand', `${tag}: ${h.headline} kind ${h.focusKind}`);
     if (h.action === 'discard' && h.focusKind !== undefined && !opts.discards.some((t) => t.kind === h.focusKind)) flag('discard not allowed', `${tag}: ${h.headline} kind ${h.focusKind}`);
     if (h.action === 'kong' && !opts.kongs.includes(h.focusKind ?? -1)) flag('kong not offered', `${tag}: ${h.headline}`);
+    // Following JongBot's own advice must never be reviewed as a mistake.
+    if (depth === 'advanced' && (h.action === 'discard' || h.action === 'riichi') && h.focusKind !== undefined) {
+      const tile = opts.discards.find((t) => t.kind === h.focusKind);
+      if (tile) {
+        const r = reviewDiscard(g, 0, tile.id);
+        if (r.verdict !== 'best' && r.verdict !== 'good') flag(`review calls advised discard ${r.verdict}`, `${tag}: advice ${h.headline} | review ${r.explanation}`);
+        for (const t of [r.explanation]) if (BAD_TEXT.test(t)) flag('bad text', `${tag} review: ${t}`);
+      }
+    }
   }
   const st = handStatus(g, 0);
   if (BAD_TEXT.test(st)) flag('bad text', `${tag} status: ${st}`);
@@ -147,6 +166,12 @@ function checkClaim(g: MahjongGame, options: { type: string }[] | undefined, kin
     const types = options.map((o) => o.type);
     if (types.includes('win') && h.action !== 'win') flag('win claim offered, advice not win', `${tag}: ${h.headline}`);
     if (h.action && h.action !== 'pass' && !types.includes(h.action)) flag('claim advice not offered', `${tag}: ${h.action} of ${types}`);
+    const chosen = h.action === 'pass' || !h.action ? { type: 'pass' } : options.find((o) => o.type === h.action);
+    if (chosen) {
+      const r = reviewClaim(g, 0, chosen as never, options as never, kind);
+      if (r.verdict !== 'best' && r.verdict !== 'good') flag(`review calls advised claim ${r.verdict}`, `${tag}: advice ${h.headline} | review ${r.explanation}`);
+      if (BAD_TEXT.test(r.explanation)) flag('bad text', `${tag} claim review: ${r.explanation}`);
+    }
   }
   // Seat 0 holds 13 (or 13 - 3m) tiles here: the waiting strip must match the engine.
   if (g.profile.card) return;

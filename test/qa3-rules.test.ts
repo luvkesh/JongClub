@@ -1,7 +1,17 @@
 // Third QA pass on rules, scoring and JongBot (2026-12-04).
 import { describe, expect, it } from 'vitest';
-import { SMALL_CARDS, cardShanten, missing } from '../src/engine/rules/indiaCards';
+import { SMALL_CARDS, cardComplete, cardShanten, missing } from '../src/engine/rules/indiaCards';
 import { Rng } from '../src/engine/rng';
+import { AiPlayer } from '../src/ai/players';
+import { turnHint } from '../src/ai/jongbot';
+import { reviewDiscard } from '../src/ai/review';
+import { MahjongGame } from '../src/engine/game';
+import { getProfile, withHouseRules } from '../src/engine/rules';
+import { northGoulash } from '../src/engine/rules/india';
+import { parseKinds } from '../src/engine/tiles';
+import { applyAction, decisionAction } from '../src/net/actions';
+import { rig } from './helpers/qaRig';
+import { toTurn } from './helpers-india';
 
 const PERMS = [
   [0, 1, 2],
@@ -66,6 +76,34 @@ describe('Small Card hand counts are quick (JongBot froze the table up to 2.3 s 
     }
   });
 
+  it('with jokers (North round): a hand is complete exactly when the full search says so, on every card', () => {
+    const rng = new Rng(11);
+    let complete = 0;
+    for (const c0 of SMALL_CARDS)
+      for (let i = 0; i < 12; i++) {
+        const p = PERMS[rng.int(6)];
+        const alts = c0.alts({ A: p[0], B: p[1], C: p[2], seat: 27, round: 28 });
+        const c = new Array(34).fill(0);
+        for (const comp of alts[rng.int(alts.length)]) for (const k of comp.opts[rng.int(comp.opts.length)].tiles) c[k]++;
+        if (c.some((x) => x > 4)) continue;
+        const jokers = 1 + rng.int(3);
+        for (let j = 0; j < jokers; j++) {
+          const held = c.flatMap((x, k) => Array(x).fill(k));
+          c[held[rng.int(held.length)]]--;
+        }
+        if (rng.next() < 0.4) {
+          const held = c.flatMap((x, k) => Array(x).fill(k));
+          c[held[rng.int(held.length)]]--;
+          c[rng.int(34)]++;
+        }
+        let ref = false;
+        for (const q of PERMS) for (const comps of c0.alts({ A: q[0], B: q[1], C: q[2], seat: 27, round: 28 })) if (missing(comps, c, [], c0, jokers + 1, undefined, Infinity) <= jokers) ref = true;
+        if (ref) complete++;
+        expect(cardComplete(c0, c, [], 27, 28, jokers), `${c0.n} ${JSON.stringify(c)} +${jokers}`).toBe(ref);
+      }
+    expect(complete).toBeGreaterThan(100);
+  });
+
   it('a JongBot hint on Buried Treasure counts hundreds of hands in well under a second', () => {
     const hand = [24, 12, 33, 12, 33, 32, 18, 14, 20, 10, 22, 23, 25, 33];
     const t = performance.now();
@@ -77,5 +115,51 @@ describe('Small Card hand counts are quick (JongBot froze the table up to 2.3 s 
         cardShanten(card(25), c, [], 27, 28);
       }
     expect(performance.now() - t).toBeLessThan(400);
+  });
+});
+
+describe('the hand review agrees with JongBot', () => {
+  it('India East round: the discard JongBot names to hold back a passport tile is never reviewed as a slip', () => {
+    // Seed 10: on seat 0's second turn the planner's top tile (East) feeds a passport another player
+    // shows, so JongBot names a tile nearly as quick (it was reviewed as an inaccuracy).
+    const g = new MahjongGame(withHouseRules(getProfile('india')!, { indiaRounds: 'E' }), ['A', 'B', 'C', 'D'], 10);
+    const ais = [0, 1, 2, 3].map((s) => new AiPlayer(s, 'casual', 'gambler', s + 10));
+    g.startHand(10);
+    let checked = 0;
+    for (let st = 0; st < 2000 && g.state.phase.kind !== 'handOver'; st++) {
+      const ph = g.state.phase;
+      if (ph.kind === 'turn') {
+        if (ph.seat === 0) {
+          const h = turnHint(g, 0, 'advanced');
+          const tile = g.players[0].hand.find((t) => t.kind === h.focusKind);
+          if ((h.action === 'discard' || h.action === 'riichi') && tile) {
+            expect(['best', 'good'], `turn ${checked}: ${h.headline}`).toContain(reviewDiscard(g, 0, tile.id).verdict);
+            checked++;
+          }
+        }
+        applyAction(g, decisionAction(ph.seat, ais[ph.seat].decideTurn(g)));
+      } else if (ph.kind === 'claims') {
+        for (const s of g.pendingClaimSeats()) {
+          const c = g.state.phase;
+          if (c.kind !== 'claims') break;
+          applyAction(g, { t: 'c', s, r: ais[s].decideClaim(g, c.options[s], c.tile.kind) });
+        }
+      } else throw new Error(ph.kind);
+    }
+    expect(checked).toBeGreaterThan(2);
+  });
+
+  it('North Goulash with jokers: throwing a second copy of the joker number is not throwing a joker', () => {
+    const g = new MahjongGame(withHouseRules(getProfile('india')!, { indiaRounds: 'N' }), ['A', 'B', 'C', 'D'], 6);
+    g.startHand(6);
+    g.chooseRound(g.dealer, northGoulash(3));
+    toTurn(g);
+    // 3m twice: the first is the joker, the second a natural 3 Character, which helps nothing here.
+    rig(g, [{ hand: '111p 999p EEE 22p 4p 3m 3m' }, null, null, null], { turn: 0 });
+    const hand = g.players[0].hand;
+    const second = hand.filter((t) => t.kind === parseKinds('3m')[0])[1];
+    const r = reviewDiscard(g, 0, second.id);
+    expect(r.explanation).not.toMatch(/joker/i);
+    expect(r.verdict).not.toBe('blunder');
   });
 });

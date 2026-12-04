@@ -14,6 +14,7 @@ import { ADVISOR, ADVISOR_CLAIMS, planClaim, planDiscard, type Candidate, type D
 import { tr, trn } from '../i18n';
 import { tileLabel } from '../i18n/tiles';
 import { callWord, fromReady, orJoin, sentences } from './adviceText';
+import { passportSafeDiscard } from './passportAdvice';
 
 export type Verdict = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
 
@@ -68,8 +69,12 @@ export function reviewDiscard(game: MahjongGame, seat: number, tileId: number): 
   }
 
   const plan = planDiscard(game, seat, ADVISOR);
-  const best = plan.ranked[0];
-  if (game.isWild(chosenKind) && best) {
+  // The discard JongBot's hint names (in a passport round it may hold back a tile the others want).
+  const best = passportSafeDiscard(game, seat, plan.ranked, plan.mode === 'fold');
+  // Throwing a joker away: not when the tile thrown is a natural copy of the joker number (Goulash
+  // with jokers: only the first copy held is the joker), nor when it is JongBot's own pick.
+  const jokerLost = game.isWild(chosenKind) && game.wildsIn(pl.hand.filter((t) => t.id !== tileId)).length < game.wildsIn(pl.hand).length;
+  if (jokerLost && best && best.kind !== chosenKind) {
     return { verdict: 'blunder', bestKind: best.kind, chosenKind, explanation: tr('You threw away a {tile}. A joker can stand in for a tile you need, and a discarded joker is dead, so the {best} was the one to let go.', { tile: T(chosenKind), best: T(best.kind) }), weight: 0.95 };
   }
   const chosen = plan.ranked.find((c) => c.kind === chosenKind) ?? best;

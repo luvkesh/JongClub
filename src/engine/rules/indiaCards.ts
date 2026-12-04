@@ -500,7 +500,9 @@ export function cardComplete(card: SmallCard, counts: number[], melds: MeldShape
   // Jokers may be the tile a check asks for (an honour), so a hand with jokers passes it.
   if (card.check && !jokers && !card.check(allTiles(counts, melds), seat)) return false;
   const c = counts.slice(0, 34);
-  if (jokers) return envs(card, seat, round).some((e) => altsOf(card, e).some((comps) => missing(comps, c, melds, card, jokers + 1, undefined, Infinity) <= jokers));
+  // Jokers fill the tiles a reading is missing (the quick counts first: the full search took up to
+  // 2 s a bot turn on A Joker Hand, which tries every card).
+  if (jokers) return envs(card, seat, round).some((e) => altsOf(card, e).some((comps) => (quickCount(comps, c, melds, card) ?? missing(comps, c, melds, card, jokers + 1, undefined, Infinity)) <= jokers));
   return envs(card, seat, round).some((e) => altsOf(card, e).some((comps) => fits(comps, c, melds, card)));
 }
 
@@ -673,6 +675,10 @@ function repeatedSets(comps: Comp[], counts: number[], melds: MeldShape[]): numb
   return miss;
 }
 
+/** Tiles a reading is missing, by a quick exact count where the reading has a simple form; null otherwise. */
+const quickCount = (comps: Comp[], counts: number[], melds: MeldShape[], card: SmallCard): number | null =>
+  card.distinct ? null : (pungsAndPair(comps, counts, melds, card) ?? setsWithChows(comps, counts, melds, card) ?? repeatedSets(comps, counts, melds));
+
 /** Tiles away from ready, as shanten counts it (-1 complete). */
 export function cardShanten(card: SmallCard, counts: number[], melds: MeldShape[], seat: number, round: number): number {
   // A Joker Hand takes no melds (all from the wall), save kongs declared from the hand.
@@ -688,8 +694,7 @@ export function cardShanten(card: SmallCard, counts: number[], melds: MeldShape[
       const key = comps.map((x) => x.id).sort().join('|');
       if (done.has(key)) continue;
       done.add(key);
-      const quick = card.distinct ? null : (pungsAndPair(comps, c, melds, card) ?? setsWithChows(comps, c, melds, card) ?? repeatedSets(comps, c, melds));
-      best = Math.min(best, quick ?? missing(comps, c, melds, card, best, undefined, Infinity));
+      best = Math.min(best, quickCount(comps, c, melds, card) ?? missing(comps, c, melds, card, best, undefined, Infinity));
     }
   if (best >= 99) return 99;
   // With 14 tiles held, 0 missing is a win; with 13, 1 missing is ready.
@@ -703,6 +708,7 @@ export function cardShape(card: SmallCard, seat: Wind, round: Wind, meldsOf: () 
   const sk = 27 + WINDS.indexOf(seat);
   const rk = 27 + WINDS.indexOf(round);
   const memo = new Map<string, number>();
+  const done = new Map<string, boolean>();
   let used: boolean[] | undefined;
   const usedKinds = () => {
     if (!used) {
@@ -724,7 +730,16 @@ export function cardShape(card: SmallCard, seat: Wind, round: Wind, meldsOf: () 
       // tries all 55 cards for each tile it could win on).
       const u = usedKinds();
       for (let k = 0; k < 34; k++) if (counts[k] > 0 && !u[k]) return false;
-      return cardComplete(card, counts, ms, sk, rk, wilds ? jokers : 0);
+      if (!wilds || !jokers) return cardComplete(card, counts, ms, sk, rk, 0);
+      // With jokers the search is dear, and the bots and JongBot ask the same hands again and again.
+      const key = `${counts.slice(0, 34).join('')}|${ms.map((m) => m.type[0] + m.kind).join(',')}|${jokers}`;
+      let v = done.get(key);
+      if (v === undefined) {
+        v = cardComplete(card, counts, ms, sk, rk, jokers);
+        if (done.size > 5000) done.clear();
+        done.set(key, v);
+      }
+      return v;
     },
     shanten: (counts, meldCount) => {
       const ms = meldsOf();
