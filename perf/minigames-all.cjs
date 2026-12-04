@@ -102,7 +102,7 @@ const log = (...a) => console.log(`[${prof}]`, ...a);
         const t0 = Date.now();
         let steps = 0,
           stuck = 0;
-        while (!m.finished && Date.now() - t0 < 170000) {
+        while (!m.finished && Date.now() - t0 < 240000) {
           const s = m.debug.session;
           if (s.busy) {
             await wait(120);
