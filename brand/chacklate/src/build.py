@@ -1,4 +1,4 @@
-"""Chacklate Experiences placeholder mark (designed for JongClub; swap for the official logo).
+"""Chacklate LLP placeholder mark (designed for JongClub; swap for the official logo).
 
 Usage: python3 brand/chacklate/src/build.py <Cinzel-SemiBold.woff2> <Jost-Medium.woff2>
 A square of chocolate with a bite out of one corner and a gold play mark
@@ -93,7 +93,7 @@ def lockup(cinzel, jost, text_fill, gold, uid, mono=None):
     W = int(290 + max(w1, w2) + 20)
     line_x = 290 + w2 + 26
     body = mark(uid, mono)
-    return W, f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} 240" width="{W}" height="240" role="img" aria-label="Chacklate Experiences">
+    return W, f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} 240" width="{W}" height="240" role="img" aria-label="Chacklate LLP">
 {body}
 <path fill="{text_fill}" transform="translate({tx1:.2f} {ty1:.2f})" d="{d1}"/>
 <path fill="{gold}" transform="translate({tx2:.2f} {ty2:.2f})" d="{d2}"/>
@@ -105,8 +105,8 @@ def main(cinzel, jost):
     os.makedirs(OUT, exist_ok=True)
     def w(name, s):
         open(os.path.join(OUT, name), "w").write(s.strip() + "\n"); print("wrote", name)
-    w("chacklate-mark.svg", f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Chacklate Experiences">{mark("m")}</svg>')
-    w("chacklate-mark-mono.svg", f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Chacklate Experiences" style="color:{GOLD}">{mark("mm", "currentColor")}</svg>')
+    w("chacklate-mark.svg", f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Chacklate LLP">{mark("m")}</svg>')
+    w("chacklate-mark-mono.svg", f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Chacklate LLP" style="color:{GOLD}">{mark("mm", "currentColor")}</svg>')
     _, s = lockup(cinzel, jost, CREAM, GOLD, "d"); w("chacklate-logo-dark-bg.svg", s)
     _, s = lockup(cinzel, jost, INK, GOLD_LO, "l"); w("chacklate-logo-light-bg.svg", s)
     _, s = lockup(cinzel, jost, "currentColor", "currentColor", "o", "currentColor"); w("chacklate-logo-mono.svg", s.replace('role="img"', f'role="img" style="color:{GOLD}"'))
