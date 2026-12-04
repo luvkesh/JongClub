@@ -110,9 +110,9 @@ function specialRoundGuide(p: RuleProfile, unit: string): Guide {
     // The club's cards (the Mahjong Calling rulebook): each card names its hand and its own calling rules.
     win.push(tr('Each card names one hand and its own calling rules: some take no discard at all, not even to win.'));
     if (id === 'smallCard') win.push(tr('Concealed on a card means no set claimed. You may still win on a discard, unless the card says not.'));
-    if (id === 'smallCard') sections.push({ title: tr('The Small Cards'), closed: true, lines: SMALL_CARDS.map((c) => L(`${c.n}. ${c.name}`, typeof c.value === 'string' ? CARD_FAAN[c.value] : '', c.how)) });
-    else if (p.big) sections.push({ title: tr('This hand’s Big Card'), lines: [L(p.big.name, `${CARD_FAAN.limit} / ${CARD_FAAN.double}`, p.big.how), L(tr('Jokers'), '', p.big.jokersText), L(tr('Concealed hand'), CARD_FAAN.double, tr('Nothing claimed: the last tile may be a discard'))] });
-    else sections.push({ title: tr('The Big Cards'), closed: true, lines: BIG_CARDS.map((c) => L(`${c.n}. ${c.name}`, `${CARD_FAAN.limit} / ${CARD_FAAN.double}`, c.how)) });
+    if (id === 'smallCard') sections.push({ title: tr('The Small Cards'), closed: true, lines: SMALL_CARDS.map((c) => L(`${c.n}. ${c.name}`, typeof c.value === 'string' ? CARD_FAAN[c.value] : '', tr(c.how))) });
+    else if (p.big) sections.push({ title: tr('This hand’s Big Card'), lines: [L(p.big.name, `${CARD_FAAN.limit} / ${CARD_FAAN.double}`, tr(p.big.how)), L(tr('Jokers'), '', tr(p.big.jokersText)), L(tr('Concealed hand'), CARD_FAAN.double, tr('Nothing claimed: the last tile may be a discard'))] });
+    else sections.push({ title: tr('The Big Cards'), closed: true, lines: BIG_CARDS.map((c) => L(`${c.n}. ${c.name}`, `${CARD_FAAN.limit} / ${CARD_FAAN.double}`, tr(c.how))) });
   } else {
     win.push(tr('Every set is a pung or kong: no chows, not even concealed ones.'), tr('You need at least {n} {unit} to declare a win.', { n: Math.max(p.minValue, GOULASH_ROUND_MIN), unit }));
     const base = classicGuide(p, unit);

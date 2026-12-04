@@ -210,3 +210,23 @@ export function openArea(overlay: HTMLElement, card: HTMLElement): { left: numbe
   if (right - left < w * 0.3) left = 12;
   return { left, top, right, bottom: Math.max(bottom, top + 120) };
 }
+
+/**
+ * Where the win shot frames the winning hand (client px): the whole open
+ * table, below the win banner, so the tiles are as large as the screen allows
+ * while they turn up.
+ */
+export function winShotArea(overlay: HTMLElement, banner: HTMLElement | null, own: boolean): { left: number; top: number; right: number; bottom: number } {
+  const area = openArea(overlay, h('div'));
+  // The seat plates stand aside for the win moment: the hand may use the whole table.
+  const stage = document.getElementById('stage')?.getBoundingClientRect();
+  if (stage && stage.width) {
+    area.left = stage.left + 16;
+    area.right = stage.right - 16;
+    area.bottom = stage.bottom - (own ? 44 : 28);
+  }
+  const b = banner && !banner.hidden ? banner.getBoundingClientRect() : null;
+  if (b && b.height) area.top = Math.max(area.top, Math.min(b.bottom + 6, window.innerHeight * 0.5));
+  area.bottom = Math.max(area.bottom, area.top + 120);
+  return area;
+}

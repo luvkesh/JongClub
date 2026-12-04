@@ -47,7 +47,7 @@ import type { LockstepLink } from '../net/lockstep';
 import type { ReplayRecord } from '../net/replay';
 import type { ClaimKind, TutorialCoach } from './coach';
 import { clear, fmt, h, sleep, tileImg } from './dom';
-import { openArea, winTableSets, summaryToggle, winHandSection } from './winReveal';
+import { openArea, winShotArea, winTableSets, summaryToggle, winHandSection } from './winReveal';
 import { passportReviewSection } from './passportReview';
 import { aimingReads, isPassportRound } from '../ai/passportAdvice';
 import { ALL_HANDS_ICON, allHandsList } from './allHands';
@@ -1418,7 +1418,7 @@ export class MatchController {
     const special = g.profile.specialRound as SpecialRoundId | undefined;
     const chosen = g.profile.chosenGame;
     // India Rules North: the game East chose this hand.
-    if (chosen) extra.append(h('button', { class: 'goulash-pill round-pill', title: tr(SPECIAL_ROUNDS.indiaNorth.rule), onclick: () => this.guide.toggle(true) }, tr('North: {game}', { game: tr(chosen) })));
+    if (chosen) extra.append(h('button', { class: 'goulash-pill round-pill', title: tr(SPECIAL_ROUNDS.indiaNorth.rule), onclick: () => this.guide.toggle(true) }, tr('North: {game}', { game: chosenGameLabel(chosen) })));
     // The round's own game, labelled apart from the ruleset above it ("Rules: India Rules", "This round: Passport").
     else if (special) extra.append(h('button', { class: 'goulash-pill round-pill', title: tr(SPECIAL_ROUNDS[special].rule), 'aria-label': `${tr('This round')}: ${tr(SPECIAL_ROUNDS[special].game)}`, onclick: () => this.guide.toggle(true) }, h('span', { class: 'rp-k' }, tr('This round')), tr(SPECIAL_ROUNDS[special].game)));
     // North round jokers: a number in each suit (one of each per player), or the flowers and seasons.
@@ -1431,10 +1431,10 @@ export class MatchController {
     }
     // India Rules South round: your secret Small Card.
     const card = !this.spectator && g.state.cards ? SMALL_CARDS[g.state.cards[this.me]] : undefined;
-    if (card) extra.append(h('button', { class: 'goulash-pill round-pill card-pill', title: card.how, onclick: () => this.showSmallCard(card) }, tr('Your card: {name}', { name: card.name })));
+    if (card) extra.append(h('button', { class: 'goulash-pill round-pill card-pill', title: tr(card.how), onclick: () => this.showSmallCard(card) }, tr('Your card: {name}', { name: tr(card.name) })));
     // India Rules North round: the Big Card East chose for everyone.
     const big = g.profile.big;
-    if (big) extra.append(h('button', { class: 'goulash-pill round-pill card-pill', title: big.how, onclick: () => this.showBigCard(big) }, tr('Big Card: {name}', { name: big.name })));
+    if (big) extra.append(h('button', { class: 'goulash-pill round-pill card-pill', title: big.how, onclick: () => this.showBigCard(big) }, tr('Big Card: {name}', { name: tr(big.name) })));
     if (g.state.instant?.length && !this.spectator) {
       const net = netOf(g.state.instant, this.me);
       extra.append(h('span', { class: 'instant-pill', title: tr('Paid on the spot this hand (animal bites, kong money). Settled with the hand.') }, tr('On the spot {n}', { n: `${net > 0 ? '+' : net < 0 ? '−' : ''}${fmt(Math.abs(net))}` })));
@@ -1765,10 +1765,11 @@ export class MatchController {
     let vars: Record<string, string>;
     if (this.hudMode === 'console' && this.ctl) {
       // The console: JongBot and Mei stand at its foot (unless moved), and its contents scroll above them.
+      // Their cards are position: fixed, so offsetParent is always null: test for a box instead.
       const cw = parseFloat(getComputedStyle(document.body).getPropertyValue('--console-w')) || 300;
       const head = this.ctl.conHead.getBoundingClientRect().bottom || 70;
       vars = { '--dock-bottom': '14px', '--dock-w': `${Math.round(cw - 28)}px`, '--dock-h': `${Math.round(H * 0.42)}px`, '--dock-tall': `${Math.round(Math.max(160, H - head - 28))}px` };
-      const docked = [this.els.bot, this.opts.coach?.el].filter((el): el is HTMLElement => !!el && !el.hidden && el.offsetParent !== null && !el.classList.contains('floating') && getComputedStyle(el).display !== 'none');
+      const docked = [this.els.bot, this.opts.coach?.el].filter((el): el is HTMLElement => !!el && !el.hidden && el.isConnected && el.getClientRects().length > 0 && !el.classList.contains('floating') && getComputedStyle(el).display !== 'none');
       const tall = Math.max(0, ...docked.map((el) => el.getBoundingClientRect().height));
       const want = tall ? `${Math.round(tall + 20)}px` : '0px';
       if (this.ctl.conDock.style.height !== want) this.ctl.conDock.style.height = want;
@@ -3267,7 +3268,7 @@ export class MatchController {
         (await this.waitHuman<number | undefined>(
           (done) => {
             const opt = (title: string, line: string, ...body: HTMLElement[]) => h('div', { class: 'rc-option' }, h('div', { class: 'rc-title' }, title), h('div', { class: 'rc-line' }, line), ...body);
-            const btn = (c: number, label: string, ...kids: HTMLElement[]) => h('button', { class: `btn${c === advice ? ' primary' : ''}`, onclick: () => done(c), 'aria-label': tr(choices.find((x) => x.code === c)?.label ?? label) }, ...kids, label);
+            const btn = (c: number, label: string, ...kids: HTMLElement[]) => h('button', { class: `btn${c === advice ? ' primary' : ''}`, onclick: () => done(c), 'aria-label': chosenGameLabel(choices.find((x) => x.code === c)?.label ?? label) }, ...kids, label);
             const numbers = h('div', { class: 'rc-numbers' }, ...NUMBER_NAMES.map((_, i) => btn(northGoulash(i + 1), String(i + 1), tileImg(18 + i, 'mini', this.settings.labels))));
             panel = h(
               'div',
@@ -3326,7 +3327,7 @@ export class MatchController {
     this.sync({ dealing: true });
     if (!this.spectator) {
       const name = seat === this.me ? tr('You') : g.players[seat].name;
-      this.toast(tr('EAST CHOOSES'), tr('{name} chose {game}', { name, game: tr(g.profile.chosenGame ?? '') }));
+      this.toast(tr('EAST CHOOSES'), tr('{name} chose {game}', { name, game: chosenGameLabel(g.profile.chosenGame ?? '') }));
       await sleep(this.catchingUp() ? 0 : 2400);
     }
   }
@@ -3566,7 +3567,10 @@ export class MatchController {
     // In the summary's order: India Rules East round reads passports first, then the sets with them and the pair.
     const winHand = winner !== undefined ? r.revealedHand ?? g.players[winner].hand : [];
     const winSets = r.type === 'win' && winner !== undefined ? winTableSets(winHand, g.profile.passportView?.(winHand, r.revealedMelds ?? g.players[winner].melds)) : undefined;
-    t.layout(g.state, { reveal: seatList(this.n), winner, winLift: r.type === 'win', winSets, winTileId: r.winTile?.id });
+    // Every hand face up: at once for a drawn hand; after a win, once the winner's own reveal has played.
+    const allUp = (quick = false) => t.layout(g.state, { reveal: seatList(this.n), winner, winLift: r.type === 'win', winSets, winTileId: r.winTile?.id }, quick);
+    const sp = this.settings.speed;
+    if (r.type !== 'win' || winner === undefined) allUp();
     this.refreshHud();
     this.els.status.textContent = '';
     this.renderWaits();
@@ -3577,8 +3581,7 @@ export class MatchController {
       const name = winners.length > 1 ? andList(winners.map(nameOf)) : nameOf(winner);
       const from = r.discarder === this.me ? tr('your') : tr('{name}’s', { name: g.players[r.discarder ?? 0].name });
       const how = r.robbedKong ? tr('by robbing {whose} kong', { whose: from }) : r.discarder === null ? tr('by self-draw') : tr('on {whose} discard', { whose: from });
-      // The win moment: the hand lifts into a sweep of gold light, the camera leans in, and a calligraphy banner names the win.
-      t.celebrateWin(winner, { selfDrawn: r.discarder === null, from: r.discarder ?? null, camera: this.settings.speed !== 'minimal' });
+      // The win moment (played out below): a calligraphy banner names the win while the camera makes its one move.
       this.showWinBanner(r, winners.length > 1 ? tr('{name} win {how}', { name, how }) : winner === this.me ? tr('You win {how}', { how }) : tr('{name} wins {how}', { name, how }));
       winMoment = true;
       // Your own win: the first winner's score, or yours among several winners on one discard.
@@ -3600,16 +3603,40 @@ export class MatchController {
     } else {
       this.toast(tr('DRAWN HAND'), tr('The wall is empty'));
     }
-    const sp = this.settings.speed;
-    // A limit hand or yakuman gets its signature moment first (winCinematic.ts); a tap cuts it short.
-    if (winMoment && !this.catchingUp()) {
-      this.cinematic = startWinCinematic(t, this.root, winner!, r.score, winner === this.me);
-      await this.cinematic?.done;
-      this.cinematic = null;
+    if (winMoment && winner !== undefined) {
+      // One orchestrated sequence, each step waiting for the one before:
+      //   1. the camera glides, once, to the winner's hand and comes to rest (table.winShot);
+      //   2. with the camera still, the winner's tiles part into their sets and turn round where they stand;
+      //   3. a sweep of gold light follows along the hand (a limit hand's signature moment after it), and the shot holds.
+      // Skip (or a live table catching up) jumps straight to the finished picture.
+      let skip = this.catchingUp();
+      const wait = async (ms: number) => {
+        if (!skip && ms > 0) skip = await this.skippableWait(ms);
+        return !this.aborted;
+      };
+      const glide = skip ? 0 : t.winShot(winner, winShotArea(this.els.overlay, this.els.win, t.isNearSeat(winner)), winSets);
+      if (!(await wait(glide * 1000 + (glide ? 150 : 0)))) return;
+      const staged = glide > 0 && !skip;
+      t.layout(g.state, { reveal: staged ? [winner] : seatList(this.n), winner, winLift: true, winSets, winTileId: r.winTile?.id }, skip);
+      // The light sets off as the last tiles come round.
+      if (!(await wait(t.winRevealLeft * 1000 - 450))) return;
+      t.celebrateWin(winner, { selfDrawn: r.discarder === null, from: r.discarder ?? null });
+      // A limit hand or yakuman gets its signature moment (winCinematic.ts); a tap cuts it short.
+      if (!skip) {
+        this.cinematic = startWinCinematic(t, this.root, winner, r.score, winner === this.me);
+        await this.cinematic?.done;
+        this.cinematic = null;
+        if (this.aborted) return;
+      }
+      // The finished hand is given time to be seen.
+      if (!(await wait(sp === 'minimal' ? 1400 : sp === 'cinematic' ? 3400 : 2600))) return;
+      // The other hands turn up as the summary arrives.
+      allUp(skip);
+    } else {
+      if (this.aborted) return;
+      // A drawn hand moves on sooner.
+      await this.skippableWait(sp === 'minimal' ? 500 : sp === 'cinematic' ? 2600 : 1700);
     }
-    if (this.aborted) return;
-    // A win is given time to be seen; a drawn hand moves on sooner.
-    await this.skippableWait(winMoment ? (sp === 'minimal' ? 1400 : sp === 'cinematic' ? 4200 : 3200) : sp === 'minimal' ? 500 : sp === 'cinematic' ? 2600 : 1700);
     this.hideWinBanner();
     if (this.aborted) return;
     sound.play('score');
@@ -3797,7 +3824,9 @@ export class MatchController {
       o.append(card);
       cont.focus({ preventScroll: true });
       // Beside a panel docked at the side (wide screens), the camera frames the winning hand in the open space.
-      if (hide && o.classList.contains('win-sheet') && card.getBoundingClientRect().left > window.innerWidth * 0.35) requestAnimationFrame(reframe);
+      // After a win the camera stays exactly where the win shot left it: the summary shows the hand itself, and
+      // Hide summary frames it on the table again.
+      if (hide && o.classList.contains('win-sheet') && card.getBoundingClientRect().left > window.innerWidth * 0.35 && !t.holdsWinShot(framed)) requestAnimationFrame(reframe);
       requestAnimationFrame(clearTopPlate);
       this.resolveHuman = () => resolve();
     });
@@ -3856,18 +3885,19 @@ export class MatchController {
     }, 380);
   }
 
+  /** Wait `ms` with a Skip button up; resolves true if the wait was cut short. */
   private skippableWait(ms: number) {
-    return new Promise<void>((resolve) => {
+    return new Promise<boolean>((resolve) => {
       const skip = h('button', { class: 'skip' }, tr('Skip ›'));
-      const done = () => {
+      const done = (cut: boolean) => {
         clearTimeout(tm);
         skip.remove();
-        resolve();
+        resolve(cut);
       };
-      skip.onclick = done;
+      skip.onclick = () => done(true);
       this.root.append(skip);
-      const tm = setTimeout(done, ms);
-      this.resolveHuman = () => done();
+      const tm = setTimeout(() => done(false), ms);
+      this.resolveHuman = () => done(true);
     });
   }
 
@@ -4039,6 +4069,12 @@ function instantLines(g: MahjongGame, r: HandResult): InstantLine[] {
 }
 
 /** Passport names for the planner and the chips: "3 Knits in the same 2 suits ×2" when one repeats. */
+/** East's choice in the India North round, as shown: a Big Card is named in the player's language. */
+function chosenGameLabel(label: string): string {
+  const big = /^Big Card: (.+)$/.exec(label);
+  return big ? tr('Big Card: {name}', { name: tr(big[1]) }) : tr(label);
+}
+
 function passportNames(names: string[]): string {
   return names.map((n, i) => (names.indexOf(n) < i ? null : names.filter((x) => x === n).length > 1 ? `${planName(n)} ×2` : planName(n))).filter(Boolean).join(' + ');
 }
