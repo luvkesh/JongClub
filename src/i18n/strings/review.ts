@@ -200,6 +200,7 @@ export const REVIEW: Row[] = [
     '{tile} कॉल करने से रफ़्तार नहीं बढ़ी, और आपके हाथ के लिए किसी बेहतर कॉल का इंतज़ार करना अच्छा रहता।',
   ],
   ['You passed on the {tile}. {call} was better:', '你放过了{tile}。{call}会更好：', '你放過了{tile}。{call}會更好：', '{tile}を見送りました。{call}のほうが良い手でした：', 'مرّرت {tile}. كان {call} أفضل:', 'आपने {tile} छोड़ दी। {call} बेहतर होता:'],
+  ['{call} worked, but {best} with the {a} and {b} was better:', '{call}也行，但用{a}和{b}{best}会更好：', '{call}也行，但用{a}和{b}{best}會更好：', '{call}でも進みましたが、{a}と{b}で{best}するほうが良い手でした：', '{call} نفع، لكن {best} مع {a} و{b} كان أفضل:', '{call} चल गया, पर {a} और {b} के साथ {best} बेहतर होता:'],
   ['{call} worked, but {best} with the {tile} was better:', '{call}也行，但用{tile}{best}会更好：', '{call}也行，但用{tile}{best}會更好：', '{call}でも進みましたが、{tile}は{best}のほうが良い手でした：', '{call} نفع، لكن {best} بـ{tile} كان أفضل:', '{call} चल गया, पर {tile} से {best} बेहतर होता:'],
   ['the set would have scored and moved you to {after}.', '这一组能计分，还能让你变成{after}。', '這一組能計分，還能讓你變成{after}。', 'その面子は点になり、{after}に進めていました。', 'المجموعة كانت ستمنح نقاطًا وتنقلك إلى {after}.', 'उस सेट से अंक मिलते और आप {after} पर आ जाते।'],
   ['the set would have scored and kept you {after}.', '这一组能计分，你也仍然{after}。', '這一組能計分，你也仍然{after}。', 'その面子は点になり、{after}のままでいられました。', 'المجموعة كانت ستمنح نقاطًا وتُبقيك {after}.', 'उस सेट से अंक मिलते और आप {after} ही रहते।'],

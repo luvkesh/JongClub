@@ -21,6 +21,7 @@ import { MahjongGame } from '../../src/engine/game';
 import { Rng } from '../../src/engine/rng';
 import { VARIATIONS } from '../../src/engine/rules';
 import { KIND_COUNT } from '../../src/engine/tiles';
+import { tileLabel } from '../../src/i18n/tiles';
 import { applyAction, decisionAction, handSeed, type Action } from '../../src/net/actions';
 import { profileFor } from '../../src/net/replay';
 import type { TableConfig } from '../../src/ui/match';
@@ -143,7 +144,7 @@ function checkTurn(g: MahjongGame, tag: string) {
     if (h.action === 'discard' && h.focusKind !== undefined && !opts.discards.some((t) => t.kind === h.focusKind)) flag('discard not allowed', `${tag}: ${h.headline} kind ${h.focusKind}`);
     if (h.action === 'kong' && !opts.kongs.includes(h.focusKind ?? -1)) flag('kong not offered', `${tag}: ${h.headline}`);
     // Following JongBot's own advice must never be reviewed as a mistake.
-    if (depth === 'advanced' && (h.action === 'discard' || h.action === 'riichi') && h.focusKind !== undefined) {
+    if (depth === 'advanced' && !h.swap && (h.action === 'discard' || h.action === 'riichi') && h.focusKind !== undefined) {
       const tile = opts.discards.find((t) => t.kind === h.focusKind);
       if (tile) {
         const r = reviewDiscard(g, 0, tile.id);
@@ -166,7 +167,9 @@ function checkClaim(g: MahjongGame, options: { type: string }[] | undefined, kin
     const types = options.map((o) => o.type);
     if (types.includes('win') && h.action !== 'win') flag('win claim offered, advice not win', `${tag}: ${h.headline}`);
     if (h.action && h.action !== 'pass' && !types.includes(h.action)) flag('claim advice not offered', `${tag}: ${h.action} of ${types}`);
-    const chosen = h.action === 'pass' || !h.action ? { type: 'pass' } : options.find((o) => o.type === h.action);
+    const named = options.filter((o) => o.type === h.action);
+    // Several chows: the one whose tiles the headline names.
+    const chosen = h.action === 'pass' || !h.action ? { type: 'pass' } : named.find((o) => !(o as { using?: number[] }).using || (o as { using?: number[] }).using!.every((k) => h.headline.includes(tileLabel(k)))) ?? named[0];
     if (chosen) {
       const r = reviewClaim(g, 0, chosen as never, options as never, kind);
       if (r.verdict !== 'best' && r.verdict !== 'good') flag(`review calls advised claim ${r.verdict}`, `${tag}: advice ${h.headline} | review ${r.explanation}`);

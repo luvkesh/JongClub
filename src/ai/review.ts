@@ -281,6 +281,9 @@ export function reviewClaim(game: MahjongGame, seat: number, chosen: ClaimRespon
         : tr('the set would have scored and kept you {after}.', { after: away(plan.after) })
       : tr('it would have moved you from {before} to {after}.', { before: away(plan.before), after: away(plan.after) });
   if (chosen.type === 'pass') return out(plan.reason === 'value' && plan.after < plan.before ? 'mistake' : 'inaccuracy', sentences(tr('You passed on the {tile}. {call} was better:', { tile, call: bestVerb }), reason), 0, 'passed');
+  // Another chow of the same tile: say which tiles made the better one.
+  const using = best.type === 'chow' && chosen.type === 'chow' ? (best as ClaimOption).using : undefined;
+  if (using?.length === 2) return out('inaccuracy', sentences(tr('{call} worked, but {best} with the {a} and {b} was better:', { call: verb(chosen.type), best: bestVerb, a: T(using[0]), b: T(using[1]) }), reason));
   return out('inaccuracy', sentences(tr('{call} worked, but {best} with the {tile} was better:', { call: verb(chosen.type), best: bestVerb, tile }), reason));
 }
 
