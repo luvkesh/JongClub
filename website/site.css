@@ -158,6 +158,60 @@
 }
 /* Jost draws the macron of ō beside the letter ("Jansō", "Shōwa"): those letters come from a system sans. */
 @font-face { font-family: "UI Macron"; src: local("Avenir Next"), local("Helvetica Neue"), local("Roboto"), local("Segoe UI"), local("Arial"), local("DejaVu Sans"); unicode-range: U+014C-014D, U+0304; }
+/* design/components.css */
+/* JongClub components: the controls the game and the website share, drawn once.
+   The game imports this file through src/style.css; website/src/build.py adds it to the
+   website's stylesheet. Each product may set the size and shape parameters below on its
+   own pages (the website's buttons are pills), never a second copy of the component.
+   design/README.md shows each one and says when to use it. */
+
+/* ---------- buttons
+   .btn            lacquer, ivory caps: the everyday action
+   .btn.primary    the gold metal button: one per view, the main action
+   .btn.ghost      a gold hairline: the quiet second choice
+   .btn.lg / .sm   sizes
+   Parameters: --btn-h, --btn-pad, --btn-radius, --btn-track, --btn-weight */
+.btn {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  min-height: var(--btn-h, 44px); padding: 0 var(--btn-pad, 20px); border-radius: var(--btn-radius, var(--r-sm));
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(180deg, rgb(var(--gold-hi-rgb) / 0.06), rgb(var(--gold-hi-rgb) / 0.01)), rgb(var(--lacquer-rgb) / 0.82);
+  box-shadow: var(--hi);
+  color: var(--ivory); font: var(--btn-weight, 500) 13px/1.1 var(--ui); letter-spacing: var(--btn-track, 0.14em); text-transform: uppercase;
+  cursor: pointer; white-space: nowrap; text-decoration: none;
+  transition: background-color 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.18s, transform 0.1s;
+}
+.btn:hover:not(:disabled) { border-color: var(--gold-hi); color: #fff8e8; background-color: rgba(30, 38, 31, 0.92); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.btn:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 3px; }
+.btn.primary {
+  border-color: #a07b45;
+  background: linear-gradient(180deg, var(--gold-hi) 0%, #d2ae72 48%, #b48a4e 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 222, 0.65), inset 0 -1px 0 rgba(90, 62, 26, 0.35), 0 6px 18px rgba(0, 0, 0, 0.32);
+  color: var(--gold-ink); font-weight: 600;
+  text-shadow: 0 1px 0 rgba(255, 240, 205, 0.35);
+}
+.btn.primary:hover:not(:disabled) { background: linear-gradient(180deg, #f3dcab 0%, #dcb97c 48%, #bf9455 100%); color: var(--gold-ink); border-color: #b48a4e; }
+.btn.ghost { background: transparent; border-color: var(--line); box-shadow: none; color: var(--gold-hi); }
+.btn.ghost:hover:not(:disabled) { background: rgb(var(--gold-rgb) / 0.08); border-color: var(--line-strong); color: var(--gold-hi); }
+.btn.lg { min-height: 56px; padding: 0 40px; font-size: 14.5px; letter-spacing: 0.18em; }
+.btn.sm { min-height: 36px; padding: 0 14px; font-size: 11.5px; letter-spacing: 0.12em; }
+.btn .tile2d.mini { width: 18px; }
+.btn.glow { animation: glow 1.6s ease-in-out infinite; }
+@keyframes glow { 50% { box-shadow: inset 0 1px 0 rgba(255, 246, 222, 0.65), 0 0 0 5px rgb(var(--gold-hi-rgb) / 0.22), 0 0 30px rgb(var(--gold-hi-rgb) / 0.5); } }
+
+/* ---------- round icon buttons: a 40px lacquer disc with a gold line icon (design/icons) */
+.icon-btn {
+  width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line);
+  background: radial-gradient(circle at 50% 30%, rgb(var(--gold-hi-rgb) / 0.07), transparent 70%), rgb(var(--sunken-rgb) / 0.78);
+  box-shadow: var(--hi);
+  color: var(--gold-hi); cursor: pointer; font-size: 16px; line-height: 1;
+  display: inline-grid; place-items: center;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+}
+.icon-btn:hover, .icon-btn[aria-expanded="true"] { border-color: var(--gold); color: #fff6e0; }
 /* website/src/css/site.css */
 /* The site reads as one evening at the club: arrive, learn, play, collect,
    travel, compete. Chapters alternate their layout and are broken up by
@@ -182,12 +236,9 @@ p { margin: 0; }
 .icon { width: 22px; height: 22px; flex: none; display: inline-block; }
 .icon svg { width: 100%; height: 100%; display: block; stroke-width: var(--icon-stroke); }
 
-/* ---------- buttons */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 30px; border-radius: 2px; text-decoration: none; font: 600 13px/1 var(--ui); letter-spacing: 0.2em; text-transform: uppercase; transition: transform 0.2s, border-color 0.2s, color 0.2s; }
-.btn.gold { background: linear-gradient(180deg, var(--gold-hi), var(--gold) 60%, #b48d47); color: var(--gold-ink); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.4); }
-.btn.gold:hover { transform: translateY(-1px); }
-.btn.ghost { border: 1px solid var(--line-strong); color: var(--ivory); background: rgba(16, 32, 27, 0.6); }
-.btn.ghost:hover { border-color: var(--gold); color: var(--gold-hi); }
+/* ---------- buttons: the style guide's .btn (design/components.css) with this site's size, weight and pill shape */
+.btn { --btn-weight: 600; }
+.btn.primary:hover:not(:disabled) { transform: translateY(-1px); }
 .btn .icon { width: 18px; height: 18px; }
 
 /* ---------- top bar */
@@ -205,9 +256,7 @@ p { margin: 0; }
 .top nav a.active { color: var(--gold-hi); }
 .top nav a.active::after { transform: none; }
 .tools { display: flex; align-items: center; gap: 8px; flex: none; }
-.tool { position: relative; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; transition: color 0.2s, border-color 0.2s; }
-.tool:hover, .tool[aria-expanded="true"] { color: var(--gold-hi); border-color: var(--line-strong); }
-.tool .icon { width: 18px; height: 18px; grid-area: 1 / 1; }
+.icon-btn .icon { width: 18px; height: 18px; grid-area: 1 / 1; }
 #music-btn .on, #music-btn[aria-pressed="true"] .off { display: none; }
 #music-btn[aria-pressed="true"] { color: var(--gold-hi); border-color: var(--gold); }
 #music-btn[aria-pressed="true"] .on { display: inline-block; opacity: 0; }
@@ -420,15 +469,13 @@ body { background: var(--velvet); }
 .sub { font: italic 500 calc(clamp(24px, 2.6vw, 34px) * var(--prose-fit))/calc(1.25 / var(--prose-fit)) var(--display-prose); color: var(--gold-hi); background: linear-gradient(180deg, #f6e2ab, #d4ab5e); -webkit-background-clip: text; background-clip: text; color: transparent; padding: 0.06em 0.12em 0.1em 0; }
 .story p { color: var(--text); }
 
-/* ---------- buttons: pills, the gold one glowing */
-.btn { border-radius: 999px; min-height: 54px; padding: 0 34px; letter-spacing: 0.18em; }
-.btn.gold { background: linear-gradient(180deg, #fbe7b4, #e3c27c 45%, #c69b4f 80%, #a97e39); color: var(--gold-ink); box-shadow: 0 0 0 1px rgba(255, 236, 190, 0.5) inset, 0 -2px 0 rgba(120, 84, 30, 0.45) inset, 0 12px 30px rgba(0, 0, 0, 0.4), 0 0 34px rgba(227, 194, 124, 0.28); }
-.btn.gold:hover { box-shadow: 0 0 0 1px rgba(255, 236, 190, 0.6) inset, 0 -2px 0 rgba(120, 84, 30, 0.45) inset, 0 16px 34px rgba(0, 0, 0, 0.45), 0 0 46px rgba(227, 194, 124, 0.42); }
-.btn.ghost { background: linear-gradient(180deg, rgb(var(--felt-3-rgb) / 0.85), rgb(var(--velvet-rgb) / 0.9)); border: 1px solid rgba(227, 194, 124, 0.7); color: #f2dfae; box-shadow: inset 0 1px 0 rgba(255, 236, 190, 0.12), 0 10px 26px rgba(0, 0, 0, 0.35); }
+/* ---------- buttons: pills, the gold one glowing in the lantern light */
+.btn { --btn-radius: 999px; --btn-h: 54px; --btn-pad: 34px; --btn-track: 0.18em; }
+.btn.primary { box-shadow: 0 0 0 1px rgba(255, 236, 190, 0.5) inset, 0 -2px 0 rgba(120, 84, 30, 0.45) inset, 0 12px 30px rgba(0, 0, 0, 0.4), 0 0 34px rgba(227, 194, 124, 0.28); }
+.btn.primary:hover:not(:disabled) { box-shadow: 0 0 0 1px rgba(255, 236, 190, 0.6) inset, 0 -2px 0 rgba(120, 84, 30, 0.45) inset, 0 16px 34px rgba(0, 0, 0, 0.45), 0 0 46px rgba(227, 194, 124, 0.42); }
 .top .btn { min-height: 42px; padding: 0 22px; }
 .top { background: rgb(var(--velvet-rgb) / 0.88); border-bottom: 1px solid rgba(214, 178, 106, 0.32); }
 .top nav a { color: #e9e1cc; }
-.tool { border-color: rgba(214, 178, 106, 0.4); background: rgb(var(--felt-2-rgb) / 0.6); }
 
 /* ---------- the lux card: gold hairline, green glass, a light along the top edge */
 .notes li, .ritual-notes article, .company-side .cast article, .club-notes li {
@@ -1016,7 +1063,7 @@ html:not([lang="en"]) .cine-quote, html:not([lang="en"]) .ch-tag, html:not([lang
 .cf-lead { margin: clamp(12px, 1.3vw, 22px) 0 0; font: 400 clamp(18px, 1.7vw, 28px)/1.4 var(--ui); color: var(--ivory); text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8), 0 2px 20px rgba(0, 0, 0, 0.9); }
 .cine-final .cine-motto { margin-top: clamp(16px, 1.8vw, 30px); }
 .cine-final .cine-cta { margin-top: clamp(22px, 2.4vw, 40px); }
-.cine-final .cine-cta .btn.gold { min-width: min(100%, clamp(260px, 24vw, 380px)); min-height: clamp(58px, 4.8vw, 76px); box-shadow: 0 0 0 1px rgba(255, 236, 190, 0.5) inset, 0 -2px 0 rgba(120, 84, 30, 0.45) inset, 0 14px 34px rgba(0, 0, 0, 0.5), 0 0 60px rgba(227, 194, 124, 0.36); }
+.cine-final .cine-cta .btn.primary { min-width: min(100%, clamp(260px, 24vw, 380px)); min-height: clamp(58px, 4.8vw, 76px); box-shadow: 0 0 0 1px rgba(255, 236, 190, 0.5) inset, 0 -2px 0 rgba(120, 84, 30, 0.45) inset, 0 14px 34px rgba(0, 0, 0, 0.5), 0 0 60px rgba(227, 194, 124, 0.36); }
 /* a few blossom petals crossing the lamplight */
 .cf-petals { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
 .cf-petals i { position: absolute; top: -6%; left: var(--x); width: var(--s); height: calc(var(--s) * 0.72); border-radius: 80% 0 80% 0; background: radial-gradient(120% 120% at 20% 20%, #ffe6ea, #f4a9b8 55%, #d9788f); opacity: 0; animation: cf-fall var(--d) linear var(--w) infinite; will-change: transform; }

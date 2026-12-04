@@ -366,13 +366,14 @@ def _parts(ext):
         return ""
     return "\n".join(f"/* part: {f} */\n" + open(os.path.join(PARTS, f)).read() for f in sorted(os.listdir(PARTS)) if f.endswith(ext))
 
-# ---- the stylesheet: none of it lives in the page. site.css is the shared style guide (design/: tokens, fonts),
+# ---- the stylesheet: none of it lives in the page. site.css is the shared style guide (design/: tokens, fonts, components),
 # then the website's own sheet (src/css/site.css), then the section parts, in that order.
 DESIGN = os.path.normpath(os.path.join(SITE, "..", "design"))
 def _css(path, label):
     return f"/* {label} */\n" + open(path).read().strip() + "\n"
 sheet = (_css(os.path.join(DESIGN, "tokens.css"), "design/tokens.css")
          + _css(os.path.join(DESIGN, "fonts.css"), "design/fonts.css")
+         + _css(os.path.join(DESIGN, "components.css"), "design/components.css")
          + _css(os.path.join(HERE, "css", "site.css"), "website/src/css/site.css")
          + _parts(".css"))
 open(os.path.join(SITE, "site.css"), "w").write(sheet)

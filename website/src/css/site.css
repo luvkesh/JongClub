@@ -21,12 +21,9 @@ p { margin: 0; }
 .icon { width: 22px; height: 22px; flex: none; display: inline-block; }
 .icon svg { width: 100%; height: 100%; display: block; stroke-width: var(--icon-stroke); }
 
-/* ---------- buttons */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 30px; border-radius: 2px; text-decoration: none; font: 600 13px/1 var(--ui); letter-spacing: 0.2em; text-transform: uppercase; transition: transform 0.2s, border-color 0.2s, color 0.2s; }
-.btn.gold { background: linear-gradient(180deg, var(--gold-hi), var(--gold) 60%, #b48d47); color: var(--gold-ink); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.4); }
-.btn.gold:hover { transform: translateY(-1px); }
-.btn.ghost { border: 1px solid var(--line-strong); color: var(--ivory); background: rgba(16, 32, 27, 0.6); }
-.btn.ghost:hover { border-color: var(--gold); color: var(--gold-hi); }
+/* ---------- buttons: the style guide's .btn (design/components.css) with this site's size, weight and pill shape */
+.btn { --btn-weight: 600; }
+.btn.primary:hover:not(:disabled) { transform: translateY(-1px); }
 .btn .icon { width: 18px; height: 18px; }
 
 /* ---------- top bar */
@@ -44,9 +41,7 @@ p { margin: 0; }
 .top nav a.active { color: var(--gold-hi); }
 .top nav a.active::after { transform: none; }
 .tools { display: flex; align-items: center; gap: 8px; flex: none; }
-.tool { position: relative; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; transition: color 0.2s, border-color 0.2s; }
-.tool:hover, .tool[aria-expanded="true"] { color: var(--gold-hi); border-color: var(--line-strong); }
-.tool .icon { width: 18px; height: 18px; grid-area: 1 / 1; }
+.icon-btn .icon { width: 18px; height: 18px; grid-area: 1 / 1; }
 #music-btn .on, #music-btn[aria-pressed="true"] .off { display: none; }
 #music-btn[aria-pressed="true"] { color: var(--gold-hi); border-color: var(--gold); }
 #music-btn[aria-pressed="true"] .on { display: inline-block; opacity: 0; }
@@ -259,15 +254,13 @@ body { background: var(--velvet); }
 .sub { font: italic 500 calc(clamp(24px, 2.6vw, 34px) * var(--prose-fit))/calc(1.25 / var(--prose-fit)) var(--display-prose); color: var(--gold-hi); background: linear-gradient(180deg, #f6e2ab, #d4ab5e); -webkit-background-clip: text; background-clip: text; color: transparent; padding: 0.06em 0.12em 0.1em 0; }
 .story p { color: var(--text); }
 
-/* ---------- buttons: pills, the gold one glowing */
-.btn { border-radius: 999px; min-height: 54px; padding: 0 34px; letter-spacing: 0.18em; }
-.btn.gold { background: linear-gradient(180deg, #fbe7b4, #e3c27c 45%, #c69b4f 80%, #a97e39); color: var(--gold-ink); box-shadow: 0 0 0 1px rgba(255, 236, 190, 0.5) inset, 0 -2px 0 rgba(120, 84, 30, 0.45) inset, 0 12px 30px rgba(0, 0, 0, 0.4), 0 0 34px rgba(227, 194, 124, 0.28); }
-.btn.gold:hover { box-shadow: 0 0 0 1px rgba(255, 236, 190, 0.6) inset, 0 -2px 0 rgba(120, 84, 30, 0.45) inset, 0 16px 34px rgba(0, 0, 0, 0.45), 0 0 46px rgba(227, 194, 124, 0.42); }
-.btn.ghost { background: linear-gradient(180deg, rgb(var(--felt-3-rgb) / 0.85), rgb(var(--velvet-rgb) / 0.9)); border: 1px solid rgba(227, 194, 124, 0.7); color: #f2dfae; box-shadow: inset 0 1px 0 rgba(255, 236, 190, 0.12), 0 10px 26px rgba(0, 0, 0, 0.35); }
+/* ---------- buttons: pills, the gold one glowing in the lantern light */
+.btn { --btn-radius: 999px; --btn-h: 54px; --btn-pad: 34px; --btn-track: 0.18em; }
+.btn.primary { box-shadow: 0 0 0 1px rgba(255, 236, 190, 0.5) inset, 0 -2px 0 rgba(120, 84, 30, 0.45) inset, 0 12px 30px rgba(0, 0, 0, 0.4), 0 0 34px rgba(227, 194, 124, 0.28); }
+.btn.primary:hover:not(:disabled) { box-shadow: 0 0 0 1px rgba(255, 236, 190, 0.6) inset, 0 -2px 0 rgba(120, 84, 30, 0.45) inset, 0 16px 34px rgba(0, 0, 0, 0.45), 0 0 46px rgba(227, 194, 124, 0.42); }
 .top .btn { min-height: 42px; padding: 0 22px; }
 .top { background: rgb(var(--velvet-rgb) / 0.88); border-bottom: 1px solid rgba(214, 178, 106, 0.32); }
 .top nav a { color: #e9e1cc; }
-.tool { border-color: rgba(214, 178, 106, 0.4); background: rgb(var(--felt-2-rgb) / 0.6); }
 
 /* ---------- the lux card: gold hairline, green glass, a light along the top edge */
 .notes li, .ritual-notes article, .company-side .cast article, .club-notes li {
