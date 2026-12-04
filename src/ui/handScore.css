@@ -37,7 +37,9 @@
 .seat-river .hs-now { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line, rgba(201, 165, 107, 0.24)); }
 .seat-river.with-score { max-width: min(320px, calc(100vw - 2 * var(--gutter, 12px))); }
 /* An open plate card sits above the neighbouring plates. */
-.hud .seat:has(> .seat-river.with-score) { z-index: calc(var(--z-seat, 5) + 6); }
+/* An open plate card sits over the hand's status line, the latest discard and the action bar (it covered
+   "Nothing discarded yet" under "Your hand: ..." on landscape phones). */
+.hud .seat:has(> .seat-river) { z-index: calc(var(--z-panel, 20) + 2); }
 /* Your hand's status line opens the calculator on what the hand is worth now. */
 .hud .hand-status[role='button'] { cursor: pointer; text-decoration: underline dotted rgba(234, 208, 154, 0.55); text-underline-offset: 3px; }
 .hud .hand-status[role='button']:focus-visible { outline: 2px solid var(--brass-hi, #ead09a); outline-offset: 2px; }

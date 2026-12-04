@@ -3660,7 +3660,7 @@ export class MatchController {
       card.append(winHandSection({ hand: wh, melds: wm, flowers: g.players[winner].flowers, winTileId: r.winTile?.id, labels: this.settings.labels, red: (id) => isRed(g.state, id), passports: g.profile.passportView?.(wh, wm), winFrom: this.winFrom(r) }));
       const items = h('ul', { class: 'score-items' });
       for (const it of s.items) items.append(h('li', {}, h('span', {}, lineName(it.name), it.note ? h('em', {}, ` ${tr(it.note)}`) : ''), h('span', { class: 'num' }, it.value ? `${fmt(it.value)} ${tr(s.unit)}` : '')));
-      const summary = `${fmt(s.value)} ${tr(s.unit)}${s.fu ? ` ${s.fu} ${tr('fu')}` : ''}${s.tier ? ` · ${s.tier}` : s.limit ? ` · ${tr('Limit')}` : ''}`;
+      const summary = totalLabel(s);
       card.append(items, h('div', { class: 'score-total' }, h('span', {}, summary), h('strong', {}, tr('{n} pts', { n: fmt(s.points) }))));
       // Multiple winners: each other winner's hand and score, under the first.
       for (const c of r.coWinners ?? []) {
@@ -3669,7 +3669,7 @@ export class MatchController {
         card.append(winHandSection({ hand: c.revealedHand, melds: c.revealedMelds, flowers: g.players[c.seat].flowers, winTileId: r.winTile?.id, labels: this.settings.labels, red: (id) => isRed(g.state, id), passports: g.profile.passportView?.(c.revealedHand, c.revealedMelds), winFrom: this.winFrom(r) }));
         const citems = h('ul', { class: 'score-items' });
         for (const it of cs.items) citems.append(h('li', {}, h('span', {}, lineName(it.name), it.note ? h('em', {}, ` ${tr(it.note)}`) : ''), h('span', { class: 'num' }, it.value ? `${fmt(it.value)} ${tr(cs.unit)}` : '')));
-        const csum = `${fmt(cs.value)} ${tr(cs.unit)}${cs.fu ? ` ${cs.fu} ${tr('fu')}` : ''}${cs.tier ? ` · ${cs.tier}` : cs.limit ? ` · ${tr('Limit')}` : ''}`;
+        const csum = totalLabel(cs);
         card.append(citems, h('div', { class: 'score-total' }, h('span', {}, csum), h('strong', {}, tr('{n} pts', { n: fmt(cs.points) }))));
       }
       const extras: string[] = [];
@@ -3853,7 +3853,7 @@ export class MatchController {
     const s = r.score;
     const self = r.discarder === null;
     const word = self ? g.profile.callNames.selfDraw : g.profile.callNames.win;
-    const handName = s ? (s.tier ?? s.items.find((i) => i.value)?.name ?? s.items[0]?.name ?? '') : '';
+    const handName = s ? lineName(s.tier ?? s.items.find((i) => i.value)?.name ?? s.items[0]?.name ?? '') : '';
     const el = clear(this.els.win);
     ensureBrushFont();
     el.className = `win-banner ${self ? 'self' : 'ron'} ${r.winner === this.you ? 'mine' : ''} speed-${this.settings.speed}`;
@@ -4084,4 +4084,13 @@ function passportAway(shanten: number): string {
   if (shanten < 0) return tr('Complete');
   if (shanten >= 99) return tr('no win possible with these sets');
   return shanten === 0 ? tr('ready') : trn(shanten, '{n} tile from ready', '{n} tiles from ready');
+}
+
+/**
+ * The left side of a win's total row: "8 faan · Limit", or just "Total" when the
+ * value is already the points on its right (a points-unit hand, where it read "1,000 pts  1,000 pts").
+ */
+function totalLabel(s: { value: number; points: number; unit: string; fu?: number; tier?: string; limit?: boolean }): string {
+  if (/^(pts?|points)$/.test(s.unit) && s.value === s.points && !s.fu && !s.tier && !s.limit) return tr('Total');
+  return `${fmt(s.value)} ${tr(s.unit)}${s.fu ? ` ${s.fu} ${tr('fu')}` : ''}${s.tier ? ` · ${lineName(s.tier)}` : s.limit ? ` · ${tr('Limit')}` : ''}`;
 }

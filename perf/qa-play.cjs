@@ -48,7 +48,6 @@ fs.mkdirSync(out, { recursive: true });
     if (still === 40) { console.log('STALL?', JSON.stringify(st)); await shot('stall'); }
     if (still > 120) { console.log('STUCK', JSON.stringify(st)); await shot('stuck'); break; }
     if (process.env.STOPAT && st.ph === 'turn' && st.mine && (await page.evaluate(() => { const m = window.jongclub.match; return m.game.state.log.filter((e) => e.type === 'discard' && e.seat === m.me).length; })) >= +process.env.STOPAT) { await page.waitForTimeout(2500); await shot('stopat'); console.log('STATUS', await page.evaluate(() => document.querySelector('.hand-status')?.textContent)); break; }
-    if (st.none) { console.log('match ended, route', st.route, st.btns.slice(0, 8)); await shot('end'); break; }
     const click = async (re) => page.evaluate((src) => {
       const re = new RegExp(src, 'i');
       const vis = (b) => { const r = b.getBoundingClientRect(); const cs = getComputedStyle(b); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && !b.disabled && !b.closest('[inert]'); };
@@ -56,13 +55,36 @@ fs.mkdirSync(out, { recursive: true });
       if (b) { b.click(); return b.textContent.trim().slice(0, 30); }
       return null;
     }, re.source);
+    if (st.none || (process.env.REVIEW && st.btns.includes('Review Game'))) {
+      console.log('match ended, route', st.route, st.btns.slice(0, 8)); await shot('end');
+      // REVIEW=1: open the game's replay from the results and step through it.
+      if (process.env.REVIEW) {
+        await page.waitForTimeout(1500);
+        fs.writeFileSync(out + '/replays.json', await page.evaluate(() => localStorage.getItem('jongclub.replays.v1') || ''));
+        console.log('review', await click(/^Review Game/));
+        await page.waitForTimeout(3000); await shot('replay-0');
+        const rp = async (sel, n = 1) => { for (let i = 0; i < n; i++) await page.evaluate((sel) => document.querySelector(sel)?.click(), sel); };
+        for (let i = 0; i < 5; i++) await page.evaluate(() => [...document.querySelectorAll('.rp-controls button')][2]?.click()); await page.waitForTimeout(1500); await shot('replay-5');
+        console.log('caption', await page.evaluate(() => document.querySelector('.rp-caption')?.textContent + ' | ' + document.querySelector('.rp-count')?.textContent));
+        await click(/^Next key moment/); await page.waitForTimeout(1500); await shot('replay-key');
+        console.log('caption', await page.evaluate(() => document.querySelector('.rp-caption')?.textContent + ' | ' + document.querySelector('.rp-review')?.textContent));
+        await click(/^Play$/); await page.waitForTimeout(4000); await click(/^Pause$/); await shot('replay-play');
+        await page.evaluate(() => { const s = document.querySelector('.rp-slider'); s.value = s.max; s.dispatchEvent(new Event('input')); });
+        await page.waitForTimeout(2000); await shot('replay-end');
+        console.log('caption', await page.evaluate(() => document.querySelector('.rp-caption')?.textContent));
+        await page.evaluate(() => document.querySelector('[aria-label="Close replay"]')?.click());
+        await page.waitForTimeout(2500); await shot('replay-closed');
+        console.log('after replay route', await page.evaluate(() => location.hash));
+      }
+      break;
+    }
     let did = null;
     if (st.btns.some((b) => /^(Next hand|See results)/.test(b))) {
       await page.waitForTimeout(1500); await shot('summary');
       console.log('HANDRESULT', await page.evaluate(() => { const g = window.jongclub.match.game; const r = g.state.phase.result; return JSON.stringify({ dealer: g.dealer, winner: r?.winner, pts: r?.score?.points, deltas: r?.deltas, pay: (r?.payments || []).map((p) => [p.from, p.to, p.amount, p.reason]), shown: [...document.querySelectorAll('.overlay .delta, .overlay [class*=delta]')].map((e) => e.textContent).slice(0, 8) }); }).catch((e) => e.message));
       if (process.env.ALLHANDS && (await click(/^All hands/))) { await page.waitForTimeout(1200); await shot('allhands'); await click(/^Back to summary|^Close/); }
       did = await click(/^(Next hand|See results)/); done++;
-      if (done >= +HANDS) { await page.waitForTimeout(3000); await shot('after'); break; }
+      if (done >= +HANDS && !process.env.REVIEW) { await page.waitForTimeout(3000); await shot('after'); break; }
     } else if (st.ph === 'turn' && st.mine) {
       did = await click(/^(Mahjong|Mah Jongg|Hu|Tsumo|Ron|Declare)/) || (st.btns.some((b) => /^Draw a tile/.test(b)) ? await click(/^Draw a tile/) : null);
       if (!did && st.inter > 0) {

@@ -16,7 +16,7 @@ export function lineName(name: string): string {
 }
 
 export function scoreSummary(s: HandScore): string {
-  return `${fmt(s.value)} ${tr(s.unit)}${s.fu ? ` ${s.fu} ${tr('fu')}` : ''}${s.tier ? ` · ${s.tier}` : s.limit ? ` · ${tr('Limit')}` : ''}`;
+  return `${fmt(s.value)} ${tr(s.unit)}${s.fu ? ` ${s.fu} ${tr('fu')}` : ''}${s.tier ? ` · ${lineName(s.tier)}` : s.limit ? ` · ${tr('Limit')}` : ''}`;
 }
 
 /** The score, its points and what the win pays you, on one row. */
