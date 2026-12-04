@@ -1,7 +1,9 @@
 """Builds website/index.html from the template.
 
 Usage: python3 website/src/build.py
-Publish website/index.html with website/assets/*, shots/*, rooms/* and collection/* as its files.
+Publish website/index.html with site.css, fonts/*, assets/*, shots/*, rooms/* and collection/* as its files.
+The styles come from the shared style guide in design/ (tokens, fonts) plus src/css/site.css and src/parts/*.css,
+written to website/site.css; the page itself carries no CSS.
 Icons are Lucide (ISC, see src/icons/LICENSE-lucide), inlined at build time.
 """
 import base64, html, json, os, re, shutil
@@ -333,7 +335,22 @@ def _parts(ext):
     if not os.path.isdir(PARTS):
         return ""
     return "\n".join(f"/* part: {f} */\n" + open(os.path.join(PARTS, f)).read() for f in sorted(os.listdir(PARTS)) if f.endswith(ext))
-page = page.replace("</style>", _parts(".css") + "\n</style>", 1)
+
+# ---- the stylesheet: none of it lives in the page. site.css is the shared style guide (design/: tokens, fonts),
+# then the website's own sheet (src/css/site.css), then the section parts, in that order.
+DESIGN = os.path.normpath(os.path.join(SITE, "..", "design"))
+def _css(path, label):
+    return f"/* {label} */\n" + open(path).read().strip() + "\n"
+sheet = (_css(os.path.join(DESIGN, "tokens.css"), "design/tokens.css")
+         + _css(os.path.join(DESIGN, "fonts.css"), "design/fonts.css")
+         + _css(os.path.join(HERE, "css", "site.css"), "website/src/css/site.css")
+         + _parts(".css"))
+open(os.path.join(SITE, "site.css"), "w").write(sheet)
+# the embedded faces design/fonts.css names, published beside it
+os.makedirs(os.path.join(SITE, "fonts"), exist_ok=True)
+for f in os.listdir(os.path.join(DESIGN, "fonts")):
+    if f.endswith(".woff2"):
+        shutil.copyfile(os.path.join(DESIGN, "fonts", f), os.path.join(SITE, "fonts", f))
 _js = _parts(".js")
 if _js:
     page = page.replace("</body>", f"<script>\n{_js}\n</script>\n</body>", 1) if "</body>" in page else page + f"\n<script>\n{_js}\n</script>\n"

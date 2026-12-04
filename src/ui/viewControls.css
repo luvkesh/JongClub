@@ -27,7 +27,7 @@
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--brass);
+  color: var(--gold);
   cursor: pointer;
   touch-action: manipulation;
   transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
@@ -43,7 +43,7 @@
 }
 .view-controls .vc-btn:hover:not(:disabled) {
   background: rgba(200, 164, 106, 0.14);
-  color: var(--brass-hi);
+  color: var(--gold-hi);
 }
 .view-controls .vc-btn:active:not(:disabled) {
   transform: scale(0.92);
@@ -55,7 +55,7 @@
   cursor: default;
 }
 .view-controls .vc-btn:focus-visible {
-  outline: 2px solid var(--brass-hi);
+  outline: 2px solid var(--gold-hi);
   outline-offset: 1px;
 }
 /* Reset glows softly once the view has been changed. */
@@ -131,7 +131,7 @@
   width: 20px;
   height: 20px;
   fill: none;
-  stroke: var(--brass);
+  stroke: var(--gold);
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;

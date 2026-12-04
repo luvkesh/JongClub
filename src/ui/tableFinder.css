@@ -2,7 +2,7 @@
 
 .tf-head { justify-content: flex-start; align-items: baseline; gap: var(--s2) var(--s4); }
 .tf-head h3 { font-size: 30px; }
-.tf-sub { font: 600 21px/1.2 var(--display); color: var(--ivory); padding-left: var(--s4); border-left: 1px solid var(--line); }
+.tf-sub { font: 600 21px/1.2 var(--display-clear); color: var(--ivory); padding-left: var(--s4); border-left: 1px solid var(--line); }
 .tf-count { font-size: 13px; color: var(--muted); }
 
 .tf-bar {
@@ -13,8 +13,8 @@
   border: 1px solid var(--line); border-radius: var(--r-sm); background: rgba(9, 13, 11, 0.55); color: var(--muted);
   transition: border-color 0.15s;
 }
-.tf-search:focus-within { border-color: var(--brass); }
-.tf-search .ico { width: 18px; height: 18px; color: var(--brass-hi); }
+.tf-search:focus-within { border-color: var(--gold); }
+.tf-search .ico { width: 18px; height: 18px; color: var(--gold-hi); }
 .tf-search-in { flex: 1; min-width: 0; border: 0; background: none; color: var(--ivory); font: 400 14.5px var(--ui); outline: none; padding: 0; height: 42px; }
 .tf-search-in::placeholder { color: var(--faint, var(--muted)); }
 .tf-search-in::-webkit-search-cancel-button { filter: invert(0.7) sepia(1); }
@@ -23,9 +23,9 @@
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; white-space: nowrap;
   border: 1px solid transparent; border-left-color: var(--line); background: none; color: var(--ivory); font: 500 14px var(--ui); cursor: pointer;
 }
-.tf-more-btn .ico { width: 18px; height: 18px; color: var(--brass-hi); }
-.tf-more-btn:hover, .tf-more-btn[aria-expanded="true"] { color: var(--brass-hi); }
-.tf-more-btn.on::after { content: ''; width: 6px; height: 6px; background: var(--brass-hi); transform: rotate(45deg); }
+.tf-more-btn .ico { width: 18px; height: 18px; color: var(--gold-hi); }
+.tf-more-btn:hover, .tf-more-btn[aria-expanded="true"] { color: var(--gold-hi); }
+.tf-more-btn.on::after { content: ''; width: 6px; height: 6px; background: var(--gold-hi); transform: rotate(45deg); }
 .tf-more-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 220px)); gap: var(--s2); }
 .tf-more-filters[hidden] { display: none; }
 
@@ -33,9 +33,9 @@
 .tf-chips[hidden] { display: none; }
 .tf-chip {
   display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 10px 0 14px; border-radius: 999px;
-  border: 1px solid var(--brass); background: rgba(201, 165, 107, 0.1); color: var(--ivory); font: 500 13px var(--ui); cursor: pointer;
+  border: 1px solid var(--gold); background: rgba(201, 165, 107, 0.1); color: var(--ivory); font: 500 13px var(--ui); cursor: pointer;
 }
-.tf-chip .ico { width: 14px; height: 14px; color: var(--brass-hi); }
+.tf-chip .ico { width: 14px; height: 14px; color: var(--gold-hi); }
 .tf-chip:hover { background: rgba(201, 165, 107, 0.18); }
 .tf-clear { font-size: 13px; color: var(--muted); }
 

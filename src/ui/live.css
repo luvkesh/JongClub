@@ -7,9 +7,9 @@
   padding: var(--s4) var(--s5); border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); box-shadow: var(--hi);
 }
 .live-intro { display: flex; align-items: center; gap: var(--s3); min-width: 0; flex: 1 1 260px; }
-.live-ico { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-strong); color: var(--brass-hi); }
+.live-ico { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-strong); color: var(--gold-hi); }
 .live-ico .ico { width: 22px; height: 22px; }
-.live-t { margin: 0; font: 600 19px/1.25 var(--display); color: var(--ivory); }
+.live-t { margin: 0; font: 600 19px/1.25 var(--display-clear); color: var(--ivory); }
 .live-d { margin: 2px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
 .live-bar .live-actions { margin: 0; flex: 0 1 auto; gap: var(--s2); }
 .live-bar .btn { gap: 8px; }

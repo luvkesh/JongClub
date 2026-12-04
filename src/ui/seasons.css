@@ -19,16 +19,16 @@
 }
 .sh-place { display: flex; align-items: center; gap: 10px; font: 500 var(--fs-xs)/1.2 var(--ui); letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--season-accent); }
 .sh-flag { font-size: 18px; letter-spacing: 0; }
-.sh-line { margin: 0; max-width: 56ch; font: italic 400 var(--fs-md)/1.45 var(--display); color: var(--ivory); }
+.sh-line { margin: 0; max-width: 56ch; font: italic 400 var(--fs-md)/1.45 var(--display-clear); color: var(--ivory); }
 .sh-progress { display: flex; align-items: center; gap: var(--s5); flex-wrap: wrap; margin-top: var(--s2); }
 .sh-step { display: flex; align-items: baseline; gap: 8px; }
 .sh-step .k { font: 500 var(--fs-2xs)/1 var(--ui); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); align-self: center; }
-.sh-step .v { font: 400 52px/1 var(--display); color: var(--season-light); font-variant-numeric: lining-nums; }
+.sh-step .v { font: 400 52px/1 var(--display-clear); color: var(--season-light); font-variant-numeric: lining-nums; }
 .sh-step .of { color: var(--muted); font-size: var(--fs-sm); }
 .sh-bar-wrap { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .sh-bar-wrap p { margin: 0; }
 .sh-bar { height: 5px; }
-.sh-bar i, .season-card .xpbar i { background: linear-gradient(90deg, color-mix(in srgb, var(--season-accent) 55%, var(--jade)), var(--season-accent) 70%, var(--brass-hi)); }
+.sh-bar i, .season-card .xpbar i { background: linear-gradient(90deg, color-mix(in srgb, var(--season-accent) 55%, var(--jade)), var(--season-accent) 70%, var(--gold-hi)); }
 .season-hero .btn-row { margin-top: var(--s2); }
 
 /* The reward track: twenty steps in a row that scrolls sideways on phones. */
@@ -43,11 +43,11 @@
 .sr.cosmetic { border-color: color-mix(in srgb, var(--season-accent) 45%, transparent); }
 .sr.reached { border-color: var(--line-strong); }
 .sr.got { opacity: 0.72; }
-.sr-n { position: absolute; top: 6px; left: 8px; font: italic 400 14px/1 var(--display); color: var(--faint); }
+.sr-n { position: absolute; top: 6px; left: 8px; font: italic 400 14px/1 var(--display-clear); color: var(--faint); }
 .sr.reached .sr-n { color: var(--season-accent); }
 .sr-art { width: 76px; height: 64px; border-radius: 6px; display: grid; place-items: center; margin-top: 8px; flex: none; }
 .sr-art.jp { align-content: center; gap: 0; border: 1px solid var(--line); background: radial-gradient(circle at 50% 35%, rgba(201, 165, 107, 0.16), transparent 70%); }
-.sr-art.jp span { font: 500 20px/1 var(--ui); color: var(--brass-hi); font-variant-numeric: tabular-nums lining-nums; }
+.sr-art.jp span { font: 500 20px/1 var(--ui); color: var(--gold-hi); font-variant-numeric: tabular-nums lining-nums; }
 .sr-art.jp em { font: 500 var(--fs-2xs)/1.4 var(--ui); letter-spacing: 0.2em; color: var(--muted); font-style: normal; }
 .sr-art.frame svg { width: 60px; height: 60px; }
 .sr-art.tiles { width: 108px; background-size: cover; background-position: center; border: 1px solid var(--line); }
@@ -97,7 +97,7 @@
 }
 .season-card:hover { border-color: var(--line-strong); transform: translateY(-1px); }
 .season-card .sc-eyebrow { font: 500 var(--fs-2xs)/1.2 var(--ui); letter-spacing: 0.18em; text-transform: uppercase; color: var(--season-accent); }
-.season-card .sc-name { font: 400 20px/1.15 var(--display); color: var(--ivory); }
+.season-card .sc-name { font: 400 20px/1.15 var(--display-clear); color: var(--ivory); }
 .season-card .sc-row { display: flex; align-items: center; gap: 12px; font-size: var(--fs-sm); color: var(--muted); }
 .season-card .sc-row .xpbar { flex: 1; min-width: 60px; }
 .season-card .sc-row .chip { margin-left: 0; }

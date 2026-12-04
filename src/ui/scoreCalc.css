@@ -1,6 +1,6 @@
 /* The score calculator: shares the rule book's panel (scoringGuide.css .sg-panel), with a tile picker. */
 .hud .calc-btn svg { display: block; margin: auto; }
-.hud .calc-btn.on { border-color: var(--brass-hi, #e8cb92); color: var(--brass-hi, #e8cb92); }
+.hud .calc-btn.on { border-color: var(--gold-hi, #e8cb92); color: var(--gold-hi, #e8cb92); }
 .sc-panel .sg-close svg { display: block; margin: auto; }
 .sc-now { margin-bottom: 4px; }
 .sc-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -14,9 +14,9 @@
 .sc-tile, .sc-meld, .sc-pick { padding: 0; border: 0; background: none; cursor: pointer; line-height: 0; border-radius: 4px; }
 .sc-meld { display: inline-flex; gap: 1px; padding: 2px; border: 1px dashed rgba(232, 203, 146, 0.4); }
 .sc-meld.concealed { border-style: solid; border-color: rgba(198, 163, 230, 0.6); }
-.sc-tile:focus-visible, .sc-meld:focus-visible, .sc-pick:focus-visible { outline: 2px solid var(--brass-hi, #ead09a); outline-offset: 2px; }
+.sc-tile:focus-visible, .sc-meld:focus-visible, .sc-pick:focus-visible { outline: 2px solid var(--gold-hi, #ead09a); outline-offset: 2px; }
 .sc-gap { width: 8px; }
-.sc-tile.win { box-shadow: 0 0 0 2px var(--brass-hi, #ead09a), 0 0 12px rgba(234, 208, 154, 0.5); }
+.sc-tile.win { box-shadow: 0 0 0 2px var(--gold-hi, #ead09a), 0 0 12px rgba(234, 208, 154, 0.5); }
 .sc-panel .tile2d.mini { width: 26px; border-radius: 3px; box-shadow: 0 1px 0 #c9b893, 0 2px 0 #1f5a46, 0 3px 6px rgba(0, 0, 0, 0.35); }
 .sc-result:empty { display: none; }
 .sc-result { display: flex; flex-direction: column; gap: 6px; }
@@ -28,9 +28,9 @@
 .sc-seg button + button { border-inline-start: 1px solid var(--line, rgba(201, 165, 107, 0.24)); }
 .sc-seg button[aria-pressed='true'] { background: linear-gradient(180deg, #f1d9a4, #c19858); color: #2a1d0b; }
 .sc-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; }
-.sc-check input { accent-color: var(--brass, #c9a56b); width: 16px; height: 16px; }
+.sc-check input { accent-color: var(--gold, #c9a56b); width: 16px; height: 16px; }
 .sc-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.sc-cap { font: 500 10.5px var(--ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass, #c9a56b); }
+.sc-cap { font: 500 10.5px var(--ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold, #c9a56b); }
 .sc-palette { display: flex; flex-direction: column; gap: 4px; }
 .sc-row { display: flex; flex-wrap: wrap; gap: 3px; }
 .sc-pick:hover .tile2d, .sc-tile:hover .tile2d { transform: translateY(-2px); }
@@ -59,6 +59,6 @@
 /* Phones: the calculator folds into the table menu (and your hand's status line opens it), so the bar keeps its buttons. */
 @media (max-width: 700px), (max-height: 500px) { .hud .hud-tools .calc-btn { display: none; } }
 .hud-drawer .drawer-item.calc-item { display: inline-flex; align-items: center; gap: 8px; }
-.hud-drawer .drawer-item.calc-item svg { flex: none; color: var(--brass-hi, #ead09a); }
+.hud-drawer .drawer-item.calc-item svg { flex: none; color: var(--gold-hi, #ead09a); }
 /* The calculator covers the table on phones: fully opaque, so the hand behind never shows through. */
 .sg-panel.sc-panel { background: rgb(14, 18, 16); }

@@ -14,3 +14,5 @@ __pycache__/
 /phone.png
 reviews/i18n/cache/
 reviews/i18n/log-*.txt
+# Copied from design/fonts by website/src/build.py at build time (the style guide keeps one copy):
+/website/fonts/

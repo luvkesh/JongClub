@@ -1,0 +1,96 @@
+/* JongClub design tokens: the one set of colours, type, spacing, shape and motion that
+   the game and the website both draw from. Edit a value here and both change.
+
+   The game imports this file through src/style.css; website/src/build.py puts it at the
+   top of the website's stylesheet. The rules for using each token, and the components
+   built from them, are in design/README.md.
+
+   One dark look by design: lacquer black-green, gold fittings, ivory type, jade felt. */
+:root {
+  color-scheme: dark;
+
+  /* colour */
+  --ink: #090d0b;
+  --lacquer: #0f1512;
+  --panel: rgba(16, 23, 19, 0.86);
+  --panel-solid: #121a16;
+  --raised: #17211c;
+  --sunken: #0b110e;
+  --line-soft: rgba(201, 165, 107, 0.13);
+  --line: rgba(201, 165, 107, 0.24);
+  --line-strong: rgba(201, 165, 107, 0.5);
+  --gold: #c9a56b;
+  --gold-hi: #ead09a;
+  --gold-lo: #8f6d3c;
+  --gold-ink: #1d150a;
+  --ivory: #f2ead9;
+  --muted: #b0a792;
+  --faint: #8d8675;
+  --jade: #3f8a6d;
+  --jade-hi: #7cc7a0;
+  --cinnabar: #a93a2b;
+  --up: #86cfa6;
+  --down: #ea957e;
+  --warn: #e6c46b;
+
+  /* the website's emerald rooms: deep green walls lit by lanterns */
+  --felt: #08201a;
+  --felt-2: #0a251d;
+  --felt-3: #12352a;
+  --velvet: #061812;
+  --emerald: #0f3a2c;
+  --text: #e3dccb;
+  --card: linear-gradient(180deg, rgba(22, 56, 44, 0.72), rgba(8, 26, 20, 0.86));
+  --card-edge: rgba(214, 178, 106, 0.42);
+
+  /* type */
+  /* Faces and jobs (design/README.md, Type):
+     Cinzel             --display-title  short display words in capitals: the wordmark, round names, table calls, codes
+     Cormorant Garamond --display-clear  headings and names in title case, at 600
+     Bodoni Moda        --display-prose  italic and sentence-length display lines
+     Jost               --ui             everything you read and press; tabular figures for scores
+     Playfair Display   --figure         big display numerals on the website
+     Pinyon Script      --script         the website's signature flourishes
+     Chinese, Japanese, Arabic and Hindi fall through to each system's serif (--script-serif). */
+  --script-serif: 'Noto Serif SC', 'Songti SC', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Naskh Arabic', 'Geeza Pro', 'Noto Serif Devanagari', 'Kohinoor Devanagari', Georgia, serif;
+  --display-title: 'Cinzel', 'Trajan Pro', var(--script-serif);
+  --display-clear: 'Cormorant Garamond', 'Cormorant', 'Garamond', var(--script-serif);
+  --display-prose: 'Bodoni Moda', 'Didot', 'Bodoni 72', var(--script-serif);
+  --ui: 'UI Macron', 'Jost', 'Futura', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  --figure: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
+  --script: 'Pinyon Script', 'Cormorant Garamond', Georgia, serif;
+  --han: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+  --fs-2xs: 10.5px;
+  --fs-xs: 11.5px;
+  --fs-sm: 13px;
+  --fs-base: 15px;
+  --fs-md: 17px;
+  --fs-lg: 21px;
+  --fs-xl: 26px;
+  --fs-2xl: clamp(30px, 4.4vw, 44px);
+  --track-caps: 0.2em;
+
+  /* space (4px base) */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  /* Clear of the notch and rounded corners on a phone held sideways (index.html uses viewport-fit=cover). */
+  --gutter: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+
+  /* shape and depth */
+  --r-sm: 4px;
+  --r: 8px;
+  --r-lg: 12px;
+  --hi: inset 0 1px 0 rgba(234, 208, 154, 0.08);
+  --shadow-1: 0 1px 0 rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.28);
+  --shadow-2: 0 24px 70px rgba(0, 0, 0, 0.6), 0 2px 0 rgba(0, 0, 0, 0.4);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* Fine grain, drawn inline so nothing external loads. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.9 0 0 0 0 0.75 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --surface: linear-gradient(180deg, rgba(234, 208, 154, 0.035), rgba(234, 208, 154, 0) 42%), var(--grain), var(--panel);
+  --surface-solid: linear-gradient(180deg, rgba(234, 208, 154, 0.04), rgba(234, 208, 154, 0) 38%), var(--grain), var(--panel-solid);
+}

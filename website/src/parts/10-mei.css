@@ -19,7 +19,7 @@
 .mei-fl.dragging .mei-fab { cursor: grabbing; transform: scale(1.06); }
 .mei-face { position: relative; flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--felt-3); box-shadow: 0 0 0 1px var(--gold), 0 0 0 3px rgba(6, 22, 17, 0.9), 0 0 0 4px rgba(227, 194, 124, 0.45); }
 .mei-face img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; grid-area: 1 / 1; display: block; }
-.mei-face .m { grid-area: 1 / 1; display: none; font: 600 18px/1 var(--display); color: var(--gold-hi); }
+.mei-face .m { grid-area: 1 / 1; display: none; font: 600 18px/1 var(--display-title); color: var(--gold-hi); }
 .mei-face.noimg .m { display: block; }
 .mei-face .ring { position: absolute; inset: -7px; border-radius: 50%; border: 2px solid var(--gold-hi); opacity: 0; pointer-events: none; }
 .mei-fl.talking .mei-face .ring { animation: mei-talk 1.4s ease-out infinite; }
@@ -30,7 +30,7 @@
 .mei-fl.paused .mei-face .pz { display: block; }
 .mei-lab { display: grid; gap: 3px; padding: 0 16px 0 14px; text-align: start; line-height: 1; white-space: nowrap; }
 .mei-fl[data-side="right"] .mei-lab { padding: 0 12px 0 18px; }
-.mei-lab b { font: 600 15px/1 var(--display); letter-spacing: 0.2em; color: var(--gold-hi); }
+.mei-lab b { font: 600 15px/1 var(--display-title); letter-spacing: 0.2em; color: var(--gold-hi); }
 .mei-lab small { font: 500 11px/1 var(--ui); letter-spacing: 0.16em; text-transform: uppercase; color: rgba(243, 236, 220, 0.72); }
 /* minimised: only her face; the name shows again on hover or focus */
 .mei-fl.min .mei-fab { padding: 3px; }
@@ -74,12 +74,12 @@
 .mp-head { display: flex; align-items: center; gap: 12px; padding: 16px 14px 14px 18px; border-bottom: 1px solid rgba(227, 194, 124, 0.22); }
 .mp-head .mei-face { width: 48px; height: 48px; }
 .mp-id { flex: 1; min-width: 0; }
-.mp-id h2 { font: 600 20px/1.1 var(--display); letter-spacing: 0.22em; color: var(--gold-hi); }
+.mp-id h2 { font: 600 20px/1.1 var(--display-title); letter-spacing: 0.22em; color: var(--gold-hi); }
 .mp-id p { margin-top: 5px; font: 400 13px/1.3 var(--ui); color: rgba(243, 236, 220, 0.72); }
 .mp-head .mei-ib { width: 36px; height: 36px; }
 .mp-sec { padding: 16px 18px; }
 .mp-sec + .mp-sec { border-top: 1px solid rgba(227, 194, 124, 0.16); }
-.mp-sec h3 { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; font: 600 12.5px/1.2 var(--display); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-hi); }
+.mp-sec h3 { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; font: 600 12.5px/1.2 var(--display-title); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-hi); }
 .mp-sec h3 .icon { width: 17px; height: 17px; color: var(--gold); }
 .mp-sec > p { font-size: 14.5px; line-height: 1.5; color: var(--text); }
 .mp-cap { margin-top: 8px; padding: 10px 12px; border-inline-start: 2px solid var(--gold); background: rgba(0, 0, 0, 0.22); border-radius: 0 10px 10px 0; font: 400 14.5px/1.5 var(--ui); color: var(--ivory); }

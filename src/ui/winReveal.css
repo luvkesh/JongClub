@@ -11,17 +11,17 @@
 .win-hand { display: grid; gap: 10px; margin: 18px 0; }
 .wh-row { display: grid; gap: 5px; min-width: 0; }
 .wh-label { font: 500 10.5px var(--ui); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
-.wh-row.revealed .wh-label { color: var(--brass-hi); }
+.wh-row.revealed .wh-label { color: var(--gold-hi); }
 /* India Rules East round: the passport on its own line, framed in brass; called sets in it keep their tint. */
-.wh-row.passport .wh-label { color: var(--brass-hi); }
-.wh-row.passport .wh-sets { padding: 6px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--brass-hi, #c9a56b); background: rgba(201, 165, 107, 0.08); }
+.wh-row.passport .wh-label { color: var(--gold-hi); }
+.wh-row.passport .wh-sets { padding: 6px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--gold-hi, #c9a56b); background: rgba(201, 165, 107, 0.08); }
 .wh-sets .meld.called { padding: 3px; border-radius: 6px; background: rgba(201, 165, 107, 0.14); }
 .wh-row.no-passport .wh-label { color: #d88a7a; }
 .wh-sets { display: flex; flex-wrap: wrap; gap: 6px 10px; min-width: 0; }
 .wh-sets .meld { display: inline-flex; gap: 2px; flex: none; }
 .wh-row.revealed .meld { padding: 3px; border-radius: 6px; background: rgba(201, 165, 107, 0.1); box-shadow: inset 0 0 0 1px var(--line); }
 .win-hand .tile2d { width: clamp(22px, calc((min(100vw, 640px) - 150px) / 14), 34px); }
-.win-hand .win-tile { outline: 2px solid var(--brass-hi); outline-offset: 2px; border-radius: 3px; box-shadow: 0 0 14px rgba(234, 208, 154, 0.55); }
+.win-hand .win-tile { outline: 2px solid var(--gold-hi); outline-offset: 2px; border-radius: 3px; box-shadow: 0 0 14px rgba(234, 208, 154, 0.55); }
 
 .hand-result .btn-row .hide-summary { margin-inline-end: auto; }
 .peek-ic { display: inline-flex; flex: none; width: 14px; height: 14px; }
@@ -88,18 +88,18 @@
 .passport-hand .wh-sets { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: flex-end; }
 .wh-piece { display: grid; justify-items: center; gap: 4px; }
 .wh-piece-label { font: 500 10px var(--ui); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
-.wh-piece .wh-won { color: var(--brass-hi); }
+.wh-piece .wh-won { color: var(--gold-hi); }
 .wh-piece.called .meld { padding: 3px; border-radius: 6px; background: rgba(201, 165, 107, 0.14); }
 .passport-hand .tile2d.win-tile.sideways { transform: rotate(90deg); margin-inline: 7px; }
-.passport-badge { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 14px; border-radius: 10px; font: 600 16px 'Cormorant Garamond', serif; color: var(--brass-hi, #e2c58f); background: rgba(201, 165, 107, 0.1); box-shadow: inset 0 0 0 1px var(--brass-hi, #c9a56b); }
+.passport-badge { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 14px; border-radius: 10px; font: 600 16px 'Cormorant Garamond', serif; color: var(--gold-hi, #e2c58f); background: rgba(201, 165, 107, 0.1); box-shadow: inset 0 0 0 1px var(--gold-hi, #c9a56b); }
 .passport-badge .pb-ic { width: 16px; height: 16px; display: inline-flex; }
 .passport-badge .pb-ic svg { width: 100%; height: 100%; }
 .passport-badge.none { color: #e0a090; box-shadow: inset 0 0 0 1px rgba(224, 160, 144, 0.6); background: rgba(224, 160, 144, 0.08); }
 
 /* Revealed (called) sets and how the winning tile came, so the score reads clearly. */
-.wh-piece .wh-rev { color: var(--brass-hi); opacity: 0.85; }
+.wh-piece .wh-rev { color: var(--gold-hi); opacity: 0.85; }
 .wh-last { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.wh-last .wh-how { font: 500 12px var(--ui); letter-spacing: 0.06em; color: var(--brass-hi); }
+.wh-last .wh-how { font: 500 12px var(--ui); letter-spacing: 0.06em; color: var(--gold-hi); }
 
 /* Landscape phones: the hand and the two buttons share one low bar, so most of the table stays free to look around. */
 @media (max-height: 500px) {

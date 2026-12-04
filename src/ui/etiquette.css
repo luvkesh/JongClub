@@ -16,8 +16,8 @@
   position: absolute; top: calc(100% + 8px); left: 0; z-index: 2; width: max-content; max-width: 220px;
   display: flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px;
   background: linear-gradient(180deg, rgba(234, 208, 154, 0.12), transparent 60%), var(--panel-solid, #121a16);
-  border: 1px solid var(--line-strong); color: var(--brass-hi);
-  font: italic 400 15px/1.2 var(--display); letter-spacing: 0.02em;
+  border: 1px solid var(--line-strong); color: var(--gold-hi);
+  font: italic 400 15px/1.2 var(--display-clear); letter-spacing: 0.02em;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); pointer-events: none;
   animation: etqIn 0.3s ease-out, etqOut 0.5s ease-in 2.9s forwards;
 }
