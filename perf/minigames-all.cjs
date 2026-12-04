@@ -113,7 +113,9 @@ const log = (...a) => console.log(`[${prof}]`, ...a);
             if (id === 'rush') ids = [10 + s.p.choices.indexOf(s.p.answer)];
             else if (id === 'dungeon') {
               const p = s.plan?.();
-              const nxt = p?.[0] ?? s.g.near(s.at)[0];
+              const nb = s.g.near(s.at).filter((c) => s.g.rooms[c].t !== 'door' || s.hasKey);
+              const fresh = nb.filter((c) => !s.seen.has(c));
+              const nxt = p?.[0] ?? (fresh.length ? fresh[0] : nb[Math.floor(Math.random() * nb.length)]);
               s.step(nxt);
               steps++;
               await wait(350);

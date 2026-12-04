@@ -361,8 +361,8 @@ class Match3Session implements MiniSession {
       seconds: this.played,
       cleared: Math.min(this.score, this.setup.target),
       total: this.setup.target,
-      // Points against the target, not tiles: its own label, grouped digits.
-      tally: { label: tr('Target'), text: `${fmt(Math.min(this.score, this.setup.target))} / ${fmt(this.setup.target)}` },
+      // The target in points (the score sits beside it), not "Tiles cleared": short enough for a phone's card.
+      tally: { label: tr('Target'), text: fmt(this.setup.target) },
       notes: [won ? tr('Target {n} reached', { n: this.setup.target }) : tr('Target {n} not reached', { n: this.setup.target }), ...(bonus ? [tr('{n} moves to spare: +{b}', { n: this.moves, b: bonus })] : []), ...(this.chainBest > 1 ? [tr('Longest chain ×{n}', { n: this.chainBest })] : [])],
     });
   }
