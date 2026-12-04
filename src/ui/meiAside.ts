@@ -105,7 +105,7 @@ export function meiAside(say: string, shown: Element | null, labels: boolean, ne
         'figure',
         { class: 'ma-set', style: `--i:${i}` },
         h('div', { class: 'ma-tiles' }, ...s.kinds.map((k) => tileImg(k, '', labels))),
-        h('figcaption', {}, lt(s.label)),
+        h('figcaption', { lang: lessonsTranslated() ? null : 'en' }, lt(s.label)),
       ),
     ),
   );

@@ -80,7 +80,7 @@ function markHintSeen() {
 /** The first time a table is shown, say once how to move the camera. */
 function showHintOnce(root: HTMLElement) {
   if (hintSeen()) return;
-  window.setTimeout(() => {
+  const show = () => {
     // Only the cluster on the table (not the copy in the phone drawer) shows it.
     if (!root.isConnected || root.closest('.hud-drawer') || hintSeen()) return;
     const hud = root.closest('.hud') ?? document.body;
@@ -96,8 +96,20 @@ function showHintOnce(root: HTMLElement) {
       window.setTimeout(() => hint.remove(), 600);
     };
     hint.addEventListener('click', done);
-    window.setTimeout(done, 6500);
-  }, 2500);
+    // Not over the opening ceremony (on a short screen it covered the Roll button): it waits for the deal,
+    // and its time on screen starts then.
+    let shown = 0;
+    const wait = () => {
+      if (!hint.isConnected || hint.classList.contains('gone')) return;
+      const opening = !!document.querySelector('.opening');
+      hint.style.display = opening ? 'none' : '';
+      if (!opening) shown += 500;
+      if (shown >= 6500) done();
+      else window.setTimeout(wait, 500);
+    };
+    wait();
+  };
+  window.setTimeout(show, 2500);
 }
 
 /**

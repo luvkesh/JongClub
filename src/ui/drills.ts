@@ -4,6 +4,7 @@
 // (learn/drillGen.ts), so its answer is the engine's own. Opened from the
 // Learn screen, and from Profile's "Practise this" for one kind of drill.
 
+import { icon } from './icons';
 import { sound } from '../audio/sound';
 import { DRILL_LABEL, PASSPORT_DRILL_TYPES, VALUE_VARIATIONS, isRight, makeDrill, type Drill, type DrillType } from '../learn/drillGen';
 import { accuracy, drillStreak, dueItems, finishSet, loadDrills, planSet, recordAnswer, saveDrills, today, POINTS_FOR_SET, POINTS_PER_RIGHT, SET_SIZE, type PlannedDrill } from '../learn/drillSchedule';
@@ -130,7 +131,7 @@ export function openDrills(ctx: AppCtx, opts: DrillOpts = {}) {
       { class: 'lesson-progress dr-dots', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(plan.length), 'aria-valuenow': String(results.length) },
       ...plan.map((_, j) => h('i', { class: j < results.length ? (results[j] ? 'right' : 'wrong') : j === results.length ? 'now' : '' })),
     );
-  const top = () => h('div', { class: 'dr-top' }, dots(), h('button', { class: 'icon-btn', 'aria-label': tr('Leave the drills'), onclick: close }, '✕'));
+  const top = () => h('div', { class: 'dr-top' }, dots(), h('button', { class: 'icon-btn', 'aria-label': tr('Leave the drills'), onclick: close, html: icon('close') }));
 
   const show = (i: number) => {
     if (i >= plan.length) return end();

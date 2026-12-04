@@ -53,7 +53,7 @@ export function askMeiSection(app: App): HTMLElement {
   const context = () => ({ lesson: app.learnLesson, variation: lastTable().variation ?? null });
 
   const thread = h('div', { class: 'am-thread', role: 'log', 'aria-live': 'polite', 'aria-label': tr('Conversation with Mei') });
-  const input = h('textarea', { class: 'am-input', rows: '1', placeholder: tr('Ask a question…'), 'aria-label': tr('Ask a question…'), maxlength: '1500', enterkeyhint: 'send' });
+  const input = h('textarea', { class: 'am-input', rows: '1', dir: 'auto', placeholder: tr('Ask a question…'), 'aria-label': tr('Ask a question…'), maxlength: '1500', enterkeyhint: 'send' });
   const send = h('button', { type: 'button', class: 'am-send', 'aria-label': tr('Send'), title: tr('Send'), html: icon('arrowRight') });
   const stop = h('button', { type: 'button', class: 'btn sm ghost am-stop', hidden: true, onclick: () => c.stop() }, tr('Stop'));
   const clearBtn = h('button', { type: 'button', class: 'btn sm ghost am-clear', hidden: !c.messages.length }, tr('Clear the conversation'));
@@ -69,7 +69,7 @@ export function askMeiSection(app: App): HTMLElement {
   };
 
   function bubble(m: Message): HTMLElement {
-    if (m.role === 'user') return h('div', { class: 'am-msg you' }, h('span', { class: 'am-sr' }, tr('You') + ': '), h('p', {}, m.text));
+    if (m.role === 'user') return h('div', { class: 'am-msg you' }, h('span', { class: 'am-sr' }, tr('You') + ': '), h('p', { dir: 'auto' }, m.text));
     const el = h('div', { class: `am-msg mei${m.error ? ' failed' : ''}` }, h('div', { class: 'narrator', 'aria-hidden': 'true' }, 'M'));
     const box = h('div', { class: 'am-say' });
     if (m.error) {
@@ -80,8 +80,8 @@ export function askMeiSection(app: App): HTMLElement {
     } else {
       const { body: text, lesson } = parseReply(m.text);
       for (const b of blocks(text)) {
-        if (b.kind === 'p') box.append(h('p', {}, ...b.runs.map((r) => (r.bold ? h('b', {}, r.text) : r.text))));
-        else box.append(h('ul', {}, ...b.items.map((runs) => h('li', {}, ...runs.map((r) => (r.bold ? h('b', {}, r.text) : r.text))))));
+        if (b.kind === 'p') box.append(h('p', { dir: 'auto' }, ...b.runs.map((r) => (r.bold ? h('b', {}, r.text) : r.text))));
+        else box.append(h('ul', {}, ...b.items.map((runs) => h('li', { dir: 'auto' }, ...runs.map((r) => (r.bold ? h('b', {}, r.text) : r.text))))));
       }
       if (lesson && LESSONS[lesson]) {
         box.append(h('button', { type: 'button', class: 'am-lesson', onclick: () => (sound.play('button'), app.ctx().openLesson(lesson)) }, h('span', { html: icon('lesson') }), `${tr('Open the lesson')}: ${lt(LESSONS[lesson].title)}`));

@@ -427,7 +427,7 @@ function learningPath(app: App, levels: Level[], current: Lesson, open: (l: Less
 
   const draw = () => {
     const q = path.q.trim().toLowerCase();
-    const hit = (l: Level) => (!path.cat || l.cat === path.cat) && (!q || `${l.n} ${l.t} ${l.d}`.toLowerCase().includes(q));
+    const hit = (l: Level) => (!path.cat || l.cat === path.cat) && (!q || `${l.n} ${l.t} ${l.d} ${l.lesson ? (LESSONS[l.lesson]?.title ?? '') : ''}`.toLowerCase().includes(q));
     let tops = levels.filter((l) => !parentOf(l));
     const kidsOf = (p: Level) => levels.filter((l) => parentOf(l) === p && hit(l));
     tops = tops.filter((l) => hit(l) || kidsOf(l).length);

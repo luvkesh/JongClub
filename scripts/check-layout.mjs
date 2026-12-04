@@ -2,6 +2,7 @@
 // reports anything that spills out of its card or clips its own text, and any
 // sideways page scroll. Run it before every publish:
 //   npx vite --port 5311 &   then   node scripts/check-layout.mjs [baseUrl]
+// LAYOUT_LANG=ar (or hi, ja, zh-Hans, zh-Hant) checks the same screens in that language.
 // Exits 1 when something overflows, listing screen, size and the element.
 import { createRequire } from 'node:module';
 
@@ -25,12 +26,13 @@ const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsaf
 for (const [size, [w, hh]] of Object.entries(SIZES)) {
   const touch = w < 1000;
   const ctx = await b.newContext({ viewport: { width: w, height: hh }, hasTouch: touch, isMobile: w < 500 });
-  await ctx.addInitScript(() => {
+  await ctx.addInitScript((lang) => {
     try {
       localStorage.setItem('jongclub.quality.v1', 'low');
       localStorage.setItem('jongclub.onboarded', '1');
+      if (lang) localStorage.setItem('jongclub.lang.v1', lang);
     } catch {}
-  });
+  }, process.env.LAYOUT_LANG || '');
   const pg = await ctx.newPage();
   for (const s of SCREENS) {
     const [scr, step] = s.split('>');

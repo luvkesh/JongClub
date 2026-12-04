@@ -92,6 +92,19 @@ export function passportThreats(game: MahjongGame, seat: number): PassportThreat
 /** Threats a discard of `kind` would feed. */
 export const threatsOn = (threats: PassportThreat[], kind: number) => threats.filter((t) => t.kinds.includes(kind));
 
+/**
+ * JongBot's discard in a passport round: the planner's best, unless it feeds a passport another
+ * player is showing and a discard nearly as quick doesn't. The hint and the hand review both use it,
+ * so following the hint is never reviewed as a slip.
+ */
+export function passportSafeDiscard<T extends { kind: number; shanten: number; ukeire: number }>(game: MahjongGame, seat: number, ranked: T[], folding: boolean): T {
+  const best = ranked[0];
+  if (!best || folding || !isPassportRound(game)) return best;
+  const threats = passportThreats(game, seat);
+  if (!threats.length || !threatsOn(threats, best.kind).length) return best;
+  return ranked.find((r) => r.shanten === best.shanten && r.ukeire * 10 >= best.ukeire * 6 && !threatsOn(threats, r.kind).length) ?? best;
+}
+
 /** The likeliest passport each other player is showing, by seat (the first read for that seat). */
 export function likelyPassports(game: MahjongGame, seat: number): Map<number, PassportThreat> {
   const out = new Map<number, PassportThreat>();

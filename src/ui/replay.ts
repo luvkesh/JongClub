@@ -11,15 +11,12 @@ import { gameAt, replayHand, type ReplayRecord, type ReplayStep } from '../net/r
 import type { TableRenderer } from '../render/table3d';
 import { clear, h, tileImg } from './dom';
 import { tr } from '../i18n';
+import { icon } from './icons';
 import { getProfile } from '../engine/rules';
 
-const VERDICT_LABEL: Record<DecisionReview['verdict'], string> = {
-  best: tr('Best move'),
-  good: tr('Good'),
-  inaccuracy: tr('Inaccuracy'),
-  mistake: tr('Mistake'),
-  blunder: tr('Blunder'),
-};
+// Looked up when shown, so the labels follow the player's language (a table built at load stays English).
+const VERDICT_LABEL = (v: DecisionReview['verdict']) =>
+  ({ best: tr('Best move'), good: tr('Good'), inaccuracy: tr('Inaccuracy'), mistake: tr('Mistake'), blunder: tr('Blunder') })[v];
 
 export class ReplayViewer {
   private hand = 0;
@@ -41,6 +38,8 @@ export class ReplayViewer {
     table.humanSeat = rec.me >= 0 ? rec.me : 0;
     table.watchOnly = false;
     this.build();
+    this.side();
+    window.addEventListener('resize', this.onResize);
     this.loadHand(Math.max(0, Math.min(rec.hands.length - 1, start?.hand ?? 0)));
     if (start) this.go(start.step);
     table.setView('seat', 1.2);
@@ -71,7 +70,7 @@ export class ReplayViewer {
         'div',
         { class: 'hud-top' },
         h('div', { class: 'round-badge' }, this.els.title, h('div', { class: 'round-meta' }, tr('Replay · every hand shown'))),
-        h('div', { class: 'hud-tools' }, h('button', { class: 'icon-btn', 'aria-label': tr('Close replay'), onclick: () => this.close() }, '✕')),
+        h('div', { class: 'hud-tools' }, h('button', { class: 'icon-btn', 'aria-label': tr('Close replay'), onclick: () => this.close(), html: icon('close') })),
       ),
       h(
         'div',
@@ -82,9 +81,9 @@ export class ReplayViewer {
         h(
           'div',
           { class: 'rp-controls' },
-          h('button', { class: 'btn sm ghost', 'aria-label': tr('Previous move'), onclick: () => this.go(this.at - 1) }, '‹'),
+          h('button', { class: 'btn sm ghost rp-step', 'aria-label': tr('Previous move'), onclick: () => this.go(this.at - 1), html: icon('chevronRight', 'ico-back') }),
           play,
-          h('button', { class: 'btn sm ghost', 'aria-label': tr('Next move'), onclick: () => this.go(this.at + 1) }, '›'),
+          h('button', { class: 'btn sm ghost rp-step', 'aria-label': tr('Next move'), onclick: () => this.go(this.at + 1), html: icon('chevronRight') }),
           h('button', { class: 'btn sm ghost', onclick: () => this.nextKey() }, tr('Next key moment')),
           this.els.count,
         ),
@@ -153,7 +152,7 @@ export class ReplayViewer {
     if (rv) {
       box.className = `rp-review v-${rv.verdict}`;
       box.append(
-        h('div', { class: 'bot-head' }, h('span', { class: 'bot-mark' }, '◆'), tr('JongBot'), h('span', { class: `verdict v-${rv.verdict}` }, VERDICT_LABEL[rv.verdict])),
+        h('div', { class: 'bot-head' }, h('span', { class: 'bot-mark' }, '◆'), tr('JongBot'), h('span', { class: `verdict v-${rv.verdict}` }, VERDICT_LABEL(rv.verdict))),
         h('p', { class: 'bot-line' }, rv.explanation),
         rv.bestKind !== null && rv.bestKind !== rv.chosenKind ? h('div', { class: 'rp-better' }, tr('Better: '), tileImg(rv.bestKind, 'mini', this.labels), tileLabel(rv.bestKind)) : '',
       );
@@ -235,8 +234,27 @@ export class ReplayViewer {
     if (this.els) this.els.play.textContent = tr('Play');
   }
 
+  private onResize = () => this.side();
+
+  /**
+   * Wide screens: the controls and JongBot's review stand in a column beside the table, as the
+   * match console does, and the table narrows to make room. Over the table they hid the rivers.
+   */
+  private side(on = window.innerWidth >= 900 && window.innerWidth / window.innerHeight >= 1.2) {
+    const body = document.body;
+    const cw = on ? Math.round(Math.min(380, Math.max(300, window.innerWidth * 0.28))) : 0;
+    const was = body.classList.contains('replay-side');
+    body.classList.toggle('replay-side', on);
+    body.classList.toggle('with-console', on);
+    if (on) body.style.setProperty('--console-w', `${cw}px`);
+    else if (was) body.style.removeProperty('--console-w');
+    if (on || was) this.table.resize();
+  }
+
   close() {
     this.stop();
+    window.removeEventListener('resize', this.onResize);
+    this.side(false);
     clear(this.root);
     this.onExit();
   }

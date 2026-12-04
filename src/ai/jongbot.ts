@@ -17,7 +17,7 @@ import { safetySentence, threatSentence, riskLabelFor } from './danger';
 import { cardUses, currentShanten, currentWaits, exchangePick, handWilds, shantenWith, openHandHasYakuPath, unseenCounts, waitingView, winningWaits } from './evaluate';
 import { shantenAfterKong } from './players';
 import { ADVISOR, ADVISOR_CLAIMS, planClaim, planDiscard, riichiAdvice } from './strategy';
-import { isPassportRound, passportThreats, threatsOn } from './passportAdvice';
+import { isPassportRound, passportSafeDiscard, passportThreats, threatsOn } from './passportAdvice';
 import { targetKit, targetReads, type TargetKit, type TargetPlan } from './targets';
 
 export type HintDepth = 'beginner' | 'learning' | 'advanced';
@@ -178,14 +178,10 @@ export function turnHint(game: MahjongGame, seat: number, depth: HintDepth): Hin
     }
   }
   const ranked = plan.ranked;
-  let best = ranked[0];
   // Passport rounds: don't feed a passport another player is showing when a discard just as good is safe.
+  const best = passportSafeDiscard(game, seat, ranked, plan.mode === 'fold');
   const passport = isPassportRound(game);
   const threats = passport ? passportThreats(game, seat) : [];
-  if (threats.length && plan.mode !== 'fold' && threatsOn(threats, best.kind).length) {
-    const alt = ranked.find((r) => r.shanten === best.shanten && r.ukeire * 10 >= best.ukeire * 6 && !threatsOn(threats, r.kind).length);
-    if (alt) best = alt;
-  }
   const pl = game.players[seat];
   const name = tileT(best.kind);
   const hint: Hint = { headline: tr('Discard the {tile}.', { tile: name }), focusKind: best.kind, action: 'discard' };

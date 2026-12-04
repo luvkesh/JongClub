@@ -275,6 +275,12 @@
   .mini-sheet .mini-pay-n { font-size: 28px; }
   .mini-sheet .btn-row { margin-top: 0; }
 }
+/* Sideways phones: the result notes sit in two columns, so a three-note result fits a 390px-high screen. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .mini-sheet .mini-notes { columns: 2; column-gap: 28px; font-size: 13px; }
+  .mini-sheet .mini-notes li { break-inside: avoid; }
+  .mini-sheet .mini-result-stats .stat { padding-block: 8px; }
+}
 
 /* Short landscape screens: a slimmer top bar (touch targets keep their size). */
 @media (max-height: 500px) and (orientation: landscape) {

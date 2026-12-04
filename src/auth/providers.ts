@@ -2,6 +2,7 @@
 // when its client ID is configured (src/auth/config.ts).
 
 import { AUTH_CONFIG } from './config';
+import { tr } from '../i18n';
 import { jwtClaims, providerAccount, type Account } from './account';
 import { ApiError, cloudIdToken, serverUrl } from '../net/api';
 
@@ -14,7 +15,7 @@ function loadScript(src: string): Promise<void> {
       s.src = src;
       s.async = true;
       s.onload = () => resolve();
-      s.onerror = () => reject(new Error('The sign-in service could not be reached. Check your connection and try again.'));
+      s.onerror = () => reject(new Error(tr('The sign-in service could not be reached. Check your connection and try again.')));
       document.head.append(s);
     });
     loaded.set(src, p);
@@ -39,7 +40,7 @@ export async function mountGoogleButton(slot: HTMLElement, onAccount: (a: Accoun
   try {
     await loadScript('https://accounts.google.com/gsi/client');
     const gid = (window as unknown as { google?: { accounts: { id: GoogleId } } }).google?.accounts.id;
-    if (!gid) throw new Error('Google sign-in did not load.');
+    if (!gid) throw new Error(tr('Google sign-in did not load.'));
     gid.initialize({
       client_id: AUTH_CONFIG.googleClientId,
       // With a club server, the server checks the token's signature and holds the account.
@@ -55,7 +56,7 @@ export async function mountGoogleButton(slot: HTMLElement, onAccount: (a: Accoun
 export async function appleSignIn(): Promise<Account> {
   await loadScript('https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js');
   const apple = (window as unknown as { AppleID?: { auth: AppleAuth } }).AppleID?.auth;
-  if (!apple) throw new Error('Apple sign-in did not load.');
+  if (!apple) throw new Error(tr('Apple sign-in did not load.'));
   apple.init({ clientId: AUTH_CONFIG.appleServicesId, scope: 'name email', redirectURI: AUTH_CONFIG.appleRedirectUri, usePopup: true });
   try {
     const r = await apple.signIn();
@@ -67,6 +68,6 @@ export async function appleSignIn(): Promise<Account> {
   } catch (e) {
     if (e instanceof ApiError) throw e;
     const code = (e as { error?: string }).error;
-    throw new Error(code === 'popup_closed_by_user' ? 'Apple sign-in was closed before it finished.' : 'Apple sign-in didn’t complete. Please try again.');
+    throw new Error(code === 'popup_closed_by_user' ? tr('Apple sign-in was closed before it finished.') : tr('Apple sign-in didn’t complete. Please try again.'));
   }
 }

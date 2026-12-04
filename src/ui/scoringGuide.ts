@@ -7,6 +7,7 @@
 // Sets and hands are drawn with the player's own tile set, so the pictures
 // match the tiles on the table.
 
+import { icon } from './icons';
 import { sevenPairsShanten, standardShanten, thirteenOrphansShanten } from '../engine/hand';
 import { DUBAI_CARD } from '../engine/rules/taiwaneseDubai';
 import type { RuleProfile } from '../engine/rules/types';
@@ -170,7 +171,7 @@ export class ScoringGuide {
         'header',
         { class: 'sg-head' },
         h('div', {}, h('p', { class: 'eyebrow' }, `${tr(p.name)} · ${tr(g.unit)}`), h('h3', {}, tr('Rule book'))),
-        h('button', { class: 'icon-btn sg-close', 'aria-label': tr('Close the rule book'), onclick: () => this.toggle(false) }, '✕'),
+        h('button', { class: 'icon-btn sg-close', 'aria-label': tr('Close the rule book'), onclick: () => this.toggle(false), html: icon('close') }),
       ),
       body,
     );
