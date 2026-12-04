@@ -5,15 +5,15 @@
 
 .results {
   --rl-green: #0f2219;
-  --rl-green-hi: #17362a;
+  --rl-green-hi: var(--felt-3);
   --rl-gold: linear-gradient(180deg, #f6e2ad 0%, #dcb877 55%, #a87d3f 100%);
   /* Seigaiha waves, the texture in the corners of the Jong Points and insight panels. */
   --rl-waves: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12' viewBox='0 0 24 12'%3E%3Cg fill='none' stroke='%23c9a56b' stroke-width='0.7'%3E%3Ccircle cx='12' cy='12' r='11'/%3E%3Ccircle cx='12' cy='12' r='7.5'/%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Ccircle cx='0' cy='6' r='11'/%3E%3Ccircle cx='0' cy='6' r='7.5'/%3E%3Ccircle cx='0' cy='6' r='4'/%3E%3Ccircle cx='24' cy='6' r='11'/%3E%3Ccircle cx='24' cy='6' r='7.5'/%3E%3Ccircle cx='24' cy='6' r='4'/%3E%3C/g%3E%3C/svg%3E");
   overflow: hidden;
   background:
-    radial-gradient(90% 40% at 85% 0%, rgba(201, 165, 107, 0.12), transparent 70%),
-    radial-gradient(120% 60% at 50% 100%, rgba(63, 138, 109, 0.1), transparent 70%),
-    linear-gradient(180deg, #11221b, #0b1712 60%, #0a140f);
+    radial-gradient(90% 40% at 85% 0%, rgb(var(--gold-rgb) / 0.12), transparent 70%),
+    radial-gradient(120% 60% at 50% 100%, rgb(var(--jade-rgb) / 0.1), transparent 70%),
+    linear-gradient(180deg, #11221b, #0b1712 60%, var(--lacquer));
 }
 
 /* The moonlit pavilion behind the heading. */
@@ -40,7 +40,7 @@
 .results .results-title .ord {
   font-size: 1em; vertical-align: 0; font-style: italic; font-weight: 500;
   background: var(--rl-gold); -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 2px 8px rgba(201, 165, 107, 0.25));
+  filter: drop-shadow(0 2px 8px rgb(var(--gold-rgb) / 0.25));
 }
 .results-title .sep { color: var(--ivory); }
 .results-title .who { color: var(--ivory); min-width: 0; overflow-wrap: anywhere; }
@@ -49,13 +49,13 @@
 .results .standings {
   margin: 0 0 var(--s4); padding: 8px; border-top: 0;
   border: 1px solid var(--line); border-radius: var(--r-md, 8px);
-  background: linear-gradient(180deg, rgba(234, 208, 154, 0.03), rgba(0, 0, 0, 0.12));
+  background: linear-gradient(180deg, rgb(var(--gold-hi-rgb) / 0.03), rgba(0, 0, 0, 0.12));
 }
 .results .standings li { grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; padding: 12px 14px; font-size: 17px; }
 .results .standings li:last-child { border-bottom: 0; }
 .results .standings li.me {
-  padding: 12px 14px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line-strong), 0 0 18px rgba(201, 165, 107, 0.12);
-  background: linear-gradient(90deg, rgba(201, 165, 107, 0.2), rgba(201, 165, 107, 0.07) 60%, rgba(201, 165, 107, 0.12));
+  padding: 12px 14px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line-strong), 0 0 18px rgb(var(--gold-rgb) / 0.12);
+  background: linear-gradient(90deg, rgb(var(--gold-rgb) / 0.2), rgb(var(--gold-rgb) / 0.07) 60%, rgb(var(--gold-rgb) / 0.12));
   border-bottom-color: transparent;
 }
 .results .standings li.me .num { color: var(--gold-hi); font-size: 19px; }
@@ -65,16 +65,16 @@
 
 /* The four reward cards, each with its icon. */
 .results .rewards { gap: 10px; }
-.results .reward { gap: 8px; padding: 14px 14px 15px; border-radius: 8px; border-color: var(--line); background: linear-gradient(180deg, rgba(234, 208, 154, 0.04), rgba(0, 0, 0, 0.1)); }
+.results .reward { gap: 8px; padding: 14px 14px 15px; border-radius: 8px; border-color: var(--line); background: linear-gradient(180deg, rgb(var(--gold-hi-rgb) / 0.04), rgba(0, 0, 0, 0.1)); }
 .results .reward .k { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; color: var(--ivory); opacity: 0.85; }
 .reward .ric { display: inline-flex; width: 18px; height: 18px; color: var(--gold); }
 .reward .ric svg { width: 100%; height: 100%; }
 .results .reward .v.sm { font-size: 17px; }
 .results .reward.big {
   position: relative; overflow: hidden;
-  border: 1px solid rgba(234, 208, 154, 0.7);
-  background: radial-gradient(120% 90% at 20% 0%, rgba(124, 199, 160, 0.16), transparent 60%), linear-gradient(160deg, var(--rl-green-hi), var(--rl-green));
-  box-shadow: 0 0 0 1px rgba(234, 208, 154, 0.12), 0 0 26px rgba(201, 165, 107, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  border: 1px solid rgb(var(--gold-hi-rgb) / 0.7);
+  background: radial-gradient(120% 90% at 20% 0%, rgb(var(--jade-hi-rgb) / 0.16), transparent 60%), linear-gradient(160deg, var(--rl-green-hi), var(--rl-green));
+  box-shadow: 0 0 0 1px rgb(var(--gold-hi-rgb) / 0.12), 0 0 26px rgb(var(--gold-rgb) / 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 .results .reward.big::after {
   content: ''; position: absolute; inset: auto 0 0 auto; width: 70%; height: 46%; pointer-events: none; opacity: 0.35;
@@ -88,16 +88,16 @@
   background: var(--rl-gold); -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
 }
-.results .xpbar { height: 6px; margin-top: 4px; background: rgba(242, 234, 217, 0.12); }
+.results .xpbar { height: 6px; margin-top: 4px; background: rgb(var(--ivory-rgb) / 0.12); }
 .results .xpbar i { background: linear-gradient(90deg, #2f7a5c, var(--jade-hi)); }
 
 /* Points earned, achievements and the season and Academy lines, in one panel. */
-.res-panel { margin-top: var(--s4); padding: 6px 18px 16px; border: 1px solid var(--line); border-radius: 8px; background: linear-gradient(180deg, rgba(234, 208, 154, 0.03), rgba(0, 0, 0, 0.1)); }
+.res-panel { margin-top: var(--s4); padding: 6px 18px 16px; border: 1px solid var(--line); border-radius: 8px; background: linear-gradient(180deg, rgb(var(--gold-hi-rgb) / 0.03), rgba(0, 0, 0, 0.1)); }
 .results .res-panel .breakdown { margin: 0; gap: 0; font-size: 15px; color: var(--ivory); }
 .results .res-panel .breakdown li { padding: 10px 0; border-bottom: 1px solid var(--line-soft); }
 .results .res-panel .breakdown li .num { color: var(--ivory); }
 .results .res-panel .unlocked { margin-top: 14px; gap: 10px; }
-.results .res-panel .unlocked .chip { padding: 8px 18px; border-radius: 999px; border-color: var(--line-strong); background: rgba(201, 165, 107, 0.05); font-size: 14px; color: var(--ivory); gap: 10px; }
+.results .res-panel .unlocked .chip { padding: 8px 18px; border-radius: 999px; border-color: var(--line-strong); background: rgb(var(--gold-rgb) / 0.05); font-size: 14px; color: var(--ivory); gap: 10px; }
 .results .unlocked .chip .dm { width: 9px; height: 9px; background: var(--gold-hi); transform: rotate(45deg); flex: none; }
 .results .res-panel .daily-line, .results .res-panel .tourney-line { display: flex; align-items: flex-start; gap: 12px; margin: 14px 0 0; font-size: 14.5px; color: var(--ivory); line-height: 1.45; }
 .results .res-panel .tourney-line { color: var(--muted); }
@@ -108,8 +108,8 @@
 /* Game insight: a jade panel, the bulb in a ring, a fine divider. */
 .results .insight {
   position: relative; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 18px;
-  padding: 18px 22px; border: 1px solid rgba(124, 199, 160, 0.45); border-radius: 8px;
-  background: radial-gradient(80% 140% at 0% 50%, rgba(124, 199, 160, 0.12), transparent 70%), linear-gradient(160deg, #123426, #0d2219);
+  padding: 18px 22px; border: 1px solid rgb(var(--jade-hi-rgb) / 0.45); border-radius: 8px;
+  background: radial-gradient(80% 140% at 0% 50%, rgb(var(--jade-hi-rgb) / 0.12), transparent 70%), linear-gradient(160deg, #123426, #0d2219);
 }
 .results .insight::after {
   content: ''; position: absolute; right: 0; bottom: 0; width: 34%; height: 80%; pointer-events: none; opacity: 0.28;
@@ -118,9 +118,9 @@
 }
 .insight .iic {
   display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%;
-  border: 1px solid rgba(124, 199, 160, 0.6); color: var(--jade-hi); position: relative; margin-right: 2px;
+  border: 1px solid rgb(var(--jade-hi-rgb) / 0.6); color: var(--jade-hi); position: relative; margin-right: 2px;
 }
-.insight .iic::after { content: ''; position: absolute; top: 2px; bottom: 2px; right: -19px; width: 1px; background: rgba(124, 199, 160, 0.4); }
+.insight .iic::after { content: ''; position: absolute; top: 2px; bottom: 2px; right: -19px; width: 1px; background: rgb(var(--jade-hi-rgb) / 0.4); }
 .insight .iic svg { width: 26px; height: 26px; }
 .insight .itext { padding-left: 18px; min-width: 0; }
 .results .insight .eyebrow::before { display: none; }
@@ -131,9 +131,9 @@
 .results .key-moments > .eyebrow { color: var(--gold-hi); letter-spacing: 0.3em; gap: 14px; }
 .results .key-moments > .eyebrow::before { width: 9px; height: 9px; background: var(--gold-hi); clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); transform: none; }
 .results .key-moments > .eyebrow::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line-strong), transparent); }
-.results .km-card { gap: 12px; padding: 16px 20px 18px; border: 1px solid var(--line-strong); border-radius: 8px; background: linear-gradient(180deg, rgba(234, 208, 154, 0.04), rgba(0, 0, 0, 0.12)); }
+.results .km-card { gap: 12px; padding: 16px 20px 18px; border: 1px solid var(--line-strong); border-radius: 8px; background: linear-gradient(180deg, rgb(var(--gold-hi-rgb) / 0.04), rgba(0, 0, 0, 0.12)); }
 .results .km-card.km-bad, .results .km-card.km-soft { border-color: var(--line-strong); }
-.results .km-card.km-good { border-color: rgba(124, 199, 160, 0.45); }
+.results .km-card.km-good { border-color: rgb(var(--jade-hi-rgb) / 0.45); }
 .results .km-head { gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line-soft); }
 .results .km-head h4 { font: 600 19px/1.25 var(--display-clear); }
 .results .km-mark { width: 30px; height: 30px; font-size: 15px; }
@@ -164,8 +164,8 @@
 }
 
 /* Right to left: the rules, panels and the play arrow mirror. */
-[dir='rtl'] .results .standings li.me { padding: 12px 14px; box-shadow: inset 0 0 0 1px var(--line-strong), 0 0 18px rgba(201, 165, 107, 0.12); background: linear-gradient(270deg, rgba(201, 165, 107, 0.2), rgba(201, 165, 107, 0.07) 60%, rgba(201, 165, 107, 0.12)); }
-[dir='rtl'] .results .insight { border: 1px solid rgba(124, 199, 160, 0.45); border-radius: 8px; background: radial-gradient(80% 140% at 100% 50%, rgba(124, 199, 160, 0.12), transparent 70%), linear-gradient(200deg, #123426, #0d2219); }
+[dir='rtl'] .results .standings li.me { padding: 12px 14px; box-shadow: inset 0 0 0 1px var(--line-strong), 0 0 18px rgb(var(--gold-rgb) / 0.12); background: linear-gradient(270deg, rgb(var(--gold-rgb) / 0.2), rgb(var(--gold-rgb) / 0.07) 60%, rgb(var(--gold-rgb) / 0.12)); }
+[dir='rtl'] .results .insight { border: 1px solid rgb(var(--jade-hi-rgb) / 0.45); border-radius: 8px; background: radial-gradient(80% 140% at 100% 50%, rgb(var(--jade-hi-rgb) / 0.12), transparent 70%), linear-gradient(200deg, #123426, #0d2219); }
 [dir='rtl'] .insight .iic { margin-right: 0; margin-left: 2px; }
 [dir='rtl'] .insight .iic::after { right: auto; left: -19px; }
 [dir='rtl'] .insight .itext { padding-left: 0; padding-right: 18px; }

@@ -8,7 +8,7 @@
   padding: var(--s5); border: 1px solid var(--line); border-radius: var(--r-lg);
   background:
     radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--season-accent) 16%, transparent), transparent 55%),
-    linear-gradient(160deg, color-mix(in srgb, var(--season-deep) 82%, transparent), rgba(9, 13, 11, 0.9)),
+    linear-gradient(160deg, color-mix(in srgb, var(--season-deep) 82%, transparent), rgb(var(--ink-rgb) / 0.9)),
     var(--grain);
   box-shadow: var(--hi), var(--shadow-1);
   overflow: hidden;
@@ -34,7 +34,7 @@
 /* The reward track: twenty steps in a row that scrolls sideways on phones. */
 .season-track {
   list-style: none; margin: 0; padding: 4px 2px 12px; display: grid; grid-auto-flow: column; grid-auto-columns: 132px; gap: var(--s2);
-  overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: rgba(201, 165, 107, 0.3) transparent;
+  overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: rgb(var(--gold-rgb) / 0.3) transparent;
 }
 .sr {
   position: relative; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
@@ -46,7 +46,7 @@
 .sr-n { position: absolute; top: 6px; left: 8px; font: italic 400 14px/1 var(--display-clear); color: var(--faint); }
 .sr.reached .sr-n { color: var(--season-accent); }
 .sr-art { width: 76px; height: 64px; border-radius: 6px; display: grid; place-items: center; margin-top: 8px; flex: none; }
-.sr-art.jp { align-content: center; gap: 0; border: 1px solid var(--line); background: radial-gradient(circle at 50% 35%, rgba(201, 165, 107, 0.16), transparent 70%); }
+.sr-art.jp { align-content: center; gap: 0; border: 1px solid var(--line); background: radial-gradient(circle at 50% 35%, rgb(var(--gold-rgb) / 0.16), transparent 70%); }
 .sr-art.jp span { font: 500 20px/1 var(--ui); color: var(--gold-hi); font-variant-numeric: tabular-nums lining-nums; }
 .sr-art.jp em { font: 500 var(--fs-2xs)/1.4 var(--ui); letter-spacing: 0.2em; color: var(--muted); font-style: normal; }
 .sr-art.frame svg { width: 60px; height: 60px; }
@@ -74,7 +74,7 @@
   .season-finals { padding-right: calc(var(--s5) + 150px); min-height: 150px; justify-content: center; }
   .sf-art {
     display: block; position: absolute; right: var(--s5); top: 50%; translate: 0 -50%; width: 118px; height: 118px; border-radius: 50%; overflow: hidden;
-    box-shadow: 0 0 0 2px #c9a56b, 0 0 0 5px rgba(9, 13, 11, 0.9), 0 0 0 6px rgba(201, 165, 107, 0.5), 0 8px 22px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 0 0 2px var(--gold), 0 0 0 5px rgb(var(--ink-rgb) / 0.9), 0 0 0 6px rgb(var(--gold-rgb) / 0.5), 0 8px 22px rgba(0, 0, 0, 0.5);
   }
   .sf-art svg { display: block; width: 100%; height: 100%; }
 }
@@ -92,7 +92,7 @@
 .season-card {
   display: flex; flex-direction: column; gap: 6px; width: min(720px, 100%); text-align: left; cursor: pointer;
   padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--r);
-  background: linear-gradient(100deg, color-mix(in srgb, var(--season-deep) 70%, transparent), rgba(16, 23, 19, 0.86) 60%), var(--grain);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--season-deep) 70%, transparent), rgb(var(--lacquer-rgb) / 0.86) 60%), var(--grain);
   box-shadow: var(--hi), var(--shadow-1); transition: border-color 0.2s, transform 0.2s var(--ease);
 }
 .season-card:hover { border-color: var(--line-strong); transform: translateY(-1px); }

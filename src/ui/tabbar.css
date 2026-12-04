@@ -16,7 +16,7 @@
   .tabbar {
     position: relative; display: flex; flex: none;
     padding: 4px max(env(safe-area-inset-right, 0px), 6px) max(env(safe-area-inset-bottom, 0px), 10px) max(env(safe-area-inset-left, 0px), 6px);
-    background: linear-gradient(180deg, rgba(12, 18, 15, 0.94), rgba(9, 13, 11, 0.98));
+    background: linear-gradient(180deg, rgb(var(--sunken-rgb) / 0.94), rgb(var(--ink-rgb) / 0.98));
     -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   }
   .tabbar::before {
@@ -56,7 +56,7 @@
   .topbar .nav-item.on-group { color: var(--gold-hi); }
   .topbar .nav-item.on-group::after { transform: translateX(-50%) rotate(45deg) scale(1); }
   .topbar .nav-item.on-group::before { opacity: 1; }
-  .subtabs:not(:empty) { display: flex; justify-content: center; flex: none; padding: 12px var(--gutter) 12px; background: rgba(9, 13, 11, 0.86); }
+  .subtabs:not(:empty) { display: flex; justify-content: center; flex: none; padding: 12px var(--gutter) 12px; background: rgb(var(--ink-rgb) / 0.86); }
   .subtabs-seg {
     display: flex; gap: 3px; width: min(420px, 100%); padding: 3px; border-radius: 999px;
     border: 1px solid var(--line); background: var(--sunken); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.45);
@@ -68,7 +68,7 @@
     font: 500 12px/1 var(--ui); letter-spacing: 0.08em;
     transition: color 0.15s, background-color 0.15s, border-color 0.15s;
   }
-  .subtabs-seg button.on { color: var(--gold-hi); border-color: rgba(201, 165, 107, 0.4); background: linear-gradient(180deg, rgba(234, 208, 154, 0.2), rgba(201, 165, 107, 0.12)); }
+  .subtabs-seg button.on { color: var(--gold-hi); border-color: rgb(var(--gold-rgb) / 0.4); background: linear-gradient(180deg, rgb(var(--gold-hi-rgb) / 0.2), rgb(var(--gold-rgb) / 0.12)); }
 }
 
 /* Landscape phones: every pixel of height counts, so icon and label sit side by side. */

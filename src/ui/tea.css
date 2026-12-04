@@ -9,7 +9,7 @@
   border: 1px solid var(--line); background: transparent; color: var(--ivory);
   font: 400 13px/1 var(--ui); transition: background-color 0.15s, border-color 0.15s;
 }
-.tea-btn:hover:not(:disabled), .tea-btn:focus-visible { background: rgba(201, 165, 107, 0.12); border-color: var(--line-strong); }
+.tea-btn:hover:not(:disabled), .tea-btn:focus-visible { background: rgb(var(--gold-rgb) / 0.12); border-color: var(--line-strong); }
 .tea-btn:disabled { opacity: 0.45; cursor: default; }
 .tea-note { flex-basis: 100%; font-size: 12px; color: var(--muted); }
 .tea-note:empty { display: none; }

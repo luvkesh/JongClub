@@ -5,7 +5,7 @@
 
 .crest {
   position: relative; flex: none; display: grid; place-items: center; border-radius: 50%;
-  border: 3px solid; box-shadow: inset 0 0 0 2px rgba(234, 208, 154, 0.35), 0 8px 22px rgba(0, 0, 0, 0.4);
+  border: 3px solid; box-shadow: inset 0 0 0 2px rgb(var(--gold-hi-rgb) / 0.35), 0 8px 22px rgba(0, 0, 0, 0.4);
 }
 .crest-tile { width: 46%; height: auto; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)); border-radius: 3px; }
 .crest-mark { display: grid; place-items: center; width: 56%; height: 56%; }

@@ -14,7 +14,7 @@
 .wt-bar { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: var(--s3); }
 .wt-search, .wt-select {
   display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; min-width: 0;
-  border: 1px solid var(--line); border-radius: var(--r-sm); background: rgba(9, 13, 11, 0.55); color: var(--gold-hi);
+  border: 1px solid var(--line); border-radius: var(--r-sm); background: rgb(var(--ink-rgb) / 0.55); color: var(--gold-hi);
 }
 .wt-search:focus-within, .wt-select:focus-within { border-color: var(--gold); }
 .wt-search .ico, .wt-select .ico { width: 18px; height: 18px; flex: none; }
@@ -37,7 +37,7 @@
   border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); box-shadow: var(--hi);
 }
 /* a fine dashed inner frame, like a passport page */
-.wt-card::before { content: ''; position: absolute; inset: 5px; border: 1px dashed rgba(201, 165, 107, 0.22); border-radius: calc(var(--r) - 3px); pointer-events: none; }
+.wt-card::before { content: ''; position: absolute; inset: 5px; border: 1px dashed rgb(var(--gold-rgb) / 0.22); border-radius: calc(var(--r) - 3px); pointer-events: none; }
 .wt-card.complete { border-color: var(--jade-hi); }
 .wt-place { display: flex; align-items: center; gap: 10px; margin: 0; font: 500 11.5px/1.2 var(--ui); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-hi); }
 .wt-flag { font-size: 28px; letter-spacing: 0; line-height: 1; }

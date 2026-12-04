@@ -13,7 +13,7 @@
 .pl-start {
   position: relative; display: flex; align-items: center; gap: 14px; min-width: 0; min-height: 92px; padding: 16px 18px; text-align: left;
   border: 1px solid var(--line-strong); border-radius: var(--r); color: var(--ivory); cursor: pointer;
-  background: linear-gradient(180deg, rgba(242, 234, 217, 0.04), rgba(242, 234, 217, 0)), var(--surface);
+  background: linear-gradient(180deg, rgb(var(--ivory-rgb) / 0.04), rgb(var(--ivory-rgb) / 0)), var(--surface);
   box-shadow: var(--hi), 0 10px 24px rgba(0, 0, 0, 0.28);
   transition: border-color 0.2s, transform 0.2s var(--ease), box-shadow 0.2s;
 }
@@ -21,7 +21,7 @@ button.pl-start:hover:not(:disabled) { border-color: var(--gold); transform: tra
 .pl-start:disabled, .pl-start.off { cursor: default; opacity: 0.72; }
 .pl-start-ico {
   flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
-  border: 1px solid var(--line-strong); color: var(--gold-hi); background: radial-gradient(circle at 50% 35%, rgba(201, 165, 107, 0.2), rgba(9, 13, 11, 0.4) 75%);
+  border: 1px solid var(--line-strong); color: var(--gold-hi); background: radial-gradient(circle at 50% 35%, rgb(var(--gold-rgb) / 0.2), rgb(var(--ink-rgb) / 0.4) 75%);
 }
 .pl-start-ico .ico { width: 24px; height: 24px; }
 .pl-start-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
@@ -41,7 +41,7 @@ button.pl-start:hover .pl-start-go .ico { transform: translateX(3px); }
 .pl-join-form { display: flex; gap: 6px; margin-top: 2px; }
 .pl-code {
   flex: 1; min-width: 0; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-sm);
-  background: rgba(9, 13, 11, 0.6); color: var(--ivory); font: 500 14px var(--ui); letter-spacing: 0.08em;
+  background: rgb(var(--ink-rgb) / 0.6); color: var(--ivory); font: 500 14px var(--ui); letter-spacing: 0.08em;
 }
 .pl-code::placeholder { letter-spacing: 0; color: var(--muted); }
 .pl-code:focus { outline: none; border-color: var(--gold); }

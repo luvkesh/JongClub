@@ -11,7 +11,7 @@
 .km-card {
   display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--r-sm);
   border: 1px solid var(--line-soft); border-left: 2px solid var(--gold);
-  background: rgba(242, 234, 217, 0.025);
+  background: rgb(var(--ivory-rgb) / 0.025);
   animation: km-in 0.4s var(--ease) both;
 }
 .km-card:nth-child(2) { animation-delay: 0.08s; }

@@ -26,11 +26,11 @@
 /* filters */
 .vx-filters {
   display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--s3) var(--s4);
-  padding: var(--s4); border: 1px solid var(--line-soft); border-radius: var(--r); background: rgba(9, 13, 11, 0.45);
+  padding: var(--s4); border: 1px solid var(--line-soft); border-radius: var(--r); background: rgb(var(--ink-rgb) / 0.45);
 }
 .vx-search {
   flex: 1 1 220px; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; min-width: 0;
-  border: 1px solid var(--line); border-radius: var(--r-sm); background: rgba(9, 13, 11, 0.55); color: var(--gold-hi);
+  border: 1px solid var(--line); border-radius: var(--r-sm); background: rgb(var(--ink-rgb) / 0.55); color: var(--gold-hi);
 }
 .vx-search:focus-within { border-color: var(--gold); }
 .vx-search .ico { width: 17px; height: 17px; }
@@ -44,11 +44,11 @@
   font: 500 12.5px var(--ui); cursor: pointer; transition: border-color 0.15s, background-color 0.15s, color 0.15s;
 }
 .vx-chips button:hover { border-color: var(--line-strong); }
-.vx-chips button.on { background: linear-gradient(180deg, #ecd3a0, #c9a56b); border-color: #b48a4e; color: var(--gold-ink); }
+.vx-chips button.on { background: linear-gradient(180deg, var(--gold-hi), var(--gold)); border-color: #b48a4e; color: var(--gold-ink); }
 .vx-toggle-row { display: inline-flex; align-items: center; gap: 10px; min-height: 32px; font-size: 13px; color: var(--ivory); cursor: pointer; }
 .vx-switch {
   appearance: none; -webkit-appearance: none; position: relative; width: 40px; height: 22px; margin: 0; border-radius: 999px; cursor: pointer;
-  background: rgba(242, 234, 217, 0.12); border: 1px solid var(--line); transition: background-color 0.2s;
+  background: rgb(var(--ivory-rgb) / 0.12); border: 1px solid var(--line); transition: background-color 0.2s;
 }
 .vx-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--ivory); transition: transform 0.2s var(--ease); }
 .vx-switch:checked { background: var(--gold); border-color: var(--gold-hi); }
@@ -71,7 +71,7 @@
 .vx-card {
   position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 0 14px;
   padding: 16px 16px 0; border: 1px solid var(--line); border-radius: var(--r); cursor: pointer;
-  background: radial-gradient(120% 80% at 0% 0%, rgba(63, 138, 109, 0.1), transparent 60%), var(--surface); box-shadow: var(--hi);
+  background: radial-gradient(120% 80% at 0% 0%, rgb(var(--jade-rgb) / 0.1), transparent 60%), var(--surface); box-shadow: var(--hi);
   transition: border-color 0.2s, transform 0.2s var(--ease), box-shadow 0.2s;
 }
 .vx-card:hover { border-color: var(--line-strong); transform: translateY(-2px); box-shadow: var(--hi), 0 14px 30px rgba(0, 0, 0, 0.35); }

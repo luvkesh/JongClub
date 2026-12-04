@@ -6,12 +6,12 @@
 }
 .sig-bar {
   position: absolute; left: 0; right: 0; height: clamp(36px, 9vh, 84px);
-  background: linear-gradient(180deg, rgba(5, 7, 6, 0.94), rgba(5, 7, 6, 0.86));
+  background: linear-gradient(180deg, rgb(var(--ink-rgb) / 0.94), rgb(var(--ink-rgb) / 0.86));
   transition: transform 0.9s var(--ease), opacity 0.6s ease;
   display: flex; align-items: center; justify-content: center;
 }
-.sig-bar.top { top: 0; transform: translateY(-100%); border-bottom: 1px solid rgba(201, 165, 107, 0.35); }
-.sig-bar.bottom { bottom: 0; transform: translateY(100%); border-top: 1px solid rgba(201, 165, 107, 0.35); }
+.sig-bar.top { top: 0; transform: translateY(-100%); border-bottom: 1px solid rgb(var(--gold-rgb) / 0.35); }
+.sig-bar.bottom { bottom: 0; transform: translateY(100%); border-top: 1px solid rgb(var(--gold-rgb) / 0.35); }
 .sig-moment.on .sig-bar { transform: none; }
 .sig-name {
   font: 400 clamp(12px, 1.6vw, 15px)/1 var(--display-title); letter-spacing: 0.42em; margin-right: -0.42em; text-transform: uppercase;
@@ -21,7 +21,7 @@
 .sig-moment.on .sig-name { opacity: 1; }
 .sig-skip {
   position: absolute; right: var(--gutter); bottom: calc(clamp(36px, 9vh, 84px) + 12px);
-  min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: rgba(9, 13, 11, 0.6);
+  min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: rgb(var(--ink-rgb) / 0.6);
   color: var(--gold-hi); font: 500 11px var(--ui); letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer;
   opacity: 0; transition: opacity 0.6s 0.8s ease;
 }

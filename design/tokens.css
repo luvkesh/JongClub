@@ -16,9 +16,9 @@
   --panel-solid: #121a16;
   --raised: #17211c;
   --sunken: #0b110e;
-  --line-soft: rgba(201, 165, 107, 0.13);
-  --line: rgba(201, 165, 107, 0.24);
-  --line-strong: rgba(201, 165, 107, 0.5);
+  --line-soft: rgb(var(--gold-rgb) / 0.13);
+  --line: rgb(var(--gold-rgb) / 0.24);
+  --line-strong: rgb(var(--gold-rgb) / 0.5);
   --gold: #c9a56b;
   --gold-hi: #ead09a;
   --gold-lo: #8f6d3c;
@@ -42,6 +42,33 @@
   --text: #e3dccb;
   --card: linear-gradient(180deg, rgba(22, 56, 44, 0.72), rgba(8, 26, 20, 0.86));
   --card-edge: rgba(214, 178, 106, 0.42);
+
+  /* The same colours as channels, for see-through tints: rgb(var(--gold-rgb) / 0.24).
+     Keep each in step with its colour above (scripts/design/fold-colours.py --check verifies). */
+  --ink-rgb: 9 13 11;
+  --lacquer-rgb: 15 21 18;
+  --panel-solid-rgb: 18 26 22;
+  --raised-rgb: 23 33 28;
+  --sunken-rgb: 11 17 14;
+  --gold-rgb: 201 165 107;
+  --gold-hi-rgb: 234 208 154;
+  --gold-lo-rgb: 143 109 60;
+  --gold-ink-rgb: 29 21 10;
+  --ivory-rgb: 242 234 217;
+  --muted-rgb: 176 167 146;
+  --faint-rgb: 141 134 117;
+  --jade-rgb: 63 138 109;
+  --jade-hi-rgb: 124 199 160;
+  --cinnabar-rgb: 169 58 43;
+  --up-rgb: 134 207 166;
+  --down-rgb: 234 149 126;
+  --warn-rgb: 230 196 107;
+  --felt-rgb: 8 32 26;
+  --felt-2-rgb: 10 37 29;
+  --felt-3-rgb: 18 53 42;
+  --velvet-rgb: 6 24 18;
+  --emerald-rgb: 15 58 44;
+  --text-rgb: 227 220 203;
 
   /* type */
   /* Faces and jobs (design/README.md, Type):
@@ -85,12 +112,12 @@
   --r-sm: 4px;
   --r: 8px;
   --r-lg: 12px;
-  --hi: inset 0 1px 0 rgba(234, 208, 154, 0.08);
+  --hi: inset 0 1px 0 rgb(var(--gold-hi-rgb) / 0.08);
   --shadow-1: 0 1px 0 rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.28);
   --shadow-2: 0 24px 70px rgba(0, 0, 0, 0.6), 0 2px 0 rgba(0, 0, 0, 0.4);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   /* Fine grain, drawn inline so nothing external loads. */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.9 0 0 0 0 0.75 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --surface: linear-gradient(180deg, rgba(234, 208, 154, 0.035), rgba(234, 208, 154, 0) 42%), var(--grain), var(--panel);
-  --surface-solid: linear-gradient(180deg, rgba(234, 208, 154, 0.04), rgba(234, 208, 154, 0) 38%), var(--grain), var(--panel-solid);
+  --surface: linear-gradient(180deg, rgb(var(--gold-hi-rgb) / 0.035), rgb(var(--gold-hi-rgb) / 0) 42%), var(--grain), var(--panel);
+  --surface-solid: linear-gradient(180deg, rgb(var(--gold-hi-rgb) / 0.04), rgb(var(--gold-hi-rgb) / 0) 38%), var(--grain), var(--panel-solid);
 }

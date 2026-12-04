@@ -6,12 +6,12 @@
 /* ------------------------------------------------------------ countdown ring */
 .hud .timer {
   position: relative; width: 46px; height: 46px; flex: 0 0 46px; border: 0; border-radius: 50%;
-  display: grid; place-items: center; background: rgba(9, 13, 11, 0.82); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  display: grid; place-items: center; background: rgb(var(--ink-rgb) / 0.82); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
 }
 .hud .timer[hidden] { display: none; }
 .hud .timer svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
-.hud .timer .t-track { fill: none; stroke: rgba(201, 165, 107, 0.16); stroke-width: 1.5; }
+.hud .timer .t-track { fill: none; stroke: rgb(var(--gold-rgb) / 0.16); stroke-width: 1.5; }
 .hud .timer .t-arc { fill: none; stroke: var(--gold-hi); stroke-width: 2; stroke-linecap: round; transition: stroke 0.6s ease; }
 .hud .timer .t-num { position: relative; font: 500 15px/1 var(--ui); font-variant-numeric: tabular-nums lining-nums; color: var(--ivory); letter-spacing: 0.02em; }
 /* The last seconds warm to a soft amber, never a flashing red. */
@@ -32,8 +32,8 @@
 .wb-inner { position: relative; padding: 26px 18px 18px; }
 .wb-stroke { position: absolute; left: 4%; right: 4%; top: 22px; height: 96px; opacity: 0; }
 .wb-stroke svg { width: 100%; height: 100%; display: block; }
-.wb-stroke path { fill: rgba(12, 10, 7, 0.78); }
-.wb-stroke path.dry { fill: none; stroke: rgba(201, 165, 107, 0.22); stroke-width: 1.2; }
+.wb-stroke path { fill: rgb(var(--ink-rgb) / 0.78); }
+.wb-stroke path.dry { fill: none; stroke: rgb(var(--gold-rgb) / 0.22); stroke-width: 1.2; }
 .wb-word {
   position: relative; display: inline-flex; align-items: flex-start; gap: 14px;
   font: italic 500 clamp(52px, 9vw, 92px)/1.05 var(--display-clear); letter-spacing: 0.01em;
@@ -47,7 +47,7 @@
   box-shadow: inset 0 0 0 2px rgba(251, 233, 221, 0.35), 0 4px 14px rgba(0, 0, 0, 0.5); margin-top: 14px; opacity: 0;
 }
 .wb-sub { margin-top: 8px; font: italic 400 17px var(--display-clear); color: var(--ivory); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95); opacity: 0; }
-.wb-hand { margin-top: 10px; display: inline-flex; gap: 14px; align-items: baseline; padding: 6px 16px; border-radius: 999px; background: rgba(9, 13, 11, 0.72); border: 1px solid var(--line); opacity: 0; }
+.wb-hand { margin-top: 10px; display: inline-flex; gap: 14px; align-items: baseline; padding: 6px 16px; border-radius: 999px; background: rgb(var(--ink-rgb) / 0.72); border: 1px solid var(--line); opacity: 0; }
 .wb-name { font: 500 13px var(--ui); letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--gold-hi); }
 .wb-pts { font: 600 16px var(--ui); font-variant-numeric: tabular-nums lining-nums; color: var(--ivory); }
 
@@ -79,12 +79,12 @@
 
 /* ------------------------------------------------------------ table helpers */
 /* Tiles in your tray that match the latest discard: a quiet jade underline. */
-.tray-tile.match { box-shadow: 0 0 0 2px rgba(124, 199, 160, 0.75), 0 4px 10px rgba(0, 0, 0, 0.4); border-radius: 6px; }
+.tray-tile.match { box-shadow: 0 0 0 2px rgb(var(--jade-hi-rgb) / 0.75), 0 4px 10px rgba(0, 0, 0, 0.4); border-radius: 6px; }
 
 /* Waiting on: the tiles that complete your hand, with copies left. */
 .waits {
   display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 12px; border-radius: 999px;
-  background: rgba(9, 13, 11, 0.8); border: 1px solid rgba(124, 199, 160, 0.45); pointer-events: auto;
+  background: rgb(var(--ink-rgb) / 0.8); border: 1px solid rgb(var(--jade-hi-rgb) / 0.45); pointer-events: auto;
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
 }
 .waits[hidden] { display: none; }
@@ -149,7 +149,7 @@
 .hud-drawer .view-controls, .hud-drawer > .drawer-sec > :not(.drawer-cap) { flex-direction: row; position: static; }
 .hud-drawer .drawer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .hud-drawer .drawer-item {
-  min-height: 40px; padding: 0 10px; border-radius: var(--r); border: 1px solid var(--line); background: rgba(9, 13, 11, 0.6);
+  min-height: 40px; padding: 0 10px; border-radius: var(--r); border: 1px solid var(--line); background: rgb(var(--ink-rgb) / 0.6);
   color: var(--ivory); font: 500 13px var(--ui); text-align: left; cursor: pointer; overflow-wrap: anywhere;
 }
 .hud-drawer .drawer-item.on { border-color: var(--gold); color: var(--gold-hi); }
@@ -215,7 +215,7 @@
 
 /* Landscape phones: the status line sits right over your exposed sets, so it gets a dark backing to stay readable. */
 @media (max-height: 500px) and (min-aspect-ratio: 85/100) {
-  .hud .hand-status { background: rgba(9, 13, 11, 0.8); border-radius: 8px; padding: 3px 8px; opacity: 1; }
+  .hud .hand-status { background: rgb(var(--ink-rgb) / 0.8); border-radius: 8px; padding: 3px 8px; opacity: 1; }
 }
 
 /* ------------------------------------------------------------ landscape phones (iPhone and Android held sideways)
@@ -285,7 +285,7 @@
 .bot-tabs button { border: 1px solid transparent; background: none; color: var(--muted); cursor: pointer; font: 500 12px/1.2 var(--ui); letter-spacing: 0.01em; border-radius: 999px; min-height: 30px; }
 .bot-tab { flex: 1 1 auto; padding: 4px 8px; white-space: nowrap; }
 .bot-tab:hover, .bot-step:hover { color: var(--ivory); }
-.bot-tab.on { color: var(--gold-hi); border-color: rgba(201, 165, 107, 0.4); background: linear-gradient(180deg, rgba(234, 208, 154, 0.18), rgba(201, 165, 107, 0.1)); }
+.bot-tab.on { color: var(--gold-hi); border-color: rgb(var(--gold-rgb) / 0.4); background: linear-gradient(180deg, rgb(var(--gold-hi-rgb) / 0.18), rgb(var(--gold-rgb) / 0.1)); }
 .bot-step { flex: none; width: 28px; font-size: 16px !important; }
 .bot-tab-s { display: none; }
 /* Narrow panels use the short names: Do, Why?, Analyse. */
@@ -335,7 +335,7 @@
 }
 
 /* The 2D hand tray (phones) reads as your tile rack: the tiles stand on a wooden ledge with a brass edge. */
-.tray { padding-bottom: 14px !important; border-radius: 10px 10px 6px 6px; background: linear-gradient(to bottom, transparent calc(100% - 16px), #6b4528 calc(100% - 16px), #3b2416 calc(100% - 5px), #21140a 100%); box-shadow: inset 0 -12px 0 -11px rgba(201, 164, 106, 0.6); }
+.tray { padding-bottom: 14px !important; border-radius: 10px 10px 6px 6px; background: linear-gradient(to bottom, transparent calc(100% - 16px), #6b4528 calc(100% - 16px), #3b2416 calc(100% - 5px), #21140a 100%); box-shadow: inset 0 -12px 0 -11px rgb(var(--gold-rgb) / 0.6); }
 
 /* ------------------------------------------------------------ performance */
 /* Nothing over the live table blurs what is behind it. The table is redrawn every frame, so a
@@ -358,11 +358,11 @@
 .draw-btn .ico { width: 18px; height: 18px; }
 /* The title: an emblem beside the variation and round. */
 .round-badge:has(.round-emblem) { display: flex; align-items: center; gap: 12px; }
-.round-emblem { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; border: 1px solid var(--line-strong); color: var(--gold-hi); background: radial-gradient(circle at 50% 35%, rgba(234, 208, 154, 0.14), transparent 70%); }
+.round-emblem { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; border: 1px solid var(--line-strong); color: var(--gold-hi); background: radial-gradient(circle at 50% 35%, rgb(var(--gold-hi-rgb) / 0.14), transparent 70%); }
 .round-emblem .ico { width: 17px; height: 17px; }
 .round-text { min-width: 0; }
 /* Your turn: one strip, emblem, "Your turn · Tap a tile to discard". */
-.btn.turn-strip { display: inline-flex; align-items: center; gap: 10px; opacity: 1; border-color: var(--line-strong); background: rgba(9, 13, 11, 0.86); color: var(--ivory); letter-spacing: 0.08em; }
+.btn.turn-strip { display: inline-flex; align-items: center; gap: 10px; opacity: 1; border-color: var(--line-strong); background: rgb(var(--ink-rgb) / 0.86); color: var(--ivory); letter-spacing: 0.08em; }
 .btn.turn-strip .ico { width: 17px; height: 17px; color: var(--gold-hi); }
 .btn.turn-strip b { color: var(--gold-hi); font-weight: 600; letter-spacing: 0.16em; }
 .btn.turn-strip .ts-dot { color: var(--gold-lo); }
@@ -479,7 +479,7 @@
   .hud .seat-1:has(> .seat-sets), .hud .seat-3:has(> .seat-sets) { border-radius: 16px; min-width: 112px; }
   .seat-set { display: inline-flex; gap: 1px; }
   .seat-sets .tile2d.mini, .seat-back { width: 13px; border-radius: 2px; }
-  .seat-back { display: block; aspect-ratio: 3 / 4; background: linear-gradient(180deg, #3f8a6c, #1f5a46); box-shadow: inset 0 0 0 1px rgba(232, 203, 146, 0.35); }
+  .seat-back { display: block; aspect-ratio: 3 / 4; background: linear-gradient(180deg, var(--jade), #1f5a46); box-shadow: inset 0 0 0 1px rgba(232, 203, 146, 0.35); }
 }
 /* Landscape phones too: while JongBot's card names your discard, the plain "Your turn" bar over the middle of the table steps aside. */
 @media (max-height: 500px) and (min-aspect-ratio: 85/100) {
@@ -534,7 +534,7 @@
 /* The table's face-up tiles: flat pictures mapped onto their 3D faces (TableRenderer.updateRiver2d), as clear as your hand. */
 .river-2d { position: absolute; width: 100%; height: 100%; overflow: hidden; pointer-events: none; z-index: 1; }
 .river-2d[hidden] { display: none; }
-.river-2d img { position: absolute; left: 0; top: 0; width: 60px; height: 80px; display: block; border-radius: 6px / 6px; background: #f6efdf; transform-origin: 0 0; backface-visibility: hidden; box-shadow: inset 0 0 0 0.5px rgba(80, 60, 30, 0.25); }
+.river-2d img { position: absolute; left: 0; top: 0; width: 60px; height: 80px; display: block; border-radius: 6px / 6px; background: var(--ivory); transform-origin: 0 0; backface-visibility: hidden; box-shadow: inset 0 0 0 0.5px rgba(80, 60, 30, 0.25); }
 .river-2d img.last { box-shadow: 0 0 0 2px var(--gold-hi, #e8cb92), 0 0 10px 2px rgba(232, 203, 146, 0.55); }
 
 /* Mei's guide can fold into her portrait (coach.ts Hide); tapping the portrait opens it again. */
@@ -560,7 +560,7 @@
   /* Just under the top player's plate, on its own dark pill: over the plate it ran through the name and score. */
   .hud .toast, .hud:has(> .coach:not([hidden])) .toast {
     top: calc(var(--talk-top, 120px) + 30px); width: max-content; max-width: calc(100vw - 2 * var(--gutter));
-    padding: 7px 18px 8px; border-radius: 14px; background: rgba(9, 13, 11, 0.9); border: 1px solid var(--line-strong); box-shadow: var(--shadow-1);
+    padding: 7px 18px 8px; border-radius: 14px; background: rgb(var(--ink-rgb) / 0.9); border: 1px solid var(--line-strong); box-shadow: var(--shadow-1);
   }
   .hud .toast-main { font-size: 22px; }
   .hud .toast-sub { font-size: 13px; margin-top: 4px; }
@@ -582,10 +582,10 @@
 .pp-pick::-webkit-scrollbar { display: none; }
 .pp-pick[hidden] { display: none; }
 .pp-pick .pp-label { font: 600 11px/1 var(--ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold-hi); }
-.pp-pick .pp-chip { display: inline-flex; align-items: baseline; gap: 6px; min-height: 32px; padding: 4px 12px; border-radius: 16px; border: 1px solid rgba(201, 162, 74, 0.45); background: rgba(10, 14, 12, 0.72); color: #f3e6c4; font: 500 12.5px/1.2 var(--ui); cursor: pointer; flex: none; max-width: 260px; white-space: nowrap; }
+.pp-pick .pp-chip { display: inline-flex; align-items: baseline; gap: 6px; min-height: 32px; padding: 4px 12px; border-radius: 16px; border: 1px solid rgba(201, 162, 74, 0.45); background: rgb(var(--ink-rgb) / 0.72); color: #f3e6c4; font: 500 12.5px/1.2 var(--ui); cursor: pointer; flex: none; max-width: 260px; white-space: nowrap; }
 .pp-pick .pp-chip .pp-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pp-pick .pp-label { flex: none; }
-.pp-pick .pp-chip.on { background: linear-gradient(180deg, #e3c37a, #b88c3c); color: #1a130a; border-color: #f0d79a; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+.pp-pick .pp-chip.on { background: linear-gradient(180deg, #e3c37a, #b88c3c); color: var(--gold-ink); border-color: #f0d79a; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
 .pp-pick .pp-away { font-size: 11px; opacity: 0.8; }
 
 /* India Rules passport rounds: gold edge on your passport tiles, red edge on tiles that feed a shown passport. */

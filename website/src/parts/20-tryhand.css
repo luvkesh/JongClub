@@ -2,7 +2,7 @@
    The tiles are the game's own Classic Ivory faces (assets/tryhand/t<kind>.webp, drawn by src/render/tileFaces.ts). */
 html.th-lock, html.th-lock body { overflow: hidden; }
 .th { position: fixed; inset: 0; z-index: 100; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; color: var(--text); outline: none;
-  background: radial-gradient(90% 70% at 50% 42%, #0f2a20 0%, #071510 62%, #030806 100%); animation: th-in 0.35s ease both; overscroll-behavior: contain; touch-action: manipulation; }
+  background: radial-gradient(90% 70% at 50% 42%, #0f2a20 0%, #071510 62%, var(--ink) 100%); animation: th-in 0.35s ease both; overscroll-behavior: contain; touch-action: manipulation; }
 .th[hidden] { display: none; }
 @keyframes th-in { from { opacity: 0; } }
 .th [hidden] { display: none !important; }
@@ -10,12 +10,12 @@ html.th-lock, html.th-lock body { overflow: hidden; }
 /* top bar */
 .th-top { display: flex; align-items: center; gap: 14px; padding: max(10px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); }
 .th-k { font: 600 17px/1 var(--display-title); letter-spacing: 0.24em; color: var(--gold-hi); white-space: nowrap; }
-.th-turn { font: 500 12px/1 var(--ui); letter-spacing: 0.16em; text-transform: uppercase; color: rgba(243, 236, 220, 0.72); white-space: nowrap; }
+.th-turn { font: 500 12px/1 var(--ui); letter-spacing: 0.16em; text-transform: uppercase; color: rgb(var(--ivory-rgb) / 0.72); white-space: nowrap; }
 .th-pips { display: flex; gap: 5px; }
 .th-pips i { width: 18px; height: 4px; border-radius: 2px; background: rgba(227, 194, 124, 0.22); transition: background 0.3s; }
 .th-pips i.on { background: linear-gradient(90deg, var(--gold), var(--gold-hi)); }
 .th-tools { margin-inline-start: auto; display: flex; align-items: center; gap: 8px; }
-.th-ib, .th-skip { display: inline-grid; place-items: center; height: 40px; min-width: 40px; padding: 0; border: 1px solid rgba(227, 194, 124, 0.42); border-radius: 999px; background: rgba(6, 18, 14, 0.6); color: rgba(243, 236, 220, 0.85); cursor: pointer; }
+.th-ib, .th-skip { display: inline-grid; place-items: center; height: 40px; min-width: 40px; padding: 0; border: 1px solid rgba(227, 194, 124, 0.42); border-radius: 999px; background: rgb(var(--sunken-rgb) / 0.6); color: rgb(var(--ivory-rgb) / 0.85); cursor: pointer; }
 .th-skip { display: inline-flex; gap: 8px; padding: 0 16px; font: 600 11.5px/1 var(--ui); letter-spacing: 0.14em; text-transform: uppercase; }
 .th-ib .icon, .th-skip .icon { width: 18px; height: 18px; grid-area: 1 / 1; }
 .th-ib:hover, .th-skip:hover { color: var(--gold-hi); border-color: var(--gold); }
@@ -31,7 +31,7 @@ html.th-lock, html.th-lock body { overflow: hidden; }
   background:
     radial-gradient(ellipse at 50% 45%, rgba(70, 150, 110, 0.32), transparent 62%),
     repeating-radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px),
-    radial-gradient(ellipse at 50% 50%, #17573f, #0d3a2a 70%, #082419);
+    radial-gradient(ellipse at 50% 50%, #17573f, var(--emerald) 70%, #082419);
   box-shadow: inset 0 0 0 1px rgba(227, 194, 124, 0.75), inset 0 0 0 4px rgba(6, 26, 18, 0.6), inset 0 0 0 5px rgba(227, 194, 124, 0.25), inset 0 18px 50px rgba(0, 0, 0, 0.45),
     0 0 0 1px rgba(227, 194, 124, 0.55), 0 2px 0 3px #5a341c, 0 26px 60px rgba(0, 0, 0, 0.6); }
 .th-felt::before { content: ""; position: absolute; inset: calc(-1 * clamp(8px, 1.3vmin, 14px)); border-radius: inherit; pointer-events: none; z-index: -1;
@@ -39,23 +39,23 @@ html.th-lock, html.th-lock body { overflow: hidden; }
 
 /* seats: portrait and name plate, on the rim */
 .th-seat { position: absolute; z-index: 2; display: flex; align-items: center; gap: 10px; transition: filter 0.3s; }
-.th-seat img { width: var(--seat); height: var(--seat); border-radius: 50%; object-fit: cover; background: #0d2a1f; box-shadow: 0 0 0 2px #0a2219, 0 0 0 3px rgba(227, 194, 124, 0.8), 0 10px 24px rgba(0, 0, 0, 0.55); transition: box-shadow 0.3s, transform 0.3s; }
-.th-seat > span { display: grid; gap: 2px; padding: 6px 12px; border: 1px solid rgba(227, 194, 124, 0.45); border-radius: 10px; background: rgba(5, 16, 12, 0.85); white-space: nowrap; }
+.th-seat img { width: var(--seat); height: var(--seat); border-radius: 50%; object-fit: cover; background: #0d2a1f; box-shadow: 0 0 0 2px var(--felt-2), 0 0 0 3px rgba(227, 194, 124, 0.8), 0 10px 24px rgba(0, 0, 0, 0.55); transition: box-shadow 0.3s, transform 0.3s; }
+.th-seat > span { display: grid; gap: 2px; padding: 6px 12px; border: 1px solid rgba(227, 194, 124, 0.45); border-radius: 10px; background: rgb(var(--sunken-rgb) / 0.85); white-space: nowrap; }
 .th-seat b { font: 600 13px/1.1 var(--display-title); letter-spacing: 0.16em; color: var(--ivory); }
-.th-seat em { font: italic 500 13px/1.1 var(--display-clear); color: var(--gold-hi); }
+.th-seat em { font: italic 500 calc(13px * var(--prose-fit))/calc(1.1 / var(--prose-fit)) var(--display-prose); color: var(--gold-hi); }
 .th-seat[data-seat="2"] { top: 0; left: 50%; transform: translateX(-50%); }
 .th-seat[data-seat="1"] { right: 0; top: 50%; transform: translateY(-50%); flex-direction: column; }
 .th-seat[data-seat="3"] { left: 0; top: 50%; transform: translateY(-50%); flex-direction: column; }
 .th-seat[data-seat="1"] > span, .th-seat[data-seat="3"] > span { text-align: center; padding: 4px 8px; }
-.th-seat.turn img { box-shadow: 0 0 0 2px #0a2219, 0 0 0 3px var(--gold-hi), 0 0 0 7px rgba(240, 217, 160, 0.25), 0 0 30px rgba(240, 217, 160, 0.45); transform: scale(1.06); }
+.th-seat.turn img { box-shadow: 0 0 0 2px var(--felt-2), 0 0 0 3px var(--gold-hi), 0 0 0 7px rgb(var(--gold-hi-rgb) / 0.25), 0 0 30px rgb(var(--gold-hi-rgb) / 0.45); transform: scale(1.06); }
 
 /* opponents' concealed hands */
 .th-backs { position: absolute; display: flex; gap: 2px; pointer-events: none; }
-.th-backs i { flex: none; width: calc(var(--rw) * 0.8); height: calc(var(--rw) * 1.02); border-radius: 3px; background: linear-gradient(180deg, #2f8a65, #1f5a46 70%, #174635); box-shadow: inset 0 2px 0 #f3ecdc, inset 0 3px 0 #d9cfb6, 0 2px 4px rgba(0, 0, 0, 0.4); }
+.th-backs i { flex: none; width: calc(var(--rw) * 0.8); height: calc(var(--rw) * 1.02); border-radius: 3px; background: linear-gradient(180deg, #2f8a65, #1f5a46 70%, #174635); box-shadow: inset 0 2px 0 var(--ivory), inset 0 3px 0 #d9cfb6, 0 2px 4px rgba(0, 0, 0, 0.4); }
 .th-backs.b-top { top: calc(var(--seat) * 0.45 + 6px); left: 50%; transform: translateX(-50%); }
 .th-backs.b-left, .th-backs.b-right { flex-direction: column; top: 50%; transform: translateY(-50%); }
-.th-backs.b-left i, .th-backs.b-right i { width: calc(var(--rw) * 1.02); height: calc(var(--rw) * 0.62); box-shadow: inset 2px 0 0 #f3ecdc, inset 3px 0 0 #d9cfb6, 0 2px 4px rgba(0, 0, 0, 0.4); }
-.th-backs.b-right i { box-shadow: inset -2px 0 0 #f3ecdc, inset -3px 0 0 #d9cfb6, 0 2px 4px rgba(0, 0, 0, 0.4); }
+.th-backs.b-left i, .th-backs.b-right i { width: calc(var(--rw) * 1.02); height: calc(var(--rw) * 0.62); box-shadow: inset 2px 0 0 var(--ivory), inset 3px 0 0 #d9cfb6, 0 2px 4px rgba(0, 0, 0, 0.4); }
+.th-backs.b-right i { box-shadow: inset -2px 0 0 var(--ivory), inset -3px 0 0 #d9cfb6, 0 2px 4px rgba(0, 0, 0, 0.4); }
 .th-backs.b-left { left: calc(var(--seat) * 0.75 + 4px); }
 .th-backs.b-right { right: calc(var(--seat) * 0.75 + 4px); }
 
@@ -63,12 +63,12 @@ html.th-lock, html.th-lock body { overflow: hidden; }
 .th-felt { --rh: calc(var(--rw) * 4 / 3); --c: clamp(60px, 10vmin, 100px); --hr: calc(var(--rh) * 2 + 3px); --bt: calc(var(--rw) * 0.7); --S: calc(var(--c) + 2 * (var(--hr) + 10px) + 2 * var(--bt)); }
 .th-walls { position: absolute; left: 50%; top: 50%; width: var(--S); height: var(--S); transform: translate(-50%, -50%); pointer-events: none; }
 .th-walls i { position: absolute; border-radius: 3px; --sw: calc(var(--rw) * 0.76);
-  background: linear-gradient(90deg, rgba(4, 20, 14, 0.75) 0 1px, transparent 1px) 0 0 / var(--sw) 100%, linear-gradient(180deg, #f6efdf 0 16%, #d8cdb2 16% 22%, #2f8a65 22%, #1f5a46 78%, #164433);
+  background: linear-gradient(90deg, rgba(4, 20, 14, 0.75) 0 1px, transparent 1px) 0 0 / var(--sw) 100%, linear-gradient(180deg, var(--ivory) 0 16%, #d8cdb2 16% 22%, #2f8a65 22%, #1f5a46 78%, #164433);
   box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45); }
 .th-walls i:nth-child(1) { left: 0; right: var(--bt); top: 0; height: var(--bt); }
-.th-walls i:nth-child(2) { right: 0; top: 0; bottom: var(--bt); width: var(--bt); background: linear-gradient(180deg, rgba(4, 20, 14, 0.75) 0 1px, transparent 1px) 0 0 / 100% var(--sw), linear-gradient(270deg, #f6efdf 0 16%, #d8cdb2 16% 22%, #2f8a65 22%, #1f5a46 78%, #164433); }
-.th-walls i:nth-child(3) { left: var(--bt); right: 0; bottom: 0; height: var(--bt); background: linear-gradient(90deg, rgba(4, 20, 14, 0.75) 0 1px, transparent 1px) 0 0 / var(--sw) 100%, linear-gradient(0deg, #f6efdf 0 16%, #d8cdb2 16% 22%, #2f8a65 22%, #1f5a46 78%, #164433); }
-.th-walls i:nth-child(4) { left: 0; top: var(--bt); bottom: 0; width: var(--bt); background: linear-gradient(180deg, rgba(4, 20, 14, 0.75) 0 1px, transparent 1px) 0 0 / 100% var(--sw), linear-gradient(90deg, #f6efdf 0 16%, #d8cdb2 16% 22%, #2f8a65 22%, #1f5a46 78%, #164433); }
+.th-walls i:nth-child(2) { right: 0; top: 0; bottom: var(--bt); width: var(--bt); background: linear-gradient(180deg, rgba(4, 20, 14, 0.75) 0 1px, transparent 1px) 0 0 / 100% var(--sw), linear-gradient(270deg, var(--ivory) 0 16%, #d8cdb2 16% 22%, #2f8a65 22%, #1f5a46 78%, #164433); }
+.th-walls i:nth-child(3) { left: var(--bt); right: 0; bottom: 0; height: var(--bt); background: linear-gradient(90deg, rgba(4, 20, 14, 0.75) 0 1px, transparent 1px) 0 0 / var(--sw) 100%, linear-gradient(0deg, var(--ivory) 0 16%, #d8cdb2 16% 22%, #2f8a65 22%, #1f5a46 78%, #164433); }
+.th-walls i:nth-child(4) { left: 0; top: var(--bt); bottom: 0; width: var(--bt); background: linear-gradient(180deg, rgba(4, 20, 14, 0.75) 0 1px, transparent 1px) 0 0 / 100% var(--sw), linear-gradient(90deg, var(--ivory) 0 16%, #d8cdb2 16% 22%, #2f8a65 22%, #1f5a46 78%, #164433); }
 
 /* discards: each player's river between the compass and the wall on their side, turned towards them */
 .th-river { --tw: var(--rw); --d: calc(var(--c) / 2 + 5px + var(--hr) / 2); position: absolute; left: 50%; top: 50%; width: calc(var(--rw) * 6 + 15px); height: var(--hr); display: grid; grid-template-columns: repeat(6, var(--rw)); grid-auto-rows: var(--rh); align-content: start; gap: 3px; }
@@ -84,7 +84,7 @@ html.th-lock, html.th-lock body { overflow: hidden; }
 .th-compass span[data-w="1"] { right: 10%; top: 50%; transform: translateY(-50%) rotate(-90deg); }
 .th-compass span[data-w="2"] { top: 10%; left: 50%; transform: translateX(-50%) rotate(180deg); }
 .th-compass span[data-w="3"] { left: 10%; top: 50%; transform: translateY(-50%) rotate(90deg); }
-.th-compass span.on { color: var(--gold-hi); text-shadow: 0 0 12px rgba(240, 217, 160, 0.8); }
+.th-compass span.on { color: var(--gold-hi); text-shadow: 0 0 12px rgb(var(--gold-hi-rgb) / 0.8); }
 .th-compass i { display: none; }
 
 /* the player's side: Mei's tip, then the hand */
@@ -98,14 +98,14 @@ html.th-lock, html.th-lock body { overflow: hidden; }
 
 /* a tile: the game's face on an ivory body with the jade-green back showing beneath */
 .tt { position: relative; flex: none; width: var(--tw); aspect-ratio: 3 / 4; padding: 0; border: 0; border-radius: calc(var(--tw) * 0.085); background: #fdfbf6 var(--face) center / 100% 100% no-repeat; cursor: default; -webkit-tap-highlight-color: transparent;
-  box-shadow: 0 calc(var(--tw) * 0.045) 0 #e8dfc8, 0 calc(var(--tw) * 0.085) 0 #1f5a46, 0 calc(var(--tw) * 0.1) 0 #133a2c, 0 calc(var(--tw) * 0.16) calc(var(--tw) * 0.22) rgba(0, 0, 0, 0.5); transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.2s; }
+  box-shadow: 0 calc(var(--tw) * 0.045) 0 #e8dfc8, 0 calc(var(--tw) * 0.085) 0 #1f5a46, 0 calc(var(--tw) * 0.1) 0 var(--emerald), 0 calc(var(--tw) * 0.16) calc(var(--tw) * 0.22) rgba(0, 0, 0, 0.5); transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.2s; }
 .th-hand .tt { cursor: pointer; }
 .th-hand .tt:hover { transform: translateY(-6%); }
 .th-hand .tt.drawn { margin-inline-start: calc(var(--tw) * 0.4); }
 .th-hand.two .tt.drawn { margin-inline-start: calc(var(--tw) * 0.25); }
-.tt.hint { transform: translateY(-20%); box-shadow: 0 calc(var(--tw) * 0.045) 0 #e8dfc8, 0 calc(var(--tw) * 0.085) 0 #1f5a46, 0 calc(var(--tw) * 0.1) 0 #133a2c, 0 0 0 3px var(--gold-hi), 0 0 calc(var(--tw) * 0.6) rgba(240, 217, 160, 0.85); }
-.tt.hint::after { content: ""; position: absolute; inset: -7px; border-radius: calc(var(--tw) * 0.15); border: 2px solid rgba(255, 236, 190, 0.95); box-shadow: 0 0 18px rgba(240, 217, 160, 0.7); animation: th-glow 1.4s ease-in-out infinite; pointer-events: none; }
-.tt.hint::before { content: ""; position: absolute; left: 50%; top: calc(var(--tw) * -0.42); width: 0; height: 0; border: calc(var(--tw) * 0.11) solid transparent; border-top-color: var(--gold-hi); transform: translateX(-50%); filter: drop-shadow(0 0 6px rgba(240, 217, 160, 0.8)); animation: th-point 1.4s ease-in-out infinite; pointer-events: none; }
+.tt.hint { transform: translateY(-20%); box-shadow: 0 calc(var(--tw) * 0.045) 0 #e8dfc8, 0 calc(var(--tw) * 0.085) 0 #1f5a46, 0 calc(var(--tw) * 0.1) 0 var(--emerald), 0 0 0 3px var(--gold-hi), 0 0 calc(var(--tw) * 0.6) rgb(var(--gold-hi-rgb) / 0.85); }
+.tt.hint::after { content: ""; position: absolute; inset: -7px; border-radius: calc(var(--tw) * 0.15); border: 2px solid rgba(255, 236, 190, 0.95); box-shadow: 0 0 18px rgb(var(--gold-hi-rgb) / 0.7); animation: th-glow 1.4s ease-in-out infinite; pointer-events: none; }
+.tt.hint::before { content: ""; position: absolute; left: 50%; top: calc(var(--tw) * -0.42); width: 0; height: 0; border: calc(var(--tw) * 0.11) solid transparent; border-top-color: var(--gold-hi); transform: translateX(-50%); filter: drop-shadow(0 0 6px rgb(var(--gold-hi-rgb) / 0.8)); animation: th-point 1.4s ease-in-out infinite; pointer-events: none; }
 @keyframes th-point { 0%, 100% { transform: translate(-50%, -3px); } 50% { transform: translate(-50%, 2px); } }
 .th-hand .tt.hint:hover { transform: translateY(-24%); }
 .tt.new { animation: th-draw 0.45s cubic-bezier(.2, .7, .2, 1) both; }
@@ -114,27 +114,27 @@ html.th-lock, html.th-lock body { overflow: hidden; }
 @keyframes th-glow { 0%, 100% { opacity: 0.35; transform: scale(1); } 50% { opacity: 1; transform: scale(1.04); } }
 @keyframes th-draw { from { opacity: 0; transform: translateY(-60%); } }
 .th-river .tt { box-shadow: 0 1px 0 #e8dfc8, 0 2px 0 #1f5a46, 0 3px 4px rgba(0, 0, 0, 0.45); border-radius: 3px; }
-.th-river .tt.last { box-shadow: 0 1px 0 #e8dfc8, 0 2px 0 #1f5a46, 0 0 0 2px var(--gold-hi), 0 0 12px rgba(240, 217, 160, 0.6); }
+.th-river .tt.last { box-shadow: 0 1px 0 #e8dfc8, 0 2px 0 #1f5a46, 0 0 0 2px var(--gold-hi), 0 0 12px rgb(var(--gold-hi-rgb) / 0.6); }
 .tt.fly { position: fixed; z-index: 120; margin: 0; pointer-events: none; }
 
 /* the win */
-.th-win { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px; background: radial-gradient(60% 50% at 50% 45%, rgba(240, 217, 160, 0.18), rgba(3, 9, 7, 0.82) 70%); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); overflow: auto; animation: th-in 0.4s ease both; }
+.th-win { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; padding: 16px; background: radial-gradient(60% 50% at 50% 45%, rgb(var(--gold-hi-rgb) / 0.18), rgb(var(--ink-rgb) / 0.82) 70%); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); overflow: auto; animation: th-in 0.4s ease both; }
 .th-win-in { position: relative; display: grid; justify-items: center; gap: 14px; width: min(100%, 1080px); padding: clamp(22px, 4vw, 44px) clamp(16px, 3vw, 40px); border: 1px solid rgba(227, 194, 124, 0.75); border-radius: 22px; text-align: center;
-  background: radial-gradient(120% 80% at 50% 0%, #17452f, #0a2018 60%, #06140e); box-shadow: inset 0 0 0 5px rgba(6, 22, 17, 0.9), inset 0 0 0 6px rgba(227, 194, 124, 0.25), 0 40px 90px rgba(0, 0, 0, 0.7); }
-.th-wk { font: 700 clamp(40px, 8vw, 84px)/1 var(--display-title); letter-spacing: 0.08em; background: linear-gradient(180deg, #fff3cf, #f0d9a0 40%, #c99a4a 75%, #f0d9a0); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 14px rgba(240, 217, 160, 0.35)); animation: th-pop 0.7s cubic-bezier(.2, 1.4, .4, 1) both; }
+  background: radial-gradient(120% 80% at 50% 0%, #17452f, var(--felt) 60%, #06140e); box-shadow: inset 0 0 0 5px rgb(var(--velvet-rgb) / 0.9), inset 0 0 0 6px rgba(227, 194, 124, 0.25), 0 40px 90px rgba(0, 0, 0, 0.7); }
+.th-wk { font: 700 clamp(40px, 8vw, 84px)/1 var(--display-title); letter-spacing: 0.08em; background: linear-gradient(180deg, #fff3cf, var(--gold-hi) 40%, #c99a4a 75%, var(--gold-hi)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 14px rgb(var(--gold-hi-rgb) / 0.35)); animation: th-pop 0.7s cubic-bezier(.2, 1.4, .4, 1) both; }
 .th-wsub { font: 500 clamp(17px, 2.2vw, 22px)/1.35 var(--display-clear); color: var(--ivory); max-width: 34em; }
 .th-sets { --tw: clamp(30px, 4.6vw, 58px); display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(10px, 2vw, 24px); margin: 8px 0 4px; direction: ltr; }
 .th-set { display: grid; justify-items: center; gap: calc(var(--tw) * 0.34); animation: th-rise 0.5s cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(0.25s + var(--i) * 0.12s); }
 .th-set > div { display: flex; gap: calc(var(--tw) * 0.04); }
 .th-set > span { font: 600 11px/1 var(--display-title); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-hi); }
-.th-set.win-tile .tt.won { box-shadow: 0 calc(var(--tw) * 0.045) 0 #e8dfc8, 0 calc(var(--tw) * 0.085) 0 #1f5a46, 0 0 0 2px var(--gold-hi), 0 0 calc(var(--tw) * 0.5) rgba(240, 217, 160, 0.8); }
+.th-set.win-tile .tt.won { box-shadow: 0 calc(var(--tw) * 0.045) 0 #e8dfc8, 0 calc(var(--tw) * 0.085) 0 #1f5a46, 0 0 0 2px var(--gold-hi), 0 0 calc(var(--tw) * 0.5) rgb(var(--gold-hi-rgb) / 0.8); }
 .th-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 8px; }
 .th-cta .btn { min-height: 48px; padding: 0 24px; border-radius: 999px; }
 .th-cta .btn.ghost { cursor: pointer; font-family: var(--ui); }
 @keyframes th-pop { from { opacity: 0; transform: scale(0.6); } }
 @keyframes th-rise { from { opacity: 0; transform: translateY(16px); } }
 .th-burst { position: absolute; left: 50%; top: 18%; width: 2px; height: 2px; pointer-events: none; }
-.th-burst i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--gold-hi); box-shadow: 0 0 10px rgba(240, 217, 160, 0.9); animation: th-spark 1.2s ease-out both; }
+.th-burst i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--gold-hi); box-shadow: 0 0 10px rgb(var(--gold-hi-rgb) / 0.9); animation: th-spark 1.2s ease-out both; }
 @keyframes th-spark { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; } }
 
 :lang(hi) .th-k, :lang(ar) .th-k, :lang(hi) .th-turn, :lang(ar) .th-turn, :lang(hi) .th-skip, :lang(ar) .th-skip, :lang(hi) .th-seat b, :lang(ar) .th-seat b, :lang(hi) .th-set > span, :lang(ar) .th-set > span, :lang(hi) .th-wk, :lang(ar) .th-wk { letter-spacing: 0; }
