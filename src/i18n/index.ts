@@ -39,6 +39,16 @@ export function matchLang(tag: string | undefined | null): Lang {
   return 'en';
 }
 
+/** The language saved on this device, if any (it can differ from the one on screen after a choice made at a table). */
+export function savedLang(): Lang | null {
+  try {
+    const saved = localStorage.getItem(LANG_KEY) as Lang | null;
+    return saved && LANGUAGES.some((x) => x.id === saved) ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
 function initialLang(): Lang {
   try {
     const saved = localStorage.getItem(LANG_KEY) as Lang | null;

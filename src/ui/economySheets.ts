@@ -190,7 +190,7 @@ export function pointsPill(profile: () => Profile, open: () => void): HTMLElemen
 const PROMPT_KEY = 'jongclub.dailyPrompt.v1';
 
 /** Once a day, on Home, offer the daily login reward (never on a first visit). */
-export function dailyPrompt(ctx: AppCtx, more: () => void) {
+export function dailyPrompt(ctx: AppCtx, more: () => void, collected?: () => void) {
   const p = ctx.profile;
   const st = loginStatus(p);
   const today = new Date().toDateString();
@@ -218,7 +218,7 @@ export function dailyPrompt(ctx: AppCtx, more: () => void) {
     h(
       'div',
       { class: 'ec-actions' },
-      h('button', { class: 'btn primary', onclick: () => (toastPoints(claimLogin(p), tr('daily reward')), saveProfile(p), s.close()) }, tr('Collect {n} JP', { n: fmt(st.points) })),
+      h('button', { class: 'btn primary', onclick: () => (toastPoints(claimLogin(p), tr('daily reward')), saveProfile(p), s.close(), collected?.()) }, tr('Collect {n} JP', { n: fmt(st.points) })),
       h('button', { class: 'btn ghost', onclick: () => (s.close(), more()) }, tr('More ways to earn')),
     ),
   );

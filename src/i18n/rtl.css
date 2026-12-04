@@ -66,3 +66,6 @@
 :lang(hi) body *,
 :lang(ja) body *,
 :lang(zh) body * { letter-spacing: normal !important; }
+
+/* Japanese breaks lines between phrases rather than inside a word (週末 stays together) where the browser can. */
+:root:lang(ja) { word-break: auto-phrase; }
