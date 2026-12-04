@@ -46,7 +46,7 @@ import { labsHost, loadSettings, persistSettings, showSettings, type StoredSetti
 import { devPanel, labsButton } from '../dev/panel';
 import { icon } from './icons';
 import { applyVolumes, musicButton } from './musicToggle';
-import { minigamesScreen, playById } from './screens/minigames';
+import { currentMini, minigamesScreen, playById } from './screens/minigames';
 import { miniGame } from '../minigames/registry';
 import { miniFromLink, miniHash } from '../minigames/deepLink';
 import { storeScreen } from './screens/store';
@@ -162,6 +162,25 @@ export class App {
       }
     }
     window.addEventListener('hashchange', () => {
+      // A game's link (#minigames/<id>) followed inside the open app: its set-up sheet, as on a fresh load.
+      if (/^#minigames\/[a-z0-9-]+$/i.test(location.hash) && !this.match && !this.replay && !currentMini() && this.modal.hidden) {
+        const id = miniFromLink((g) => !!miniGame(g));
+        if (id) {
+          const put = (hash: string) => {
+            try {
+              history.replaceState(null, '', hash);
+            } catch {
+              /* sandboxed */
+            }
+          };
+          // The link's own history entry becomes the hub's (no extra entry for Back to land on).
+          put('#minigames');
+          if (this.screen !== 'minigames') this.go('minigames');
+          put(miniHash(id));
+          playById(this.miniApp(), id);
+          return;
+        }
+      }
       const h = location.hash.slice(1) as Screen;
       if (!SCREENS.includes(h) || h === this.screen || this.match || this.replay) return;
       // Back or forward with a dialog open: close it (as Escape would) rather than leave it over the new screen.

@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { tr } from '../../i18n';
+import { fmt } from '../../ui/dom';
 import { registerMiniGame } from '../registry';
 import { FLAT } from '../board';
 import type { Rng } from '../../engine/rng';
@@ -92,6 +93,8 @@ class Match3Session implements MiniSession {
   private sel: number | null = null;
   private score = 0;
   private moves: number;
+  /** Seconds played (the shell ticks only while the game runs), for the result sheet. */
+  private played = 0;
   private busy = false;
   private ended = false;
   private chainBest = 0;
@@ -355,11 +358,16 @@ class Match3Session implements MiniSession {
     this.host.finish({
       won,
       score: this.score,
-      seconds: 0,
+      seconds: this.played,
       cleared: Math.min(this.score, this.setup.target),
       total: this.setup.target,
+      // Points against the target, not tiles: its own label, grouped digits.
+      tally: { label: tr('Target'), text: `${fmt(Math.min(this.score, this.setup.target))} / ${fmt(this.setup.target)}` },
       notes: [won ? tr('Target {n} reached', { n: this.setup.target }) : tr('Target {n} not reached', { n: this.setup.target }), ...(bonus ? [tr('{n} moves to spare: +{b}', { n: this.moves, b: bonus })] : []), ...(this.chainBest > 1 ? [tr('Longest chain ×{n}', { n: this.chainBest })] : [])],
     });
+  }
+  tick(dt: number) {
+    if (!this.ended) this.played += dt;
   }
   private disposed = false;
   dispose() {

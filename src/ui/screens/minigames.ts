@@ -16,6 +16,7 @@ import { Rng } from '../../engine/rng';
 import { DAILY_PUZZLE_BONUS, MINI_DAILY_CAP, bestForGame, dailyResult, dailyStreak, earnedToday, highlightFree, loadMini, setSuggestAfter, suggestAfter, markSeen, miniDailySeed, seenHowTo, setHighlightFree } from '../../minigames/progress';
 import type { MiniGameDef, MiniLevel } from '../../minigames/types';
 import { fmtClock } from '../../minigames/helpers';
+import { miniHash } from '../../minigames/deepLink';
 import { dayNumber, isoDay } from '../../club/util';
 
 const PREFS_KEY = 'jongclub.minigames.prefs.v1';
@@ -43,8 +44,10 @@ export function dailyGame(date = new Date()): MiniGameDef | null {
 }
 
 /** Today's daily puzzle settings: medium, with options picked from the day's seed. */
-function dailyStart(def: MiniGameDef) {
-  const seed = miniDailySeed(def.id);
+export function dailyStart(def: MiniGameDef) {
+  // The UTC day the board belongs to: a puzzle finished after midnight still counts for its own day.
+  const day = isoDay(new Date());
+  const seed = miniDailySeed(def.id, day);
   const rng = new Rng(seed ^ 0x5bd1e995);
   const options: Record<string, string> = {};
   for (const o of def.options ?? []) {
@@ -52,7 +55,7 @@ function dailyStart(def: MiniGameDef) {
     options[o.id] = choices[rng.int(choices.length)].id;
   }
   const level: MiniLevel = def.levels.includes('medium') ? 'medium' : def.levels[0];
-  return { level, options, seed, daily: true };
+  return { level, options, seed, daily: true, day };
 }
 
 /** Small line icons for the hub (the shared set in ui/icons.ts has no coin, crown or clock). */
@@ -156,6 +159,11 @@ export function minigamesScreen(app: MiniApp & { go(s: 'minigames'): void }): HT
 
   // The daily puzzle first, so its icon is drawn before the cards'.
   let dailyCard: HTMLElement | null = null;
+  // The day's game is looked up again on the tap: a hub left open past UTC midnight starts the new day's puzzle.
+  const playDaily = () => {
+    const def = dailyGame() ?? daily;
+    if (def) play(app, def, dailyStart(def));
+  };
   if (daily) {
     const dIcon = h('span', { class: 'mode-icon mini-daily-icon', 'aria-hidden': 'true' });
     requestMiniIcon(daily, (url) => {
@@ -165,11 +173,11 @@ export function minigamesScreen(app: MiniApp & { go(s: 'minigames'): void }): HT
     dailyCard = h(
       'section',
       // The whole card starts the puzzle, not just its button.
-      { class: `mini-daily ${dres?.won ? 'done' : ''}`, onclick: (e: MouseEvent) => !(e.target as HTMLElement).closest('button') && play(app, daily, dailyStart(daily)) },
+      { class: `mini-daily ${dres?.won ? 'done' : ''}`, onclick: (e: MouseEvent) => !(e.target as HTMLElement).closest('button') && playDaily() },
       h('span', { class: 'mini-medal mini-daily-medal' }, dIcon),
       h('div', { class: 'mini-daily-text' }, h('h3', {}, tr('Daily puzzle')), h('p', {}, line), streak ? h('p', { class: 'muted small' }, tr('Daily streak: {n}', { n: streak })) : null),
       h('span', { class: 'mini-daily-bonus' }, dres?.won ? tr('Solved') : tr('+{n} JP bonus', { n: DAILY_PUZZLE_BONUS })),
-      h('button', { class: 'btn primary mini-daily-go', onclick: () => play(app, daily, dailyStart(daily)), html: `<span>${dres ? tr('Play again') : tr('Play today’s puzzle')}</span>${glyph('next', 'ico-fwd')}` }),
+      h('button', { class: 'btn primary mini-daily-go', onclick: () => playDaily(), html: `<span>${dres ? tr('Play again') : tr('Play today’s puzzle')}</span>${glyph('next', 'ico-fwd')}` }),
     );
   }
 
@@ -391,6 +399,7 @@ export function openSetup(app: MiniApp, def: MiniGameDef) {
             onclick: () => {
               prefs[def.id] = { level, options };
               savePrefs(prefs);
+              unlink(def.id);
               o.hidden = true;
               play(app, def, { level, options });
             },
@@ -401,6 +410,25 @@ export function openSetup(app: MiniApp, def: MiniGameDef) {
     ),
   );
   o.hidden = false;
+  // A game's link (#minigames/<id>) stays in the address only while its sheet is up, so a refresh
+  // opens the sheet again. Closing it any way (Play, Cancel, Escape) leaves #minigames: the game
+  // then starts from the hub's address, and leaving it never lands back on the link.
+  const watch = new MutationObserver(() => {
+    if (!o.hidden) return;
+    watch.disconnect();
+    unlink(def.id);
+  });
+  watch.observe(o, { attributes: true, attributeFilter: ['hidden'] });
+}
+
+/** The hub's own address in place of a game's link (#minigames/<id>). */
+function unlink(id: string) {
+  if (location.hash !== miniHash(id)) return;
+  try {
+    history.replaceState(history.state, '', '#minigames');
+  } catch {
+    /* sandboxed */
+  }
 }
 
 let current: MiniPlay | null = null;
