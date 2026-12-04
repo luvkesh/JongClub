@@ -17,7 +17,7 @@ import type { AppCtx } from '../ctx';
 import { clear, fmt, h } from '../dom';
 import { glyph, leagueEmblem, tierOf } from '../glyphs';
 import { skillsSection } from '../skills';
-import { lang, shownName, tr, trn } from '../../i18n';
+import { isRtl, lang, shownName, tr, trn } from '../../i18n';
 import './profile.css';
 
 const vinfo = (id: string) => VARIATIONS.find((v) => v.id === id) ?? VARIATIONS[0];
@@ -112,7 +112,7 @@ export function profileScreen(ctx: AppCtx) {
   }
   const hero = h(
     'header',
-    { class: 'pf-hero', style: roomArt ? { backgroundImage: `linear-gradient(90deg, rgba(9,13,11,.94) 0%, rgba(9,13,11,.7) 42%, rgba(9,13,11,.25) 75%, rgba(9,13,11,.5) 100%), linear-gradient(0deg, rgba(9,13,11,.95), transparent 45%), url(${roomArt})` } : undefined },
+    { class: 'pf-hero', style: roomArt ? { backgroundImage: `linear-gradient(${isRtl() ? 270 : 90}deg, rgba(9,13,11,.94) 0%, rgba(9,13,11,.7) 42%, rgba(9,13,11,.25) 75%, rgba(9,13,11,.5) 100%), linear-gradient(0deg, rgba(9,13,11,.95), transparent 45%), url(${roomArt})` } : undefined },
     h(
       'div',
       { class: 'pf-avatar' },

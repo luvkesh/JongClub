@@ -500,7 +500,9 @@ export function cardComplete(card: SmallCard, counts: number[], melds: MeldShape
   // Jokers may be the tile a check asks for (an honour), so a hand with jokers passes it.
   if (card.check && !jokers && !card.check(allTiles(counts, melds), seat)) return false;
   const c = counts.slice(0, 34);
-  if (jokers) return envs(card, seat, round).some((e) => altsOf(card, e).some((comps) => missing(comps, c, melds, card, jokers + 1, undefined, Infinity) <= jokers));
+  // Jokers fill the tiles a reading is missing (the quick counts first: the full search took up to
+  // 2 s a bot turn on A Joker Hand, which tries every card).
+  if (jokers) return envs(card, seat, round).some((e) => altsOf(card, e).some((comps) => (quickCount(comps, c, melds, card) ?? missing(comps, c, melds, card, jokers + 1, undefined, Infinity)) <= jokers));
   return envs(card, seat, round).some((e) => altsOf(card, e).some((comps) => fits(comps, c, melds, card)));
 }
 
@@ -560,6 +562,123 @@ function pungsAndPair(comps: Comp[], counts: number[], melds: MeldShape[], card:
   return setsShanten(c, melds.length, 4, true, false) + 1;
 }
 
+const isPungOpt = (o: Opt) => o.tiles.length === 3 && o.tiles[0] === o.tiles[1] && o.tiles[1] === o.tiles[2];
+const isChowOpt = (o: Opt) => o.tiles.length === 3 && o.tiles[0] < 27 && o.tiles[1] === o.tiles[0] + 1 && o.tiles[2] === o.tiles[0] + 2 && Math.floor(o.tiles[0] / 9) === Math.floor(o.tiles[2] / 9);
+
+/**
+ * Sets from one group of kinds, with chows (Buried Treasure: chows and pungs in one suit with winds
+ * and dragons; Ordinary Suit Hand's other reading: three pungs, one chow in the suit and a pair).
+ * The full search took up to two seconds a JongBot hint on these (QA 2026-12-04). Exact when the
+ * kinds are whole suits plus honours and the chows are every run of those suits, which the
+ * standard count then sees alike; null otherwise (the full search decides).
+ */
+function setsWithChows(comps: Comp[], counts: number[], melds: MeldShape[], card: SmallCard): number | null {
+  const last = comps[comps.length - 1];
+  if (!last.opts.every((o) => o.tiles.length === 2 && o.tiles[0] === o.tiles[1])) return null;
+  const pairKinds = new Set(last.opts.map((o) => o.tiles[0]));
+  // Every kind in the group: whole suits (all nine) and any honours, and the runs of those suits.
+  const wholeSuits = (kinds: Set<number>) => {
+    const suits = new Set([...kinds].filter((k) => k < 27).map((k) => Math.floor(k / 9)));
+    for (const s of suits) for (let n = 0; n < 9; n++) if (!kinds.has(s * 9 + n)) return null;
+    return suits;
+  };
+  const allRuns = (opts: Opt[], suits: Set<number>) => {
+    const starts = new Set(opts.filter(isChowOpt).map((o) => o.tiles[0]));
+    if (starts.size !== suits.size * 7) return false;
+    for (const s of suits) for (let n = 0; n < 7; n++) if (!starts.has(s * 9 + n)) return false;
+    return true;
+  };
+  if (melds.some((m) => m.type === 'kong' && card.noKong)) return null;
+  const mask = (kinds: Set<number>) => counts.map((n, k) => (kinds.has(k) ? n : 0));
+  // Four sets, each a pung or a run (Buried Treasure).
+  if (comps.length === 5 && comps.slice(1, 4).every((x) => x === comps[0])) {
+    const run = comps[0];
+    if (!run.opts.every((o) => isPungOpt(o) || isChowOpt(o)) || !run.opts.some(isChowOpt)) return null;
+    const kinds = new Set(run.opts.filter(isPungOpt).map((o) => o.tiles[0]));
+    const suits = wholeSuits(kinds);
+    if (!suits || !allRuns(run.opts, suits) || pairKinds.size !== kinds.size || [...pairKinds].some((k) => !kinds.has(k))) return null;
+    if (melds.some((m) => !kinds.has(m.kind) || (m.type === 'chow' && (m.kind >= 27 || !suits.has(Math.floor(m.kind / 9)) || m.kind % 9 > 6)))) return null;
+    return setsShanten(mask(kinds), melds.length, 4, true, true) + 1;
+  }
+  // Three pungs, one run and a pair (Ordinary Suit Hand).
+  if (comps.length === 5 && comps[1] === comps[0] && comps[2] === comps[0]) {
+    const pung = comps[0];
+    const chow = comps[3];
+    if (!pung.opts.every(isPungOpt) || !chow.opts.every(isChowOpt)) return null;
+    const kinds = new Set(pung.opts.map((o) => o.tiles[0]));
+    const suits = wholeSuits(kinds);
+    if (!suits || !allRuns(chow.opts, suits) || pairKinds.size !== kinds.size || [...pairKinds].some((k) => !kinds.has(k))) return null;
+    const chows = melds.filter((m) => m.type === 'chow');
+    if (chows.length > 1 || melds.some((m) => !kinds.has(m.kind) || (m.type === 'chow' && (m.kind >= 27 || m.kind % 9 > 6)))) return null;
+    const c = mask(kinds);
+    // A declared run is the run; the pungs are counted on what is left.
+    if (chows.length) return setsShanten(c, melds.length - 1, 3, true, false) + 1;
+    let best = 99;
+    for (const o of chow.opts) {
+      let miss = 0;
+      const took: number[] = [];
+      for (const k of o.tiles)
+        if (c[k] > 0) {
+          c[k]--;
+          took.push(k);
+        } else miss++;
+      // Holding a tile of the run never costs more than leaving it for a pung.
+      best = Math.min(best, miss + setsShanten(c, melds.length, 3, true, false) + 1);
+      for (const k of took) c[k]++;
+    }
+    return best;
+  }
+  return null;
+}
+
+/**
+ * One component repeated, whose options share no kind (Knitting: seven knits, each a number in the
+ * same two suits). Each use of an option costs the tiles it is short of; the costs only grow with
+ * use, so taking the cheapest next use each time is exact. Up to 0.4 s a hint by the full search.
+ */
+function repeatedSets(comps: Comp[], counts: number[], melds: MeldShape[]): number | null {
+  if (melds.length || comps.some((x) => x !== comps[0])) return null;
+  const opts = comps[0].opts;
+  const seen = new Set<number>();
+  for (const o of opts)
+    for (const k of new Set(o.tiles)) {
+      if (seen.has(k)) return null;
+      seen.add(k);
+    }
+  const uses = opts.map(() => 0);
+  // The tiles short when an option is used once more (a kind used twice in it needs two copies each time).
+  const next = (i: number) => {
+    let m = 0;
+    for (const k of new Set(opts[i].tiles)) {
+      const per = opts[i].tiles.filter((x) => x === k).length;
+      m += Math.min(per, Math.max(0, (uses[i] + 1) * per - counts[k]));
+    }
+    return m;
+  };
+  let miss = 0;
+  for (let n = 0; n < comps.length; n++) {
+    let pick = -1;
+    let cost = 99;
+    for (let i = 0; i < opts.length; i++) {
+      // Four copies of a tile at most.
+      if ((uses[i] + 1) * Math.max(...opts[i].tiles.map((k) => opts[i].tiles.filter((x) => x === k).length)) > 4) continue;
+      const m = next(i);
+      if (m < cost) {
+        cost = m;
+        pick = i;
+      }
+    }
+    if (pick < 0) return null;
+    uses[pick]++;
+    miss += cost;
+  }
+  return miss;
+}
+
+/** Tiles a reading is missing, by a quick exact count where the reading has a simple form; null otherwise. */
+const quickCount = (comps: Comp[], counts: number[], melds: MeldShape[], card: SmallCard): number | null =>
+  card.distinct ? null : (pungsAndPair(comps, counts, melds, card) ?? setsWithChows(comps, counts, melds, card) ?? repeatedSets(comps, counts, melds));
+
 /** Tiles away from ready, as shanten counts it (-1 complete). */
 export function cardShanten(card: SmallCard, counts: number[], melds: MeldShape[], seat: number, round: number): number {
   // A Joker Hand takes no melds (all from the wall), save kongs declared from the hand.
@@ -567,10 +686,15 @@ export function cardShanten(card: SmallCard, counts: number[], melds: MeldShape[
   const c = counts.slice(0, 34);
   const held = c.reduce((a, b) => a + b, 0) + melds.length * 3;
   let best = 99;
+  // Suit letters a reading treats alike (three pungs, one in each suit) give the same components in
+  // another order: count each set of components once.
+  const done = new Set<string>();
   for (const e of envs(card, seat, round))
     for (const comps of altsOf(card, e)) {
-      const quick = card.distinct ? null : pungsAndPair(comps, c, melds, card);
-      best = Math.min(best, quick ?? missing(comps, c, melds, card, best, undefined, Infinity));
+      const key = comps.map((x) => x.id).sort().join('|');
+      if (done.has(key)) continue;
+      done.add(key);
+      best = Math.min(best, quickCount(comps, c, melds, card) ?? missing(comps, c, melds, card, best, undefined, Infinity));
     }
   if (best >= 99) return 99;
   // With 14 tiles held, 0 missing is a win; with 13, 1 missing is ready.
@@ -584,6 +708,7 @@ export function cardShape(card: SmallCard, seat: Wind, round: Wind, meldsOf: () 
   const sk = 27 + WINDS.indexOf(seat);
   const rk = 27 + WINDS.indexOf(round);
   const memo = new Map<string, number>();
+  const done = new Map<string, boolean>();
   let used: boolean[] | undefined;
   const usedKinds = () => {
     if (!used) {
@@ -605,7 +730,16 @@ export function cardShape(card: SmallCard, seat: Wind, round: Wind, meldsOf: () 
       // tries all 55 cards for each tile it could win on).
       const u = usedKinds();
       for (let k = 0; k < 34; k++) if (counts[k] > 0 && !u[k]) return false;
-      return cardComplete(card, counts, ms, sk, rk, wilds ? jokers : 0);
+      if (!wilds || !jokers) return cardComplete(card, counts, ms, sk, rk, 0);
+      // With jokers the search is dear, and the bots and JongBot ask the same hands again and again.
+      const key = `${counts.slice(0, 34).join('')}|${ms.map((m) => m.type[0] + m.kind).join(',')}|${jokers}`;
+      let v = done.get(key);
+      if (v === undefined) {
+        v = cardComplete(card, counts, ms, sk, rk, jokers);
+        if (done.size > 5000) done.clear();
+        done.set(key, v);
+      }
+      return v;
     },
     shanten: (counts, meldCount) => {
       const ms = meldsOf();

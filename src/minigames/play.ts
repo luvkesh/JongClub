@@ -21,6 +21,7 @@ import { setLiveMini } from './historyGuard';
 import { TOOL_ICONS, toolSvg } from './toolIcons';
 import { MINI_DAILY_CAP, bestKey, earnedToday, payout, recordResult, suggestAfter } from './progress';
 import { howToLine } from './narration';
+import { isoDay } from '../club/util';
 import type { MiniGameDef, MiniHost, MiniLevel, MiniResult, MiniSession } from './types';
 
 /** What the play shell needs from the app. */
@@ -44,6 +45,8 @@ export interface MiniStart {
   options: Record<string, string>;
   seed?: number;
   daily?: boolean;
+  /** The daily puzzle's UTC day (its board and bonus belong to that day, even if it ends after midnight). */
+  day?: string;
 }
 
 export const levelName = (l: MiniLevel) => ({ easy: tr('Easy'), medium: tr('Medium'), hard: tr('Hard') })[l];
@@ -551,7 +554,7 @@ export class MiniPlay {
     const result: MiniResult = { hints: this.counts.hints, undos: this.counts.undos, shuffles: this.counts.shuffles, ...r };
     const variant = this.session.variant?.() ?? '';
     const rec = recordResult(bestKey(this.def.id, this.start.level, this.start.daily ? 'daily' : variant), result, this.def.timeRecord !== false);
-    const pay = payout(this.def, result, this.start.level, !!this.start.daily);
+    const pay = payout(this.def, result, this.start.level, !!this.start.daily, this.payDay());
     const p = this.app.profile;
     p.jongPoints += pay.paid;
     this.app.saveProfile();
@@ -567,14 +570,19 @@ export class MiniPlay {
     window.setTimeout(() => !this.disposed && host === this.host && this.showResult(result, rec.newBestScore, rec.newBestTime, pay), result.won ? 1300 : 700);
   }
 
+  /** The day a result is paid on: the daily puzzle's own day, otherwise today. */
+  private payDay() {
+    return (this.start.daily && this.start.day) || isoDay(new Date());
+  }
+
   private showResult(r: MiniResult, bestScore: boolean, bestTime: boolean, pay: { paid: number; bonus: number; capped: boolean }) {
-    const today = earnedToday(this.def.id);
+    const today = earnedToday(this.def.id, this.payDay());
     const row = (k: string, v: string) => h('div', { class: 'stat' }, h('span', { class: 'k' }, k), h('span', { class: 'v' }, v));
     // Whole seconds first, so 59.6 s reads 1:00, not 0:00.
     const secs = Math.round(r.seconds);
     const mins = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
     const title = r.won ? (this.start.daily ? tr('Daily puzzle solved') : r.headline ?? tr('Board cleared')) : tr('Good try');
-    const tally = r.tally === undefined ? { label: tr('Tiles cleared'), text: `${r.cleared} / ${r.total}` } : r.tally;
+    const tally = r.tally === undefined ? { label: tr('Tiles cleared'), text: `${fmt(r.cleared)} / ${fmt(r.total)}` } : r.tally;
     this.sheet(
       h('p', { class: 'eyebrow' }, this.def.title),
       h('h2', { class: 'results-title' }, title),

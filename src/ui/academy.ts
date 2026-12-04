@@ -615,6 +615,8 @@ export function lessonPlayer(lesson: Lesson, opts: LessonPlayerOptions): HTMLEle
   const scene = () => {
     const s = lesson.scenes[i];
     const pic = s.visual ? sceneVisual(s.visual, opts.labels) : null;
+    // A picture's captions are lesson text too (English until the language has lessons).
+    if (pic && !lessonsTranslated()) pic.setAttribute('lang', 'en');
     root.classList.add('playing');
     clear(root).append(
       h(
@@ -666,16 +668,21 @@ export function lessonPlayer(lesson: Lesson, opts: LessonPlayerOptions): HTMLEle
         [order[j], order[r]] = [order[r], order[j]];
       }
       const feedback = h('p', { class: 'quiz-feedback', 'aria-live': 'polite' });
+      // Lesson lines stay English until a language has its own lessons: mark them so a right-to-left
+      // page keeps their punctuation in place (i18n/rtl.css).
+      const en = lessonsTranslated() ? {} : { lang: 'en', dir: 'ltr' };
       // No tile-name plaques during the test.
       const opts2 = h('div', { class: 'quiz-options', 'data-no-tips': '' });
       for (const k of order) {
         const o = item.options[k];
-        const b = h('button', { class: 'quiz-option' }, o.tiles ? h('span', { class: 'meld' }, ...parseKinds(o.tiles).map((t) => tileImg(t, 'mini', opts.labels))) : null, h('span', {}, lt(o.text)));
+        const b = h('button', { class: 'quiz-option' }, o.tiles ? h('span', { class: 'meld' }, ...parseKinds(o.tiles).map((t) => tileImg(t, 'mini', opts.labels))) : null, h('span', en, lt(o.text)));
         b.onclick = () => {
           if (k === item.answer) {
             sound.play('score');
             if (!missed) firstTry++;
             b.classList.add('right');
+            feedback.removeAttribute('lang');
+            feedback.removeAttribute('dir');
             feedback.textContent = tr('Correct!');
             opts2.querySelectorAll('button').forEach((x) => ((x as HTMLButtonElement).disabled = true));
             setTimeout(() => {
@@ -688,6 +695,7 @@ export function lessonPlayer(lesson: Lesson, opts: LessonPlayerOptions): HTMLEle
             missed = true;
             b.classList.add('wrong');
             b.disabled = true;
+            for (const [k2, v] of Object.entries(en)) feedback.setAttribute(k2, v);
             feedback.textContent = lt(wrongLine(item.explain));
             speak(wrongLine(item.explain));
           }
@@ -697,7 +705,7 @@ export function lessonPlayer(lesson: Lesson, opts: LessonPlayerOptions): HTMLEle
       clear(root).append(
         h('div', { class: 'lesson-progress' }, ...lesson.quiz.map((_, j) => h('i', { class: j < q ? 'on' : j === q ? 'now' : '' }))),
         h('p', { class: 'eyebrow' }, tr('Test · question {n} of {total}', { n: q + 1, total: lesson.quiz.length })),
-        h('h3', {}, lt(item.q)),
+        h('h3', en, lt(item.q)),
         opts2,
         feedback,
       );
@@ -710,7 +718,7 @@ export function lessonPlayer(lesson: Lesson, opts: LessonPlayerOptions): HTMLEle
       clear(root).append(
         h('p', { class: 'eyebrow' }, passed ? tr('Test passed') : tr('Almost there')),
         h('h3', {}, passed ? tr('You’ve got it.') : tr('One more look')),
-        h('div', { class: 'narration' }, h('div', { class: 'narrator', 'aria-hidden': 'true' }, 'M'), h('p', { class: 'lesson-body' }, lt(line))),
+        h('div', { class: 'narration' }, h('div', { class: 'narrator', 'aria-hidden': 'true' }, 'M'), h('p', { class: 'lesson-body', ...(lessonsTranslated() ? {} : { lang: 'en', dir: 'ltr' }) }, lt(line))),
         h(
           'div',
           { class: 'btn-row' },
@@ -727,7 +735,7 @@ export function lessonPlayer(lesson: Lesson, opts: LessonPlayerOptions): HTMLEle
   // Nothing plays until the player asks: a start card first, unless they just picked this lesson.
   const intro = () =>
     (root.classList.remove('playing'), clear(root)).append(
-      h('div', { class: 'story-head' }, h('p', { class: 'eyebrow' }, lt(lesson.title)), voiceBtnIntro()),
+      h('div', { class: 'story-head' }, h('p', { class: 'eyebrow' }, h('bdi', { lang: lessonsTranslated() ? null : 'en' }, lt(lesson.title))), voiceBtnIntro()),
       h('h3', { lang: lessonsTranslated() ? null : 'en' }, lt(lesson.title)),
       h('div', { class: 'narration' }, h('div', { class: 'narrator', 'aria-hidden': 'true' }, 'M'), h('p', { class: 'lesson-body' }, tr('{n} short scenes with Mei, then a quick test.', { n: lesson.scenes.length })), lessonContents(lesson)),
       h('div', { class: 'btn-row' }, h('button', { class: 'btn primary lesson-begin', onclick: () => (sound.play('button'), opts.onStart?.(), go(scene)) }, tr('Begin the lesson'))),

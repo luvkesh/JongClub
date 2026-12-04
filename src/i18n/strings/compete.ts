@@ -189,7 +189,7 @@ export const COMPETE: Row[] = [
   ['Waiting for {name} to start', '等待 {name} 开始', '等待 {name} 開始', '{name} の開始を待っています', 'بانتظار أن يبدأ {name}', '{name} के शुरू करने का इंतज़ार'],
   ['{n} watching', '{n} 人观战', '{n} 人觀戰', '観戦{n}人', '{n} يشاهدون', '{n} देख रहे हैं'],
   ['Join me at {title} in JongClub. Table {code}.', '来 JongClub 的{title}和我一起玩吧。牌桌 {code}。', '來 JongClub 的{title}和我一起玩吧。牌桌 {code}。', 'JongClub の{title}で一緒に打ちませんか。卓 {code}。', 'انضم إليّ في {title} على JongClub. الطاولة {code}.', 'JongClub में {title} पर मेरे साथ जुड़ें। टेबल {code}।'],
-  ['JongClub · The Table Awaits.', 'JongClub · 牌桌静候。', 'JongClub · 牌桌靜候。', 'JongClub · 卓は、あなたを待っている。', 'JongClub · الطاولة بانتظارك.', 'JongClub · टेबल आपकी प्रतीक्षा में है।'],
+  ['JongClub · The Table Awaits.', 'JongClub · 牌桌静候。', 'JongClub · 牌桌靜候。', 'JongClub · 卓は、あなたを待っている。', 'JongClub · الطاولة بانتظارك.', 'JongClub · टेबल आपका इंतज़ार कर रही है।'],
   ['Invite link copied. Send it to a friend.', '邀请链接已复制。发送给好友吧。', '邀請連結已複製。傳送給好友吧。', '招待リンクをコピーしました。友人に送りましょう。', 'نُسخ رابط الدعوة. أرسله إلى صديق.', 'निमंत्रण लिंक कॉपी हो गया। इसे किसी दोस्त को भेजें।'],
   ['Back to the lobby', '返回大厅', '返回大廳', 'ロビーに戻る', 'العودة إلى الردهة', 'लॉबी में लौटें'],
   ['Welcome back', '欢迎回来', '歡迎回來', 'おかえりなさい', 'مرحبًا بعودتك', 'वापसी पर स्वागत है'],

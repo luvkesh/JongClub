@@ -777,15 +777,17 @@ html:lang(hi) body * { letter-spacing: normal !important; }
             <h3>The Mini-games</h3>
           </div>
           <div class="mg-tabs" role="tablist" aria-label="Mini-games">
-            <button type="button" role="tab" id="mgt-all" data-c="all" aria-selected="true" aria-controls="mg-list" tabindex="0"><span class="icon">{{ICON:star}}</span>All</button>
-            <button type="button" role="tab" id="mgt-logic" data-c="logic" aria-selected="false" aria-controls="mg-list" tabindex="-1"><span class="icon">{{ICON:brain}}</span>Logic</button>
-            <button type="button" role="tab" id="mgt-speed" data-c="speed" aria-selected="false" aria-controls="mg-list" tabindex="-1"><span class="icon">{{ICON:zap}}</span>Speed</button>
-            <button type="button" role="tab" id="mgt-spatial" data-c="spatial" aria-selected="false" aria-controls="mg-list" tabindex="-1"><span class="icon">{{ICON:box}}</span>Spatial</button>
+            <button type="button" role="tab" id="mgt-all" data-c="all" aria-selected="true" aria-controls="mg-panel" tabindex="0"><span class="icon">{{ICON:star}}</span>All</button>
+            <button type="button" role="tab" id="mgt-logic" data-c="logic" aria-selected="false" aria-controls="mg-panel" tabindex="-1"><span class="icon">{{ICON:brain}}</span>Logic</button>
+            <button type="button" role="tab" id="mgt-speed" data-c="speed" aria-selected="false" aria-controls="mg-panel" tabindex="-1"><span class="icon">{{ICON:zap}}</span>Speed</button>
+            <button type="button" role="tab" id="mgt-spatial" data-c="spatial" aria-selected="false" aria-controls="mg-panel" tabindex="-1"><span class="icon">{{ICON:box}}</span>Spatial</button>
           </div>
         </div>
-        <ul class="mg-list" id="mg-list" role="tabpanel" aria-labelledby="mgt-all">
-          {{MINI_CARDS}}
-        </ul>
+        <div class="mg-panel" id="mg-panel" role="tabpanel" aria-labelledby="mgt-all">
+          <ul class="mg-list" id="mg-list">
+            {{MINI_CARDS}}
+          </ul>
+        </div>
       </div>
     </div>
   </section>
@@ -1164,8 +1166,8 @@ html:lang(hi) body * { letter-spacing: normal !important; }
     const d = I18N[l] || {};
     const tr = (en) => { const k = en.trim(); const t = d[k]; return t ? en.replace(k, t) : en; };
     // The last two words of a sentence travel together, so no line ends on one lonely word.
-    // A slash stays with the word before it, and never ends up leading a lonely last word ("UAE / Dubai" in Arabic).
-    const glue = (t) => { t = t.replace(/ \/ /g, '\u00a0/ '); return t.trim().split(/\s+/).length > 3 && !/\/\s+\S{1,14}\s*$/.test(t) ? t.replace(/ (\S{1,14}\s*)$/, '\u00a0$1') : t; };
+    // A slash stays with the words on both sides, so "UAE / Dubai" never breaks round it (a lone slash ended a line in Arabic).
+    const glue = (t) => { t = t.replace(/ \/ /g, '\u00a0/\u00a0'); return t.trim().split(/\s+/).length > 3 && !t.includes('/') ? t.replace(/ (\S{1,14}\s*)$/, '\u00a0$1') : t; };
     texts.forEach(([n, en]) => { if (n.isConnected) n.nodeValue = glue(tr(en)); });
     attrs.forEach(([el, a, en]) => el.setAttribute(a, tr(en)));
     document.documentElement.lang = l;

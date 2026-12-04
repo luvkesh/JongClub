@@ -33,6 +33,8 @@ export interface ResumePoint {
   pot: number;
   /** American goulash: this hand follows a wall game, so jokers may be passed. */
   goulash?: boolean | 1;
+  /** India Rules: this is the one extra game after a drawn last game (another drawn one ends the match). */
+  extra?: boolean | 1;
 }
 
 /** Put a fresh game at a resume point, before startHand for that hand. */
@@ -42,6 +44,8 @@ export function resumeAt(game: MahjongGame, at: ResumePoint) {
   game.state.riichiPot = at.pot;
   if (at.goulash) game.state.goulash = true;
   else delete game.state.goulash;
+  if (at.extra) game.state.extraGame = true;
+  else delete game.state.extraGame;
 }
 
 const KEY = 'jongclub.replays.v1';

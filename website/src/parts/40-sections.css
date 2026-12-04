@@ -48,6 +48,7 @@
 @media (max-width: 699px) {
   .c-cast { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(-1 * var(--gut)); padding: 4px var(--gut) 20px; scroll-padding-inline: var(--gut); scrollbar-width: none; }
   .c-cast::-webkit-scrollbar { display: none; }
+  .c-cast:focus-visible { outline: 2px solid #fff1c8; outline-offset: 2px; }
   .c-cast li { flex: 0 0 min(70vw, 300px); scroll-snap-align: start; }
 }
 

@@ -270,6 +270,11 @@ export class BoardCamera {
     return this.settling;
   }
 
+  /** From the board toward the camera, at the angle the view is settling on (unit length). */
+  get viewDir() {
+    return this.dirFor(this.yaw, this.pitch);
+  }
+
   private dirFor(yawDeg: number, pitchDeg: number) {
     const y = THREE.MathUtils.degToRad(yawDeg),
       p = THREE.MathUtils.degToRad(pitchDeg);

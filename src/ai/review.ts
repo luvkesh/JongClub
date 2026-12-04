@@ -14,6 +14,7 @@ import { ADVISOR, ADVISOR_CLAIMS, planClaim, planDiscard, type Candidate, type D
 import { tr, trn } from '../i18n';
 import { tileLabel } from '../i18n/tiles';
 import { callWord, fromReady, orJoin, sentences } from './adviceText';
+import { passportSafeDiscard } from './passportAdvice';
 
 export type Verdict = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
 
@@ -68,8 +69,12 @@ export function reviewDiscard(game: MahjongGame, seat: number, tileId: number): 
   }
 
   const plan = planDiscard(game, seat, ADVISOR);
-  const best = plan.ranked[0];
-  if (game.isWild(chosenKind) && best) {
+  // The discard JongBot's hint names (in a passport round it may hold back a tile the others want).
+  const best = passportSafeDiscard(game, seat, plan.ranked, plan.mode === 'fold');
+  // Throwing a joker away: not when the tile thrown is a natural copy of the joker number (Goulash
+  // with jokers: only the first copy held is the joker), nor when it is JongBot's own pick.
+  const jokerLost = game.isWild(chosenKind) && game.wildsIn(pl.hand.filter((t) => t.id !== tileId)).length < game.wildsIn(pl.hand).length;
+  if (jokerLost && best && best.kind !== chosenKind) {
     return { verdict: 'blunder', bestKind: best.kind, chosenKind, explanation: tr('You threw away a {tile}. A joker can stand in for a tile you need, and a discarded joker is dead, so the {best} was the one to let go.', { tile: T(chosenKind), best: T(best.kind) }), weight: 0.95 };
   }
   const chosen = plan.ranked.find((c) => c.kind === chosenKind) ?? best;
@@ -276,6 +281,9 @@ export function reviewClaim(game: MahjongGame, seat: number, chosen: ClaimRespon
         : tr('the set would have scored and kept you {after}.', { after: away(plan.after) })
       : tr('it would have moved you from {before} to {after}.', { before: away(plan.before), after: away(plan.after) });
   if (chosen.type === 'pass') return out(plan.reason === 'value' && plan.after < plan.before ? 'mistake' : 'inaccuracy', sentences(tr('You passed on the {tile}. {call} was better:', { tile, call: bestVerb }), reason), 0, 'passed');
+  // Another chow of the same tile: say which tiles made the better one.
+  const using = best.type === 'chow' && chosen.type === 'chow' ? (best as ClaimOption).using : undefined;
+  if (using?.length === 2) return out('inaccuracy', sentences(tr('{call} worked, but {best} with the {a} and {b} was better:', { call: verb(chosen.type), best: bestVerb, a: T(using[0]), b: T(using[1]) }), reason));
   return out('inaccuracy', sentences(tr('{call} worked, but {best} with the {tile} was better:', { call: verb(chosen.type), best: bestVerb, tile }), reason));
 }
 
