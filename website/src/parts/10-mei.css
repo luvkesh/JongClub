@@ -1,0 +1,124 @@
+/* ---------- Mei, the club's host (2026-12-03): a small floating button at the side of the page that can be
+   dragged, minimised to her face, and opens a small panel (a bottom sheet on phones). The panel never
+   covers the page behind a backdrop: the visitor keeps scrolling and reading. */
+.mei-fl { position: fixed; z-index: 30; right: max(14px, env(safe-area-inset-right, 0px)); bottom: max(18px, calc(env(safe-area-inset-bottom, 0px) + 12px)); direction: ltr; display: flex; flex-direction: row-reverse; align-items: center; gap: 10px; pointer-events: none; max-width: calc(100vw - 28px); animation: mei-in 0.6s cubic-bezier(.2, .7, .2, 1) both; }
+.mei-fl[data-side="left"] { right: auto; left: max(14px, env(safe-area-inset-left, 0px)); flex-direction: row; }
+.mei-fl.placed { bottom: auto; top: var(--mei-y); }
+.mei-fl.dragging { transition: none; }
+.mei-fl.dragging, .mei-fl.dragging.placed { left: var(--mei-x); right: auto; top: var(--mei-y); bottom: auto; }
+.mei-fl > * { pointer-events: auto; }
+.mei-fl [hidden] { display: none !important; }
+@keyframes mei-in { from { opacity: 0; transform: translateY(14px); } }
+
+.mei-fab { position: relative; display: flex; align-items: center; gap: 0; padding: 4px; border: 1px solid rgba(227, 194, 124, 0.75); border-radius: 999px;
+  background: linear-gradient(180deg, #14382b, #0a2219); color: var(--ivory); cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+  box-shadow: inset 0 0 0 3px rgba(6, 22, 17, 0.9), inset 0 0 0 4px rgba(227, 194, 124, 0.22), 0 14px 34px rgba(0, 0, 0, 0.5); transition: transform 0.2s, box-shadow 0.2s, padding 0.25s; }
+.mei-fl[data-side="right"] .mei-fab { flex-direction: row-reverse; }
+.mei-fab:hover { box-shadow: inset 0 0 0 3px rgba(6, 22, 17, 0.9), inset 0 0 0 4px rgba(227, 194, 124, 0.4), 0 18px 40px rgba(0, 0, 0, 0.6); }
+.mei-fab:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 4px; border-radius: 999px; }
+.mei-fl.dragging .mei-fab { cursor: grabbing; transform: scale(1.06); }
+.mei-face { position: relative; flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--felt-3); box-shadow: 0 0 0 1px var(--gold), 0 0 0 3px rgba(6, 22, 17, 0.9), 0 0 0 4px rgba(227, 194, 124, 0.45); }
+.mei-face img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; grid-area: 1 / 1; display: block; }
+.mei-face .m { grid-area: 1 / 1; display: none; font: 600 18px/1 var(--display); color: var(--gold-hi); }
+.mei-face.noimg .m { display: block; }
+.mei-face .ring { position: absolute; inset: -7px; border-radius: 50%; border: 2px solid var(--gold-hi); opacity: 0; pointer-events: none; }
+.mei-fl.talking .mei-face .ring { animation: mei-talk 1.4s ease-out infinite; }
+@keyframes mei-talk { 0% { opacity: 0.8; transform: scale(0.92); } 100% { opacity: 0; transform: scale(1.2); } }
+.mei-face .pz { position: absolute; inset: 0; border-radius: 50%; background: rgba(6, 12, 10, 0.55); display: none; }
+.mei-face .pz::before, .mei-face .pz::after { content: ""; position: absolute; top: 34%; width: 4px; height: 32%; border-radius: 1px; background: var(--ivory); }
+.mei-face .pz::before { left: 39%; } .mei-face .pz::after { right: 39%; }
+.mei-fl.paused .mei-face .pz { display: block; }
+.mei-lab { display: grid; gap: 3px; padding: 0 16px 0 14px; text-align: start; line-height: 1; white-space: nowrap; }
+.mei-fl[data-side="right"] .mei-lab { padding: 0 12px 0 18px; }
+.mei-lab b { font: 600 15px/1 var(--display); letter-spacing: 0.2em; color: var(--gold-hi); }
+.mei-lab small { font: 500 11px/1 var(--ui); letter-spacing: 0.16em; text-transform: uppercase; color: rgba(243, 236, 220, 0.72); }
+/* minimised: only her face; the name shows again on hover or focus */
+.mei-fl.min .mei-fab { padding: 3px; }
+.mei-fl.min .mei-face { width: 46px; height: 46px; }
+.mei-fl.min .mei-lab { display: none; }
+@media (hover: hover) { .mei-fl.min:not(.dragging) .mei-fab:hover .mei-lab, .mei-fl.min .mei-fab:focus-visible .mei-lab { display: grid; } }
+
+/* her words beside the button while she guides, and the first-visit invitation */
+.mei-say, .mei-hint { display: flex; align-items: center; gap: 8px; max-width: min(330px, calc(100vw - 104px)); padding: 10px 8px 10px 16px; border: 1px solid rgba(227, 194, 124, 0.5); border-radius: 16px;
+  background: rgba(9, 26, 20, 0.95); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 16px 38px rgba(0, 0, 0, 0.5); color: var(--text); font: 400 14.5px/1.45 var(--ui); }
+.mei-say { opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity 0.25s, transform 0.25s, visibility 0s 0.25s; }
+.mei-fl.show .mei-say { opacity: 1; visibility: visible; transform: none; transition: opacity 0.25s, transform 0.25s; }
+.mei-fl.nocap .mei-say, .mei-fl.open .mei-say, .mei-fl.dragging .mei-say, .mei-fl:not(.touring) .mei-say { display: none; }
+.mei-cap { flex: 1; min-width: 0; }
+.mei-hint { animation: mei-in 0.5s cubic-bezier(.2, .7, .2, 1) both; padding: 8px 8px 8px 16px; border-color: var(--gold); border-radius: 999px; }
+.mei-hint p { font: 500 15px/1.25 var(--ui); color: var(--ivory); }
+.mei-chip { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 16px; border: 1px solid rgba(255, 240, 210, 0.6); border-radius: 999px; background: linear-gradient(180deg, var(--gold-hi), var(--gold)); color: #15110a; font: 700 12px/1 var(--ui); letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer; }
+.mei-chip .icon { width: 16px; height: 16px; }
+[dir="rtl"] .mei-say, [dir="rtl"] .mei-hint, [dir="rtl"] .mei-panel { direction: rtl; }
+[dir="rtl"] .mei-say { padding: 10px 16px 10px 8px; }
+[dir="rtl"] .mei-hint { padding: 8px 16px 8px 8px; }
+
+/* small round icon buttons, shared by the bubble and the panel */
+.mei-ib { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid rgba(227, 194, 124, 0.38); border-radius: 50%; background: rgba(6, 18, 14, 0.5); color: rgba(243, 236, 220, 0.8); cursor: pointer; transition: color 0.2s, border-color 0.2s, background 0.2s; }
+.mei-ib .icon { width: 18px; height: 18px; grid-area: 1 / 1; }
+.mei-ib:hover { color: var(--gold-hi); border-color: var(--gold); }
+.mei-ib:focus-visible, .mei-chip:focus-visible, .mp-btn:focus-visible, .mp-end:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 3px; }
+.mei-ib[aria-pressed="true"] { color: var(--gold-hi); border-color: var(--gold); background: rgba(227, 194, 124, 0.12); }
+.mei-cc .cc-off, .mei-cc[aria-pressed="false"] .cc-on { display: none; }
+.mei-cc[aria-pressed="false"] .cc-off { display: block; }
+#mei-mute .v-off, #mei-mute[aria-pressed="true"] .v-on { display: none; }
+#mei-mute[aria-pressed="true"] .v-off { display: block; }
+
+/* ---- the panel */
+.mei-panel { position: fixed; z-index: 31; right: max(14px, env(safe-area-inset-right, 0px)); bottom: var(--mp-b, 90px); top: var(--mp-t, auto); width: min(372px, calc(100vw - 28px)); max-height: var(--mp-h, calc(100vh - 120px)); overflow: auto; overscroll-behavior: contain;
+  border: 1px solid rgba(227, 194, 124, 0.6); border-radius: 18px; background: radial-gradient(120% 70% at 50% 0%, #17402f, #0b2018 55%, #081610); color: var(--text);
+  box-shadow: inset 0 0 0 4px rgba(6, 22, 17, 0.85), inset 0 0 0 5px rgba(227, 194, 124, 0.18), 0 30px 70px rgba(0, 0, 0, 0.6); animation: mp-in 0.28s cubic-bezier(.2, .7, .2, 1) both; scrollbar-width: thin; }
+.mei-panel[data-side="left"] { right: auto; left: max(14px, env(safe-area-inset-left, 0px)); }
+.mei-panel[hidden] { display: none; }
+@keyframes mp-in { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
+.mp-head { display: flex; align-items: center; gap: 12px; padding: 16px 14px 14px 18px; border-bottom: 1px solid rgba(227, 194, 124, 0.22); }
+.mp-head .mei-face { width: 48px; height: 48px; }
+.mp-id { flex: 1; min-width: 0; }
+.mp-id h2 { font: 600 20px/1.1 var(--display); letter-spacing: 0.22em; color: var(--gold-hi); }
+.mp-id p { margin-top: 5px; font: 400 13px/1.3 var(--ui); color: rgba(243, 236, 220, 0.72); }
+.mp-head .mei-ib { width: 36px; height: 36px; }
+.mp-sec { padding: 16px 18px; }
+.mp-sec + .mp-sec { border-top: 1px solid rgba(227, 194, 124, 0.16); }
+.mp-sec h3 { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; font: 600 12.5px/1.2 var(--display); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold-hi); }
+.mp-sec h3 .icon { width: 17px; height: 17px; color: var(--gold); }
+.mp-sec > p { font-size: 14.5px; line-height: 1.5; color: var(--text); }
+.mp-cap { margin-top: 8px; padding: 10px 12px; border-inline-start: 2px solid var(--gold); background: rgba(0, 0, 0, 0.22); border-radius: 0 10px 10px 0; font: 400 14.5px/1.5 var(--ui); color: var(--ivory); }
+[dir="rtl"] .mp-cap { border-radius: 10px 0 0 10px; }
+.mp-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.mp-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 18px; border: 1px solid rgba(227, 194, 124, 0.7); border-radius: 999px; background: linear-gradient(180deg, #123a2c, #0a241b); color: var(--gold-hi); font: 600 12px/1 var(--ui); letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer; }
+.mp-btn.gold { flex: 1 1 auto; justify-content: center; border-color: rgba(255, 240, 210, 0.6); background: linear-gradient(180deg, var(--gold-hi), var(--gold) 60%, #b48d47); color: #15110a; }
+.mp-btn .icon { width: 16px; height: 16px; }
+.mp-btn [hidden] { display: none; }
+.mp-try .mp-btn { margin-top: 12px; }
+.mp-end { margin-top: 10px; padding: 6px 0; border: 0; background: none; color: rgba(243, 236, 220, 0.7); font: 500 13px/1.2 var(--ui); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.mp-end:hover { color: var(--gold-hi); }
+.soon { margin-inline-start: auto; padding: 4px 9px; border: 1px solid rgba(227, 194, 124, 0.55); border-radius: 999px; font: 600 10px/1 var(--ui); letter-spacing: 0.14em; color: var(--gold-hi); background: rgba(227, 194, 124, 0.1); white-space: nowrap; }
+.mp-chat { display: grid; gap: 8px; margin-top: 4px; }
+.mp-chat .q { justify-self: end; max-width: 88%; padding: 9px 13px; border: 1px solid rgba(227, 194, 124, 0.45); border-radius: 14px 14px 4px 14px; background: linear-gradient(180deg, rgba(227, 194, 124, 0.18), rgba(227, 194, 124, 0.06)); color: var(--ivory); font-size: 14px; line-height: 1.4; }
+.mp-chat .a { max-width: 94%; padding: 9px 13px; border: 1px solid rgba(227, 194, 124, 0.2); border-radius: 4px 14px 14px 14px; background: rgba(4, 10, 8, 0.6); font-size: 14px; line-height: 1.45; }
+[dir="rtl"] .mp-chat .q { border-radius: 14px 14px 14px 4px; }
+[dir="rtl"] .mp-chat .a { border-radius: 14px 4px 14px 14px; }
+.mp-note { margin-top: 10px; font-size: 13px !important; color: rgba(243, 236, 220, 0.7) !important; }
+:lang(hi) .mei-lab b, :lang(ar) .mei-lab b, :lang(hi) .mei-lab small, :lang(ar) .mei-lab small, :lang(hi) .mp-sec h3, :lang(ar) .mp-sec h3, :lang(hi) .mp-btn, :lang(ar) .mp-btn, :lang(hi) .mei-chip, :lang(ar) .mei-chip, :lang(hi) .soon, :lang(ar) .soon, :lang(hi) .mp-id h2, :lang(ar) .mp-id h2 { letter-spacing: 0; }
+html:not([lang="en"]) .mei-lab small, html:not([lang="en"]) .mp-sec h3, html:not([lang="en"]) .mp-btn, html:not([lang="en"]) .mei-chip { letter-spacing: 0.04em; }
+
+/* phones: the label folds away, the panel becomes a compact sheet along the bottom edge */
+@media (max-width: 560px) {
+  .mei-face { width: 46px; height: 46px; }
+  .mei-lab { padding: 0 12px 0 10px; }
+  .mei-lab small { display: none; }
+  .mei-fl.min .mei-face { width: 42px; height: 42px; }
+  .mei-say, .mei-hint { font-size: 13.5px; max-width: calc(100vw - 96px); }
+  .mei-hint p { font-size: 14px; }
+  .mei-panel, .mei-panel[data-side="left"] { left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); top: auto; bottom: max(8px, env(safe-area-inset-bottom, 0px)); width: auto; max-height: min(74vh, 74svh); border-radius: 18px; }
+  .mp-head { padding: 12px 12px 12px 14px; }
+  .mp-sec { padding: 12px 14px; }
+  .mp-sec > p, .mp-chat .q, .mp-chat .a { font-size: 13.5px; }
+  .mp-chat .a { padding: 8px 12px; }
+  .mp-try .mp-btn { margin-top: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mei-fl, .mei-hint, .mei-panel { animation: none; }
+  .mei-fl.talking .mei-face .ring { animation: none; opacity: 0.8; }
+  .mei-say { transition: none; }
+}
