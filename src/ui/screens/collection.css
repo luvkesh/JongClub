@@ -193,3 +193,6 @@
 @media (max-height: 500px) and (orientation: landscape) {
   .cc-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 }
+
+/* Long reward names (Japanese phrases, which do not break inside a word) may wrap anywhere rather than spill out of the card. */
+.cc-state > span:last-child { min-width: 0; overflow-wrap: anywhere; }

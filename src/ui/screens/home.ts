@@ -79,7 +79,7 @@ export function homeScreen(app: App) {
   );
 
   // Once a day, the daily login reward (src/economy).
-  if (!first) window.setTimeout(() => app.screen === 'home' && !app.match && dailyPrompt(app.ctx(), () => app.go('store')), 900);
+  if (!first) window.setTimeout(() => app.screen === 'home' && !app.match && dailyPrompt(app.ctx(), () => app.go('store'), () => app.screen === 'home' && !app.match && app.go('home')), 900);
   return h(
     'div',
     { class: 'home' },

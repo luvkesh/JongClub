@@ -36,7 +36,7 @@ import { brandSvg, brandWordmark } from '../brand';
 import { phoneNav, tabOf, type PhoneNav } from './tabbar';
 import { ACCOUNT_EVENT } from '../auth/prompt';
 import { syncProfileDown } from '../progression/cloudSync';
-import { tr } from '../i18n';
+import { lang, savedLang, setLang, tr } from '../i18n';
 import { DEFAULT_TABLE, tableFor, type Lesson } from './screens/tables';
 import { homeScreen } from './screens/home';
 import { playScreen } from './screens/play';
@@ -284,6 +284,9 @@ export class App {
     } catch {
       /* sandboxed */
     }
+    // A language chosen at a table waits until the table is left (languageField.ts): switch now.
+    const chosen = !this.match && !this.replay ? savedLang() : null;
+    if (chosen && chosen !== lang()) return setLang(chosen);
     const same = this.rendered === screen;
     this.rendered = screen;
     // Keep the tab strip where it is (rebuilding it would jump back to the start),

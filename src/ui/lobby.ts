@@ -115,7 +115,10 @@ export function tableSetup(d: SetupDeps): HTMLElement {
     el.onkeydown = (ev: KeyboardEvent) => {
       if (ev.target !== el) return;
       if (ev.key === ' ' || ev.key === 'Enter') (ev.preventDefault(), pick(variation));
-      const dir = ev.key === 'ArrowRight' || ev.key === 'ArrowDown' ? 1 : ev.key === 'ArrowLeft' || ev.key === 'ArrowUp' ? -1 : 0;
+      // Right-to-left pages run the grid from the right, so the side arrows swap.
+      const fwd = document.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+      const back = document.dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft';
+      const dir = ev.key === fwd || ev.key === 'ArrowDown' ? 1 : ev.key === back || ev.key === 'ArrowUp' ? -1 : 0;
       if (dir) {
         ev.preventDefault();
         const all = [...form.querySelectorAll<HTMLElement>('.ts-rule')].filter((x) => x.offsetParent);
