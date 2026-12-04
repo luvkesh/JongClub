@@ -8,7 +8,7 @@ import { tr } from '../../i18n';
 import { registerMiniGame } from '../registry';
 import { GameClock, freeLook } from '../helpers';
 import type { MiniHost, MiniLevel, MiniSession } from '../types';
-import { Dimensions, boxShape, dealDimensions, stepShape, type Block } from './dimensions/logic';
+import { Dimensions, SIDES, boxShape, dealDimensions, stepShape, type Block } from './dimensions/logic';
 
 const SHAPES: Record<string, (level: MiniLevel) => Block[]> = {
   cube: (l) => (l === 'easy' ? boxShape(4, 2, 4) : l === 'medium' ? boxShape(4, 4, 4) : boxShape(5, 4, 5, true)),
@@ -115,17 +115,42 @@ class DimensionsSession implements MiniSession {
     this.refresh();
   }
 
+  /** Whether block i shows a face to the camera: an open side turned toward the view, with nothing further along it. */
+  private inView(i: number) {
+    const v = this.host.camera.viewDir as THREE.Vector3 | undefined;
+    if (!v) return true;
+    return SIDES.some(([x, y, z], s) => {
+      if (x * v.x + y * v.y + z * v.z < 0.25) return false;
+      for (let j = this.g.nb[i][s]; j >= 0; j = this.g.nb[j][s]) if (this.g.alive[j]) return false;
+      return true;
+    });
+  }
+
+  /**
+   * A pair to show: one whose blocks both face the player if there is one, then one with a block in
+   * view, so a glow is never only on the far side of the cube. Picked with Math.random: showing a
+   * move must not use up the deal's seeded randomness.
+   */
+  private showPair(): [number, number] | null {
+    const p = this.g.pairs();
+    if (!p.length) return null;
+    const seen = (q: [number, number]) => +this.inView(q[0]) + +this.inView(q[1]);
+    const best = Math.max(...p.map(seen));
+    const top = p.filter((q) => seen(q) === best);
+    return top[Math.floor(Math.random() * top.length)];
+  }
+
   suggest(): number[] | null {
     if (this.ended) return [];
-    const p = this.g.pairs();
-    return p.length ? [...p[this.host.rng.int(p.length)]] : null;
+    const p = this.showPair();
+    return p ? [...p] : null;
   }
 
   hint(): boolean {
     if (this.ended || this.hints <= 0) return false;
-    const p = this.g.pairs();
-    if (!p.length) return false;
-    this.hintPair = p[this.host.rng.int(p.length)];
+    const p = this.showPair();
+    if (!p) return false;
+    this.hintPair = p;
     this.hints--;
     this.score = Math.max(0, this.score - 5);
     this.refresh();
