@@ -124,14 +124,15 @@ const log = (...a) => console.log(`[${prof}]`, ...a);
               const p = s.g.proven();
               ids = [p >= 0 ? p : [...Array(s.kinds.length).keys()].find((c) => !s.g.open.has(c))];
             } else if (id === 'colour') {
-              const mv = new s.g.constructor(s.g.lanes.map((l) => [...l])).solve(40000);
+              if (!window.__plan?.length) window.__plan = new s.g.constructor(s.g.lanes.map((l) => [...l])).solve(200000);
+              const mv = window.__plan;
               if (!mv?.length) {
                 stuck++;
                 if (stuck > 5) break;
                 await wait(300);
                 continue;
               }
-              const [a, b] = mv[0];
+              const [a, b] = mv.shift();
               s.lane(a);
               s.lane(b);
               steps++;
