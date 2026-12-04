@@ -159,7 +159,7 @@ export interface PlayPresence {
   /** Host: seats handed to an AI, from (hand, index) on. */
   to?: { s: number; h: number; i: number }[];
   /** Host: the position at the start of hand `h`, for spectators who arrive late. */
-  hs?: { h: number; round: RoundState; scores: number[]; pot: number; /** American goulash hand (jokers may pass). */ goulash?: 1 };
+  hs?: { h: number; round: RoundState; scores: number[]; pot: number; /** American goulash hand (jokers may pass). */ goulash?: 1; /** India Rules extra game. */ extra?: 1 };
   /** Latest reaction and a counter so repeats are noticed. */
   re?: { e: string; n: number };
   /** Host: the game is over here (finished or abandoned); nothing more will be published. */
@@ -385,6 +385,7 @@ export class RoomLink implements LockstepLink {
     if (this.iAmHost) {
       this.mine.hs = { h: hand, round: g.state.round, scores: g.players.map((p) => p.score), pot: g.state.riichiPot };
       if (g.state.goulash) this.mine.hs.goulash = 1;
+      if (g.state.extraGame) this.mine.hs.extra = 1;
     }
     this.push();
   }

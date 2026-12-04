@@ -608,7 +608,7 @@ export class TableSession {
 
   /** Latest hand-start snapshot from the host (late spectators). */
   hostSnapshot() {
-    const play = this.hostPeer()?.presence?.play as { hs?: { h: number; round: unknown; scores: number[]; pot: number; goulash?: 1 }; over?: 1 } | undefined;
+    const play = this.hostPeer()?.presence?.play as { hs?: { h: number; round: unknown; scores: number[]; pot: number; goulash?: 1; extra?: 1 }; over?: 1 } | undefined;
     return play?.hs ?? null;
   }
 
