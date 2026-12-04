@@ -71,7 +71,7 @@ const FIRST_EAST = 'You’re East, the dealer, so you go first. Your new tile is
 /** Classic Mahjong: the original guided game. */
 const classic: CoachScript = {
   welcome:
-    'Hello again! This time we’ll play a real hand together, and I’ll sit right here beside you. Your tiles are along the bottom of the table. Have a look while everyone takes their tiles.',
+    'Let’s play a real hand together, and I’ll sit right here beside you. Your tiles are along the bottom of the table. Have a look while everyone takes their tiles.',
   first:
     'You’re East, the dealer, so you go first. The tile you just drew is glowing gold. Now choose one tile to throw away. Click it once to lift it, then click it again to discard.',
   tips: [
@@ -96,7 +96,7 @@ const classic: CoachScript = {
 /** India Rules in its Classic style (the East round's game, no passports): the guided game the Academy plays. */
 const india: CoachScript = {
   welcome:
-    'Hello again! This time we’ll play a real India Rules hand together, and I’ll sit right here beside you. Your tiles are along the bottom of the table. Any flowers or seasons go aside, and you’ll get new tiles from the flower wall.',
+    'Let’s play a real India Rules hand together, and I’ll sit right here beside you. Your tiles are along the bottom of the table. Any flowers or seasons go aside, and you’ll get new tiles from the flower wall.',
   first:
     'You’re East, the dealer, so you go first. The tile you just drew is glowing gold. Now choose one tile to throw away. Click it once to lift it, then click it again to discard.',
   tips: [
