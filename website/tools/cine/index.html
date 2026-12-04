@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"><title>cine</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}#stage{position:fixed;inset:0}#stage canvas{display:block}</style>
+<script>
+// A virtual clock: every frame of the film is exactly 1/fps apart however long the software renderer takes.
+(() => {
+  let vt = 1000; const q = [];
+  performance.now = () => vt;
+  window.requestAnimationFrame = (f) => { q.push(f); return q.length; };
+  window.cancelAnimationFrame = () => {};
+  window.__tick = (ms) => { vt += ms; for (const f of q.splice(0)) f(vt); };
+  try { localStorage.setItem('jongclub.quality.v1', new URLSearchParams(location.search).get('q') || 'high'); } catch {}
+})();
+</script></head><body><div id="stage"></div><script type="module" src="./shot.ts"></script></body></html>

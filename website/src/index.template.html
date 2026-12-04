@@ -86,25 +86,12 @@ p { margin: 0; }
 .lang-menu button { width: 100%; text-align: start; padding: 10px 12px; border: 0; border-radius: 5px; background: none; color: var(--text); font: 400 15px/1.2 var(--ui); cursor: pointer; }
 .lang-menu button:hover, .lang-menu button[aria-current="true"] { background: rgba(207, 169, 95, 0.12); color: var(--gold-hi); }
 
-
 /* ---------- hero */
-.hero { position: relative; text-align: center; background: radial-gradient(55% 70% at 50% 28%, #1c3a30, var(--felt) 72%); overflow: hidden; }
+
 /* The opening scene: a warm club interior, softly out of focus, seen through a round moon gate. */
-.hero::before { content: ""; position: absolute; inset: 0; background: radial-gradient(46% 26% at 50% 80%, rgba(6, 10, 8, 0.62), transparent 100%), radial-gradient(42% 52% at 50% 42%, rgba(10, 26, 20, 0.72), rgba(10, 26, 20, 0.35) 60%, rgba(6, 10, 8, 0.15) 80%), linear-gradient(180deg, rgba(6, 10, 8, 0.55), transparent 22%, transparent 70%, var(--felt) 100%), url(assets/hero-bg-1800.jpg) center 40% / cover no-repeat; }
-.hero::before { content: ""; position: absolute; inset: 0; background: radial-gradient(46% 26% at 50% 80%, rgba(6, 10, 8, 0.62), transparent 100%), radial-gradient(42% 52% at 50% 42%, rgba(10, 26, 20, 0.72), rgba(10, 26, 20, 0.35) 60%, rgba(6, 10, 8, 0.15) 80%), linear-gradient(180deg, rgba(6, 10, 8, 0.55), transparent 22%, transparent 70%, var(--felt) 100%), image-set(url(assets/hero-bg-1800.jpg) 1x, url(assets/hero-bg.jpg) 2x) center 40% / cover no-repeat; }
-.hero-media { position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1.2s ease; }
-.hero-media.ready { opacity: 1; }
-.hero-media video { width: 100%; height: 100%; object-fit: cover; object-position: center 40%; display: block; }
-.hero-media::after { content: ""; position: absolute; inset: 0; background: radial-gradient(46% 26% at 50% 80%, rgba(6, 10, 8, 0.62), transparent 100%), radial-gradient(42% 52% at 50% 42%, rgba(10, 26, 20, 0.72), rgba(10, 26, 20, 0.35) 60%, rgba(6, 10, 8, 0.15) 80%), linear-gradient(180deg, rgba(6, 10, 8, 0.55), transparent 22%, transparent 70%, var(--felt) 100%); }
-.hero .wrap { z-index: 1; }
-.hero .wrap { position: relative; padding-block: 56px 80px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
-.hero .crest-lg { width: min(64vw, 340px); aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 30px 60px rgba(0, 0, 0, 0.55)); animation: settle 1.6s cubic-bezier(.2, .7, .2, 1) both; }
-.hero h1 { line-height: 0; }
-.hero h1 img { width: min(88vw, 760px); height: auto; }
-.tagline { font: 600 clamp(30px, 4.4vw, 52px)/1.1 var(--serif); color: var(--ivory); letter-spacing: 0.04em; }
+
 .lead { max-width: 40ch; font: 300 clamp(19px, 2vw, 23px)/1.55 var(--ui); color: var(--text); }
-.motto { display: flex; justify-content: center; gap: 1.2em; font: 600 13px/1 var(--ui); letter-spacing: 0.32em; text-transform: uppercase; color: var(--gold-hi); }
-.hero-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 8px; }
+
 @keyframes settle { from { transform: scale(0.95) rotate(-5deg); opacity: 0.5; } }
 
 /* ---------- chapter heads: icon and chapter label above, big title, gold rule, sub-line */
@@ -138,27 +125,6 @@ p { margin: 0; }
 .notes li > div > span { display: block; font-size: 14.5px; line-height: 1.4; color: var(--muted); }
 
 /* ---------- full-bleed picture band with a pull quote */
-.band { position: relative; min-height: clamp(420px, 62vw, 760px); display: grid; align-items: end; overflow: hidden; border-top: 1px solid var(--line); }
-.band > img, .band > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.band > .rtour { position: absolute; inset: 0; }
-.rtour video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.9s ease; }
-.rtour video.on { opacity: 1; }
-.rtour::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, rgba(6, 8, 7, 0.72), rgba(6, 8, 7, 0.28) 24%, transparent 42%), linear-gradient(90deg, rgba(6, 8, 7, 0.55), transparent 62%); }
-#interlude::after { background: linear-gradient(180deg, rgba(8, 9, 10, 0) 26%, rgba(8, 9, 10, 0.55) 58%, rgba(8, 9, 10, 0.94) 100%); }
-#interlude .quote { text-shadow: 0 2px 24px rgba(0, 0, 0, 0.8); }
-.rt-title { position: absolute; z-index: 2; left: 0; right: 0; top: clamp(28px, 6vw, 80px); margin: 0; display: grid; justify-items: center; pointer-events: none; }
-.rt-n { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; gap: 12px; font: 600 clamp(26px, 3.4vw, 46px)/1.1 var(--serif); color: var(--ivory); text-shadow: 0 2px 18px rgba(0, 0, 0, 0.75); opacity: 0; letter-spacing: 0.02em; }
-.rt-n::after { content: ""; width: 72px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold-hi), transparent); transform: scaleX(0); }
-.rt-n.show { animation: rt-in 3.6s cubic-bezier(.2, .7, .2, 1) both; }
-.rt-n.show::after { animation: rt-rule 3.6s cubic-bezier(.2, .7, .2, 1) both; }
-@keyframes rt-in { 0% { opacity: 0; transform: translateY(14px); letter-spacing: 0.14em; filter: blur(6px); } 22% { opacity: 1; transform: none; letter-spacing: 0.04em; filter: blur(0); } 78% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
-@keyframes rt-rule { 0%, 12% { transform: scaleX(0); } 40%, 80% { transform: scaleX(1); } 100% { transform: scaleX(0.4); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .rt-n.show, .rt-n.show::after { animation: none; opacity: 1; transform: none; } }
-.band::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 9, 10, 0) 30%, rgba(8, 9, 10, 0.88) 100%); }
-.band .wrap { position: relative; z-index: 1; width: 100%; padding-block: 0 clamp(40px, 6vw, 80px); }
-.quote { max-width: 24ch; font: 600 clamp(30px, 4.4vw, 58px)/1.18 var(--serif); color: var(--ivory); text-shadow: 0 4px 30px rgba(0, 0, 0, 0.6); }
-.quote .icon { display: block; width: 40px; height: 40px; color: var(--gold); margin-bottom: 16px; }
-.band small { display: block; margin-top: 16px; font: 500 13px/1.3 var(--ui); letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold-hi); }
 
 /* ---------- numerals band */
 /* A rendered 3D icon over each number (website/tools/staticons.*). */
@@ -179,7 +145,7 @@ p { margin: 0; }
 .wind-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(10px, 2vw, 24px); max-width: 640px; }
 
 /* ---------- no lonely last words */
-h1, h2, h3, h4, .title, .sub, .tagline, .final p { text-wrap: balance; }
+h1, h2, h3, h4, .title, .sub { text-wrap: balance; }
 p, li span { text-wrap: pretty; }
 /* ---------- mini-games */
 /* Each icon is the game's own 24-frame sprite sheet: still at rest, swaying like the hub when you point at it (or while it is on screen, on touch). */
@@ -204,8 +170,8 @@ html[lang="zh-Hant"] { --display: "Noto Serif TC", serif; --serif: "Noto Serif T
 html[lang="ja"] { --display: "Noto Serif JP", serif; --serif: "Noto Serif JP", serif; --ui: "Noto Sans JP", "Jost", sans-serif; }
 html[lang="ar"] { --display: "Noto Naskh Arabic", serif; --serif: "Noto Naskh Arabic", serif; --ui: "Noto Sans Arabic", "Jost", sans-serif; }
 html[lang="hi"] { --display: "Noto Serif Devanagari", serif; --serif: "Noto Serif Devanagari", serif; --ui: "Noto Sans Devanagari", "Jost", sans-serif; }
-html:not([lang="en"]) .kicker, html:not([lang="en"]) .btn, html:not([lang="en"]) .top nav a, html:not([lang="en"]) .motto { letter-spacing: 0.04em; }
-html:not([lang="en"]) .title, html:not([lang="en"]) .tagline { line-height: 1.25; letter-spacing: 0; }
+html:not([lang="en"]) .kicker, html:not([lang="en"]) .btn, html:not([lang="en"]) .top nav a { letter-spacing: 0.04em; }
+html:not([lang="en"]) .title { line-height: 1.25; letter-spacing: 0; }
 [dir="rtl"] .rule { transform-origin: right; }
 [dir="rtl"] .btn .icon { transform: scaleX(-1); }
 
@@ -229,12 +195,6 @@ html:not([lang="en"]) .title, html:not([lang="en"]) .tagline { line-height: 1.25
 .pending { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; font: 600 11px/1 var(--ui); letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); border: 1px dashed var(--line-strong); padding: 8px 10px; border-radius: 3px; }
 
 /* ---------- epilogue */
-.final { text-align: center; border-top: 1px solid var(--line); background: radial-gradient(60% 120% at 50% 0%, var(--felt-3), var(--felt) 70%); }
-.final .wrap { padding-block: clamp(80px, 10vw, 130px); display: flex; flex-direction: column; align-items: center; gap: 22px; }
-.final .crest-md { width: 170px; height: 170px; object-fit: contain; }
-.final h2 { font: 600 clamp(40px, 6vw, 80px)/1.05 var(--serif); color: var(--ivory); }
-.final p { max-width: 44ch; color: var(--text); }
-
 
 
 /* ---------- titles: always one line, sized to their column */
@@ -266,13 +226,8 @@ html:not([lang="en"]) .title, html:not([lang="en"]) .tagline { line-height: 1.25
 .js .rv.in { opacity: 1; transform: none; }
 .js .rule { transform-origin: left; transform: scaleX(0); transition: transform 1.2s cubic-bezier(.2, .7, .2, 1) 0.25s; }
 .js .in .rule, .js .rule.in { transform: none; }
-.band > img, .band > video, .band > .rtour { will-change: transform; transform: translate3d(0, var(--py, 0px), 0) scale(1.12); }
-.hero .crest-lg { will-change: transform; }
-.js .hero .wrap > * { animation: rise 1.2s cubic-bezier(.2, .7, .2, 1) both; }
-.js .hero .wrap > :nth-child(2) { animation-delay: 0.15s; } .js .hero .wrap > :nth-child(3) { animation-delay: 0.3s; } .js .hero .wrap > :nth-child(4) { animation-delay: 0.42s; } .js .hero .wrap > :nth-child(5) { animation-delay: 0.54s; } .js .hero .wrap > :nth-child(6) { animation-delay: 0.66s; }
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
-.hero h1 { position: relative; }
-.hero h1::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, rgba(255, 246, 220, 0.55) 50%, transparent 60%) no-repeat; background-size: 250% 100%; -webkit-mask: var(--wm) center / contain no-repeat; mask: var(--wm) center / contain no-repeat; animation: glint 7s ease-in-out 1.5s infinite; }
+
 @keyframes glint { 0%, 60% { background-position: 120% 0; } 85%, 100% { background-position: -20% 0; } }
 
 @media (max-width: 1080px) {
@@ -287,10 +242,9 @@ html:not([lang="en"]) .title, html:not([lang="en"]) .tagline { line-height: 1.25
   body { font-size: 17px; }
   .brand .wm { display: none; }
   .cast, .rooms3, .timeline { grid-template-columns: 1fr; }
-  .motto { letter-spacing: 0.22em; gap: 0.8em; }
   .kicker { letter-spacing: 0.2em; }
 }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } .js .rv, .js .rule { opacity: 1 !important; transform: none !important; } .band > img, .band > video { transform: none !important; } .hero h1::after { display: none; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } .js .rv, .js .rule { opacity: 1 !important; transform: none !important; } }
 
 /* =====================================================================================
    EMERALD SKIN (2026-11-06, the user's sixteen section references): deep emerald rooms lit
@@ -312,21 +266,21 @@ html:not([lang="en"]) .title, html:not([lang="en"]) .tagline { line-height: 1.25
 body { background: var(--velvet); }
 
 /* ---------- rooms: every section is an emerald room with lantern light, not a flat panel */
-.chapter, .chapter.alt, .final, .ritual { position: relative; overflow: hidden; border-top: 0; isolation: isolate; }
+.chapter, .chapter.alt, .ritual { position: relative; overflow: hidden; border-top: 0; isolation: isolate; }
 .chapter { background: radial-gradient(70% 55% at 82% 8%, rgba(214, 160, 82, 0.10), transparent 60%), radial-gradient(90% 80% at 10% 100%, rgba(18, 70, 52, 0.55), transparent 70%), linear-gradient(180deg, #0a251d, #071d16); }
 .chapter.alt { background: radial-gradient(60% 50% at 12% 6%, rgba(214, 160, 82, 0.09), transparent 60%), radial-gradient(90% 80% at 90% 100%, rgba(20, 78, 58, 0.5), transparent 70%), linear-gradient(180deg, #0c2a21, #08201a); }
 /* a soft hairline of gold between rooms, brightest in the middle */
-.chapter::after, .final::after { content: ""; position: absolute; top: 0; left: 8%; right: 8%; height: 1px; z-index: 1; background: linear-gradient(90deg, transparent, rgba(214, 178, 106, 0.38) 30%, rgba(240, 217, 160, 0.6) 50%, rgba(214, 178, 106, 0.38) 70%, transparent); pointer-events: none; }
+.chapter::after { content: ""; position: absolute; top: 0; left: 8%; right: 8%; height: 1px; z-index: 1; background: linear-gradient(90deg, transparent, rgba(214, 178, 106, 0.38) 30%, rgba(240, 217, 160, 0.6) 50%, rgba(214, 178, 106, 0.38) 70%, transparent); pointer-events: none; }
 /* window light falling in from the top right, like the references */
 .chapter::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(118deg, transparent 58%, rgba(255, 226, 170, 0.035) 64%, transparent 70%, rgba(255, 226, 170, 0.03) 76%, transparent 82%); }
-.chapter > .wrap, .final > .wrap { position: relative; z-index: 1; }
+.chapter > .wrap { position: relative; z-index: 1; }
 
 /* the drawn cherry branch in a corner; it never covers the words */
 .deco.blossom { position: absolute; top: -8px; left: -10px; z-index: 0; width: clamp(240px, 30vw, 460px); height: auto; pointer-events: none; opacity: 0.95; filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.35)); }
 .deco.blossom.flip { left: auto; right: -10px; transform: scaleX(-1); }
-.hero .deco.blossom { z-index: 1; width: clamp(260px, 34vw, 560px); top: 0; }
+
 .chapter .deco.blossom { opacity: 0.85; }
-@media (max-width: 760px) { .deco.blossom { width: 200px; opacity: 0.6 !important; top: -14px; } .hero .deco.blossom { width: 220px; } }
+@media (max-width: 760px) { .deco.blossom { width: 200px; opacity: 0.6 !important; top: -14px; } }
 
 /* ---------- headings: kicker with a ring and a trailing line, ivory Cinzel, a knot rule, italic gold sub-line */
 .kicker { color: var(--gold-hi); letter-spacing: 0.32em; font-weight: 500; }
@@ -334,7 +288,7 @@ body { background: var(--velvet); }
 .ring { width: 48px; height: 48px; border: 1px solid rgba(227, 194, 124, 0.7); background: radial-gradient(circle at 35% 30%, rgba(240, 217, 160, 0.22), rgba(8, 28, 21, 0.9) 70%); box-shadow: inset 0 0 0 3px rgba(6, 22, 17, 0.9), inset 0 0 0 4px rgba(227, 194, 124, 0.25), 0 0 18px rgba(214, 178, 106, 0.18); }
 .title { background: linear-gradient(180deg, #fbf3df 20%, #e6d3a8 80%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 3px 14px rgba(0, 0, 0, 0.45)); letter-spacing: 0.035em; padding-block: 0.06em; }
 .rule { width: min(280px, 70%); height: 18px; background: var(--knot) 50% 50% / 18px 18px no-repeat, linear-gradient(90deg, var(--gold) 0, var(--gold-hi) 40%, transparent 44%, transparent 56%, var(--gold-hi) 60%, transparent) 50% 50% / 100% 1px no-repeat; }
-.final .rule, .rule.knot { width: min(300px, 70%); background: var(--knot) 50% 50% / 18px 18px no-repeat, linear-gradient(90deg, transparent, var(--gold) 20%, var(--gold-hi) 42%, transparent 44%, transparent 56%, var(--gold-hi) 58%, var(--gold) 80%, transparent) 50% 50% / 100% 1px no-repeat; }
+.rule.knot { width: min(300px, 70%); background: var(--knot) 50% 50% / 18px 18px no-repeat, linear-gradient(90deg, transparent, var(--gold) 20%, var(--gold-hi) 42%, transparent 44%, transparent 56%, var(--gold-hi) 58%, var(--gold) 80%, transparent) 50% 50% / 100% 1px no-repeat; }
 .sub { font: italic 500 clamp(24px, 2.6vw, 34px)/1.25 var(--serif); color: var(--gold-hi); background: linear-gradient(180deg, #f6e2ab, #d4ab5e); -webkit-background-clip: text; background-clip: text; color: transparent; padding: 0.06em 0.12em 0.1em 0; }
 .story p { color: #ddd8c8; }
 
@@ -369,25 +323,10 @@ body { background: var(--velvet); }
 .timeline .dot, .ritual-notes .badge { border: 0; border-radius: 0; background: var(--cloud) center / contain no-repeat; box-shadow: none; filter: drop-shadow(0 0 12px rgba(214, 178, 106, 0.28)) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.4)); color: #f6e2ab; }
 
 /* ---------- hero */
-.hero { background: radial-gradient(60% 70% at 50% 30%, #18402f, var(--velvet) 75%); }
-.hero .wrap { gap: 18px; padding-block: 48px 92px; }
-.hero .rule.knot { margin: -4px 0 -2px; }
-.tagline { font: italic 500 clamp(36px, 5vw, 64px)/1.08 var(--serif); letter-spacing: 0.02em; background: linear-gradient(180deg, #fbe7b4, #d6b066 70%, #b98f45); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 18px rgba(0, 0, 0, 0.6)); padding: 0.04em 0.14em 0.1em; }
-.hero .lead { color: #f1ead8; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.75); }
-.motto { align-items: center; gap: 0.9em; letter-spacing: 0.4em; font-size: 14px; }
-.motto span + span::before { content: "·"; margin-right: 0.9em; color: var(--gold); letter-spacing: 0; }
-.motto { font-weight: 500; }
-.hero .motto, .final .motto { gap: 0; }
-.hero .motto span + span::before, .final .motto span + span::before { margin: 0 0.75em 0 0.35em; }
-.hero .motto::before, .hero .motto::after, .final .motto::before, .final .motto::after { content: ""; width: clamp(40px, 12vw, 180px); height: 1px; margin: 0 22px; background: linear-gradient(90deg, transparent, var(--gold)); }
-.hero .motto::after, .final .motto::after { background: linear-gradient(90deg, var(--gold), transparent); }
+
 /* the full stops of "Learn. Play. Master." stay in the text for translations; the dots take their place visually */
-.hero-cta { gap: 18px; margin-top: 12px; }
 
 /* ---------- picture bands: the quote with a gold mark and a knot rule */
-.band .quote .icon { color: var(--gold-hi); width: 44px; height: 44px; }
-.band .rule.knot { margin-top: 26px; width: 300px; background: var(--knot) 50% 50% / 18px 18px no-repeat, linear-gradient(90deg, var(--gold), var(--gold-hi) 44%, transparent 46%, transparent 54%, var(--gold-hi) 56%, transparent) 50% 50% / 100% 1px no-repeat; }
-.band::after { background: linear-gradient(180deg, rgba(6, 22, 17, 0) 30%, rgba(6, 22, 17, 0.55) 62%, rgba(6, 22, 17, 0.94) 100%), linear-gradient(90deg, rgba(6, 22, 17, 0.55), transparent 55%); }
 
 /* ---------- The Regulars: framed portraits in a lit niche */
 
@@ -421,16 +360,6 @@ body { background: var(--velvet); }
 /* ---------- The Club: the club screen on a tablet on a gold stand */
 
 /* ---------- the closing invitation */
-.final { background: radial-gradient(50% 60% at 50% 38%, rgba(30, 90, 66, 0.55), transparent 70%), radial-gradient(40% 40% at 90% 10%, rgba(255, 220, 160, 0.08), transparent 70%), linear-gradient(180deg, #0a2a20, #061811); }
-.final::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: url(assets/deco/waves.svg) left bottom / 44% 46% no-repeat; opacity: 0.6; }
-.final .wrap::after { content: ""; position: absolute; right: calc(50% - 50vw); bottom: 0; width: 44vw; height: 46%; z-index: -1; pointer-events: none; background: url(assets/deco/waves.svg) center / 100% 100% no-repeat; transform: scaleX(-1); opacity: 0.6; }
-.final .wrap { gap: 20px; padding-block: clamp(90px, 11vw, 150px); }
-.final .crest-md { width: 190px; height: 190px; filter: drop-shadow(0 20px 40px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 30px rgba(214, 178, 106, 0.2)); }
-.final h2 { font-family: var(--serif); font-size: clamp(46px, 6.4vw, 90px); background: linear-gradient(180deg, #fbf3df 20%, #e6d3a8 80%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-block: 0.04em; }
-.final h2 + p { font-size: 20px; color: #f1ead8; }
-.final h2::after { content: ""; display: block; width: 300px; max-width: 70vw; height: 18px; margin: 18px auto 0; background: var(--knot) 50% 50% / 18px 18px no-repeat, linear-gradient(90deg, transparent, var(--gold) 20%, var(--gold-hi) 42%, transparent 45%, transparent 55%, var(--gold-hi) 58%, var(--gold) 80%, transparent) 50% 50% / 100% 1px no-repeat; }
-.final .btn { margin-top: 8px; min-width: min(100%, 340px); min-height: 62px; font-size: 14px; }
-.final .btn::after { content: ""; position: absolute; }
 
 /* ---------- The House and the footer */
 #about { background: radial-gradient(60% 60% at 90% 90%, rgba(214, 160, 82, 0.1), transparent 70%), linear-gradient(180deg, #0a251d, #071c15); }
@@ -438,8 +367,6 @@ body { background: var(--velvet); }
 
 /* ---------- phones and tablets */
 @media (max-width: 640px) {
-  .hero .motto::before, .hero .motto::after, .final .motto::before, .final .motto::after { width: 24px; margin: 0 10px; }
-  .motto { letter-spacing: 0.26em; font-size: 12px; }
   .shot.framed { padding: 6px; border-radius: 14px; }
   .shot.framed img { border-radius: 9px; }
   .shot.framed::after { inset: 12px; background-size: 20px 2px, 2px 20px, 20px 2px, 2px 20px, 20px 2px, 2px 20px, 20px 2px, 2px 20px; }
@@ -448,9 +375,6 @@ body { background: var(--velvet); }
 @media (prefers-reduced-motion: reduce) { .notes li:hover, .ritual-notes article:hover { transform: none; } }
 
 /* skin fixes */
-.motto span + span::before { content: none; }
-.hero .motto span + span::before, .final .motto span + span::before { content: none; }
-.hero .motto span + span, .final .motto span + span { margin-inline-start: 0.9em; }
 .kicker::before, .kicker::after { min-width: 16px; }
 .sub { max-width: 30ch; }
 #about .sub.script, .sub.script { font-family: var(--script); font-style: normal; font-weight: 400; }
@@ -460,9 +384,6 @@ html:not([lang="en"]) .kicker { white-space: normal; }
 @media (max-width: 640px) { .kicker { letter-spacing: 0.2em; font-size: 12px; gap: 12px; } }
 /* 3D objects on their stands (website/tools/featicons.*) in Play for It and The Club */
 .feat-ic { display: block; flex: none; height: auto; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.45)); transition: transform 0.6s cubic-bezier(.2, .7, .2, 1); }
-.hero .crest-lg { width: min(60vw, 290px); }
-.hero h1 img { width: min(86vw, 700px); }
-.hero .wrap { padding-block: 36px 84px; gap: 16px; }
 
 /* =====================================================================================
    V52 (2026-11-12): the earlier video-led site, with the parts of the user's references
@@ -470,7 +391,7 @@ html:not([lang="en"]) .kicker { white-space: normal; }
    cards, title-case card names. Nothing here is a pasted or cropped picture.
    ===================================================================================== */
 .chapter > .wrap { padding-block: clamp(56px, 6.2vw, 92px); gap: clamp(28px, 3.2vw, 46px); }
-.title, .final h2 { background: linear-gradient(180deg, #fff6dc 6%, #f6e2ab 36%, #d9b061 64%, #b98a3e 80%, #ecd08f 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.title { background: linear-gradient(180deg, #fff6dc 6%, #f6e2ab 36%, #d9b061 64%, #b98a3e 80%, #ecd08f 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 /* lantern light at the edges of each room and a faint glow on the floor */
 .chapter::before { background:
   radial-gradient(220px 220px at 0% 38%, rgba(255, 168, 84, 0.13), transparent 70%),
@@ -492,34 +413,8 @@ html:not([lang="en"]) .kicker { white-space: normal; }
 /* ---------- The House: the tile on a lacquer stand */
 
 /* the crest never rides up under the top bar on short screens */
-.hero .crest-lg { width: min(60vw, 290px, 30vh); }
-.hero .wrap { padding-block: 44px 56px; }
-
 /* V57 (2026-11-13): the opening scene, The Regulars and Rounds sit on the user's reference paintings
    as whole scenes (never cut-outs); words stay HTML. --u is one reference pixel. */
-.scene-hero { --sh: min(50.18vw, 1054px); --u: calc(var(--sh) / 856); min-height: var(--sh); background: #070d0a; }
-.scene-hero::before { content: none; }
-.sh-art { position: absolute; top: 0; left: 0; right: 0; height: var(--sh); overflow: hidden; }
-.sh-art img { position: absolute; top: 0; left: 50%; height: 100%; width: auto; max-width: none; transform: translateX(-50%); }
-.scene-hero .wrap { max-width: none; min-height: var(--sh); padding: calc(350 * var(--u)) 16px calc(26 * var(--u)); gap: 0; }
-.scene-hero h1 img { width: min(calc(652 * var(--u)), 90vw); display: block; }
-.scene-hero .rule.knot, .js .scene-hero .rule.knot { width: calc(250 * var(--u)); margin: calc(2 * var(--u)) 0 0; transform: none; }
-.scene-hero .tagline { margin-top: calc(6 * var(--u)); font-size: calc(47 * var(--u)); line-height: 1.12; }
-.scene-hero .lead { margin-top: calc(22 * var(--u)); max-width: calc(570 * var(--u)); font: 400 calc(22 * var(--u))/1.4 var(--ui); }
-.scene-hero .motto { margin-top: calc(34 * var(--u)); font-size: calc(17 * var(--u)); letter-spacing: 0.36em; }
-.hero.scene-hero .motto::before, .hero.scene-hero .motto::after { width: calc(96 * var(--u)); margin: 0 calc(22 * var(--u)); }
-.scene-hero .hero-cta { margin-top: calc(40 * var(--u)); gap: calc(26 * var(--u)); flex-wrap: nowrap; }
-.scene-hero .hero-cta .btn { min-height: calc(58 * var(--u)); min-width: calc(286 * var(--u)); padding: 0 calc(26 * var(--u)); border-radius: 999px; font-size: calc(17 * var(--u)); letter-spacing: 0.12em; white-space: nowrap; }
-.scene-hero .hero-cta .btn.ghost { border: 1px solid rgba(227, 194, 124, 0.85); background: linear-gradient(180deg, #123a2c, #0a241b); color: var(--gold-hi); box-shadow: inset 0 0 0 3px rgba(6, 22, 17, 0.9), inset 0 0 0 4px rgba(227, 194, 124, 0.25), 0 10px 26px rgba(0, 0, 0, 0.45); }
-.scene-hero .hero-cta .btn .icon { width: calc(20 * var(--u)); height: calc(20 * var(--u)); min-width: 14px; min-height: 14px; }
-@media (max-width: 999px) {
-  .scene-hero { --sh: max(50.2vw, min(128vw, 92svh)); }
-  .sh-art { -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); }
-  .scene-hero .lead { font-size: max(14.5px, calc(22 * var(--u))); max-width: min(92vw, max(300px, calc(540 * var(--u)))); margin-top: calc(16 * var(--u)); }
-  .scene-hero .motto { font-size: max(11px, calc(17 * var(--u))); margin-top: calc(24 * var(--u)); letter-spacing: 0.28em; }
-  .scene-hero .hero-cta { margin-top: calc(28 * var(--u)); gap: max(10px, calc(26 * var(--u))); }
-  .scene-hero .hero-cta .btn { min-height: max(44px, calc(58 * var(--u))); min-width: 0; padding: 0 max(14px, calc(26 * var(--u))); font-size: max(11px, calc(17 * var(--u))); letter-spacing: 0.08em; gap: 7px; }
-}
 
 .scene-bg { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: left bottom; pointer-events: none; }
 @media (max-width: 999px) {
@@ -549,60 +444,17 @@ html:not([lang="en"]) .kicker { white-space: normal; }
 /* V62 (2026-11-13): Play opens on the reference's moon-gate strip, one whole picture fading into the section. */
 
 /* V63 (2026-11-13): the closing scene and The House sit on their reference rooms. */
-.scene-final::before { content: none; }
-.scene-final .scene-bg { inset: 0; width: 100%; height: 100%; object-position: center bottom; -webkit-mask-image: none; mask-image: none; }
-.scene-final > .wrap { position: relative; z-index: 1; }
 /* V64 (2026-11-13): prologue on its reference painting, the reference room opens the interlude, the numbers band
    sits in the reference arches, The Club on its reference scene, Variations and Mini-games open on reference strips. */
-.q-out em { font-style: italic; color: var(--gold-hi); }
-.scene-pro > img { transform: none; will-change: auto; object-position: 22% 50%; }
-@media (min-width: 900px) {
-  .scene-pro { --u: calc(100vw / 1893); min-height: 0; height: calc(831 * var(--u)); display: block; }
-  .scene-pro::after { background: radial-gradient(34% 30% at 31% 68%, rgba(3, 20, 13, 0.5), transparent 100%); }
-  .scene-pro .wrap { position: absolute; left: calc(285 * var(--u)); top: calc(430 * var(--u)); width: calc(655 * var(--u)); max-width: none; padding: 0; }
-  .scene-pro .quote { max-width: none; font-size: calc(57.5 * var(--u)); line-height: 1.02; color: #fbf4e2; }
-  .scene-pro .quote .icon { width: calc(40 * var(--u)); height: calc(40 * var(--u)); margin-bottom: calc(14 * var(--u)); }
-  .scene-pro .rule.knot { margin-top: calc(30 * var(--u)); width: calc(332 * var(--u)); }
-}
-.rt-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; transition: opacity 1.2s ease; }
-.rt-still.off { opacity: 0; }
-.rt-n { flex-direction: column; gap: 14px; font: 400 clamp(13px, 1.25vw, 22px)/1.2 var(--ui); letter-spacing: 0.32em; text-transform: uppercase; padding: 0 clamp(90px, 11vw, 200px);
-  background: linear-gradient(90deg, transparent, var(--gold-hi)) left bottom 0.55em / clamp(60px, 6.6vw, 126px) 1px no-repeat, linear-gradient(270deg, transparent, var(--gold-hi)) right bottom 0.55em / clamp(60px, 6.6vw, 126px) 1px no-repeat; }
-.rt-n::before { content: ""; width: clamp(28px, 2.4vw, 44px); aspect-ratio: 1; background: var(--knot) center / contain no-repeat; }
-.rt-n::after { content: none; }
-.rt-title { top: clamp(18px, 2.2vw, 46px); }
-.scene-int .rtour::after { background: linear-gradient(180deg, rgba(6, 8, 7, 0.3), transparent 30%); }
-#interlude.scene-int::after { background: linear-gradient(180deg, rgba(8, 9, 10, 0) 45%, rgba(8, 9, 10, 0.5) 100%); }
-.scene-int .quote .icon { width: 150px; background: linear-gradient(90deg, var(--gold-hi), transparent) 64px 50% / 86px 1px no-repeat; }
-.scene-int .quote .icon svg { width: 44px; height: 44px; display: block; }
-@media (min-width: 900px) {
-  .scene-int { min-height: 0; height: 44.65vw; }
-  .scene-int .wrap { max-width: none; padding: 0 7.8vw 8vw; }
-  .scene-int .quote { font-size: 3.75vw; max-width: 46vw; line-height: 1.12; }
-}
 
 
 
 
 /* Play: the heading and notes at the reference's scale. */
 /* V65 (2026-11-13): And the Details and Play for It sit in their reference rooms on wide screens; each card lies where the reference has it. */
-:lang(hi) .rt-n, :lang(ar) .rt-n { letter-spacing: 0.04em; margin-inline-end: 0; }
 /* Second pass against the references: heading scale in The Regulars and Rounds, larger rows in Variations, larger World Tour stamps. */
-@media (min-width: 1100px) {
-  .scene-final { --u: calc(100vw / 1973); height: calc(797 * var(--u)); }
-  .scene-final > .wrap { padding-block: calc(58 * var(--u)) 0; gap: calc(13 * var(--u)); }
-  .scene-final .crest-md { width: calc(286 * var(--u)); height: calc(286 * var(--u)); }
-  .scene-final h2 { font-size: calc(98 * var(--u)); line-height: 1.05; margin-top: calc(-8 * var(--u)); }
-  .scene-final h2::after { margin-top: calc(8 * var(--u)); width: calc(330 * var(--u)); }
-  .scene-final h2 + p { font-size: max(15px, calc(26 * var(--u))); margin: 0; }
-  .scene-final .motto { font-size: max(12px, calc(20 * var(--u))); margin: 0; }
-  .scene-final .btn { margin-top: calc(6 * var(--u)); min-height: max(50px, calc(72 * var(--u))); min-width: calc(400 * var(--u)); font-size: max(13px, calc(19 * var(--u))); }
-}
 /* Right-to-left: the Rounds words keep their place beside the painted tiles; the Variations dish moves clear of the words. */
 /* the tile dish keeps clear of the kicker on narrow phones */
-/* Phone fixes (2026-11-13): the prologue painting drifts gently; Contact shows the reference's tile on its tray. */
-@keyframes pro-drift { from { transform: scale(1.03) translate3d(0, 0, 0); } to { transform: scale(1.12) translate3d(-1.6%, -1.2%, 0); } }
-.scene-pro > img { animation: pro-drift 28s ease-in-out infinite alternate; transform-origin: 60% 55%; will-change: transform; }
 /* Big numerals (user 2026-11-13: "use a different font for the numbers"): the reference's high-contrast serif. */
 /* Retest 2026-11-13: Cormorant's old-style figures made "11 Portrait Frames" read as "ıı" and "3D" drop below the line; lining figures everywhere */
 body { font-variant-numeric: lining-nums; }
@@ -616,9 +468,7 @@ html:lang(hi) body * { letter-spacing: normal !important; }
 /* Retest fixes (2026-11-13). */
 /* Arabic: the House painting keeps its tile on the right (a mirrored tile would read backwards), so the columns stay put and only the text runs right to left. */
 /* Interlude: a soft dark pool behind the quote so it reads over bright room footage. */
-#interlude.scene-int::after { background: radial-gradient(70% 90% at 12% 100%, rgba(6, 8, 7, 0.82), rgba(6, 8, 7, 0.5) 45%, transparent 75%), linear-gradient(180deg, rgba(8, 9, 10, 0) 45%, rgba(8, 9, 10, 0.5) 100%); }
-[dir="rtl"] #interlude.scene-int::after { background: radial-gradient(70% 90% at 88% 100%, rgba(6, 8, 7, 0.82), rgba(6, 8, 7, 0.5) 45%, transparent 75%), linear-gradient(180deg, rgba(8, 9, 10, 0) 45%, rgba(8, 9, 10, 0.5) 100%); }
-#interlude .quote { text-shadow: 0 2px 6px rgba(0, 0, 0, 0.75), 0 2px 28px rgba(0, 0, 0, 0.9); }
+
 /* Atelier thumbnails: names wrap to two lines instead of being cut. */
 /* Tile sets keep their outer tiles in view. */
 /* Phone: the family rows keep their words clear of the gold landscapes. */
@@ -626,8 +476,6 @@ html:lang(hi) body * { letter-spacing: normal !important; }
 .chapter[tabindex="-1"]:focus { outline: none; }
 /* Jost draws the macron of ō beside the letter ("Jansō", "Shōwa"): those two letters come from a system sans */
 @font-face { font-family: "UI Macron"; src: local("Avenir Next"), local("Helvetica Neue"), local("Roboto"), local("Segoe UI"), local("Arial"), local("DejaVu Sans"); unicode-range: U+014C-014D, U+0304; }
-.scene-hero .motto { font-size: max(12px, calc(17 * var(--u))); }
-.scene-hero .hero-cta .btn { font-size: max(12px, calc(17 * var(--u))); min-height: max(44px, calc(58 * var(--u))); }
 @media (pointer: coarse) { .top nav a { padding-block: 14px; } }
 /* five Learn steps in two columns: the last one sits centred on its own row */
 /* the variation filters wrap two by two on narrow phones, never leaving one alone */
@@ -665,26 +513,33 @@ html:lang(hi) body * { letter-spacing: normal !important; }
 </header>
 
 <main id="top">
-  <section class="hero scene-hero" id="welcome">
-    <div class="sh-art" aria-hidden="true"><img src="scenes/hero.jpg" srcset="scenes/hero-1200.jpg 1200w, scenes/hero.jpg 1706w" sizes="(max-width: 999px) 255vw, 100vw" alt="" width="1706" height="856" fetchpriority="high"></div>
+  <section class="cine cine-hero" id="welcome">
+    <div class="cine-media" aria-hidden="true">
+      <img class="cine-poster" src="video/hero-poster.jpg" alt="" width="1920" height="1080" fetchpriority="high">
+      <video class="cine-video" muted loop playsinline preload="none" tabindex="-1" data-src="video/hero.mp4" data-src-sm="video/hero-720.mp4"></video>
+    </div>
     <div class="wrap">
-      <h1 style="--wm: url({{WORDMARK}})"><img src="{{WORDMARK}}" alt="JongClub"></h1>
-      <div class="rule knot" aria-hidden="true"></div>
-      <p class="tagline">The Table Awaits.</p>
-      <p class="lead">A private mahjong club, a teacher at your side, and tiles made like jewellery.</p>
-      <p class="motto"><span>Learn.</span><span>Play.</span><span>Master.</span></p>
-      <div class="hero-cta">
+      <img class="ch-crest" src="{{CREST_LG}}" alt="" width="1024" height="1024">
+      <h1><img src="{{WORDMARK}}" alt="JongClub" width="680" height="90"></h1>
+      <div class="cine-rule" aria-hidden="true"></div>
+      <p class="ch-tag">The Table Awaits.</p>
+      <p class="ch-lead">A private mahjong club, a teacher at your side, and tiles made like jewellery.</p>
+      <p class="cine-motto"><span>Learn.</span><span>Play.</span><span>Master.</span></p>
+      <div class="cine-cta">
         <a class="btn gold" href="{{GAME}}" target="_blank" rel="noopener"><span class="icon">{{ICON:play}}</span>Sit at the table</a>
-        <a class="btn ghost" href="#arrive" data-try-hand>Try a Hand</a>
+        <button type="button" class="btn ghost" data-try-hand><span class="icon">{{ICON:hand}}</span>Try a Hand</button>
       </div>
     </div>
   </section>
 
-  <section class="band scene-pro" id="prologue" aria-label="Prologue">
-    <img src="scenes/prologue.jpg" srcset="scenes/prologue-1200.jpg 1200w, scenes/prologue.jpg 1893w" sizes="100vw" width="1893" height="831" loading="lazy" alt="The club table set for the evening: green felt, walls of tiles, tea and a lantern, cherry blossom at the edge.">
+  <section class="cine cine-pro" id="prologue" aria-label="Prologue">
+    <div class="cine-media" role="img" aria-label="An evening at the club table: players at the felt, tea going round, a candle and the lantern overhead.">
+      <img class="cine-poster" src="video/prologue-poster.jpg" alt="" width="1920" height="1080" loading="lazy">
+      <video class="cine-video" muted loop playsinline preload="none" tabindex="-1" data-src="video/prologue.mp4" data-src-sm="video/prologue-720.mp4"></video>
+    </div>
     <div class="wrap">
-      <p class="quote"><span class="icon">{{ICON:quote}}</span><span class="q-src" data-hl="tiles on felt">Every great evening begins with tiles on felt and a seat pulled out for you.</span><span class="q-out" aria-hidden="true"></span></p>
-      <div class="rule knot" aria-hidden="true"></div>
+      <p class="cine-quote"><span class="icon">{{ICON:quote}}</span><span class="q-src" data-hl="tiles on felt">Every great evening begins with tiles on felt and a seat pulled out for you.</span><span class="q-out" aria-hidden="true"></span></p>
+      <div class="cine-rule" aria-hidden="true"></div>
     </div>
   </section>
 
@@ -1007,10 +862,11 @@ html:lang(hi) body * { letter-spacing: normal !important; }
     </div>
   </section>
 
-  <section class="band scene-int" id="interlude" aria-label="Interlude">
+  <section class="cine cine-tour" id="interlude" aria-label="World Tour">
     {{BAND_ROOMS}}
     <div class="wrap">
-      <p class="quote"><span class="icon">{{ICON:quote}}</span>One game, played differently in every city it reached.</p>
+      <p class="cine-quote"><span class="icon">{{ICON:quote}}</span>One game, played differently in every city it reached.</p>
+      <div class="cine-rule" aria-hidden="true"></div>
     </div>
   </section>
 
@@ -1073,14 +929,22 @@ html:lang(hi) body * { letter-spacing: normal !important; }
     </div>
   </section>
 
-  <section class="final scene-final" id="final">
-    <img class="scene-bg" src="scenes/final.jpg" srcset="scenes/final-1200.jpg 1200w, scenes/final.jpg 1973w" sizes="(max-width: 999px) 250vw, 100vw" alt="" aria-hidden="true" width="1973" height="797" loading="lazy">
+  <section class="cine cine-final" id="final">
+    <div class="cine-media" aria-hidden="true">
+      <img class="cine-poster" src="video/final-poster.jpg" alt="" width="1920" height="1080" loading="lazy">
+      <video class="cine-video" muted loop playsinline preload="none" tabindex="-1" data-src="video/final.mp4" data-src-sm="video/final-720.mp4"></video>
+    </div>
+    <div class="cf-petals" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="wrap">
-      <img class="crest-md" src="{{CREST_SM}}" alt="">
+      <img class="cf-crest" src="{{CREST_LG}}" alt="" width="1024" height="1024" loading="lazy">
       <h2>The Table Awaits.</h2>
-      <p>Your seat is set, and Mei is waiting.</p>
-      <p class="motto"><span>Learn.</span><span>Play.</span><span>Master.</span></p>
-      <a class="btn gold" href="{{GAME}}" target="_blank" rel="noopener"><span class="icon">{{ICON:play}}</span>Sit at the table</a>
+      <div class="cine-rule" aria-hidden="true"></div>
+      <p class="cf-lead">Your seat is set, and Mei is waiting.</p>
+      <p class="cine-motto"><span>Learn.</span><span>Play.</span><span>Master.</span></p>
+      <div class="cine-cta">
+        <a class="btn gold" href="{{GAME}}" target="_blank" rel="noopener"><span class="icon">{{ICON:play}}</span>Sit at the table</a>
+        <button type="button" class="btn ghost" data-try-hand><span class="icon">{{ICON:hand}}</span>Try a Hand</button>
+      </div>
     </div>
   </section>
 
@@ -1240,13 +1104,6 @@ html:lang(hi) body * { letter-spacing: normal !important; }
   const ahead = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.loading = 'eager'; ahead.unobserve(e.target); } }), { rootMargin: '300% 0px 300% 0px' });
   document.querySelectorAll('img[loading=lazy]').forEach((img) => { if (!img.closest('.at-view') && !img.closest('.thumbs')) ahead.observe(img); });
 
-  // ---- moving pictures: still for anyone who asked for less motion
-  document.querySelectorAll('.band video').forEach((v) => {
-    if (still) { v.removeAttribute('autoplay'); v.pause(); return; }
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); });
-    io.observe(v);
-  });
-
   // ---- the club's music (the game's own ensemble), off until you ask for it
   const MUSIC = 'jongclub.site.music.v1';
   const btn = document.getElementById('music-btn');
@@ -1372,37 +1229,6 @@ html:lang(hi) body * { letter-spacing: normal !important; }
   addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }, { passive: true });
   frame();
 })();
-  document.querySelectorAll('.rtour').forEach((t) => {
-    const clips = JSON.parse(t.dataset.clips || '[]'); if (!clips.length) return;
-    const vs = [...t.querySelectorAll('video')], ns = [...t.querySelectorAll('.rt-n')];
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let i = 0, cur = 0, started = false, fading = false;
-    const title = (k) => { ns.forEach((n) => n.classList.remove('show')); const n = ns[k]; if (n) { void n.offsetWidth; n.classList.add('show'); } };
-    // Phones and tablets get the 720p clips: two 1440p streams crossfading stutter there.
-    const small = innerWidth <= 1100 || navigator.maxTouchPoints > 1;
-    const file = (k) => (small ? clips[k][0].replace('.mp4', '-720.mp4') : clips[k][0]);
-    const load = (v, k) => { if (!v.src.endsWith(file(k))) { v.src = file(k); v.preload = 'auto'; v.load(); } };
-    const next = () => {
-      if (fading) return; fading = true;
-      const a = vs[cur], b = vs[1 - cur]; i = (i + 1) % clips.length; load(b, i);
-      b.currentTime = 0; b.play().catch(() => {});
-      b.classList.add('on'); a.classList.remove('on'); title(i);
-      setTimeout(() => { a.pause(); load(a, (i + 1) % clips.length); cur = 1 - cur; fading = false; }, 950);
-    };
-    vs.forEach((v) => v.addEventListener('timeupdate', () => { if (v === vs[cur] && v.duration && v.currentTime > v.duration - 0.9) next(); }));
-    vs[0].classList.add('on');
-    const pic = t.querySelector('.rt-still');
-    if (still) { ns[0] && ns[0].classList.add('show'); return; }
-    // The painted room stays up until the first clip is truly running, then fades into it.
-    if (pic) vs[0].addEventListener('playing', () => setTimeout(() => pic.classList.add('off'), 900), { once: true });
-    new IntersectionObserver((es) => es.forEach((e) => {
-      const v = vs[cur];
-      if (e.isIntersecting) {
-        if (!started) { started = true; load(vs[0], 0); title(0); setTimeout(() => load(vs[1], 1), 2500); }
-        v.play().catch(() => {}); }
-      else v.pause();
-    }), { threshold: 0.35 }).observe(t);
-  });
   // Rooms: the room on show turns slowly in 3D while the carousel is on screen.
   const orbits = [...document.querySelectorAll('video.orbit')];
   if (orbits.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {

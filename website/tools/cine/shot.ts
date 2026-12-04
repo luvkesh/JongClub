@@ -1,0 +1,140 @@
+// The website's films, shot in the game's own three.js room (website/tools/cine).
+//   npx vite --port 4437 &   then   node website/tools/cine/capture.cjs <shot> <outdir> [room]
+// Each shot is a closed loop: the camera path is periodic and the capture script dissolves the tail into the head.
+import * as THREE from 'three';
+import { TableRenderer } from '../../../src/render/table3d';
+import { CAST } from '../../../src/cosmetics/cast';
+import { loadTileFonts } from '../../../src/render/tileFaces';
+
+const TAU = Math.PI * 2;
+const sm = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+interface Shot {
+  dur: number;
+  fov: number;
+  seats: (string | null)[];
+  fx?: string;
+  /** Camera at loop phase u (0..1, periodic). */
+  cam(u: number, t: number): { pos: THREE.Vector3; look: THREE.Vector3; fov?: number };
+  /** Scripted events and light at time t (seconds; may run past dur for the dissolve). */
+  act?(r: any, t: number, u: number, s: Record<string, any>): void;
+}
+
+/** A chair eases out from the table and, late in the loop, back in. */
+function chair(r: any, q: number, out: number) {
+  const c = r.room.chairSet.group.children[q];
+  if (!c) return;
+  c.userData.r0 ??= Math.hypot(c.position.x, c.position.z);
+  const a = (q * Math.PI) / 2, rad = c.userData.r0 + out * 1.25;
+  c.position.x = Math.sin(a) * rad; c.position.z = Math.cos(a) * rad;
+  c.rotation.y = a + out * 0.2;
+}
+/** The room's light: 0 dim .. 1 full. */
+function glow(r: any, k: number, s: Record<string, any>) {
+  s.key ??= r.keyLight.intensity; s.fill ??= r.fillLight.intensity;
+  r.keyLight.intensity = s.key * (0.3 + 0.78 * k);
+  r.fillLight.intensity = s.fill * (0.4 + 0.6 * k);
+  r.renderer.toneMappingExposure = 0.62 + 0.46 * k;
+  r.room.glowBase = 0.22 + 0.34 * k;
+  r.room.diffuser.color.setScalar(0.5 + 0.5 * k);
+}
+const shuffle = (r: any) => r.ambientShuffle();
+
+const SHOTS: Record<string, Shot> = {
+  // The hero: low behind the empty seat as it slides back for you, the lamp comes up, the camera rises
+  // over the felt while the table washes its tiles and builds the walls, then settles back down.
+  hero: {
+    dur: 14, fov: 36, seats: [null, 'Rex', 'Mei', 'Hiro'],
+    cam(u) {
+      const c = Math.cos(u * TAU), a = Math.sin(u * TAU) * 0.2 + 0.06, d = 14.6 - (1 - c) * 0.9;
+      return { pos: V(Math.sin(a) * d, 2.95 - c * 1.05, Math.cos(a) * d), look: V(0, 2.05 - (1 - c) * 0.3, 0) };
+    },
+    act(r, t, u, s) {
+      const T = 14, tt = t % T;
+      if (!s.sh && t >= 4.6) { s.sh = 1; shuffle(r); }
+      if (s.sh === 1 && t >= T + 4.6) { s.sh = 2; shuffle(r); }
+      chair(r, 0, sm(0.6, 3.2, tt) - sm(11.4, 13.8, tt));
+      glow(r, sm(0.4, 4.6, tt) - sm(10.6, 14, tt) + 0.035 * Math.sin(t * 5.1) * Math.sin(t * 1.7), s);
+    },
+  },
+  // The prologue: close on the felt, hands at the rim, tea going round, a candle and the lantern breathing.
+  prologue: {
+    dur: 12, fov: 33, seats: [null, 'Amara', 'Mei', 'Lucky'], fx: 'fx-candle',
+    cam(u) {
+      const a = -0.32 + Math.sin(u * TAU) * 0.16;
+      const d = 8.6 + Math.cos(u * TAU) * 0.6;
+      return { pos: V(Math.sin(a) * d, 1.95 + Math.sin(u * TAU) * 0.28, Math.cos(a) * d), look: V(3.1, 0.75, -2.3) };
+    },
+    act(r, t, u, s) {
+      const T = 12;
+      if (!s.tea && t >= 1.5) { s.tea = 1; r.passTea(2, 1); }
+      if (s.tea === 1 && t >= 6.2) { s.tea = 2; r.passTea(3, 2); }
+      if (s.tea === 2 && t >= T + 1.5) { s.tea = 3; r.passTea(2, 1); }
+      glow(r, 0.7 + 0.12 * Math.sin(u * TAU) + 0.05 * Math.sin(t * 6.3) * Math.sin(t * 2.1), s);
+    },
+  },
+  // One room of the tour: a slow arc and push toward the table with the room behind it; odd rooms sweep
+  // the other way and wash their tiles. The page dissolves room to room.
+  room: {
+    dur: 5.6, fov: 40, seats: [null, null, null, null],
+    cam(u, t) {
+      const k = sm(-1.5, 7.2, t), dir = variant % 2 ? -1 : 1, a = dir * (-0.4 + k * 0.62), d = 13.4 - k * 2.4;
+      return { pos: V(Math.sin(a) * d, 3.9 - k * 1.2, Math.cos(a) * d), look: V(0, 1.5 + k * 0.5, 0) };
+    },
+    act(r, t, u, s) {
+      if (variant % 2 && !s.sh && t >= 0.4) { s.sh = 1; shuffle(r); }
+      glow(r, 0.8 + 0.2 * sm(0, 3, t), s);
+    },
+  },
+  // The close: the lamp over a set table, a slow breath of the camera.
+  final: {
+    dur: 10, fov: 30, seats: [null, null, null, null], fx: 'fx-candle',
+    cam(u) {
+      const a = Math.sin(u * TAU) * 0.14;
+      return { pos: V(Math.sin(a) * 15.5, 1.5 + Math.cos(u * TAU) * 0.2, Math.cos(a) * 15.5), look: V(0, 2.9, 0) };
+    },
+    act(r, t, u, s) { glow(r, 0.42 + 0.14 * Math.sin(u * TAU) + 0.03 * Math.sin(t * 5.3), s); },
+  },
+};
+
+let r: any, shot: Shot, state: Record<string, any> = {}, n = 0, fps = 30;
+let variant = 0;
+
+(window as any).setup = async (name: string, room: string, f = 30, v = 0) => {
+  variant = v;
+  await loadTileFonts();
+  shot = SHOTS[name]; fps = f;
+  r = new TableRenderer(document.getElementById('stage')!);
+  (window as any).r = r;
+  r.setEnvironment(room);
+  if (shot.fx) r.setTableEffect(shot.fx);
+  r.resize();
+  r.idle();
+  r.scatterTimer = -1e9;
+  r.setSeatAvatars(shot.seats.map((s) => (s ? { ...CAST[s] } : null)));
+  // Our camera, not the establishing orbit.
+  r.applyCamera = () => {
+    const t = n / fps, c = shot.cam((t / shot.dur) % 1, t);
+    r.camera.fov = c.fov ?? shot.fov;
+    r.camera.updateProjectionMatrix();
+    r.camera.position.copy(c.pos);
+    r.camera.lookAt(c.look);
+  };
+  const frame0 = r.frame.bind(r);
+  r.frame = () => { r.scatterTimer = -1e9; frame0(); };
+  r.renderer.setAnimationLoop(() => r.frame());
+  return shot.dur;
+};
+/** Let the first wash finish and the faces load: the film starts on standing walls. */
+(window as any).warm = (secs: number) => { for (let i = 0; i < secs * 4; i++) (window as any).__tick(250); };
+(window as any).seek = (t: number) => { n = Math.round(t * fps); };
+(window as any).step = (q = 0.93) => {
+  const t = n / fps;
+  shot.act?.(r, t, (t / shot.dur) % 1, state);
+  r.renderer.shadowMap.needsUpdate = true;
+  (window as any).__tick(1000 / fps);
+  n++;
+  return r.renderer.domElement.toDataURL('image/jpeg', q);
+};
+(window as any).ready = true;

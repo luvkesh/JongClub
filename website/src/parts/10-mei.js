@@ -245,5 +245,13 @@
       paused = false; unlock(); doneKey = null; lastSection = null; sync(); onScroll();
     };
     addEventListener('click', first, true); addEventListener('touchend', first, true); addEventListener('keydown', first, true);
-  } else if (saved !== '0') setTimeout(() => { if (!on && panel.hidden) hint.hidden = false; }, 2200);
+  } else if (saved !== '0') setTimeout(() => {
+    if (on || !panel.hidden) return;
+    hint.hidden = false;
+    // the invitation steps aside on its own: after a short while, or once the visitor scrolls past the opening
+    const away = () => { hint.hidden = true; removeEventListener('scroll', onScroll); };
+    const onScroll = () => { if (scrollY > innerHeight * 0.6) away(); };
+    addEventListener('scroll', onScroll, { passive: true });
+    setTimeout(away, 12000);
+  }, 2200);
 })();

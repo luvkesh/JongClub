@@ -29,33 +29,25 @@ def data_uri(path, mime):
     return f"data:{mime};base64," + base64.b64encode(open(path, "rb").read()).decode()
 
 
-def band(key, still, alt):
-    """A full-bleed band: the looping game video when it exists, else the still picture."""
-    img = f'<img src="rooms/{still}-1800.jpg" srcset="rooms/{still}-1800.jpg 1800w, rooms/{still}.jpg 2880w" sizes="100vw" alt="{alt}">'
-    if not os.path.exists(os.path.join(SITE, "video", key + ".mp4")):
-        return img
-    poster = f"video/{key}-poster.jpg" if os.path.exists(os.path.join(SITE, "video", key + "-poster.jpg")) else f"rooms/{still}-1800.jpg"
-    webm = f'<source src="video/{key}.webm" type="video/webm">' if os.path.exists(os.path.join(SITE, "video", key + ".webm")) else ""
-    return (f'<video autoplay muted loop playsinline preload="metadata" poster="{poster}" aria-label="{alt}">{webm}'
-            f'<source src="video/{key}.mp4" type="video/mp4"></video>')
-
-
-ROOM_TOUR = [("imperial", "Forbidden City"), ("al-fahidi-majlis", "Al Fahidi Majlis"), ("tokyo-janso", "Tokyo Jansō"), ("hk-teahouse", "Hong Kong Tea House")]
+# The World Tour: every room of the club, in the order the film visits them (ids and names from the game's catalogue).
+ROOM_TOUR = [("imperial", "Forbidden City"), ("kyoto", "Kyoto Garden"), ("tokyo-janso", "Tokyo Jansō"), ("hk-teahouse", "Hong Kong Tea House"),
+             ("taipei", "Taipei Night Market"), ("shanghai", "Shanghai 1930s"), ("al-fahidi-majlis", "Al Fahidi Majlis"), ("dubai", "Dubai Majlis"),
+             ("new-york", "Manhattan Loft"), ("modern-luxury", "Sky Penthouse"), ("tokyo", "Tokyo Neon"), ("private-club", "The Private Club")]
 
 
 def rooms_tour(alt):
-    """The room tour: one 8-second clip per room, crossfaded in the page, each opening with its name."""
+    """The World Tour: one short film per room, dissolved one into the next by parts/30-cine.js, each with its name and a tick to jump to it."""
     clips = [(k, n) for k, n in ROOM_TOUR if os.path.exists(os.path.join(SITE, "video", f"room-{k}.mp4"))]
-    if len(clips) < len(ROOM_TOUR):
-        return band("rooms", "room-dubai", alt)
-    data = html.escape(json.dumps([[f"video/room-{k}.mp4", n] for k, n in clips], ensure_ascii=False))
+    data = html.escape(json.dumps([f"video/room-{k}" for k, n in clips]))
     k0 = clips[0][0]
-    names = "".join(f'<span class="rt-n" data-i="{i}">{html.escape(n)}</span>' for i, (k, n) in enumerate(clips))
-    return (f'<div class="rtour" data-clips="{data}" aria-label="{html.escape(alt)}" role="img">'
-            f'<video muted playsinline preload="none"></video>'
-            f'<img class="rt-still" src="scenes/interlude.jpg" srcset="scenes/interlude-1200.jpg 1200w, scenes/interlude.jpg 1877w" sizes="100vw" width="1877" height="838" alt="" loading="lazy">'
-            f'<video muted playsinline preload="none"></video>'
-            f'<p class="rt-title" aria-hidden="true">{names}</p></div>')
+    names = "".join(f'<span class="ct-n" data-i="{i}">{html.escape(n)}</span>' for i, (k, n) in enumerate(clips))
+    dots = "".join(f'<button type="button" class="ct-dot" data-i="{i}" aria-label="{html.escape(n)}"><i></i></button>' for i, (k, n) in enumerate(clips))
+    return (f'<div class="cine-media ctour" data-clips="{data}" role="img" aria-label="{html.escape(alt)}">'
+            f'<img class="cine-poster" src="video/room-{k0}-poster.jpg" width="1920" height="1080" alt="" loading="lazy">'
+            f'<video class="ct-v" muted playsinline preload="none" tabindex="-1"></video>'
+            f'<video class="ct-v" muted playsinline preload="none" tabindex="-1"></video></div>'
+            f'<p class="ct-title" aria-hidden="true">{names}</p>'
+            f'<div class="ct-nav" role="group" aria-label="Destinations">{dots}</div>')
 
 
 def tour():
@@ -354,8 +346,7 @@ page = (page
         .replace("{{COMPANY}}", COMPANY)
         .replace("{{GAME}}", GAME)
         .replace("{{CAROUSEL}}", carousel)
-        .replace("{{BAND_OPENING}}", band("opening", "room-taipei", "The match opening in the Taipei Night Market room: the automatic table shuffles and builds the walls."))
-        .replace("{{BAND_ROOMS}}", rooms_tour("A slow walk through the club's rooms, from the Forbidden City to Dubai, Tokyo and Hong Kong."))
+        .replace("{{BAND_ROOMS}}", rooms_tour("A slow walk through the club's twelve rooms, from the Forbidden City to Kyoto, Hong Kong, Dubai and Manhattan."))
         .replace("{{EXTRAS}}", "\n".join(extras))
         .replace("{{VARIATION_CARDS}}", variation_cards).replace("{{TOUR_STAMPS}}", tour_stamps).replace("{{MINI_CARDS}}", mini_cards)
         .replace("{{N_TILESETS}}", str(len(cat["tiles"]))).replace("{{N_ROOMS}}", str(len(cat["envs"]))))
