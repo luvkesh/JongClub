@@ -5,7 +5,11 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const src = readFileSync('dist-artifact/index.html', 'utf8');
 const head = src.match(/<head>([\s\S]*?)<\/head>/)[1].replace(/<meta charset[^>]*>/, '').replace(/<meta name="viewport"[^>]*>/, '');
 const body = src.match(/<body>([\s\S]*?)<\/body>/)[1];
-const page = `${head.trim()}\n${body.trim()}\n`;
+let page = `${head.trim()}\n${body.trim()}\n`;
+// three's GLTFLoader checks for AVIF support by loading a tiny AVIF image written into its code. The
+// host cannot review AVIF media, and a page it cannot review won't open for people outside the
+// organization. The preview never loads AVIF textures, so drop the probe: the check then answers no.
+page = page.replace(/data:image\/avif;base64,[A-Za-z0-9+/=]+/g, '');
 // The preview host treats a page as a code-review page (and refuses it as too large) when an `id=`
 // is followed by 2048+ characters with no whitespace. Fail here rather than at publish time.
 for (const m of page.matchAll(/(?<![\w-])id\s*=/gi)) {
