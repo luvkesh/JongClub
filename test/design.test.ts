@@ -1,12 +1,14 @@
 // The shared style guide (design/): one copy of each token, icon and component, kept lean.
 import { describe, expect, test } from 'vitest';
+// The project has no Node typings; vitest runs on Node.
+// @ts-expect-error node:fs has no type declarations in this project
 import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { icon } from '../src/ui/icons';
 
-const ROOT = join(__dirname, '..');
-const tokens = readFileSync(join(ROOT, 'design/tokens.css'), 'utf8');
-const ICONS = readdirSync(join(ROOT, 'design/icons')).filter((f) => f.endsWith('.svg'));
+const at = (p: string) => new URL(`../${p}`, import.meta.url);
+const read = (u: URL): string => readFileSync(u, 'utf8');
+const tokens = read(at('design/tokens.css'));
+const ICONS: string[] = readdirSync(at('design/icons')).filter((f: string) => f.endsWith('.svg'));
 
 describe('design tokens', () => {
   test('every channel token matches its colour', () => {
@@ -29,7 +31,7 @@ describe('design tokens', () => {
 describe('icons', () => {
   test('icon files are plain drawings: no embedded metadata, small enough to bundle', () => {
     for (const f of ICONS) {
-      const s = readFileSync(join(ROOT, 'design/icons', f), 'utf8');
+      const s = read(at(`design/icons/${f}`));
       expect(s, f).not.toMatch(/<metadata|c2pa|<script/i);
       expect(s.length, f).toBeLessThan(1500);
       expect(s, f).toContain('viewBox="0 0 24 24"');
@@ -38,14 +40,18 @@ describe('icons', () => {
 
   test('every icon the game names in its code exists', () => {
     const files = new Set(ICONS.map((f) => f.slice(0, -4)));
-    const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : e.name.endsWith('.ts') ? [join(d, e.name)] : []));
+    type Entry = { name: string; isDirectory(): boolean };
+    const walk = (d: URL): URL[] =>
+      (readdirSync(d, { withFileTypes: true }) as Entry[]).flatMap((e) =>
+        e.isDirectory() ? walk(new URL(`${e.name}/`, d)) : e.name.endsWith('.ts') ? [new URL(e.name, d)] : [],
+      );
     const missing = new Set<string>();
-    for (const f of walk(join(ROOT, 'src'))) {
-      const src = readFileSync(f, 'utf8');
+    for (const f of walk(at('src/'))) {
+      const src = read(f);
       // only files that draw with the shared icon() (some screens have a local helper of the same name)
       if (!/import \{[^}]*\bicon\b[^}]*\} from '(\.\.\/)*(ui\/)?icons'|from '\.\/icons'/.test(src)) continue;
       for (const m of src.matchAll(/\bicon\('([a-zA-Z-]+)'/g)) {
-        const kebab = m[1].replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
+        const kebab = m[1].replace(/[A-Z]/g, (c: string) => '-' + c.toLowerCase());
         if (!files.has(kebab)) missing.add(m[1]);
       }
     }
