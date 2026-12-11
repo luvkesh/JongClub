@@ -9,7 +9,7 @@
 // Routes
 //   GET /rt?peer=&key=          WebSocket (Origin must be one of ALLOWED_ORIGINS)
 //   GET /rt/health              { ok, site, peers, rooms }
-//   GET /rt/reports?key=ADMIN   recent player reports (needs the ADMIN_KEY secret)
+//   GET /rt/reports?key=ADMIN   recent player reports as a page (&format=json for JSON; needs the ADMIN_KEY secret)
 //
 // Sockets are kept with the standard WebSocket API (no hibernation): presence
 // lives in memory, and if the object restarts (a deploy), every client
@@ -48,6 +48,22 @@ function siteOf(request) {
   const o = request.headers.get('origin') ?? '';
   const host = new URL(request.url).hostname;
   return /beta/.test(o) || /beta/.test(host) ? 'beta' : 'prod';
+}
+
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const REASON = { name: 'Offensive name or picture', leaving: 'Leaves or stalls games', cheating: 'Cheating', other: 'Something else' };
+
+/** The reports as a plain page: newest first, and how often each player was reported. */
+function reportsPage(reports) {
+  const count = new Map();
+  for (const r of reports) count.set(r.peer, (count.get(r.peer) ?? 0) + 1);
+  const rows = reports
+    .map((r) => `<tr><td>${esc(new Date(r.at).toISOString().replace('T', ' ').slice(0, 16))} UTC</td><td>${esc(r.who) || '<i>no name</i>'} <small>${esc(r.peer)}</small>${count.get(r.peer) > 1 ? ` <b>×${count.get(r.peer)}</b>` : ''}</td><td>${esc(REASON[r.reason] ?? r.reason)}</td><td>${esc(r.fromWho)} <small>${esc(r.from)}</small></td><td>${esc(r.room)}</td></tr>`)
+    .join('');
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>JongClub player reports</title>
+<style>body{font:15px/1.45 system-ui,sans-serif;background:#0b1411;color:#f4eee2;margin:24px}h1{font-weight:600;color:#e9c77d}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #2a3a33;vertical-align:top}th{color:#c9a056;font-weight:600}small{color:#8fa198}b{color:#ff9a7a}</style></head>
+<body><h1>Player reports</h1><p>${reports.length} report(s), newest first (the last 500 are shown, 2,000 are kept). ×N marks a player reported more than once.</p>
+<table><tr><th>When</th><th>Reported player</th><th>Reason</th><th>Reported by</th><th>Table</th></tr>${rows || '<tr><td colspan="5">No reports yet.</td></tr>'}</table></body></html>`;
 }
 
 export default {
@@ -95,7 +111,9 @@ export class LiveHub {
       const key = this.env.ADMIN_KEY;
       if (!key || url.searchParams.get('key') !== key) return json({ error: 'forbidden' }, 403);
       const list = await this.state.storage.list({ prefix: 'report:', reverse: true, limit: 500 });
-      return json({ reports: [...list.values()] });
+      const reports = [...list.values()];
+      if (url.searchParams.get('format') === 'json') return json({ reports });
+      return new Response(reportsPage(reports), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
     }
 
     const ip = request.headers.get('cf-connecting-ip') ?? 'local';
