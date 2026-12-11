@@ -1207,7 +1207,7 @@ summary:hover { color: #fff3d6; }
   position: fixed; left: 50%; bottom: 28px; z-index: var(--z-tooltip, 100);
   transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
   padding: 10px 18px; border-radius: 999px;
-  background: rgb(var(--sunken-rgb) / 0.96); border: 1px solid var(--gold, var(--gold)); color: var(--ivory, var(--ivory));
+  background: rgb(var(--sunken-rgb) / 0.96); border: 1px solid var(--gold); color: var(--ivory);
   font: 500 14px/1.2 var(--ui); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
   transition: opacity 0.18s, transform 0.18s;
 }
