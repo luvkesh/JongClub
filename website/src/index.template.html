@@ -1,3 +1,5 @@
+<!DOCTYPE html>
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>JongClub</title>
@@ -510,7 +512,7 @@
 <div class="mei-fl" id="mei-fl" data-side="right">
   <button type="button" class="mei-fab" id="mei-fab" aria-expanded="false" aria-controls="mei-panel" aria-label="Mei, your host" title="Mei, your host">
     <span class="mei-face"><img src="tour/mei.webp" alt="" width="512" height="512"><span class="m" aria-hidden="true">M</span><span class="ring" aria-hidden="true"></span><span class="pz" aria-hidden="true"></span></span>
-    <span class="mei-lab" aria-hidden="true"><b>Mei</b><small>Your host</small></span>
+    <span class="mei-lab" aria-hidden="true"><b>Mei</b> <small>Your host</small></span>
   </button>
   <div class="mei-say" id="mei-say" role="status">
     <span class="mei-cap" id="mei-caption">Scroll, and I'll tell you about each part of the club.</span>
@@ -558,16 +560,16 @@
 
 <!-- Try a Hand: four scripted turns at a full-screen table, ending in a valid win (src/parts/20-tryhand.*) -->
 <div class="th" id="th" role="dialog" aria-modal="true" aria-labelledby="th-title" tabindex="-1" hidden>
-  <header class="th-top">
+  <div class="th-top">
     <h2 class="th-k" id="th-title">Try a Hand</h2>
     <p class="th-turn" aria-live="polite"><span data-turn="1">Turn 1 of 4</span><span data-turn="2" hidden>Turn 2 of 4</span><span data-turn="3" hidden>Turn 3 of 4</span><span data-turn="4" hidden>Turn 4 of 4</span></p>
     <span class="th-pips" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
     <div class="th-tools">
       <button type="button" class="th-ib" id="th-sound" aria-pressed="true" aria-label="Sound" title="Sound"><span class="icon v-on">{{ICON:speaker}}</span><span class="icon v-off">{{ICON:speaker-off}}</span></button>
-      <button type="button" class="th-skip" id="th-skip"><span class="icon">{{ICON:skip-forward}}</span><span>Skip to the win</span></button>
+      <button type="button" class="th-skip" id="th-skip" aria-label="Skip to the win" title="Skip to the win"><span class="icon">{{ICON:skip-forward}}</span><span>Skip to the win</span></button>
       <button type="button" class="th-ib" id="th-close" aria-label="Close" title="Close"><span class="icon">{{ICON:close}}</span></button>
     </div>
-  </header>
+  </div>
   <div class="th-stage">
     <div class="th-table">
       <div class="th-felt" aria-hidden="true">
