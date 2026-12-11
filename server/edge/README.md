@@ -14,7 +14,7 @@ player's device; everyone is a guest to the relay.
 - **Limits:** 24 sockets per address, 16 KiB per message, presence 4 KiB, 20 messages a
   second per socket (rooms.js), Origin must be one of `ALLOWED_ORIGINS`.
 - **Reports** players send are kept (last 2,000). Read them with
-  `GET https://jongclub.chacklate.com/rt/reports?key=<ADMIN_KEY>` after setting the secret:
+  `https://jongclub.chacklate.com/rt/reports?key=<ADMIN_KEY>` (a page; add `&format=json` for JSON) after setting the secret:
   `npx wrangler@4 secret put ADMIN_KEY --config server/edge/wrangler.toml`.
 - **Cost:** fits the Workers Free plan for a start (one object held in memory uses about
   11,000 of the 13,000 GB-s a day included); on Workers Paid it is a few cents.

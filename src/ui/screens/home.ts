@@ -1,4 +1,4 @@
-// Home screen: the hero, then five premium cards (Quick Start, Host a New Game, Join a Friend,
+// Home screen: the hero, then six premium cards (Quick Start, Play Online, Host a New Game, Join a Friend,
 // Learn Mahjong, Mini Games), the club strip and the season.
 
 import './home.css';
@@ -12,7 +12,7 @@ import { brandSvg, brandWordmark } from '../../brand';
 import { isGuest, openSignIn } from '../../auth/prompt';
 import { placementTable } from '../placement';
 import { lastTable, tableSummary } from '../lastTable';
-import { joinTable } from '../live';
+import { joinTable, playOnline } from '../live';
 import { focusActions } from './play';
 import { dailyPrompt } from '../economySheets';
 import { luxCard, luxRow } from '../luxCard';
@@ -32,7 +32,7 @@ export function homeScreen(app: App) {
     h('p', { class: 'subline' }, h('span', {}, tr('Learn.')), h('span', {}, tr('Play.')), h('span', {}, tr('Master.'))),
   );
 
-  // ---- Five cards: Quick Start (your last AI table; Mei's guided hand the first time), Host, Join, Learn, Mini Games.
+  // ---- Six cards: Quick Start (your last AI table; Mei's guided hand the first time), Host, Join, Learn, Mini Games.
   const last = lastTable();
   const sum = tableSummary(last);
   const quickLine = first ? tr('Your first hand, guided by Mei.') : h('span', {}, tr('Jump back into your last game.'), h('span', { class: 'hx-last' }, `${sum.flag} ${sum.rules} · ${sum.format}`));
@@ -62,10 +62,12 @@ export function homeScreen(app: App) {
     h('button', { type: 'submit', class: 'lux-go-btn', 'aria-label': tr('Join'), disabled: !app.club, html: icon('arrowRight') }),
   );
   const join = luxCard({ art: 'join', title: tr('Join a Friend'), line: tr('Enter their code and go to their table.'), run: app.club ? () => code.focus() : null, foot: joinFoot });
+  // Play Online: sit with players from anywhere (AI players fill empty seats); opens on the website and in claude.ai.
+  const online = luxCard({ art: 'online', title: tr('Play Online'), line: app.club ? tr('Sit down with players from anywhere. AI players fill empty seats.') : tr('Opens on the JongClub website, where anyone can join.'), run: app.club ? () => void playOnline(app.liveHost()) : null });
   const learn = luxCard({ art: 'learn', title: tr('Learn Mahjong'), line: tr('Basics, rules and handy tips to get you started.'), run: () => app.go('learn') });
   const mini = luxCard({ art: 'mini', title: tr('Mini-games'), line: tr('Relax with a quick game or try Solitaire.'), run: () => app.go('minigames') });
 
-  const actions = h('section', { class: 'hx-actions', 'aria-label': tr('Play') }, luxRow([quick, host, join, learn, mini], 'hx-lux'));
+  const actions = h('section', { class: 'hx-actions', 'aria-label': tr('Play') }, luxRow([quick, online, host, join, learn, mini], 'hx-lux'));
 
   const stat = (ico: string, k: string, v: Node | string, cls = '') => h('div', { class: `stat ${cls}` }, h('span', { class: 'stat-ico', html: icon(ico) }), h('span', { class: 'stat-body' }, h('span', { class: 'k' }, k), typeof v === 'string' ? h('span', { class: 'v' }, v) : v));
   const playedToday = app.profile.daily[new Date().toISOString().slice(0, 10)]?.hand !== undefined;
