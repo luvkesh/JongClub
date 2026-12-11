@@ -29,7 +29,18 @@ def icon(name):
 
 
 def data_uri(path, mime):
-    return f"data:{mime};base64," + base64.b64encode(open(path, "rb").read()).decode()
+    data = open(path, "rb").read()
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        # keep only the chunks a browser draws from: files that went through the shared folder carry
+        # several KB of provenance metadata (a caBX chunk) that the page does not need
+        out, i = [data[:8]], 8
+        while i + 8 <= len(data):
+            n = int.from_bytes(data[i:i + 4], "big"); kind = data[i + 4:i + 8]
+            if kind in (b"IHDR", b"PLTE", b"tRNS", b"IDAT", b"IEND", b"gAMA", b"sRGB", b"cHRM", b"iCCP"):
+                out.append(data[i:i + 12 + n])
+            i += 12 + n
+        data = b"".join(out)
+    return f"data:{mime};base64," + base64.b64encode(data).decode()
 
 
 # The World Tour: every room of the club, in the order the film visits them (ids and names from the game's catalogue).
