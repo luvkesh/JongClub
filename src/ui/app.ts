@@ -46,6 +46,7 @@ import { labsHost, loadSettings, persistSettings, showSettings, type StoredSetti
 import { devPanel, labsButton } from '../dev/panel';
 import { icon } from './icons';
 import { applyVolumes, musicButton } from './musicToggle';
+import { fullscreenButton } from './fullscreen';
 import { currentMini, minigamesScreen, playById } from './screens/minigames';
 import { miniGame } from '../minigames/registry';
 import { miniFromLink, miniHash } from '../minigames/deepLink';
@@ -108,7 +109,7 @@ export class App {
         { class: 'topbar' },
         h('button', { class: 'wordmark-sm', onclick: () => this.go('home'), 'aria-label': tr('JongClub home') }, h('span', { class: 'brand-mark', 'aria-hidden': 'true', html: brandSvg('mark') }), brandWordmark()),
         this.navEl,
-        h('div', { class: 'topbar-tools' }, pointsPill(() => this.profile, () => this.go('store')), labsButton(() => this.openLabs()), musicButton(this.settings, () => persistSettings(this)), h('button', { class: 'icon-btn', 'aria-label': tr('Settings'), onclick: () => this.openSettings(), html: icon('settings') })),
+        h('div', { class: 'topbar-tools' }, pointsPill(() => this.profile, () => this.go('store')), labsButton(() => this.openLabs()), musicButton(this.settings, () => persistSettings(this)), fullscreenButton(), h('button', { class: 'icon-btn', 'aria-label': tr('Settings'), onclick: () => this.openSettings(), html: icon('settings') })),
       ),
       this.phone.sub,
       this.main,

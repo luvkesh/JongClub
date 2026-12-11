@@ -72,6 +72,7 @@ import { andList, listSep, shownName, tr, trn } from '../i18n';
 import { tileLabel } from '../i18n/tiles';
 import { cardGrip, consoleWidth, dockButton, hudMode, moreSheet, restoreCard, type GridItem, type HudMode } from './matchControls';
 import { applyVolumes, setTableMuted, type MusicSettings } from './musicToggle';
+import { fullscreenLook, fullscreenOffered, toggleFullscreen, fullscreenButton } from './fullscreen';
 import './matchControls.css';
 
 /** A seat plate's portrait: the 3D figure's head and shoulders, or the flat bust where WebGL is unavailable. */
@@ -497,6 +498,7 @@ export class MatchController {
       usesDubaiCard(this.game.profile) ? h('button', { class: 'icon-btn card-btn', 'aria-label': tr('Open the cheat sheet'), title: tr('Cheat sheet: every scoring line on the Dubai card'), onclick: () => showCheatSheet(this.els.sheet, { scored: this.lastScored, dice: this.game.state.dice }) }, tr('Card')) : null,
       h('button', { class: 'icon-btn react-toggle', 'aria-label': tr('Reactions'), title: tr('Send a reaction to the table'), onclick: () => (reactBar.hidden = !reactBar.hidden), html: icon('react') }),
       this.hooks.musicButton?.() ?? null,
+      fullscreenButton(),
       this.hooks.openLabs ? labsButton(() => this.hooks.openLabs!(), 'icon-btn labs-btn settings-btn') : null,
       h('button', { class: 'icon-btn settings-btn', 'aria-label': tr('Settings'), title: tr('Settings: sound, tile calls, spoken help and hand sorting'), onclick: () => this.hooks.openSettings(), html: icon('settings') }),
       // Everything that isn't on the bar folds into the More options grid.
@@ -726,6 +728,7 @@ export class MatchController {
       touch ? null : { label: tr('Shortcuts'), icon: 'keys', act: () => this.showShortcuts() },
       { label: tr('Emoji'), icon: 'react', act: () => (reactBar.hidden = false) },
       { label: this.muted ? tr('Unmute') : tr('Mute'), icon: this.muted ? 'speakerOff' : 'speaker', on: this.muted, act: () => this.setMuted(!this.muted) },
+      fullscreenOffered() ? { label: fullscreenLook().label, icon: fullscreenLook().icon, on: fullscreenLook().on, act: () => void toggleFullscreen() } : null,
       music ? { label: tr('Music'), icon: music.classList.contains('off') ? 'musicOff' : 'music', on: !music.classList.contains('off'), act: () => music.click() } : null,
       this.hudMode === 'console' ? null : { label: this.customOrder ? tr('Sort: your order ↺') : tr('Sort: {by}', { by }), icon: 'sort', act: () => this.els.sort.click() },
       kit && kit.id !== 'shape' ? null : { label: this.settings.groupSets ? tr('Sets grouped ✓') : tr('Group sets'), icon: 'group', on: !!this.settings.groupSets, act: () => this.els.group.click() },

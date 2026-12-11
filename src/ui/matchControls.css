@@ -4,7 +4,7 @@
 /* ------------------------------------------------------------ More options (every screen) */
 .hud .more-btn { display: grid; }
 .more-wrap {
-  position: fixed; inset: 0; z-index: calc(var(--z-panel) + 8); display: grid; place-items: center; padding: 16px;
+  position: fixed; inset: 0; z-index: calc(var(--z-overlay) - 2); /* over the opening card and call toasts, under in-match sheets */ display: grid; place-items: center; padding: 16px;
   background: rgba(4, 6, 5, 0.55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
 }
 .more-sheet {

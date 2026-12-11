@@ -1,0 +1,23 @@
+/* The iPhone note on reaching full screen through Add to Home Screen (src/ui/fullscreen.ts). */
+.fs-hint {
+  position: fixed; z-index: 400; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom));
+  transform: translateX(-50%); width: min(360px, calc(100vw - 24px)); box-sizing: border-box;
+  padding: 16px 18px; display: grid; gap: 10px; justify-items: start;
+  box-shadow: var(--shadow-2);
+}
+.fs-hint-head { display: flex; align-items: center; gap: 10px; }
+.fs-hint-head h3 { margin: 0; font: 600 19px/1.2 var(--display-clear); color: var(--ivory); }
+.fs-hint-ico { color: var(--gold); display: inline-flex; }
+.fs-hint-ico .ico { width: 22px; height: 22px; }
+.fs-hint p { margin: 0; font: 400 14px/1.45 var(--ui); color: var(--text); }
+.fs-hint .btn { justify-self: end; }
+
+/* Phones: the full-screen button joins the top bar's tools, so they take the points pill's 34px size and keep to one row. */
+@media (max-width: 420px) {
+  .topbar-tools .icon-btn { width: 34px; height: 34px; }
+  .topbar-tools .icon-btn .ico { width: 19px; height: 19px; }
+}
+@media (max-width: 380px) {
+  .topbar > .wordmark-sm { gap: 8px; }
+  .topbar > .wordmark-sm .jc-wordmark { height: 12px; }
+}

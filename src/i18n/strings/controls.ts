@@ -27,6 +27,18 @@ export const CONTROLS: Row[] = [
   ['Emoji', '表情', '表情', '絵文字', 'رموز تعبيرية', 'इमोजी'],
   ['Mute', '静音', '靜音', 'ミュート', 'كتم الصوت', 'म्यूट'],
   ['Unmute', '取消静音', '取消靜音', 'ミュート解除', 'إلغاء الكتم', 'अनम्यूट'],
+  ['Full screen', '全屏', '全螢幕', '全画面', 'ملء الشاشة', 'फ़ुल स्क्रीन'],
+  ['Exit full screen', '退出全屏', '結束全螢幕', '全画面を終了', 'الخروج من ملء الشاشة', 'फ़ुल स्क्रीन बंद करें'],
+  ['Full screen on iPhone', 'iPhone 上的全屏', 'iPhone 上的全螢幕', 'iPhoneで全画面', 'ملء الشاشة على iPhone', 'iPhone पर फ़ुल स्क्रीन'],
+  [
+    'Safari on iPhone keeps its bars for web pages. Tap Share, then Add to Home Screen, and open JongClub from your home screen to play full screen.',
+    'iPhone 上的 Safari 会为网页保留地址栏和工具栏。点按“分享”，再点“添加到主屏幕”，然后从主屏幕打开 JongClub，即可全屏游玩。',
+    'iPhone 上的 Safari 會為網頁保留網址列和工具列。點按「分享」，再點「加入主畫面」，然後從主畫面開啟 JongClub，即可全螢幕遊玩。',
+    'iPhone の Safari ではウェブページのバーを隠せません。「共有」から「ホーム画面に追加」をタップし、ホーム画面から JongClub を開くと全画面で遊べます。',
+    'يحتفظ Safari على iPhone بأشرطته لصفحات الويب. اضغط «مشاركة» ثم «إضافة إلى الشاشة الرئيسية»، وافتح JongClub من الشاشة الرئيسية للعب بملء الشاشة.',
+    'iPhone के Safari में वेब पेज पर उसकी पट्टियाँ दिखती रहती हैं। शेयर पर टैप करें, फिर होम स्क्रीन में जोड़ें, और फ़ुल स्क्रीन में खेलने के लिए JongClub को होम स्क्रीन से खोलें।',
+  ],
+  ['Got it', '知道了', '知道了', 'わかりました', 'حسنًا', 'ठीक है'],
   ['Close game', '结束游戏', '結束遊戲', 'ゲームを閉じる', 'إغلاق اللعبة', 'खेल बंद करें'],
   [
     'Nothing to aim for yet: the possibilities show once your tiles are dealt.',
