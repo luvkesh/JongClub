@@ -1,7 +1,7 @@
 /* Accessibility (src/ui/accessibility.ts) and the Install app row (src/pwa/installField.ts). */
 
 /* A group heading inside Settings. */
-.settings .settings-group { margin: 8px 0 -8px; padding-top: 14px; border-top: 1px solid var(--line-soft); font: 500 12px/1.2 var(--ui); letter-spacing: 0.16em; text-transform: uppercase; color: var(--brass-hi); }
+.settings .settings-group { margin: 8px 0 -8px; padding-top: 14px; border-top: 1px solid var(--line-soft); font: 500 12px/1.2 var(--ui); letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-hi); }
 
 /* Large tiles: the phone tray's tiles grow by --hand-tile-scale (the tray sets --tw per row). */
 .a11y-large-tiles .tray-tile { flex-basis: calc(var(--tw) * var(--hand-tile-scale, 1)); }

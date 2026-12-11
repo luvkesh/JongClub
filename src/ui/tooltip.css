@@ -12,8 +12,8 @@
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 40%),
     radial-gradient(120% 140% at 50% 0%, #3a1512 0%, #1c0c0a 70%);
-  border: 1px solid var(--brass);
-  outline: 1px solid rgba(200, 164, 106, 0.35);
+  border: 1px solid var(--gold);
+  outline: 1px solid rgb(var(--gold-rgb) / 0.35);
   outline-offset: 2px;
   clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
@@ -28,7 +28,7 @@
   content: '';
   position: absolute;
   inset: 3px;
-  border: 1px solid rgba(200, 164, 106, 0.28);
+  border: 1px solid rgb(var(--gold-rgb) / 0.28);
   clip-path: inherit;
   pointer-events: none;
 }
@@ -39,7 +39,7 @@
   padding: 10px 16px 9px;
 }
 .mj-tip.tile img { width: 46px; height: auto; border-radius: 5px; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45); }
-.mj-tip.tile b { font: 400 17px/1.15 var(--display); color: var(--brass-hi); letter-spacing: 0.02em; }
+.mj-tip.tile b { font: 400 17px/1.15 var(--display-clear); color: var(--gold-hi); letter-spacing: 0.02em; }
 .mj-tip.tile small { font-size: 12px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .mj-tip { transition: none; } }
 
