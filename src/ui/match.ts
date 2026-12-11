@@ -141,6 +141,8 @@ const AI_PAUSE_MIN = 800;
 const AI_PAUSE_MAX = 1250;
 /** Live tables: seconds the hand summary waits before moving on by itself. */
 const LIVE_SUMMARY_S = 25;
+/** Live tables: your Roll and Continue at the opening press themselves after this long. */
+const LIVE_OPENING_S = 8;
 /**
  * Untimed live tables: a player who hasn't moved for this long seems to be away, and their move is
  * made for them (as when a clock runs out); after that they get AWAY_STEP_S per move until they make
@@ -2452,6 +2454,8 @@ export class MatchController {
           { root: this.root, table: this.table, names: this.game.players.map((p) => shownName(p.name)), me: this.you, pace: this.settings.speed === 'cinematic' ? 0.85 : 1,
             eastRounds,
             onCancel: (stop) => (this.cancelOpening = stop),
+            // Live tables: Roll and Continue press themselves, so nobody holds the table at the opening.
+            autoPressS: this.opts.link ? LIVE_OPENING_S : undefined,
             pulseSeat: (seat, n) => {
               const plate = this.els.seats[this.rel(seat)];
               if (!plate) return;
