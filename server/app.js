@@ -79,6 +79,8 @@ export async function startServer(opts = {}) {
   }
 
   const hub = new RoomHub();
+  // Player reports, kept for review (GET /reports with the ADMIN_KEY).
+  hub.onReport = (r) => store.put('reports', `${r.at}-${r.from}`, r);
 
   // ---------------------------------------------------------------- helpers
 

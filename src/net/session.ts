@@ -14,6 +14,7 @@ import { RoomLink, keyOfPeer, samePlayer, type SeatKey } from './lockstep';
 import { DbNamedRoom, plain, type Db } from './dbroom';
 import { MeshRoom, type LinkStatus } from './mesh';
 import { liveDb, lobbyRoom, myPeer, newTableCode, userApi, type LobbyRoom, type RoomPeer } from './room';
+import { isBlocked, politeName } from './safety';
 
 export interface Who {
   name: string;
@@ -33,6 +34,12 @@ export interface LobbyTable {
   timer: number;
   host: string;
   ranked: boolean;
+  /** A Play online table: strangers are matched into it, and it starts by itself. */
+  quick?: boolean;
+  /** When the host opened it (Play online joins the oldest first). */
+  since?: number;
+  /** The host's browser key (blocking hides their tables). */
+  hostDev?: string;
 }
 
 export interface StartSeat {
@@ -56,6 +63,12 @@ export interface TableInfo {
   seats: (string | null)[];
   ranked: boolean;
   start?: { seed: number; seats: StartSeat[] };
+  /** A Play online table (starts by itself, AI players fill empty seats). */
+  quick?: boolean;
+  /** When the host opened the table. */
+  since?: number;
+  /** Peers the host will not seat here (removed by the host, or blocked by them). */
+  closedTo?: string[];
 }
 
 // Control, zero-width and bidi characters are stripped from names others typed.
@@ -69,7 +82,7 @@ const clean = (s: unknown, max = 24) =>
 
 export function whoOf(p: RoomPeer | undefined): Who {
   const w = (p?.presence?.who ?? {}) as Partial<Who>;
-  return { name: clean(w.name), avatar: w.avatar && typeof w.avatar === 'object' ? (w.avatar as AvatarSpec) : undefined };
+  return { name: politeName(clean(w.name)), avatar: w.avatar && typeof w.avatar === 'object' ? (w.avatar as AvatarSpec) : undefined };
 }
 
 /**
@@ -174,8 +187,10 @@ function readAdvert(t: Partial<LobbyTable> | undefined, host: string): LobbyTabl
     seats: seatsForVariation(variation),
     started: !!t.started,
     timer: Number(t.timer) || 0,
-    host,
+    host: politeName(host),
     ranked: !!t.ranked,
+    quick: !!t.quick,
+    since: Number(t.since) || 0,
   };
 }
 
@@ -210,12 +225,12 @@ export class Club {
       .then((id) => (typeof id === 'string' && id ? id : null))
       .catch(() => null);
     const c = new Club(lobby, db, uid);
-    await lobby?.presence({ who }).catch(() => {});
+    await lobby?.presence({ who, dev: deviceKey() }).catch(() => {});
     return c;
   }
 
   setWho(who: Who) {
-    void this.lobby?.presence({ who }).catch(() => {});
+    void this.lobby?.presence({ who, dev: deviceKey() }).catch(() => {});
   }
 
   /** A table's room over both links (mesh.ts): either one reaching the other device is enough. */
@@ -254,6 +269,7 @@ export class Club {
     const out = new Map<string, LobbyTable>();
     for (const p of this.lobby?.peers() ?? []) {
       const t = readAdvert(p.presence?.table as Partial<LobbyTable> | undefined, whoOf(p).name);
+      if (t && !p.isMe) t.hostDev = typeof p.presence?.dev === 'string' ? p.presence.dev : undefined;
       if (t) out.set(t.code, t);
     }
     const now = Date.now();
@@ -262,14 +278,15 @@ export class Club {
       const t = readAdvert(d as Partial<LobbyTable>, clean(d.host));
       if (t && !out.has(t.code)) out.set(t.code, t);
     }
-    return [...out.values()];
+    // A blocked player's tables stay hidden.
+    return [...out.values()].filter((t) => !isBlocked(t.hostDev));
   }
 
-  async host(cfg: TableConfig, who: Who, opts: { title: string; isPrivate: boolean; ranked: boolean }): Promise<TableSession> {
+  async host(cfg: TableConfig, who: Who, opts: { title: string; isPrivate: boolean; ranked: boolean; quick?: boolean }): Promise<TableSession> {
     const code = newTableCode();
     const room = await this.openRoom(`jc-${code}`);
     const s = new TableSession(this, room, code, true, who, opts.isPrivate);
-    await s.init({ title: opts.title, cfg, seats: new Array<string | null>(seatsForVariation(cfg.variation)).fill(null), ranked: opts.ranked });
+    await s.init({ title: opts.title, cfg, seats: new Array<string | null>(seatsForVariation(cfg.variation)).fill(null), ranked: opts.ranked, quick: !!opts.quick, since: Date.now() });
     return s;
   }
 
@@ -320,6 +337,8 @@ export class TableSession {
   private watchOnly = false;
   /** Who played the seat when this tab asked for it back. */
   private claimFrom: string | null | undefined;
+  /** The closedTo list last sent to the table. */
+  private lastSentClosed: string[] | undefined;
 
   constructor(
     private club: Club,
@@ -384,14 +403,37 @@ export class TableSession {
   }
 
   /** Seat by seat: who is sitting there (null = AI fills it). */
-  seating(): ({ peer: string; who: Who; isMe: boolean } | null)[] {
+  seating(): ({ peer: string; who: Who; isMe: boolean; dev?: string } | null)[] {
     const t = this.table();
     if (!t) return [null, null, null, null];
     const peers = this.room.peers();
     return t.seats.map((label) => {
       const p = label ? peers.find((x) => x.peer === label) : undefined;
-      return p ? { peer: p.peer, who: whoOf(p), isMe: p.isMe && p.sameTab } : null;
+      return p ? { peer: p.peer, who: whoOf(p), isMe: p.isMe && p.sameTab, dev: typeof p.presence?.dev === 'string' ? p.presence.dev : undefined } : null;
     });
+  }
+
+  /** The room's name on the relay (for a report). */
+  get roomName() {
+    return `jc-${this.code}`;
+  }
+
+  /** The host will not seat this tab here (removed, or blocked by the host). */
+  closedToMe(): boolean {
+    const me = this.myPeer;
+    return !this.isHost && !!me && !!this.table()?.closedTo?.includes(me);
+  }
+
+  /** Host: take a player off the table before the game starts (they can't sit here again). */
+  remove(peer: string) {
+    if (!this.isHost || !this.info || this.info.start || peer === this.myPeer) return;
+    this.info = { ...this.info, closedTo: [...(this.info.closedTo ?? []), peer].slice(-32) };
+    this.update();
+  }
+
+  /** Players seated now, you included. */
+  seatedCount(): number {
+    return this.seating().filter(Boolean).length;
   }
 
   spectators(): Who[] {
@@ -518,12 +560,19 @@ export class TableSession {
       const seats = this.info.seats.slice();
       seats[0] = me;
       for (let i = 1; i < seats.length; i++) if (seats[i] && !peers.some((p) => p.peer === seats[i])) seats[i] = null;
+      // Not seated: anyone the host removed, and anyone the host has blocked.
+      const closed = new Set(this.info.closedTo ?? []);
+      for (const p of peers) if (p.presence?.role === 'player' && !closed.has(p.peer) && isBlocked(p.presence?.dev)) closed.add(p.peer);
+      for (let i = 1; i < seats.length; i++) if (seats[i] && closed.has(seats[i]!)) seats[i] = null;
+      const closedTo = [...closed].slice(-32);
+      if (closedTo.join() !== (this.info.closedTo ?? []).join()) this.info = { ...this.info, closedTo };
       for (const p of peers) {
-        if (p.presence?.role !== 'player' || seats.includes(p.peer)) continue;
+        if (p.presence?.role !== 'player' || seats.includes(p.peer) || closed.has(p.peer)) continue;
         const free = seats.findIndex((x, i) => i > 0 && !x);
         if (free > 0) seats[free] = p.peer;
       }
-      if (seats.some((x, i) => x !== this.info!.seats[i])) {
+      if (seats.some((x, i) => x !== this.info!.seats[i]) || this.info.closedTo !== this.lastSentClosed) {
+        this.lastSentClosed = this.info.closedTo;
         this.info = { ...this.info, seats };
         void this.room.presence({ table: this.info as unknown as Record<string, unknown> }).catch(() => {});
       }
@@ -546,6 +595,8 @@ export class TableSession {
       timer: c.timer,
       host: this.who.name,
       ranked: this.info.ranked,
+      quick: !!this.info.quick,
+      since: this.info.since,
     });
   }
 

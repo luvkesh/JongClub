@@ -1,0 +1,30 @@
+# JongClub live tables on Cloudflare: a Worker in front of one Durable Object per
+# site (prod, beta) that runs the same room relay as the Node server (../rooms.js).
+# Deploy: npx wrangler@4 deploy --config server/edge/wrangler.toml
+name = "jongclub-live"
+main = "worker.js"
+compatibility_date = "2025-09-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+# The game's own pages reach the relay at <site>/rt, so the WebSocket stays on the
+# game's address (no extra domain, no CORS).
+routes = [
+  { pattern = "jongclub.chacklate.com/rt*", zone_name = "chacklate.com" },
+  { pattern = "beta-jongclub.chacklate.com/rt*", zone_name = "chacklate.com" },
+]
+
+[vars]
+# Pages that may open a live-table socket (the Origin header of the upgrade).
+ALLOWED_ORIGINS = "https://jongclub.chacklate.com,https://beta-jongclub.chacklate.com,https://jongclub.pages.dev,https://jongclub-beta.pages.dev"
+# Also allowed: preview deployments, <hash>.jongclub.pages.dev and <hash>.jongclub-beta.pages.dev.
+ALLOWED_ORIGIN_SUFFIXES = ".jongclub.pages.dev,.jongclub-beta.pages.dev"
+
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "LiveHub"
+
+# SQLite-backed, so it runs on the Workers Free plan too.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LiveHub"]

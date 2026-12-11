@@ -9,7 +9,7 @@ import { loadTournament, openRanked } from '../compete';
 import { clear, fmt, h } from '../dom';
 import type { TableConfig } from '../match';
 import { PACES, PACE_ORDER, paceOf, type TablePace } from '../pace';
-import { hostTable, joinTable, liveSection } from '../live';
+import { hostTable, joinTable, liveSection, playOnline } from '../live';
 import { lastTable, tableSummary } from '../lastTable';
 import './play.css';
 import { luxCard, luxRow } from '../luxCard';
@@ -64,6 +64,7 @@ export function playScreen(app: App) {
   const quick = luxCard({ art: 'quick', title: tr('Quick Play'), line: tr('Your last table against AI: {flag} {rules} · {format}', { flag: sum.flag, rules: sum.rules, format: sum.format }), run: () => app.startMatch(lastTable()), featured: true });
   const friends = luxCard({ art: 'host', title: tr('Play with Friends'), line: app.club ? tr('Host the game you choose below, in public or by private code.') : tr('Opens on claude.ai, where friends can join.'), run: app.club ? () => focusActions(app) : null });
   const join = joinCard(app);
+  const online = luxCard({ art: 'online', title: tr('Play Online'), line: app.club ? tr('Sit down with players from anywhere. AI players fill empty seats.') : tr('Opens on the JongClub website, where anyone can join.'), run: app.club ? () => void playOnline(host) : null });
 
   // ---- More ways to play
   const ways = luxRow([
@@ -83,7 +84,7 @@ export function playScreen(app: App) {
     'div',
     { class: 'page pl' },
     h('header', { class: 'page-head' }, h('p', { class: 'eyebrow' }, tr('Play')), h('h2', {}, tr('Play Mahjong')), h('p', { class: 'lede' }, tr('Choose your game once, then play it with AI players or host it for friends.'))),
-    h('section', { class: 'pl-sec' }, head('play', tr('Start playing')), luxRow([quick, friends, join], 'pl-starts')),
+    h('section', { class: 'pl-sec' }, head('play', tr('Start playing')), luxRow([quick, online, friends, join], 'pl-starts')),
     h('section', { class: 'pl-sec', id: 'create' }, head('tile', tr('Choose your game')), createForm(app)),
     live,
     tableFinder(OPEN_TABLES, (t) => app.startMatch(t)),

@@ -4,7 +4,7 @@
 // (a saved file, a dev server) these resolve to null and multiplayer simply
 // stays hidden.
 
-import { serverUrl } from './api';
+import { relayUrl, serverUrl } from './api';
 import { cloudLobby, cloudUser } from './cloud';
 import type { Db } from './dbroom';
 
@@ -65,9 +65,15 @@ let roomP: Promise<LobbyRoom | null> | null = null;
 export function lobbyRoom(): Promise<LobbyRoom | null> {
   if (!roomP) {
     const c = runtime();
+    // The club server first; inside claude.ai the page's own room; else the website's relay.
+    const relay = relayUrl();
     roomP = serverUrl()
       ? cloudLobby()
-      : c ? (c.use('room') as Promise<LobbyRoom | null>).catch(() => null) : Promise.resolve(null);
+      : c
+        ? (c.use('room') as Promise<LobbyRoom | null>).catch(() => null)
+        : relay
+          ? cloudLobby(relay)
+          : Promise.resolve(null);
   }
   return roomP;
 }
@@ -90,7 +96,11 @@ export function userApi(): Promise<UserApi | null> {
     const c = runtime();
     userP = serverUrl()
       ? Promise.resolve(cloudUser())
-      : c ? (c.use('user') as Promise<UserApi | null>).catch(() => null) : Promise.resolve(null);
+      : c
+        ? (c.use('user') as Promise<UserApi | null>).catch(() => null)
+        : relayUrl()
+          ? Promise.resolve(cloudUser())
+          : Promise.resolve(null);
   }
   return userP;
 }
