@@ -28,8 +28,10 @@ export const SIDE_TOP = -0.42;
 const D = 5.95;
 /** Felt height for the dice roll. */
 const FELT = 0.0;
-/** Die edge. */
-const DS = 0.2;
+/** Die edge (1.75x the first 0.2, user 2026-12-11: "the dice are too small"). */
+const DS = 0.35;
+/** The dice tray grows with the dice. */
+const TRAY = 1.45;
 
 /** How many dice a variation rolls (engine/opening.ts: two in India Rules, Riichi, American and the two-throw Chinese tables, three in Hong Kong and Taiwan). */
 export function diceForVariation(id: string): 2 | 3 {
@@ -219,6 +221,8 @@ const AT = {
   cup: new THREE.Vector2(-0.6, -0.44),
   service: new THREE.Vector2(0.42, 0.1),
   side: new THREE.Vector2(0.52, -0.58),
+  /** The dice tray (corner 2 only, in place of the tea service), set clear of the purse and the side piece now that it is larger. */
+  tray: new THREE.Vector2(0.49, 0.2),
 };
 
 /** Seat quadrant q's direction from the table centre. */
@@ -620,8 +624,10 @@ export class SideTables {
       }
     } else if (q === 2) {
       // The dice tray: a shallow turned dish.
-      p.frame.push(place(lathe([[0, 0], [0.3, 0], [0.34, 0.06], [0.322, 0.066], [0.295, 0.016], [0, 0.016]], 36), V.x, T, V.y));
-      p.metal.push(new THREE.TorusGeometry(0.334, 0.01, 6, 44).rotateX(Math.PI / 2).translate(V.x, T + 0.064, V.y));
+      const k = TRAY;
+      const V = AT.tray;
+      p.frame.push(place(lathe([[0, 0], [0.3 * k, 0], [0.34 * k, 0.07], [0.322 * k, 0.076], [0.295 * k, 0.016], [0, 0.016]], 44), V.x, T, V.y));
+      p.metal.push(new THREE.TorusGeometry(0.334 * k, 0.012, 6, 56).rotateX(Math.PI / 2).translate(V.x, T + 0.074, V.y));
     } else {
       // Spare cups, upturned on a little stand.
       p.frame.push(cyl(0.27, 0.29, 0.04, V.x, T + 0.02, V.y, 28));
@@ -723,9 +729,10 @@ export class SideTables {
   }
 
   private placeDiceHome() {
-    const V = AT.service;
-    const offs = this.diceCount === 2 ? [-0.09, 0.09] : [-0.13, 0.02, 0.14];
-    this.diceHome = offs.map((o, i) => toWorld(2, V.x + o, SIDE_TOP + 0.016 + DS / 2, V.y + (i === 1 ? 0.11 : -0.06)));
+    const V = AT.tray;
+    // Two side by side, or three in a triangle, a little apart in the dish.
+    const offs = this.diceCount === 2 ? [[-0.2, 0], [0.2, 0]] : [[-0.19, -0.11], [0, 0.22], [0.19, -0.11]];
+    this.diceHome = offs.map(([x, z]) => toWorld(2, V.x + x, SIDE_TOP + 0.016 + DS / 2, V.y + z));
     if (!this.roll)
       this.dice.forEach((d, i) => {
         if (i >= this.diceHome.length) return;
@@ -758,8 +765,8 @@ export class SideTables {
       land: vals.map((_, i) =>
         dir
           .clone()
-          .multiplyScalar(1.22 + Math.sin(i * 3.1 + vals[0]) * 0.06)
-          .addScaledVector(perp, (i - (n - 1) / 2) * 0.26)
+          .multiplyScalar(1.3 + Math.sin(i * 3.1 + vals[0]) * 0.08)
+          .addScaledVector(perp, (i - (n - 1) / 2) * 0.46)
           .setY(FELT + DS / 2),
       ),
       final,
