@@ -3,7 +3,7 @@
 
 let seq = 0;
 
-export type LuxArtId = 'quick' | 'host' | 'join' | 'learn' | 'mini' | 'daily' | 'casual' | 'ranked' | 'tournament' | 'foundations' | 'mastery' | 'variations' | 'drills' | 'season' | 'clubs' | 'passport' | 'openTable';
+export type LuxArtId = 'quick' | 'host' | 'join' | 'learn' | 'mini' | 'daily' | 'casual' | 'ranked' | 'tournament' | 'foundations' | 'mastery' | 'variations' | 'drills' | 'season' | 'clubs' | 'passport' | 'openTable' | 'online';
 
 /** The shared paints: gold, ivory, jade, lacquer and a soft floor shadow. */
 function defs(p: string) {
@@ -227,6 +227,20 @@ const ART: Record<LuxArtId, (p: string) => string> = {
     <ellipse cx="68" cy="46" rx="8" ry="14" fill="#ffd890" fill-opacity=".28"/>
     <rect x="66" y="84" width="28" height="7" rx="2" fill="url(#${p}g)"/>
     <path d="M74 91 V104 M80 91 V108 M86 91 V104" stroke="url(#${p}g)" stroke-width="1.6"/>`,
+
+  // A jade globe in a gold meridian ring on a stand, two tiles before it: play online with anyone.
+  online: (p) =>
+    `<ellipse cx="80" cy="56" rx="62" ry="46" fill="url(#${p}glow)"/>
+    <ellipse cx="80" cy="106" rx="54" ry="7" fill="url(#${p}sh)"/>
+    <path d="M72 86 L68 100 L92 100 L88 86 Z" fill="url(#${p}gh)"/><ellipse cx="80" cy="100" rx="18" ry="3.6" fill="url(#${p}g)"/>
+    <circle cx="80" cy="50" r="30" fill="url(#${p}jd)"/>
+    <ellipse cx="80" cy="50" rx="13" ry="30" fill="none" stroke="#f3e7c7" stroke-opacity=".45" stroke-width="1.2"/>
+    <path d="M50 50 H110 M54 36 H106 M54 64 H106" stroke="#f3e7c7" stroke-opacity=".4" stroke-width="1.1"/>
+    <path d="M66 32 C72 30 76 36 72 40 C68 44 72 48 66 50 C62 46 60 38 66 32Z M88 52 C96 50 100 58 96 64 C92 70 86 66 86 60Z" fill="#6fae6a" fill-opacity=".7"/>
+    <ellipse cx="70" cy="38" rx="9" ry="12" fill="#ffd890" fill-opacity=".2"/>
+    <path d="M80 14 A36 36 0 0 1 80 86" fill="none" stroke="url(#${p}g)" stroke-width="3.2"/>
+    <circle cx="80" cy="14" r="2.6" fill="url(#${p}g)"/><path d="M80 86 V90" stroke="url(#${p}g)" stroke-width="3"/>
+    ${tile(p, 28, 66, 22, 30, -10, red(22, 30))}${tile(p, 112, 66, 22, 30, 9, east(22, 30))}`,
 
   // A small pavilion with a gold key before it, for private clubs.
   clubs: (p) =>

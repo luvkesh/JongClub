@@ -9,7 +9,7 @@
 .pl-head-ico .ico { width: 22px; height: 22px; }
 
 /* Start playing */
-.pl-starts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
+.pl-starts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); }
 .pl-start {
   position: relative; display: flex; align-items: center; gap: 14px; min-width: 0; min-height: 92px; padding: 16px 18px; text-align: left;
   border: 1px solid var(--line-strong); border-radius: var(--r); color: var(--ivory); cursor: pointer;
@@ -66,8 +66,8 @@ button.pl-start:hover .pl-start-go .ico { transform: translateX(3px); }
 .pl-way-d { font-size: 12.5px; line-height: 1.45; color: var(--muted); }
 
 @media (max-width: 1000px) {
+  /* Four start cards: two by two. */
   .pl-starts { grid-template-columns: 1fr 1fr; }
-  .pl-starts > .gold { grid-column: 1 / -1; }
   /* Three, then two wider, so the second row has no hole. */
   .pl-ways { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .pl-way { grid-column: span 2; }

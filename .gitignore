@@ -24,3 +24,4 @@ reviews/i18n/log-*.txt
 /website/assets/wordmark.svg
 /website/assets/chacklate-logo.svg
 /website/assets/chacklate-mark.svg
+.wrangler/

@@ -6,7 +6,7 @@ import { RECORDED, narrator } from '../../audio/voice';
 import { clearFaceCache } from '../../render/tileFaces';
 import { clear, h } from '../dom';
 import type { Settings } from '../match';
-import { etiquetteField } from '../etiquette';
+import { blockedField, etiquetteField } from '../etiquette';
 import { remindersField } from '../reminders';
 import { settingsExtras, type DevHost } from '../../dev/panel';
 import './settings.css';
@@ -263,9 +263,9 @@ export function showSettings(app: App) {
       id: 'social',
       icon: 'people',
       name: tr('Social and reminders'),
-      note: tr('Table phrases and notifications'),
+      note: tr('Table phrases, blocked players and notifications'),
       // Table phrases and reminders (src/ui/etiquette.ts, src/ui/reminders.ts).
-      body: () => [sub(tr('At the table'), etiquetteField()), sub(tr('Reminders'), remindersField())],
+      body: () => [sub(tr('At the table'), etiquetteField(), blockedField()), sub(tr('Reminders'), remindersField())],
     },
     {
       id: 'access',

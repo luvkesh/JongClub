@@ -45,6 +45,40 @@ export function setServerUrl(url: string | null, persist = true) {
   else override = url;
 }
 
+const RELAY_KEY = 'jongclub.relay.v1';
+
+/** The game's own sites, whose /rt path runs the live-table relay (server/edge). */
+const SITES = /^(beta-)?jongclub\.chacklate\.com$/;
+/** Their Cloudflare Pages twins, which reach the relay on the matching site. */
+const PAGES = /(^|\.)jongclub(-beta)?\.pages\.dev$/;
+
+/**
+ * Where live tables meet when the game has no full club server: the relay at
+ * jongclub.chacklate.com/rt (server/edge), so Host, Join a friend and Play online
+ * work on the website. Accounts and profiles stay on the device. First found wins:
+ *   1. the club server (serverUrl), which carries live tables too
+ *   2. localStorage 'jongclub.relay.v1' (testing a build against a local relay)
+ *   3. VITE_JONGCLUB_RELAY at build time
+ *   4. the game's own site (and its pages.dev twin); never inside claude.ai, which has its own room
+ */
+export function relayUrl(): string | null {
+  const full = serverUrl();
+  if (full) return full;
+  const raw = store.get(RELAY_KEY) || env.VITE_JONGCLUB_RELAY || '';
+  if (raw) return raw.replace(/\/+$/, '');
+  const loc = (globalThis as { location?: Location }).location;
+  if (!loc || loc.protocol !== 'https:') return null;
+  if (SITES.test(loc.hostname)) return loc.origin;
+  const m = PAGES.exec(loc.hostname);
+  if (m) return m[2] || /beta/.test(loc.hostname) ? 'https://beta-jongclub.chacklate.com' : 'https://jongclub.chacklate.com';
+  return null;
+}
+
+/** Point live tables at a relay (null: the default). For testing. */
+export function setRelayUrl(url: string | null) {
+  store.set(RELAY_KEY, url);
+}
+
 export interface CloudUser {
   id: string;
   name: string;

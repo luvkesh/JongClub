@@ -36,3 +36,17 @@
   .live-bar .join-code .code-input { flex: 1; width: auto; }
   .live-watch { grid-column: 1 / -1; border-color: var(--line); }
 }
+
+/* ---------- Play online, report and block (strangers at a table) */
+.wr-seats li .wr-tools { grid-column: 3; grid-row: 1 / span 2; display: flex; gap: 6px; }
+.wr-seats li:has(.wr-tools) { grid-template-columns: auto 1fr auto; }
+.wr-tool { width: 36px; height: 36px; }
+.wr-tool .ico { width: 18px; height: 18px; }
+.wr-quick { display: flex; align-items: center; gap: 8px; margin: -4px 0 14px; color: var(--gold-hi); font-size: 14px; }
+.wr-quick .ico { width: 18px; height: 18px; flex: none; }
+.rpt-reasons { display: grid; gap: 6px; margin: 4px 0 14px; }
+.rpt-reason, .rpt-block { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: var(--r); border: 1px solid var(--line-soft); cursor: pointer; }
+.rpt-reason:has(input:checked) { border-color: var(--gold); background: rgb(var(--gold-rgb) / 0.08); }
+.rpt-block { border-style: dashed; margin-bottom: 12px; font-size: 14px; }
+.rpt-reason input, .rpt-block input { accent-color: var(--gold); flex: none; }
+.waiting-room .btn .ico { width: 18px; height: 18px; }

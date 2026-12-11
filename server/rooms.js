@@ -9,6 +9,7 @@
 //   client -> server  { t: 'join' | 'leave', room, id }
 //                     { t: 'presence', room, patch, id }
 //                     { t: 'ping' }
+//                     { t: 'report', room, peer, reason, id }   a player reports another (kept for review)
 //   server -> client  { t: 'hello', peer, by, guest }
 //                     { t: 'ok', id, room?, peers? }       join answers with the full peer list
 //                     { t: 'err', id, code, message }
@@ -28,6 +29,9 @@ const BURST = 40;
 const REFILL_PER_S = 20;
 
 const sha = (s) => createHash('sha256').update(String(s)).digest('hex');
+const bytes = (s) => new TextEncoder().encode(s).length;
+/** Reasons a player may give when reporting someone. */
+export const REPORT_REASONS = ['name', 'chat', 'cheating', 'leaving', 'other'];
 
 export class RoomHub {
   constructor() {
@@ -37,6 +41,8 @@ export class RoomHub {
     this.keys = new Map();
     /** peer label -> live connection */
     this.conns = new Map();
+    /** Called with each report ({ at, room, from, peer, reason, who, fromWho }); the host keeps them for review. */
+    this.onReport = null;
   }
 
   /**
@@ -100,6 +106,25 @@ export class RoomHub {
     if (!this.allow(conn)) return err('rate_limited', 'Too many messages; slow down.');
     const room = m.room;
     if (typeof room !== 'string' || !ROOM_NAME.test(room)) return err('invalid_argument', 'Bad room name.');
+    if (m.t === 'report') {
+      // Only someone sharing the room with the reported player can report them, once per room.
+      const r = this.rooms.get(room);
+      const them = typeof m.peer === 'string' ? r?.get(m.peer) : undefined;
+      if (!r?.has(conn.peer) || !them || m.peer === conn.peer) return err('invalid_argument', 'No such player here.');
+      conn.reported ??= new Set();
+      const once = `${room}:${m.peer}`;
+      if (!conn.reported.has(once) && conn.reported.size < 20) {
+        conn.reported.add(once);
+        const reason = REPORT_REASONS.includes(m.reason) ? m.reason : 'other';
+        const who = (e) => String(e?.presence?.who?.name ?? '').slice(0, 40);
+        try {
+          this.onReport?.({ at: Date.now(), room, from: conn.peer, peer: m.peer, reason, who: who(them), fromWho: who(r.get(conn.peer)), by: them.conn.by });
+        } catch {
+          /* keeping a report must never break the relay */
+        }
+      }
+      return conn.ws.send(JSON.stringify({ t: 'ok', id: m.id }));
+    }
     if (m.t === 'join') {
       if (!conn.rooms.has(room)) {
         if (conn.rooms.size >= MAX_ROOMS_PER_CONN) return err('limit', 'Too many rooms open.');
@@ -128,7 +153,7 @@ export class RoomHub {
         if (v === null) delete next[k];
         else next[k] = v;
       }
-      if (Buffer.byteLength(JSON.stringify(next)) > PRESENCE_LIMIT) return err('invalid_argument', 'Presence is over 4 KiB.');
+      if (bytes(JSON.stringify(next)) > PRESENCE_LIMIT) return err('invalid_argument', 'Presence is over 4 KiB.');
       entry.presence = next;
       entry.updatedAt = Date.now();
       this.broadcast(room, { updated: [this.peerOf(conn, entry)] });

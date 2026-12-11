@@ -5,7 +5,7 @@
 // re-sends this tab's presence; the tab keeps its peer label across
 // reconnects, so a short drop doesn't free its seat.
 
-import { cloudSession, serverUrl } from './api';
+import { cloudSession, relayUrl, serverUrl } from './api';
 import type { LobbyRoom, NamedRoom, PeersChange, RoomPeer, UserApi } from './room';
 
 interface WirePeer {
@@ -250,6 +250,12 @@ export class CloudSocket {
     };
   }
 
+  /** Report another player in a room to the relay, which keeps it for review. */
+  async report(name: string, peer: string, reason: string): Promise<boolean> {
+    const res = await this.request({ t: 'report', room: name, peer, reason }).catch(() => null);
+    return res?.t === 'ok';
+  }
+
   close() {
     this.stopped = true;
     this.open = false;
@@ -299,15 +305,25 @@ export class CloudLobby extends CloudRoom implements LobbyRoom {
 /** Connect to a server and join its lobby. Resolves within `waitMs` even if the server is down (it keeps retrying). */
 export async function connectCloud(base: string, token: () => string | null = () => cloudSession()?.token ?? null, waitMs = 5000): Promise<CloudLobby> {
   const sock = new CloudSocket(base, token);
+  current = sock;
   const lobby = new CloudLobby(sock);
   await Promise.race([sock.join('lobby'), new Promise((r) => setTimeout(r, waitMs))]);
   return lobby;
 }
 
-/** The lobby on the configured server, or null when there is none. */
-export function cloudLobby(): Promise<LobbyRoom | null> {
-  const base = serverUrl();
-  return base ? connectCloud(base).catch(() => null) : Promise.resolve(null);
+/** The page's socket to the club server or relay, once one is open. */
+let current: CloudSocket | null = null;
+
+/** Report a player in a room (a table, or the lobby) for review; false where there is no relay (claude.ai). */
+export function reportPeer(room: string, peer: string, reason: string): Promise<boolean> {
+  return current ? current.report(room, peer, reason) : Promise.resolve(false);
+}
+
+/** The lobby on the club server or the live-table relay, or null when there is neither. */
+export function cloudLobby(base = relayUrl()): Promise<LobbyRoom | null> {
+  // Only the full club server knows accounts: the relay gets no token.
+  const token = base && base === serverUrl() ? () => cloudSession()?.token ?? null : () => null;
+  return base ? connectCloud(base, token).catch(() => null) : Promise.resolve(null);
 }
 
 /** Who you are to the server: your account id when signed in, else this tab's label. */

@@ -5,6 +5,8 @@ import { EMOJI_REACTIONS, PHRASES, SignalLimiter, etiquetteHidden, phraseCode, p
 import { h } from './dom';
 import './etiquette.css';
 import { tr } from '../i18n';
+import { icon } from './icons';
+import { blockedList, unblock } from '../net/safety';
 
 const sendLimit = new SignalLimiter();
 const seatLimits = new Map<number, SignalLimiter>();
@@ -71,4 +73,32 @@ export function etiquetteField(): HTMLElement {
     wrap.append(b);
   }
   return h('div', { class: 'field' }, h('span', { title: tr('Preset phrases such as “Good game” and reactions from other players at live tables.') }, tr('Table phrases and reactions')), wrap);
+}
+
+/** Settings: the players you blocked at live tables, each with Unblock. */
+export function blockedField(): HTMLElement {
+  const wrap = h('div', { class: 'field blocked-field' });
+  const draw = () => {
+    const list = blockedList();
+    wrap.replaceChildren(
+      h('span', { title: tr('People you blocked from a live table. Their tables are hidden and you are never seated together.') }, tr('Blocked players')),
+      list.length
+        ? h(
+            'ul',
+            { class: 'blocked-list' },
+            ...list.map((b) =>
+              h(
+                'li',
+                {},
+                h('span', { html: icon('ban') }),
+                h('span', { class: 'blocked-name' }, b.name || tr('Player')),
+                h('button', { class: 'btn sm ghost', onclick: () => (unblock(b.dev), draw()) }, tr('Unblock')),
+              ),
+            ),
+          )
+        : h('p', { class: 'muted small' }, tr('Nobody. To block someone, use the flag by their name at a live table.')),
+    );
+  };
+  draw();
+  return wrap;
 }
