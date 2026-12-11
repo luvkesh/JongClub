@@ -68,6 +68,7 @@ export class CloudSocket {
   private stopped = false;
   private retry = 500;
   private pingTimer: ReturnType<typeof setInterval> | null = null;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
   peer: string;
   private key: string;
   /** Resolves once the first connection said hello (or failed). */
@@ -82,6 +83,21 @@ export class CloudSocket {
     this.peer = identity.peer;
     this.key = identity.key;
     this.ready = new Promise((r) => (this.readyFn = r));
+    this.connect();
+    // Back online, or the phone woke the page: try again now instead of waiting out the back-off.
+    const now = () => this.retryNow();
+    globalThis.addEventListener?.('online', now);
+    // The device says it went offline: don't wait for the socket to notice.
+    globalThis.addEventListener?.('offline', () => this.ws && this.lost(this.ws));
+    globalThis.document?.addEventListener?.('visibilitychange', () => globalThis.document?.visibilityState === 'visible' && now());
+  }
+
+  /** Reconnect at once when the socket is down (no-op while connected or connecting). */
+  retryNow() {
+    if (this.stopped || this.open || this.ws) return;
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+    this.retry = 500;
     this.connect();
   }
 
@@ -102,9 +118,26 @@ export class CloudSocket {
       return this.reconnectLater();
     }
     this.ws = ws;
-    ws.onmessage = (e) => this.onMessage(String(e.data));
-    ws.onclose = () => {
+    ws.onmessage = (e) => {
+      this.heardAt = Date.now();
+      this.onMessage(String(e.data));
+    };
+    ws.onclose = () => this.lost(ws);
+  }
+
+  /** When the server last said anything (a lost network can leave a socket looking open for minutes). */
+  private heardAt = 0;
+
+  /** The socket is gone (closed, or silent too long): tell the rooms and reconnect. */
+  private lost(ws: WebSocket) {
+    {
       if (this.ws !== ws) return;
+      ws.onclose = ws.onmessage = null;
+      try {
+        ws.close();
+      } catch {
+        /* already closed */
+      }
       this.open = false;
       this.ws = null;
       if (this.pingTimer) clearInterval(this.pingTimer);
@@ -114,14 +147,16 @@ export class CloudSocket {
       // Others see a change of connection; tell listeners so connected() is re-read.
       for (const [name, r] of this.rooms) if (r.joined) this.emit(name, { joined: [], left: [], updated: [] });
       this.reconnectLater();
-    };
+    }
   }
 
   private reconnectLater() {
     if (this.stopped) return;
     const wait = this.retry;
-    this.retry = Math.min(15000, this.retry * 2);
-    setTimeout(() => this.connect(), wait);
+    // Back off up to 8 s, so a player whose connection returns is back at the table quickly.
+    this.retry = Math.min(8000, this.retry * 2);
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.retryTimer = setTimeout(() => ((this.retryTimer = null), this.connect()), wait);
   }
 
   private onMessage(text: string) {
@@ -136,7 +171,13 @@ export class CloudSocket {
       this.open = true;
       this.retry = 500;
       this.readyFn(true);
-      this.pingTimer = setInterval(() => this.raw({ t: 'ping' }), 25000);
+      // Ping every 15 s; nothing heard for 35 s means the network is gone, even if the socket looks open.
+      this.heardAt = Date.now();
+      if (this.pingTimer) clearInterval(this.pingTimer);
+      this.pingTimer = setInterval(() => {
+        if (this.ws && Date.now() - this.heardAt > 35000) return this.lost(this.ws);
+        this.raw({ t: 'ping' });
+      }, 15000);
       // Rejoin every room and put our presence back.
       for (const [name, r] of this.rooms) if (r.joined) void this.rejoin(name, r);
       return;

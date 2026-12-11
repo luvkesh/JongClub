@@ -503,6 +503,7 @@ function beginLive(host: LiveHost, s: TableSession, back?: { seat: number; hand:
   host.liveStarted(s);
   host.startMatch(t.cfg, opts);
   watcherBadge(s);
+  connectionWatch(host, s);
   if (note) movedNotice(host, note);
 }
 
@@ -610,6 +611,77 @@ function rejoinSeat(host: LiveHost, s: TableSession, seat: number, ask = false) 
   const off = s.onChange(check);
   const tick = window.setInterval(check, 1000);
   check();
+}
+
+/** How long a live game waits for this device to reconnect before it gives up. */
+export const RECONNECT_GIVE_UP_MS = 120_000;
+/** A drop shorter than this shows nothing (a blip while the socket re-opens). */
+const DROP_GRACE_MS = 2500;
+
+let stopWatch: (() => void) | null = null;
+
+/**
+ * While a live game runs: when this device loses the table, a banner says so and counts down while
+ * the link reconnects by itself. Back in time, play goes on (if an AI took the seat meanwhile, the
+ * Welcome back card offers it back at the next hand). After RECONNECT_GIVE_UP_MS the game here
+ * stops, an AI keeps the seat, and the player can try the table again or go back.
+ */
+function connectionWatch(host: LiveHost, s: TableSession) {
+  stopWatch?.();
+  const hud = document.getElementById('hud');
+  if (!hud) return;
+  const banner = h('div', { class: 'conn-banner', role: 'status', 'aria-live': 'polite', hidden: true });
+  hud.append(banner);
+  let downSince = 0;
+  let wasDown = false;
+  const stop = () => {
+    window.clearInterval(tick);
+    banner.remove();
+    if (stopWatch === stop) stopWatch = null;
+  };
+  const check = () => {
+    if (!banner.isConnected) return stop();
+    if (s.room.connected()) {
+      downSince = 0;
+      banner.hidden = true;
+      if (wasDown) flashNote(tr('Reconnected. You’re back at the table.'));
+      wasDown = false;
+      return;
+    }
+    const now = Date.now();
+    downSince ||= now;
+    const down = now - downSince;
+    if (down < DROP_GRACE_MS) return;
+    wasDown = true;
+    if (down >= RECONNECT_GIVE_UP_MS) {
+      stop();
+      const code = s.code;
+      host.onSessionEnd();
+      connectionLostNotice(host, code);
+      return;
+    }
+    banner.hidden = false;
+    banner.replaceChildren(h('span', { class: 'conn-dot', 'aria-hidden': 'true' }), tr('Connection lost. Reconnecting… {time}', { time: clock(RECONNECT_GIVE_UP_MS - down) }));
+  };
+  const tick = window.setInterval(check, 1000);
+  stopWatch = stop;
+}
+
+/** The connection never came back: an AI played on; offer the table again. */
+function connectionLostNotice(host: LiveHost, code: string) {
+  const o = host.modal;
+  clear(o).hidden = false;
+  const again = h('button', { class: 'btn primary', onclick: () => ((o.hidden = true), void joinTable(host, code, false)) }, tr('Try again'));
+  o.append(
+    h(
+      'div',
+      { class: 'card waiting-room', role: 'alertdialog', 'aria-labelledby': 'conn-lost-title' },
+      h('h3', { id: 'conn-lost-title' }, tr('Couldn’t reconnect')),
+      h('p', { class: 'muted' }, tr('This device was cut off from the table for two minutes, so an AI player has taken over your seat. If the table is still playing, Try again sits you back down at the next hand.')),
+      h('div', { class: 'btn-row' }, h('button', { class: 'btn ghost', onclick: () => (o.hidden = true) }, tr('Back to the lobby')), again),
+    ),
+  );
+  again.focus({ preventScroll: true });
 }
 
 /** How many people are watching, shown on the table while a live game runs. */
