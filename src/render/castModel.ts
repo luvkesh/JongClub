@@ -1,9 +1,9 @@
 // Realistic 3D models of the regulars (Mei, Rex, Hiro, Lucky, Amara), built in
 // Blender from CC0 human data (scripts/blender/characters/) and published next
-// to the page as public/models/cast/<name>.glb. public/models/cast/manifest.json
+// to the page as public/models/cast/<name>.gltf.json (glTF with its buffer embedded: the preview host serves .json but not .glb). public/models/cast/manifest.json
 // lists the ones that exist and how each one sits:
 //
-//   { "Mei": { "file": "mei.glb", "neck": 0.58, "height": 1.55, "turn": 0 } }
+//   { "Mei": { "file": "mei.gltf.json", "neck": 0.58, "height": 1.55, "turn": 0 } }
 //
 //   neck    where the neck is, as a share of the model's height from its lowest
 //           point; everything above it turns and nods as the head

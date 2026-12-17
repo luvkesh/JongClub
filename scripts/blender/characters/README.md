@@ -11,5 +11,5 @@ Data (not committed, about 1.6 GB), under `$MH_ROOT` (default `/home/user/mh`):
 Steps (scripts kept outside the data folder, run with `python -I`):
 - `build.py NAME OUT [render]` : shape, skin, hair, clothes, rig and seated pose from `cast.py` -> `OUT/name.blend` (`render` adds skin subsurface for Cycles)
 - `render.py BLEND OUT.png [W H SAMPLES camx camy camz lookz lens]` : Cycles portrait
-- `export.py BLEND OUT.glb` : seated bust GLB + the manifest entry for `public/models/cast/manifest.json` (loaded by `src/render/castModel.ts`)
+- `export.py BLEND OUT.glb` then `node glb-to-json.mjs OUT.glb public/models/cast/name.gltf.json` : seated bust + the manifest entry for `public/models/cast/manifest.json` (loaded by `src/render/castModel.ts`)
 - `seatshot.cjs URL OUT.png` : views across the table at each seated figure (vite running)

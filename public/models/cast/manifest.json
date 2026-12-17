@@ -1,6 +1,6 @@
 {
  "Mei": {
-  "file": "mei.glb",
+  "file": "mei.gltf.json",
   "neck": 0.72,
   "height": 3.169,
   "base": -0.819,
@@ -9,7 +9,7 @@
   "turn": 0
  },
  "Rex": {
-  "file": "rex.glb",
+  "file": "rex.gltf.json",
   "neck": 0.752,
   "height": 3.589,
   "base": -1.266,
@@ -18,7 +18,7 @@
   "turn": 0
  },
  "Hiro": {
-  "file": "hiro.glb",
+  "file": "hiro.gltf.json",
   "neck": 0.698,
   "height": 3.268,
   "base": -0.819,
@@ -27,7 +27,7 @@
   "turn": 0
  },
  "Lucky": {
-  "file": "lucky.glb",
+  "file": "lucky.gltf.json",
   "neck": 0.688,
   "height": 3.317,
   "base": -0.819,
@@ -36,7 +36,7 @@
   "turn": 0
  },
  "Amara": {
-  "file": "amara.glb",
+  "file": "amara.gltf.json",
   "neck": 0.695,
   "height": 3.255,
   "base": -0.782,
