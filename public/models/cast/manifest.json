@@ -1,9 +1,47 @@
 {
  "Mei": {
   "file": "mei.glb",
-  "neck": 0.795,
+  "neck": 0.72,
   "height": 3.169,
   "base": -0.819,
+  "px": 0.0002,
+  "pz": -0.0899,
+  "turn": 0
+ },
+ "Rex": {
+  "file": "rex.glb",
+  "neck": 0.752,
+  "height": 3.589,
+  "base": -1.266,
+  "px": -0.0011,
+  "pz": -0.0983,
+  "turn": 0
+ },
+ "Hiro": {
+  "file": "hiro.glb",
+  "neck": 0.698,
+  "height": 3.268,
+  "base": -0.819,
+  "px": 0.0,
+  "pz": -0.1041,
+  "turn": 0
+ },
+ "Lucky": {
+  "file": "lucky.glb",
+  "neck": 0.688,
+  "height": 3.317,
+  "base": -0.819,
+  "px": 0.0015,
+  "pz": -0.0912,
+  "turn": 0
+ },
+ "Amara": {
+  "file": "amara.glb",
+  "neck": 0.695,
+  "height": 3.255,
+  "base": -0.782,
+  "px": -0.0,
+  "pz": -0.0986,
   "turn": 0
  }
 }

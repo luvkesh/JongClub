@@ -1,5 +1,5 @@
-// Sculpted 3D models of the regulars (Mei, Rex, Hiro, Lucky, Amara), made with
-// an image-to-3D generator from their reference card art and published next
+// Realistic 3D models of the regulars (Mei, Rex, Hiro, Lucky, Amara), built in
+// Blender from CC0 human data (scripts/blender/characters/) and published next
 // to the page as public/models/cast/<name>.glb. public/models/cast/manifest.json
 // lists the ones that exist and how each one sits:
 //
@@ -9,12 +9,15 @@
 //           point; everything above it turns and nods as the head
 //   height  the model's height in figure units once seated (a bust is about 1.5)
 //   base    figure-space height of the model's lowest point (default 0.55)
-//   turn    radians to turn the model so it faces forward (generators differ)
+//   turn    radians to turn the model so it faces forward
+//   px, pz  the neck's offset from the middle of the model, in the model's own units
 //
 // A seat whose regular has a model shows it once it has loaded, with the
 // procedural SeatFigure standing in until then (and wherever loading fails).
-// Generated models are one textured mesh with no skeleton, so the head turns
-// through a soft "neck" band in the vertex shader rather than a bone, and the
+// The models are static seated busts with no skeleton. Each vertex carries how
+// much it follows the head (from the Blender rig, as its vertex colour), and the
+// vertex shader turns the head by that; a model without it bends through a soft
+// "neck" band instead. The
 // figure breathes by a gentle scale; eyes are painted into the texture, so the
 // models do not blink.
 
@@ -31,6 +34,9 @@ export interface CastModelEntry {
   height: number;
   base?: number;
   turn?: number;
+  /** Where the neck is sideways and front to back, from the middle of the model, in its own units. */
+  px?: number;
+  pz?: number;
 }
 
 const BASE = 'models/cast/';
@@ -65,27 +71,40 @@ interface NeckUniforms {
 }
 
 /** Bend everything above the neck band by uHead about uPivot, blending in across the band. */
-function bendable(mat: THREE.Material, u: NeckUniforms) {
+function bendable(mat: THREE.Material, u: NeckUniforms, weighted = false) {
   const m = mat.clone();
+  if (weighted) {
+    // The model's vertex colours carry how much each point follows the head, not a tint.
+    m.vertexColors = false;
+    m.defines = { ...(m.defines ?? {}), HEAD_W: '' };
+  }
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nuniform mat4 uHead;\nuniform vec3 uPivot;\nuniform vec2 uNeck;')
+      .replace('#include <common>', '#include <common>\nuniform mat4 uHead;\nuniform vec3 uPivot;\nuniform vec2 uNeck;\n#ifdef HEAD_W\nattribute float headW;\n#endif')
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
+        #ifdef HEAD_W
+        float neckW = headW;
+        #else
         float neckW = smoothstep(uNeck.x, uNeck.y, transformed.y);
+        #endif
         vec3 bent = (uHead * vec4(transformed - uPivot, 1.0)).xyz + uPivot;
         transformed = mix(transformed, bent, neckW);`,
       )
       .replace(
         '#include <beginnormal_vertex>',
         `#include <beginnormal_vertex>
+        #ifdef HEAD_W
+        float neckN = headW;
+        #else
         float neckN = smoothstep(uNeck.x, uNeck.y, position.y);
+        #endif
         objectNormal = normalize(mix(objectNormal, mat3(uHead) * objectNormal, neckN));`,
       );
   };
-  m.customProgramCacheKey = () => 'castNeck';
+  m.customProgramCacheKey = () => (weighted ? 'castNeckW' : 'castNeck');
   return m;
 }
 
@@ -137,8 +156,8 @@ export class CastFigure {
     holder.position.y = e.base ?? 0.55;
     // The neck band and pivot, in the model's own (unscaled, recentred) units.
     const neckY = size.y * e.neck;
-    this.u.uNeck.value.set(neckY - size.y * 0.04, neckY + size.y * 0.04);
-    this.u.uPivot.value.set(0, neckY, 0);
+    this.u.uNeck.value.set(neckY - size.y * 0.022, neckY + size.y * 0.022);
+    this.u.uPivot.value.set(e.px ?? 0, neckY, e.pz ?? 0);
     this.headAt.set(0, (e.base ?? 0.55) + (neckY + size.y * 0.15) * s, 0);
     // Materials bend at the neck; the generator's texture keeps its colours, lit by the room.
     model.traverse((o) => {
@@ -153,6 +172,14 @@ export class CastFigure {
       mesh.rotation.set(0, 0, 0);
       mesh.scale.set(1, 1, 1);
       mesh.userData.ownGeometry = true;
+      const col = mesh.geometry.getAttribute('color');
+      if (col) {
+        const w = new Float32Array(col.count);
+        for (let i = 0; i < col.count; i++) w[i] = col.getX(i);
+        mesh.geometry.setAttribute('headW', new THREE.BufferAttribute(w, 1));
+        mesh.geometry.deleteAttribute('color');
+      }
+      const weighted = !!col;
       const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       const bent = list.map((mm) => {
         const std = mm as THREE.MeshStandardMaterial;
@@ -162,7 +189,7 @@ export class CastFigure {
           if (std.transparent && std.map && !/glass/i.test(std.name)) {
             // Hair, brows and lashes are cut-out cards: test them rather than blend, so they sort with the face.
             std.transparent = false;
-            std.alphaTest = 0.35;
+            std.alphaTest = 0.3;
             std.alphaToCoverage = true;
             std.side = THREE.DoubleSide;
           } else if (!lens && !/glass/i.test(std.name)) {
@@ -172,10 +199,10 @@ export class CastFigure {
           if (std.map && !/glass|eyes/i.test(std.name)) {
             std.emissiveMap = std.map;
             std.emissive = new THREE.Color('#ffffff');
-            std.emissiveIntensity = 0.16;
+            std.emissiveIntensity = 0.26;
           }
         }
-        const b = bendable(mm, this.u);
+        const b = bendable(mm, this.u, weighted);
         this.mats.push(b);
         return b;
       });

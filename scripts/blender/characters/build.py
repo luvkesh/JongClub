@@ -51,13 +51,13 @@ def recolour(rgb, keep_bright=None, gain=1.0):
         return Image.fromarray((a * 255 + 0.5).astype(np.uint8), 'RGBA')
     return f
 
-def glasses_tex(frame, lens_alpha):
+def glasses_tex(frame, lens_alpha, lens_rgb=(200, 215, 225)):
     def f(im):
         from PIL import Image
         a = np.asarray(im).copy()
         lens = a[..., 3] < 250
         a[~lens, :3] = (np.array(frame) * 255).astype(np.uint8)
-        a[lens, :3] = (200, 215, 225); a[lens, 3] = int(lens_alpha * 255)
+        a[lens, :3] = lens_rgb; a[lens, 3] = int(lens_alpha * 255)
         return Image.fromarray(a, 'RGBA')
     return f
 
@@ -81,8 +81,15 @@ def strands_tex(rgb, seed=3, size=1024):
         lum *= 0.96 + 0.06 * np.exp(-((y - 0.28) / 0.12) ** 2)          # soft sheen band
         out = np.zeros((size, size, 4), np.float32)
         out[..., :3] = np.clip(lum[..., None] * np.array(rgb) * 1.7, 0, 1)
-        out[..., 3] = np.clip(al * 1.8, 0, 1) ** 0.6
+        out[..., 3] = np.clip(al * 3.0, 0, 1) ** 0.5
         return Image.fromarray((out * 255).astype(np.uint8), 'RGBA')
+    return f
+
+def skin_mul(mul):
+    def f(im):
+        from PIL import Image
+        a = np.asarray(im).astype(np.float32); a[..., :3] = np.clip(a[..., :3] * np.array(mul, dtype=np.float32), 0, 255)
+        return Image.fromarray(a.astype(np.uint8), 'RGBA')
     return f
 
 def material(name, tex=None, colour=(0.8, 0.8, 0.8), rough=0.6, metal=0.0, alpha=False, sss=0.0, normal=None, spec=0.5, alpha_val=1.0, coat=0.0):
@@ -124,7 +131,7 @@ def mesh_object(name, verts, faces, vt, fuv, mat):
 
 objects = {}
 src_index = {}   # object name -> for each vertex, (3 body refs, 3 weights) used for skin weights
-deleted = set()
+deleted = set(); covered = set()
 normal_maps = {}
 
 def add_asset(kind, key, spec):
@@ -133,17 +140,18 @@ def add_asset(kind, key, spec):
     v = mhlib.fit_mhclo(c, hv)
     if spec.get('offset'): v = v + np.array(spec['offset'])
     if spec.get('inflate'):
-        pass
+        ctr = v.mean(0); v = ctr + (v - ctr) * np.array(spec['inflate'])
     mm = mhlib.load_mhmat(spec.get('mhmat') and A + spec['mhmat'] or c.material) if (spec.get('mhmat') or c.material) else {}
     tex = mm.get('diffuseTexture'); alpha = kind in ('hair', 'eyebrows', 'eyelashes', 'eyes') or spec.get('alpha', False)
-    if tex and not os.path.exists(tex): tex = None
+    if (tex and not os.path.exists(tex)) or spec.get('flat_only'): tex = None
     if tex:
         fn = recolour(spec['colour'], spec.get('keep_bright'), spec.get('gain', 1.0)) if spec.get('colour') else None
+        if spec.get('mul'): fn = skin_mul(spec['mul'])
         if spec.get('strands'): fn = strands_tex(spec['strands'])
-        if spec.get('frame'): fn = glasses_tex(spec['frame'], spec.get('lens', 0.08))
+        if spec.get('frame'): fn = glasses_tex(spec['frame'], spec.get('lens', 0.08), spec.get('lens_rgb', (200, 215, 225)))
         tex = tinted(tex, key, fn, None if spec.get('strands') else spec.get('size', 1024))
     nrm = mm.get('normalmapTexture')
-    if nrm and os.path.exists(nrm) and kind == 'clothes' and 'objnorm' not in nrm: nrm = tinted(nrm, key + '_n', None, spec.get('size', 1024))
+    if nrm and os.path.exists(nrm) and kind == 'clothes' and 'objnorm' not in nrm and not spec.get('flat_only'): nrm = tinted(nrm, key + '_n', None, spec.get('size', 1024))
     else: nrm = None
     mat = material(key, tex, colour=spec.get('flat', (0.8, 0.8, 0.8)), rough=spec.get('rough', 0.7), metal=spec.get('metal', 0.0),
                    alpha=alpha and bool(tex), normal=nrm, spec=spec.get('spec', 0.5), coat=spec.get('coat', 0.0), alpha_val=spec.get('opacity', 1.0))
@@ -151,20 +159,28 @@ def add_asset(kind, key, spec):
     if kind == 'hair':
         md = ob.modifiers.new('sub', 'SUBSURF'); md.levels = 1; md.render_levels = 2
     objects[key] = ob; src_index[key] = (c.refs, c.wts)
-    if spec.get('hide_body', kind == 'clothes'): deleted.update(c.delete)
+    if spec.get('hide_body', kind == 'clothes'):
+        deleted.update(c.delete); covered.update(int(i) for i in c.refs.ravel())
     return ob
 
 for key, spec in C['assets'].items():
     add_asset(spec['kind'], key, spec)
 
+RIGID = {k: s['bone'] for k, s in C['assets'].items() if s.get('bone')}
+if C.get('bun'):
+    bn = C['bun']; hb = conv(hv[:13380]); head = hb[hb[:, 2] > hb[:, 2].max() - 0.2]
+    top = np.array([head[:, 0].mean(), head[:, 1].mean(), hb[:, 2].max()])
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=bn.get('r', 0.045), location=tuple(top + np.array(bn['pos'])))
+    ob = bpy.context.active_object; ob.name = 'hairbun'; ob.scale = bn.get('scale', (1, 1, 0.85));     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); bpy.ops.object.shade_smooth()
+    from PIL import Image
+    bt = os.path.join(TEX, 'hairbun.png'); strands_tex(C['assets'][bn.get('like', 'hair')]['strands'], size=512)(Image.new('RGBA', (64, 64), (255, 255, 255, 255))).save(bt)
+    ob.data.materials.append(material('hairbun', bt, rough=0.55, spec=0.25))
+    objects['hairbun'] = ob; n = len(ob.data.vertices)
+    src_index['hairbun'] = (np.zeros((n, 3), dtype=np.int64), np.tile([1.0, 0, 0], (n, 1))); RIGID['hairbun'] = 'head'
+    bpy.context.view_layer.objects.active = None
+
 # body (only what is not hidden under clothes)
 skin = mhlib.load_mhmat(A + C['skin'])
-def skin_mul(mul):
-    def f(im):
-        from PIL import Image
-        a = np.asarray(im).astype(np.float32); a[..., :3] = np.clip(a[..., :3] * np.array(mul, dtype=np.float32), 0, 255)
-        return Image.fromarray(a.astype(np.uint8), 'RGBA')
-    return f
 skin_tex = tinted(skin['diffuseTexture'], 'skin', skin_mul(C.get('skin_mul', (1, 1, 1))), 2048)
 if C.get('scalp'):
     from PIL import Image, ImageDraw, ImageFilter
@@ -182,10 +198,22 @@ if C.get('scalp'):
             dr.polygon([(base.vt[t][0] * S, (1 - base.vt[t][1]) * S) for t in base.fuv[i]], fill=255)
     mask = mask.filter(ImageFilter.GaussianBlur(S / 180))
     im = Image.composite(Image.new('RGB', im.size, tuple(int(c * 255) for c in C['scalp'])), im, mask); im.save(skin_tex)
-keep = [i for i in mhlib.body_faces(base) if not any(vi in deleted for vi in base.faces[i])]
+_W = json.load(open(D + 'rigs/standard/weights.game_engine.json'))['weights']
+hand = set()
+for bn_, lst in _W.items():
+    if any(k in bn_ for k in ('hand', 'thumb', 'index', 'middle', 'ring', 'pinky')): hand.update(int(v) for v, w in lst if w > 0.25)
+neck_y = (mhlib.rig_bones(D + 'rigs/standard/rig.game_engine.json', base, hv)['neck_01']['head'])[1] + C.get('neckline', 0.0)
+def under_clothes(f):
+    return all(hv[v][1] < neck_y - 1.0 and v not in hand for v in f)
+keep = [i for i in mhlib.body_faces(base) if not any(vi in deleted for vi in base.faces[i]) and not all(vi in covered for vi in base.faces[i]) and not (C.get('cover_all') and under_clothes(base.faces[i]))]
 used = sorted({vi for i in keep for vi in base.faces[i]}); remap = {v: i for i, v in enumerate(used)}
 body = mesh_object('body', hv[used], [[remap[v] for v in base.faces[i]] for i in keep], base.vt, [base.fuv[i] for i in keep],
                    material('skin', skin_tex, rough=0.5, sss=0.12, spec=0.35))
+if any(s['kind'] == 'clothes' and s.get('hide_body', True) for s in C['assets'].values()):
+    body.data.update()
+    for i, v in enumerate(body.data.vertices):   # tuck the skin that is left under clothing just inside it
+        o = used[i]
+        if hv[o][1] < neck_y + 0.3 and o not in hand: v.co -= v.normal * 0.007
 objects['body'] = body
 src_index['body'] = (np.array([[v, v, v] for v in used]), np.tile([1.0, 0, 0], (len(used), 1)))
 
@@ -206,7 +234,7 @@ for bn, lst in W.items():
         a = np.zeros(len(base.v)); l = np.array(lst); a[l[:, 0].astype(int)] = l[:, 1]; dense[bn] = a
 for key, ob in objects.items():
     refs, wts = src_index[key]
-    rigid = C['assets'].get(key, {}).get('bone')
+    rigid = RIGID.get(key)
     for bn, a in dense.items():
         w = np.ones(len(refs)) * (1.0 if bn == rigid else 0.0) if rigid else (a[refs] * wts).sum(1)
         nz = np.nonzero(w > 1e-4)[0]
