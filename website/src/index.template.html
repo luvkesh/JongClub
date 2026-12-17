@@ -1,3 +1,5 @@
+<!DOCTYPE html>
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>JongClub</title>
@@ -13,7 +15,7 @@
 <header class="top">
   <div class="wrap">
     <a class="brand" href="#top" aria-label="JongClub home"><img class="crest" src="{{CREST_SM}}" alt=""><img class="wm" src="{{WORDMARK}}" alt="JongClub"></a>
-    <nav aria-label="Sections">
+    <nav aria-label="Sections" id="sections-nav">
       <a href="#arrive" data-sec="arrive">The Regulars</a>
       <a href="#learn" data-sec="learn">Learn</a>
       <a href="#play" data-sec="play">Play</a>
@@ -23,6 +25,7 @@
       <a href="#about" data-sec="about">About</a>
     </nav>
     <div class="tools">
+      <button type="button" class="icon-btn" id="nav-btn" aria-controls="sections-nav" aria-expanded="false" aria-label="Sections"><span class="icon open">{{ICON:menu}}</span><span class="icon shut">{{ICON:close}}</span></button>
       <div class="lang">
         <button type="button" class="icon-btn" id="lang-btn" aria-haspopup="true" aria-expanded="false" aria-label="Language"><span class="icon">{{ICON:languages}}</span></button>
         <ul class="lang-menu" id="lang-menu" hidden>
@@ -469,7 +472,7 @@
 <div class="mei-fl" id="mei-fl" data-side="right">
   <button type="button" class="mei-fab" id="mei-fab" aria-expanded="false" aria-controls="mei-panel" aria-label="Mei, your host" title="Mei, your host">
     <span class="mei-face"><img src="tour/mei.webp" alt="" width="512" height="512"><span class="m" aria-hidden="true">M</span><span class="ring" aria-hidden="true"></span><span class="pz" aria-hidden="true"></span></span>
-    <span class="mei-lab" aria-hidden="true"><b>Mei</b><small>Your host</small></span>
+    <span class="mei-lab" aria-hidden="true"><b>Mei</b> <small>Your host</small></span>
   </button>
   <div class="mei-say" id="mei-say" role="status">
     <span class="mei-cap" id="mei-caption">Scroll, and I'll tell you about each part of the club.</span>
@@ -517,16 +520,16 @@
 
 <!-- Try a Hand: four scripted turns at a full-screen table, ending in a valid win (src/parts/20-tryhand.*) -->
 <div class="th" id="th" role="dialog" aria-modal="true" aria-labelledby="th-title" tabindex="-1" hidden>
-  <header class="th-top">
+  <div class="th-top">
     <h2 class="th-k" id="th-title">Try a Hand</h2>
     <p class="th-turn" aria-live="polite"><span data-turn="1">Turn 1 of 4</span><span data-turn="2" hidden>Turn 2 of 4</span><span data-turn="3" hidden>Turn 3 of 4</span><span data-turn="4" hidden>Turn 4 of 4</span></p>
     <span class="th-pips" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
     <div class="th-tools">
       <button type="button" class="th-ib" id="th-sound" aria-pressed="true" aria-label="Sound" title="Sound"><span class="icon v-on">{{ICON:speaker}}</span><span class="icon v-off">{{ICON:speaker-off}}</span></button>
-      <button type="button" class="th-skip" id="th-skip"><span class="icon">{{ICON:skip-forward}}</span><span>Skip to the win</span></button>
+      <button type="button" class="th-skip" id="th-skip" aria-label="Skip to the win" title="Skip to the win"><span class="icon">{{ICON:skip-forward}}</span><span>Skip to the win</span></button>
       <button type="button" class="th-ib" id="th-close" aria-label="Close" title="Close"><span class="icon">{{ICON:close}}</span></button>
     </div>
-  </header>
+  </div>
   <div class="th-stage">
     <div class="th-table">
       <div class="th-felt" aria-hidden="true">
@@ -588,6 +591,17 @@
     links.forEach((a, k) => a.classList.toggle('active', k === id));
   }), { rootMargin: '-45% 0px -50% 0px' });
   document.querySelectorAll('main section[id]').forEach((sec) => spy.observe(sec));
+
+  // ---- phones and tablets: the section names open from a menu button
+  const top = document.querySelector('.top'), nbtn = document.getElementById('nav-btn'), nav = document.getElementById('sections-nav');
+  const setNav = (open) => { top.classList.toggle('nav-open', open); nbtn.setAttribute('aria-expanded', String(open)); };
+  nbtn.addEventListener('click', () => { const open = !top.classList.contains('nav-open'); setNav(open); if (open) (nav.querySelector('a.active') || nav.querySelector('a')).focus({ preventScroll: true }); });
+  nav.addEventListener('click', (e) => { if (e.target.closest('a')) setNav(false); });
+  nav.addEventListener('keydown', (e) => { if (e.key === 'Escape' && top.classList.contains('nav-open')) { setNav(false); nbtn.focus(); } });
+  top.addEventListener('focusout', (e) => { if (e.relatedTarget && !top.contains(e.relatedTarget)) setNav(false); });
+  addEventListener('click', (e) => { if (!e.target.closest('#nav-btn, #sections-nav')) setNav(false); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') setNav(false); });
+  matchMedia('(min-width: 1024px)').addEventListener('change', () => setNav(false));
 
   // ---- pictures load two screens ahead of the reader, not at the last moment
   const ahead = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.loading = 'eager'; ahead.unobserve(e.target); } }), { rootMargin: '300% 0px 300% 0px' });
@@ -718,35 +732,20 @@
   addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }, { passive: true });
   frame();
 })();
-  // Rooms: the room on show turns slowly in 3D while the carousel is on screen.
-  const orbits = [...document.querySelectorAll('video.orbit')];
-  if (orbits.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const seen = new Set();
-    const sync = () => orbits.forEach((v) => {
-      const on = v.closest('.at-view').classList.contains('on') && !v.closest('.car-panel').hidden && seen.has(v.closest('.car-panel'));
-      if (on) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else if (!v.paused) v.pause();
-    });
-    orbits.forEach((v) => v.addEventListener('playing', () => v.classList.add('live')));
-    const io = new IntersectionObserver((es) => { es.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target))); sync(); }, { threshold: 0.2 });
-    new Set(orbits.map((v) => v.closest('.car-panel'))).forEach((p) => io.observe(p));
-    new MutationObserver(sync).observe(document.querySelector('.car'), { subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
-  }
   // Warm the rest of the page once it has loaded: every lazy picture outside the carousels, a few at a time in page order,
-  // and videos a screen and a half before they scroll in, so nothing is still loading when a section arrives.
+  // so nothing is still loading when a section arrives (the films load themselves: parts/30-cine.js).
   addEventListener('load', () => {
     const queue = [...document.querySelectorAll('img[loading=lazy]')].filter((img) => !img.closest('.at-view') && !img.closest('.thumbs'));
     const pump = () => { const img = queue.shift(); if (!img) return; img.loading = 'eager'; (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(pump); };
     setTimeout(() => { for (let k = 0; k < 3; k++) pump(); }, 600);
   });
-  const vwarm = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { const v = e.target; if (v.preload !== 'auto' && (v.currentSrc || v.querySelector('source') || v.getAttribute('src'))) { v.preload = 'auto'; } vwarm.unobserve(v); } }), { rootMargin: '150% 0px 150% 0px' });
-  document.querySelectorAll('video').forEach((v) => { if (!v.classList.contains('orbit')) vwarm.observe(v); });
   const heroV = document.getElementById('hero-video');
   if (heroV && !matchMedia('(prefers-reduced-motion: reduce)').matches) { heroV.addEventListener('playing', () => heroV.parentElement.classList.add('ready'), { once: true }); heroV.play().catch(() => {}); }
 </script>
 
 <footer class="ft">
   <div class="lw">
-    <a class="ft-home" href="#welcome"><img src="{{CREST_SM}}" alt="" width="36" height="36" loading="lazy"><span>JongClub.com</span></a>
+    <a class="ft-home" href="#welcome"><img src="{{CREST_SM}}" alt="" width="36" height="36" loading="lazy"><span>JongClub</span></a>
     <p class="ft-motto"><span>Learn.</span><span>Play.</span><span>Master.</span></p>
     <p class="ft-studio"><img src="assets/chacklate-mark.svg" alt="" width="28" height="28" loading="lazy"><span>© 2026 {{COMPANY}}</span></p>
   </div>
