@@ -10,16 +10,22 @@
 
   // ---------- 1. Scenes: a small shader redraws the painting with its moving parts ----------
   // data-live on a scene image lists, in the painting's own pixels:
-  //   sway  [pivotX, pivotY, reach, degrees]   a branch hinged at its pivot (usually off the edge it grows from)
+  //   sway  [pivotX, pivotY, reach, degrees]   blossom hinged at its pivot (usually off the edge the branch grows from)
+  //   pale  1                                 the blossom is white, not pink
   //   steam [x, y, width, height]              a plume rising from (x, y)
   //   lamp  [x, y, radius]                     a lantern whose glow flickers
   const VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;v.y=1.-v.y;gl_Position=vec4(p,0.,1.);}';
   const FS = `precision mediump float;
 varying vec2 v;uniform sampler2D T;uniform vec2 R;uniform float t;uniform float seed;
-uniform vec4 sway[3];uniform vec4 steam[2];uniform vec3 lamp[4];
+uniform vec4 sway[3];uniform float pale;uniform vec4 steam[2];uniform vec3 lamp[4];
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n(p);p=p*2.03+17.;a*=.5;}return s;}
+float petal(vec3 c){
+  float pink=smoothstep(.42,.6,c.r)*smoothstep(1.12,1.3,c.r/max(c.g,.01))*smoothstep(.8,.95,c.b/max(c.g,.01));
+  float white=smoothstep(.36,.52,min(c.r,min(c.g,c.b)));
+  return max(pink,white*pale);
+}
 void main(){
   vec2 p=v*R;
   // wind: a slow gust that comes and goes, with quicker flutters riding on it
@@ -33,7 +39,10 @@ void main(){
     float c=cos(a),sn=sin(a);
     p=s.xy+vec2(c*d.x+sn*d.y,-sn*d.x+c*d.y);
   }
-  vec3 col=texture2D(T,clamp(p/R,0.,1.)).rgb;
+  // Only the flowers ride the wind: a moved pixel is used where it, or the pixel it covers, is blossom
+  // (pink, or pale for white blossom), so twigs, window frames and the laptop behind them stay still.
+  vec3 c0=texture2D(T,v).rgb, c1=texture2D(T,clamp(p/R,0.,1.)).rgb;
+  vec3 col=mix(c0,c1,max(petal(c0),petal(c1)));
   for(int i=0;i<4;i++){
     vec3 l=lamp[i]; if(l.z<=0.) continue;
     float f=n(vec2(t*1.7+float(i)*9.+seed,float(i)))*.6+n(vec2(t*5.3+seed,float(i)+4.))*.4;
@@ -76,6 +85,7 @@ void main(){
     const pad = (list, n, size) => { const a = new Float32Array(n * size); (list || []).slice(0, n).forEach((r, i) => a.set(r.slice(0, size), i * size)); return a; };
     gl.uniform2f(gl.getUniformLocation(pr, 'R'), W, H);
     gl.uniform1f(gl.getUniformLocation(pr, 'seed'), Math.random() * 50);
+    gl.uniform1f(gl.getUniformLocation(pr, 'pale'), cfg.pale ? 1 : 0);
     gl.uniform4fv(gl.getUniformLocation(pr, 'sway'), pad(cfg.sway, 3, 4));
     gl.uniform4fv(gl.getUniformLocation(pr, 'steam'), pad(saver ? [] : cfg.steam, 2, 4));
     gl.uniform3fv(gl.getUniformLocation(pr, 'lamp'), pad(cfg.lamp, 4, 3));

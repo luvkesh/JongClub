@@ -1,7 +1,8 @@
-/* ---- device screens (Learn laptop, Club tablet): films recorded from the game itself, set into the painted devices.
+/* ---- device screens (Learn laptop, Club tablet): films recorded from the game itself, set into the painted devices
+   and loaded like every other film (parts/30-cine.js).
    Each screen is placed in the painting's own pixel units (--k = one painting pixel), so it sits inside its device
    at every size and crop. The laptop is painted in perspective, so its screen takes the same perspective. */
-.scr { position: absolute; overflow: hidden; background: #0b1512; }
+.scr { position: absolute; overflow: hidden; background: var(--lacquer); }
 .scr > img, .scr > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .scr > video { opacity: 0; transition: opacity 0.9s ease; }
 .scr > video.on { opacity: 1; }
