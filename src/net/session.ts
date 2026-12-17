@@ -617,14 +617,7 @@ export class TableSession {
       return { kind: 'ai', name, personality };
     });
     // Keep names distinct at the table.
-    const seen = new Set<string>();
-    for (const s of seats) {
-      let n = s.name;
-      let k = 2;
-      while (seen.has(n)) n = `${s.name} ${k++}`;
-      s.name = n;
-      seen.add(n);
-    }
+    distinctNames(seats.map((s) => s.name)).forEach((n, i) => (seats[i].name = n));
     this.info = { ...this.info, start: { seed, seats } };
     // A reload brings the host back to the table (as a player: hosting has moved on by then).
     rememberTable(this.code);
@@ -677,4 +670,16 @@ export class TableSession {
     }
     await this.room.leave().catch(() => {});
   }
+}
+
+/** Names as the table shows them: a repeated name gets a number ("Guest", "Guest 2"); empty entries stay empty. */
+export function distinctNames(names: readonly (string | null | undefined)[]): string[] {
+  const seen = new Set<string>();
+  return names.map((name) => {
+    if (!name) return '';
+    let n = name;
+    for (let k = 2; seen.has(n); k++) n = `${name} ${k}`;
+    seen.add(n);
+    return n;
+  });
 }

@@ -1,0 +1,20 @@
+/* ---- the living paintings (parts/55-alive.js): swaying blossom, tea steam, lantern flicker, a falling petal or two,
+   and light moving over the gold of the reward pieces. All of it stops for prefers-reduced-motion. */
+.live-cv { position: absolute; display: block; pointer-events: none; }
+.live-sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 40; pointer-events: none; }
+
+/* Play for It: each piece floats a breath above its card while lamplight travels across the gold.
+   Every card has its own tempo and start, and two unequal rhythms each, so the four never move together. */
+.er-obj { position: relative; display: block; width: clamp(132px, 11vw, 170px); margin: -4px 0 -6px; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.5)); animation: er-float var(--f, 7s) ease-in-out var(--fd, 0s) infinite alternate; }
+.er-cards .er-obj img { display: block; width: 100%; height: auto; margin: 0; filter: none; }
+.er-obj::before { content: ""; position: absolute; left: 8%; right: 8%; top: 38%; bottom: 2%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 196, 96, 0.5), rgba(255, 170, 60, 0.16) 55%, transparent); filter: blur(10px); animation: er-halo var(--h, 5.3s) ease-in-out var(--fd, 0s) infinite alternate; }
+.er-obj::after { content: ""; position: absolute; inset: 0; -webkit-mask: var(--m) center / 100% 100% no-repeat; mask: var(--m) center / 100% 100% no-repeat; background: linear-gradient(105deg, transparent 38%, rgba(255, 244, 214, 0.0) 42%, rgba(255, 246, 220, 0.85) 50%, rgba(255, 244, 214, 0.0) 58%, transparent 62%) 150% 0 / 260% 100% no-repeat; mix-blend-mode: screen; animation: er-glint var(--g, 9s) cubic-bezier(.4, 0, .3, 1) var(--gd, 1s) infinite; }
+.er-cards article:nth-child(1) .er-obj { --f: 6.7s; --h: 5.1s; --g: 8.3s; --gd: 1.2s; }
+.er-cards article:nth-child(2) .er-obj { --f: 8.1s; --h: 6.4s; --g: 11.9s; --gd: 4.6s; --fd: -3s; }
+.seasonal .er-obj { --f: 7.4s; --h: 4.7s; --g: 10.1s; --gd: 2.9s; --fd: -5s; }
+.bought .er-obj { --f: 9.2s; --h: 5.9s; --g: 13.7s; --gd: 6.8s; --fd: -1.5s; }
+@keyframes er-float { from { transform: translateY(2px) rotate(-0.4deg); } to { transform: translateY(-5px) rotate(0.5deg); } }
+@keyframes er-halo { from { opacity: 0.55; transform: scale(0.94); } to { opacity: 1; transform: scale(1.06); } }
+/* the light crosses in the first third of each turn and rests for the remainder */
+@keyframes er-glint { 0% { background-position: 150% 0; } 32%, 100% { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { .er-obj, .er-obj::before, .er-obj::after { animation: none; } .er-obj::after { display: none; } }

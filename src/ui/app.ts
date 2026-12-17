@@ -192,7 +192,7 @@ export class App {
       this.go(h);
     });
     this.applyLoadout();
-    // City and country for the leaderboards: from the IP address (or GPS once allowed), quietly, once per launch.
+    // City and country for the leaderboards: the time zone, the country the game's own host sees (or GPS once allowed), quietly, once per launch.
     void refreshLocation(this.profile).then((changed) => {
       if (!changed) return;
       saveProfile(this.profile);

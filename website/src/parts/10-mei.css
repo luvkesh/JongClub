@@ -110,6 +110,9 @@ html:not([lang="en"]) .mei-lab small, html:not([lang="en"]) .mp-sec h3, html:not
   .mei-fl.min .mei-face { width: 42px; height: 42px; }
   .mei-say, .mei-hint { font-size: 13.5px; max-width: calc(100vw - 96px); }
   .mei-hint p { font-size: 14px; }
+  /* while the first-visit invitation shows, her button folds to her face so the invitation fits beside it on the screen */
+  .mei-fl:has(.mei-hint:not([hidden])) .mei-lab { display: none; }
+  .mei-hint { max-width: calc(100vw - 92px); }
   .mei-panel, .mei-panel[data-side="left"] { left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); top: auto; bottom: max(8px, env(safe-area-inset-bottom, 0px)); width: auto; max-height: min(74vh, 74svh); border-radius: 18px; }
   .mp-head { padding: 12px 12px 12px 14px; }
   .mp-sec { padding: 12px 14px; }
