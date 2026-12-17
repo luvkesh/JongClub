@@ -1,8 +1,12 @@
-"""Chacklate LLP placeholder mark (designed for JongClub; swap for the official logo).
+"""Chacklate LLP mark and logo, as chacklate.com shows them (2026-12-11).
 
-Usage: python3 brand/chacklate/src/build.py <Cinzel-SemiBold.woff2> <Jost-Medium.woff2>
-A square of chocolate with a bite out of one corner and a gold play mark
-pressed into it, beside CHACKLATE / GAMES set as paths (Cinzel and Jost, OFL).
+Usage: python3 brand/chacklate/src/build.py <Cinzel-Bold.ttf> <Jost-SemiBold.ttf>
+The mark is the studio's gold badge with three bites out of its top-right corner, a
+chocolate panel and a gold play button pressed into it (the same geometry as the badge in
+the chacklate.com header). The logo sets CHACKLATE (Cinzel Bold, gold foil) over
+DIGITAL EXPERIENCES (Jost SemiBold, spaced caps between two short gold rules), both as
+paths, so the files look the same in every browser with no web fonts. Needs fontTools
+(and brotli for .woff2 input).
 """
 import os, sys
 from fontTools.ttLib import TTFont
@@ -11,9 +15,17 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.boundsPen import BoundsPen
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-GOLD_HI, GOLD, GOLD_LO = "#f0d9a0", "#cfa95f", "#8f6a2c"
-COCOA_HI, COCOA, COCOA_LO = "#7a4a2c", "#4a2a19", "#24130b"
-CREAM, INK = "#f3ecdc", "#2a170d"
+GOLD = "#e3b766"
+GOLD_LO = "#8f5c22"
+FOIL = ("#fff0c2", "#ecc171", "#b9813a")
+INK = "#2a170d"
+
+# The badge on a 100 box: a rounded square with three bites, its chocolate panel, the play button.
+TILE = ("M26 4 L74 4 A6.799 6.799 0 0 0 78.421 13.908 A6.799 6.799 0 0 0 86.092 21.579 A6.799 6.799 0 0 0 96 26 "
+        "L96 74 A22 22 0 0 1 74 96 L26 96 A22 22 0 0 1 4 74 L4 26 A22 22 0 0 1 26 4 Z")
+PANEL = ("M26.7 11 L64.552 11 A3 3 0 0 1 67.411 13.091 A30 30 0 0 0 86.909 32.589 A3 3 0 0 1 89 35.448 "
+         "L89 73.3 A15.7 15.7 0 0 1 73.3 89 L26.7 89 A15.7 15.7 0 0 1 11 73.3 L11 26.7 A15.7 15.7 0 0 1 26.7 11 Z")
+PLAY = "M40.5 33 L40.5 67 L69.5 50 Z"
 
 
 def run(fontfile, text, size, tracking=0.0):
@@ -27,89 +39,80 @@ def run(fontfile, text, size, tracking=0.0):
         gs[g].draw(TransformPen(bp, (s, 0, 0, -s, x, 0)))
         cmds.append(pen.getCommands())
         x += gs[g].width * s + tracking * size
-    return " ".join(cmds), bp.bounds
+    return " ".join(c for c in cmds if c), bp.bounds
 
 
 def placed(fontfile, text, height, tracking, left, cy):
+    """The text as one path whose capitals are `height` tall, starting at `left`, centred on `cy`."""
     _, (x0, y0, x1, y1) = run(fontfile, text, 1000, tracking)
     k = height / (y1 - y0)
     d, (x0, y0, x1, y1) = run(fontfile, text, 1000 * k, tracking)
     return d, left - x0, cy - (y0 + y1) / 2, x1 - x0
 
 
-def _path(geom):
-    """A shapely (Multi)Polygon as one SVG path (even-odd)."""
-    polys = getattr(geom, "geoms", [geom])
-    f = lambda v: ("%.2f" % v).rstrip("0").rstrip(".")
-    out = []
-    for p in polys:
-        for ring in [p.exterior, *p.interiors]:
-            pts = list(ring.coords)[:-1]
-            out.append("M" + "L".join(f"{f(x)} {f(y)}" for x, y in pts) + "Z")
-    return "".join(out)
-
-
-def _shapes():
-    """The bite is cut out of the geometry itself (no mask), so it shows in every renderer and at every size."""
-    from shapely.geometry import box, Point, LineString
-    from shapely.ops import unary_union
-    rr = lambda a, r: box(a + r, a + r, 240 - a - r, 240 - a - r).buffer(r, quad_segs=24)
-    bite = unary_union([Point(214, 26).buffer(40, quad_segs=32), Point(178, 12).buffer(16, quad_segs=16), Point(230, 62).buffer(16, quad_segs=16)])
-    body = rr(10, 34).difference(bite)
-    rim = body.difference(body.buffer(-3, quad_segs=16))
-    hole = bite.buffer(26, quad_segs=24)
-    panel = rr(36, 20).difference(hole)
-    edge = lambda pts: LineString(pts).buffer(1.5, cap_style=2)
-    # shade on the panel's top and right, light on its bottom and left
-    shade = edge([(56, 36), (184, 36), (198, 42), (204, 56)]).intersection(panel.buffer(1.6)).difference(hole)
-    light = edge([(204, 184), (198, 198), (184, 204), (56, 204), (42, 198), (36, 184)]).intersection(panel.buffer(1.6))
-    return {k: _path(v) for k, v in dict(body=body, rim=rim, panel=panel, shade=shade, light=light).items()}
-
-
-PLAY = "M104 82L166 120L104 158Z"
-
-
-def mark(uid, mono=None):
-    """The chocolate square on a 240 box (origin top-left)."""
-    g = _shapes()
+def badge(uid, size=240, mono=None):
+    """The badge drawn on a `size` box at the origin."""
+    k = size / 100
     if mono:
-        return f'''<path fill="{mono}" fill-rule="evenodd" d="{g['rim']}"/><path fill="{mono}" fill-rule="evenodd" d="{g['panel']}" opacity=".35"/><path fill="{mono}" d="{PLAY}"/>'''
+        return (f'<g transform="scale({k:g})"><path fill="{mono}" fill-rule="evenodd" d="{TILE} {PANEL}"/>'
+                f'<path fill="{mono}" fill-opacity=".35" d="{PANEL}"/><path fill="{mono}" d="{PLAY}"/></g>')
     return f'''<defs>
-<linearGradient id="{uid}c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{COCOA_HI}"/><stop offset=".55" stop-color="{COCOA}"/><stop offset="1" stop-color="{COCOA_LO}"/></linearGradient>
-<linearGradient id="{uid}p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{COCOA}"/><stop offset="1" stop-color="{COCOA_HI}"/></linearGradient>
-<linearGradient id="{uid}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{GOLD_HI}"/><stop offset=".5" stop-color="{GOLD}"/><stop offset="1" stop-color="{GOLD_LO}"/></linearGradient>
+<linearGradient id="{uid}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c2"/><stop offset=".28" stop-color="#f1c873"/><stop offset=".62" stop-color="#d39a45"/><stop offset="1" stop-color="#8f5c22"/></linearGradient>
+<linearGradient id="{uid}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d8" stop-opacity=".9"/><stop offset=".5" stop-color="#fff6d8" stop-opacity="0"/></linearGradient>
+<radialGradient id="{uid}c" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#4a2a17"/><stop offset=".7" stop-color="#2a170c"/><stop offset="1" stop-color="#1a0d06"/></radialGradient>
+<linearGradient id="{uid}p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset=".5" stop-color="#eab35a"/><stop offset="1" stop-color="#b67a2c"/></linearGradient>
+<clipPath id="{uid}k"><path d="{TILE}"/></clipPath>
 </defs>
-<path fill="url(#{uid}c)" fill-rule="evenodd" d="{g['body']}"/>
-<path fill="url(#{uid}g)" fill-rule="evenodd" d="{g['rim']}"/>
-<path fill="url(#{uid}p)" fill-rule="evenodd" d="{g['panel']}"/>
-<path fill="#000" fill-opacity=".35" d="{g['shade']}"/>
-<path fill="#fff" fill-opacity=".12" d="{g['light']}"/>
-<path d="{PLAY}" fill="url(#{uid}g)" stroke="{GOLD_HI}" stroke-opacity=".6" stroke-width="1.5" stroke-linejoin="round"/>'''
+<g transform="scale({k:g})">
+<path d="{TILE}" fill="url(#{uid}g)"/><rect x="4" y="4" width="92" height="46" fill="url(#{uid}h)" opacity=".35" clip-path="url(#{uid}k)"/>
+<path d="{PANEL}" fill="url(#{uid}c)"/>
+<path d="{PLAY}" fill="url(#{uid}p)" stroke="url(#{uid}p)" stroke-width="7" stroke-linejoin="round"/>
+</g>'''
 
 
-def lockup(cinzel, jost, text_fill, gold, uid, mono=None):
-    d1, tx1, ty1, w1 = placed(cinzel, "CHACKLATE", 66, 0.12, 290, 98)
-    d2, tx2, ty2, w2 = placed(jost, "EXPERIENCES", 22, 0.62, 290, 166)
-    W = int(290 + max(w1, w2) + 20)
-    line_x = 290 + w2 + 26
-    body = mark(uid, mono)
-    return W, f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} 240" width="{W}" height="240" role="img" aria-label="Chacklate LLP">
-{body}
-<path fill="{text_fill}" transform="translate({tx1:.2f} {ty1:.2f})" d="{d1}"/>
-<path fill="{gold}" transform="translate({tx2:.2f} {ty2:.2f})" d="{d2}"/>
-<rect x="{line_x:.1f}" y="165" width="{W - line_x - 20:.1f}" height="2" fill="{gold}" opacity=".7"/>
+def lockup(cinzel, jost, uid, word=None, line=GOLD, mono=None):
+    """Badge on the left; CHACKLATE over DIGITAL EXPERIENCES, the line set between two short rules,
+    in the proportions of the chacklate.com header (line about 0.89 of the name's width)."""
+    left, name_h = 288, 66
+    _, _, _, w1 = placed(cinzel, "CHACKLATE", name_h, 0.06, 0, 0)
+    _, _, _, w_unit = placed(jost, "DIGITAL EXPERIENCES", 100, 0.3, 0, 0)
+    tag_h = 100 * 0.89 * w1 / w_unit
+    gap, rule = 0.03 * w1, 0.06 * w1
+    top = 120 - (name_h + 0.8 * name_h + tag_h) / 2
+    name_cy, tag_cy = top + name_h / 2, top + 1.8 * name_h + tag_h / 2
+    d1, tx1, ty1, w1 = placed(cinzel, "CHACKLATE", name_h, 0.06, left, name_cy)
+    x2 = left + rule + gap
+    d2, tx2, ty2, w2 = placed(jost, "DIGITAL EXPERIENCES", tag_h, 0.3, x2, tag_cy)
+    span = w2 + 2 * (gap + rule)
+    W = int(left + max(w1, span) + 12)
+    fill = word or f"url(#{uid}f)"
+    # the foil runs down the capitals' own height, as on the site (in the path's own, translated, space)
+    defs = "" if word else (f'<defs><linearGradient id="{uid}f" gradientUnits="userSpaceOnUse" x1="0" y1="{name_cy - ty1 - name_h / 2:.1f}" x2="0" y2="{name_cy - ty1 + name_h / 2:.1f}">'
+                            f'<stop offset="0" stop-color="{FOIL[0]}"/><stop offset=".48" stop-color="{FOIL[1]}"/>'
+                            f'<stop offset="1" stop-color="{FOIL[2]}"/></linearGradient></defs>')
+    name = f'<path fill="{fill}" transform="translate({tx1:.2f} {ty1:.2f})" d="{d1}"/>'
+    rule_y = tag_cy - 0.9
+    return W, f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} 240" width="{W}" height="240" role="img" aria-label="Chacklate LLP, digital experiences">
+{defs}
+{badge(uid, 240, mono)}
+{name}
+<rect x="{left:.1f}" y="{rule_y:.2f}" width="{rule:.1f}" height="1.8" fill="{line}" opacity=".85"/>
+<path fill="{line}" transform="translate({tx2:.2f} {ty2:.2f})" d="{d2}"/>
+<rect x="{left + span - rule:.1f}" y="{rule_y:.2f}" width="{rule:.1f}" height="1.8" fill="{line}" opacity=".85"/>
 </svg>'''
 
 
 def main(cinzel, jost):
-    os.makedirs(OUT, exist_ok=True)
     def w(name, s):
-        open(os.path.join(OUT, name), "w").write(s.strip() + "\n"); print("wrote", name)
-    w("chacklate-mark.svg", f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Chacklate LLP">{mark("m")}</svg>')
-    w("chacklate-mark-mono.svg", f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Chacklate LLP" style="color:{GOLD}">{mark("mm", "currentColor")}</svg>')
-    _, s = lockup(cinzel, jost, CREAM, GOLD, "d"); w("chacklate-logo-dark-bg.svg", s)
-    _, s = lockup(cinzel, jost, INK, GOLD_LO, "l"); w("chacklate-logo-light-bg.svg", s)
-    _, s = lockup(cinzel, jost, "currentColor", "currentColor", "o", "currentColor"); w("chacklate-logo-mono.svg", s.replace('role="img"', f'role="img" style="color:{GOLD}"'))
+        open(os.path.join(OUT, name), "w").write(s.strip() + "\n")
+        print("wrote", name)
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="Chacklate LLP"'
+    w("chacklate-mark.svg", f'{svg}>{badge("m")}</svg>')
+    w("chacklate-mark-mono.svg", f'{svg} style="color:{GOLD}">{badge("mm", mono="currentColor")}</svg>')
+    w("chacklate-logo-dark-bg.svg", lockup(cinzel, jost, "d")[1])
+    w("chacklate-logo-light-bg.svg", lockup(cinzel, jost, "l", word=INK, line=GOLD_LO)[1])
+    _, s = lockup(cinzel, jost, "o", word="currentColor", line="currentColor", mono="currentColor")
+    w("chacklate-logo-mono.svg", s.replace('role="img"', f'role="img" style="color:{GOLD}"', 1))
 
 
 if __name__ == "__main__":

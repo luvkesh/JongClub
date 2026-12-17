@@ -1,7 +1,7 @@
 """Builds website/index.html from the template.
 
 Usage: python3 website/src/build.py
-Publish website/index.html with site.css, fonts/*, assets/*, shots/*, rooms/* and collection/* as its files.
+Publish website/index.html with site.css, privacy.html, terms.html, fonts/*, assets/*, share/*, shots/*, rooms/* and collection/* as its files.
 The styles come from the shared style guide in design/ (tokens, fonts) plus src/css/site.css and src/parts/*.css,
 written to website/site.css; the page itself carries no CSS.
 Icons come from the style guide (design/icons: JongClub drawings and Lucide, ISC), inlined at build time.
@@ -156,7 +156,7 @@ for src, dst in [("png/jongclub-crest-1024.webp", "crest-1024.webp"), ("png/jong
     if dst.endswith(".svg"):
         data = re.sub(rb"<metadata>.*?</metadata>", b"", data, flags=re.S)
     open(os.path.join(assets, dst), "wb").write(data)
-# the studio's placeholder mark (brand/chacklate), cream lettering for the dark page
+# the studio's mark and logo (brand/chacklate, as chacklate.com shows them), gold foil lettering for the dark page
 for src, dst in [("chacklate/chacklate-logo-dark-bg.svg", "chacklate-logo.svg"), ("chacklate/chacklate-mark.svg", "chacklate-mark.svg")]:
     data = re.sub(rb"<metadata>.*?</metadata>", b"", open(os.path.join(BRAND, src), "rb").read(), flags=re.S)
     open(os.path.join(assets, dst), "wb").write(data)
