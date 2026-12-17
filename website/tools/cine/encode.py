@@ -1,11 +1,14 @@
 """Frames from capture.cjs -> the site's films.
-python3 website/tools/cine/encode.py FRAMES_DIR NAME FPS LOOP_FRAMES [CRF] [CRF720]
+python3 website/tools/cine/encode.py FRAMES_DIR NAME FPS LOOP_FRAMES [CRF] [CRF720] [GAMMA] [VIGNETTE]
 LOOP_FRAMES > 0: the frames after it are dissolved into the head, so the film loops without a seam.
-Writes website/video/NAME.mp4 (1080p), NAME-720.mp4 and NAME-poster.jpg; a light grade (bloom, vignette) on all three."""
+Writes website/video/NAME.mp4 (1080p), NAME-720.mp4 and NAME-poster.jpg; a light grade (bloom, vignette) on all three.
+GAMMA (default 0.98) lifts the picture when above 1; VIGNETTE (default 5.2) is the divisor of the vignette angle, larger = lighter corners.
+The hero is encoded with 1.22 and 8: a warm, bright room behind the title."""
 import os, subprocess, sys, tempfile
 from PIL import Image
 src, name, fps, loop = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
 crf, crf720 = (sys.argv[5] if len(sys.argv) > 5 else "23"), (sys.argv[6] if len(sys.argv) > 6 else "25")
+gamma, vig = (sys.argv[7] if len(sys.argv) > 7 else "0.98"), (sys.argv[8] if len(sys.argv) > 8 else "5.2")
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "video")
 fr = sorted(f for f in os.listdir(src) if f.endswith(".jpg"))
 n = loop or len(fr)
@@ -18,7 +21,7 @@ for i in range(n):
     else:
         os.symlink(os.path.abspath(a), os.path.join(tmp, f"{i:04d}.jpg"))
 GRADE = ("format=gbrp,split[a][b];[b]curves=all='0/0 0.55/0 1/1',gblur=sigma=22[g];[a][g]blend=all_mode=screen:all_opacity=0.55,"
-         "eq=contrast=1.07:saturation=1.1:gamma=0.98,vignette=angle=PI/5.2")
+         f"eq=contrast=1.07:saturation=1.1:gamma={gamma},vignette=angle=PI/{vig}")
 def enc(dst, scale, c):
     subprocess.run(["nice", "-n", "10", "ffmpeg", "-v", "error", "-y", "-framerate", fps, "-i", os.path.join(tmp, "%04d.jpg"), "-vf", f"{GRADE}{scale},format=yuv420p",
                     "-c:v", "libx264", "-preset", "slow", "-crf", c, "-profile:v", "high", "-g", str(int(float(fps) * 2)), "-movflags", "+faststart", "-an", "-threads", "2", dst], check=True)

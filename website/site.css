@@ -1015,7 +1015,7 @@ html:not([lang="en"]) .cine-quote, html:not([lang="en"]) .ch-tag, html:not([lang
 /* ---- hero: the official crest and wordmark over the room, one screen tall */
 .cine-hero { min-height: clamp(600px, calc(100svh - 64px), 1100px); display: grid; align-items: center; text-align: center; }
 .cine-hero::before { background:
-  radial-gradient(58% 66% at 50% 50%, rgb(var(--sunken-rgb) / 0.8), rgb(var(--sunken-rgb) / 0.5) 60%, transparent 100%),
+  radial-gradient(58% 66% at 50% 50%, rgb(var(--sunken-rgb) / 0.64), rgb(var(--sunken-rgb) / 0.38) 60%, transparent 100%),
   linear-gradient(180deg, rgb(var(--ink-rgb) / 0.62), rgb(var(--ink-rgb) / 0.12) 26%, rgb(var(--ink-rgb) / 0.16) 68%, rgb(var(--ink-rgb) / 0.9)); }
 .cine-hero > .wrap { max-width: 1280px; display: flex; flex-direction: column; align-items: center; padding-block: clamp(26px, 5svh, 64px) clamp(34px, 6svh, 76px); }
 .ch-crest { width: clamp(150px, min(19vw, 27svh), 310px); height: auto; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.6)) drop-shadow(0 0 42px rgba(227, 194, 124, 0.18)); }
@@ -1081,28 +1081,11 @@ html:not([lang="en"]) .cine-quote, html:not([lang="en"]) .ch-tag, html:not([lang
 .cine-final .cine-motto { margin-top: clamp(16px, 1.8vw, 30px); }
 .cine-final .cine-cta { margin-top: clamp(22px, 2.4vw, 40px); }
 .cine-final .cine-cta .btn.primary { min-width: min(100%, clamp(260px, 24vw, 380px)); min-height: clamp(58px, 4.8vw, 76px); box-shadow: 0 0 0 1px rgba(255, 236, 190, 0.5) inset, 0 -2px 0 rgba(120, 84, 30, 0.45) inset, 0 14px 34px rgba(0, 0, 0, 0.5), 0 0 60px rgba(227, 194, 124, 0.36); }
-/* a few blossom petals crossing the lamplight */
-.cf-petals { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-.cf-petals i { position: absolute; top: -6%; left: var(--x); width: var(--s); height: calc(var(--s) * 0.72); border-radius: 80% 0 80% 0; background: radial-gradient(120% 120% at 20% 20%, #ffe6ea, #f4a9b8 55%, #d9788f); opacity: 0; animation: cf-fall var(--d) linear var(--w) infinite; will-change: transform; }
-.cf-petals i:nth-child(1) { --x: 8%; --s: 15px; --d: 15s; --w: -2s; --sway: 9vw; }
-.cf-petals i:nth-child(2) { --x: 22%; --s: 11px; --d: 19s; --w: -9s; --sway: -6vw; }
-.cf-petals i:nth-child(3) { --x: 71%; --s: 16px; --d: 17s; --w: -5s; --sway: 8vw; }
-.cf-petals i:nth-child(4) { --x: 86%; --s: 12px; --d: 21s; --w: -13s; --sway: -9vw; }
-.cf-petals i:nth-child(5) { --x: 38%; --s: 9px; --d: 23s; --w: -17s; --sway: 5vw; }
-.cf-petals i:nth-child(6) { --x: 60%; --s: 10px; --d: 20s; --w: -11s; --sway: -5vw; }
-@keyframes cf-fall {
-  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
-  8% { opacity: 0.85; }
-  50% { transform: translate3d(var(--sway), 60svh, 0) rotate(210deg); }
-  88% { opacity: 0.7; }
-  100% { transform: translate3d(calc(var(--sway) * -0.4), 118svh, 0) rotate(430deg); opacity: 0; }
-}
-
 /* ---- narrow screens: the films are framed for a tall crop, the words stay large */
 @media (max-width: 760px) {
   .cine-hero { min-height: clamp(580px, calc(100svh - 58px), 860px); }
   .cine-hero::before { background:
-    radial-gradient(120% 56% at 50% 46%, rgb(var(--sunken-rgb) / 0.72), rgb(var(--sunken-rgb) / 0.36) 70%, transparent 100%),
+    radial-gradient(120% 56% at 50% 46%, rgb(var(--sunken-rgb) / 0.6), rgb(var(--sunken-rgb) / 0.3) 70%, transparent 100%),
     linear-gradient(180deg, rgb(var(--ink-rgb) / 0.6), rgb(var(--ink-rgb) / 0.1) 26%, rgb(var(--ink-rgb) / 0.2) 68%, rgb(var(--ink-rgb) / 0.92)); }
   .ch-crest { width: clamp(132px, min(40vw, 22svh), 190px); }
   .cine-cta { flex-direction: column; width: 100%; }
@@ -1117,7 +1100,6 @@ html:not([lang="en"]) .cine-quote, html:not([lang="en"]) .ch-tag, html:not([lang
 }
 @media (prefers-reduced-motion: reduce) {
   .cine-media > video { display: none; }
-  .cf-petals { display: none; }
   .ct-n { transition: none; }
 }
 
@@ -1180,7 +1162,6 @@ html:not([lang="en"]) .cine-quote, html:not([lang="en"]) .ch-tag, html:not([lang
 .c-learn { background: var(--sunken); }
 .c-ln-stage { --sw: 1788; --sh: 880; }
 .c-learn .c-clip, .c-learn > .wrap { --cx: 150; --cy: 40; --cw: 850; --ch: 560; }
-.c-ln-screen { position: absolute; left: calc(242 / 1788 * 100%); top: calc(92 / 880 * 100%); width: calc(710 / 1788 * 100%); height: calc(408 / 880 * 100%); }
 .c-dot { width: 58px; height: 58px; display: grid; place-items: center; border-radius: 50%; color: var(--gold-hi); border: 1px solid rgba(227, 194, 124, 0.8); background: radial-gradient(circle at 35% 30%, rgb(var(--gold-hi-rgb) / 0.22), rgba(8, 28, 21, 0.95) 72%); box-shadow: inset 0 0 0 3px rgb(var(--velvet-rgb) / 0.9), inset 0 0 0 4px rgba(227, 194, 124, 0.35); }
 .c-dot svg { width: 26px; height: 26px; }
 .c-ln-feats { list-style: none; margin: 0; padding: 0; }
@@ -1188,51 +1169,7 @@ html:not([lang="en"]) .cine-quote, html:not([lang="en"]) .ch-tag, html:not([lang
 .c-ln-feats h4 { font: 600 clamp(20px, 2vw, 27px)/1.15 var(--display-clear); color: #fbf6e8; }
 .c-ln-feats p { font: 400 clamp(14.5px, 1.2vw, 17px)/1.45 var(--ui); color: var(--text); text-wrap: balance; }
 
-/* the Academy screen, drawn in HTML: bright, with the game's own lesson names */
-.c-ui { --ink: var(--felt-3); --soft: #5b6b63; --brass: #9a7631; position: relative; width: 100%; height: 100%; overflow: hidden; container-type: inline-size; display: flex; flex-direction: column; padding: 0 3.2cqw 2.4cqw; border-radius: 0.8cqw; background: radial-gradient(80% 60% at 85% 0%, rgba(233, 201, 119, 0.22), transparent 60%), linear-gradient(180deg, #fcf8ef, var(--ivory)); color: var(--ink); font-family: var(--ui); text-align: start; box-shadow: inset 0 0 2.6cqw rgba(40, 30, 10, 0.16); }
-.c-ui::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(118deg, rgba(255, 255, 255, 0.24), transparent 34%, transparent 70%, rgba(255, 255, 255, 0.06)); }
-.c-ui svg { display: block; width: 100%; height: 100%; }
-.c-ui p, .c-ui ol, .c-ui ul { margin: 0; padding: 0; list-style: none; }
-.c-ui i { font-style: normal; }
-.c-ui-bar { flex: none; display: flex; align-items: center; gap: 2.4cqw; height: 7cqw; margin: 0 -3.2cqw; padding: 0 3.2cqw; background: linear-gradient(180deg, var(--felt-3), var(--felt-2)); color: var(--ivory); box-shadow: 0 0.3cqw 1cqw rgba(0, 0, 0, 0.18); }
-.c-ui-logo { display: flex; align-items: center; gap: 1cqw; font: 600 1.9cqw/1 "Cinzel", var(--display-title); letter-spacing: 0.12em; color: var(--gold-hi); white-space: nowrap; }
-.c-ui-logo img { width: 3.6cqw; height: 3.6cqw; }
-.c-ui-nav { display: flex; gap: 2.2cqw; margin-inline-start: auto; font: 500 1.45cqw/1 var(--ui); letter-spacing: 0.14em; text-transform: uppercase; color: rgb(var(--ivory-rgb) / 0.72); white-space: nowrap; }
-.c-ui-nav .on { color: var(--gold-hi); box-shadow: 0 0.6cqw 0 -0.35cqw var(--gold-hi); }
-.c-ui-pts { display: flex; align-items: center; gap: 0.6cqw; padding: 0.7cqw 1.3cqw; border-radius: 99px; border: 1px solid rgb(var(--gold-hi-rgb) / 0.5); color: var(--gold-hi); font: 600 1.5cqw/1 var(--ui); }
-.c-ui-pts svg { width: 1.7cqw; height: 1.7cqw; }
-.c-ui-top { flex: none; display: flex; align-items: flex-end; justify-content: space-between; gap: 3cqw; margin-top: 2.6cqw; }
-.c-ui-eye, .c-ui-lbl { font: 600 1.4cqw/1.2 var(--ui); letter-spacing: 0.24em; text-transform: uppercase; color: var(--brass); }
-.c-ui-h { margin-top: 0.6cqw !important; font: 600 4.4cqw/1.05 var(--display-clear); color: #0f2c22; letter-spacing: 0; }
-.c-ui-prog { flex: none; width: 29cqw; padding: 1.2cqw 1.7cqw; border-radius: 1.2cqw; background: #fff; border: 1px solid rgba(176, 138, 62, 0.35); box-shadow: 0 0.5cqw 1.5cqw rgba(90, 70, 30, 0.1); }
-.c-ui-prog p { display: flex; justify-content: space-between; align-items: baseline; font: 600 1.3cqw/1 var(--ui); letter-spacing: 0.16em; text-transform: uppercase; color: var(--soft); }
-.c-ui-prog b { font: 600 2.1cqw/1 "Playfair Display", serif; letter-spacing: 0; color: var(--ink); }
-.c-ui-prog small { display: block; margin-top: 0.7cqw; font: 400 1.3cqw/1.2 var(--ui); color: var(--soft); }
-.c-ui-meter { display: block; height: 0.9cqw; margin-top: 0.8cqw; border-radius: 99px; background: #e8dfcb; overflow: hidden; }
-.c-ui-meter i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #1f6b4f, #c9a24f); }
-.c-ui-tabs { flex: none; display: flex; gap: 1.1cqw; margin: 1.8cqw 0 1.8cqw; }
-.c-ui-tabs i { padding: 0.85cqw 1.8cqw; border-radius: 99px; border: 1px solid rgb(var(--felt-3-rgb) / 0.18); font: 600 1.5cqw/1 var(--ui); color: #3d5249; white-space: nowrap; }
-.c-ui-tabs i.on { background: #17402f; border-color: #17402f; color: var(--ivory); }
-.c-ui-tabs small { margin-inline-start: 0.5cqw; font-size: 1.25cqw; opacity: 0.7; }
-.c-ui-path { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 1.2cqw; padding-inline-start: 5.4cqw !important; }
-.c-ui-path::before { content: ""; position: absolute; inset-inline-start: 1.95cqw; top: 2.6cqw; bottom: 2.6cqw; width: 0.3cqw; border-radius: 99px; background: linear-gradient(180deg, #1f6b4f 0 46%, #c9a24f 46% 70%, #ddd1b6 70%); }
-.c-ui-path li { position: relative; display: grid; grid-template-columns: 4.4cqw minmax(0, 1fr) auto; align-items: center; gap: 1.6cqw; flex: none; padding: 1cqw 1.6cqw 1cqw 1.2cqw; border-radius: 1.3cqw; background: #fff; border: 1px solid rgb(var(--felt-3-rgb) / 0.1); box-shadow: 0 0.4cqw 1.2cqw rgba(60, 50, 20, 0.07); }
-.c-ui-node { position: absolute; inset-inline-start: -5.2cqw; top: 50%; width: 3.6cqw; height: 3.6cqw; margin-top: -1.8cqw; display: grid; place-items: center; border-radius: 50%; background: #efe6d2; border: 1px solid #d8c69c; color: #6b5a33; font: 700 1.5cqw/1 var(--ui); }
-.c-ui-node svg { width: 2cqw; height: 2cqw; }
-.done .c-ui-node { background: #1f6b4f; border-color: #1f6b4f; color: #fff; }
-.now .c-ui-node { background: linear-gradient(180deg, #ecd089, #c99a3f); border-color: #b48a37; color: var(--gold-ink); box-shadow: 0 0 0 0.6cqw rgba(201, 162, 79, 0.25); }
-.c-ui-ic { width: 4.4cqw; height: 4.4cqw; padding: 1cqw; border-radius: 1cqw; background: var(--ivory); color: #8a6a2b; }
-.done .c-ui-ic { background: #e5f0e9; color: #1f6b4f; }
-.c-ui-t { min-width: 0; display: flex; flex-direction: column; }
-.c-ui-t b { font: 600 2.8cqw/1.12 var(--display-clear); color: #0f2c22; }
-.c-ui-t em { font: 400 1.6cqw/1.3 var(--ui); font-style: normal; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.c-ui-t .c-ui-meter { width: 70%; height: 0.7cqw; margin-top: 0.7cqw; }
-.c-ui-st { font: 600 1.3cqw/1 var(--ui); letter-spacing: 0.14em; text-transform: uppercase; color: #1f6b4f; }
-.c-ui-path li.now { border: 1.5px solid #c9a24f; background: linear-gradient(90deg, #fffaf0, #fff); box-shadow: 0 0.8cqw 2.2cqw rgba(160, 120, 40, 0.22); }
-.c-ui-cta { display: inline-flex; align-items: center; gap: 0.5cqw; padding: 1.05cqw 1.6cqw 1.05cqw 2.2cqw; border-radius: 99px; background: linear-gradient(180deg, #eccf84, #c99a3f); color: var(--gold-ink); font: 700 1.45cqw/1 var(--ui); letter-spacing: 0.14em; text-transform: uppercase; box-shadow: 0 0.4cqw 1cqw rgba(150, 110, 30, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5); white-space: nowrap; }
-.c-ui-cta svg { width: 1.6cqw; height: 1.6cqw; }
-.c-ui-go { display: inline-block; padding: 0.95cqw 2.2cqw; border-radius: 99px; border: 1px solid #17402f; color: #17402f; font: 700 1.4cqw/1 var(--ui); letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
-:lang(hi) .c-ui *, :lang(ar) .c-ui * { letter-spacing: 0 !important; }
+/* the Academy screen: a film of real lessons, set into the painted laptop (parts/45-screens.css) */
 
 @media (min-width: 1100px) {
   .c-learn .c-clip, .c-learn > .wrap { --cx: 0; --cy: 0; --cw: 1788; --ch: 880; }
@@ -1346,40 +1283,6 @@ html:not([lang="en"]) .cine-quote, html:not([lang="en"]) .ch-tag, html:not([lang
 .c-club { background: #06130e; }
 .c-cl-stage { --sw: 1880; --sh: 837; }
 .c-club .c-clip, .c-club > .wrap { --cx: 215; --cy: 92; --cw: 770; --ch: 486; }
-.c-cl-screen { position: absolute; left: calc(256 / 1880 * 100%); top: calc(120 / 837 * 100%); width: calc(686 / 1880 * 100%); height: calc(380 / 837 * 100%); border-radius: 1.6% / 3%; overflow: hidden; }
-.c-cl-screen .c-ui { border-radius: 0; }
-.c-ui-club .c-ui-top { margin-top: 2cqw; }
-.c-ui-club .c-ui-h { font-size: 3.9cqw; }
-.c-ui-tiles { flex: none; display: grid; grid-template-columns: 1.3fr 1fr 1.15fr; gap: 1.4cqw; margin-top: 2cqw; }
-.c-ui-tiles > div { position: relative; display: flex; flex-direction: column; gap: 0.35cqw; padding: 1.2cqw 1.6cqw; border-radius: 1.2cqw; background: #fff; border: 1px solid rgb(var(--felt-3-rgb) / 0.1); box-shadow: 0 0.4cqw 1.2cqw rgba(60, 50, 20, 0.07); }
-.c-ui-tiles small { font: 600 1.2cqw/1.2 var(--ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); white-space: nowrap; }
-.c-ui-tiles b { font: 600 2.4cqw/1.05 var(--display-clear); color: #0f2c22; }
-.c-ui-tiles > div:nth-child(2) b { font: 600 2.6cqw/1 "Playfair Display", serif; }
-.c-ui-tiles em { font: 400 1.3cqw/1.2 var(--ui); font-style: normal; color: var(--soft); }
-.c-ui-tiles .c-ui-season { background: linear-gradient(160deg, #1b4a37, #0e2a20); border-color: #0e2a20; }
-.c-ui-season small { color: #e3c27c; }
-.c-ui-season b { color: #f6e2ab; }
-.c-ui-season em { color: rgb(var(--ivory-rgb) / 0.78); }
-.c-ui-season .c-ui-meter { margin-top: 0.3cqw; background: rgba(255, 255, 255, 0.16); }
-.c-ui-tier { display: inline-flex; align-items: center; gap: 0.5cqw; color: #6d737d !important; font-weight: 600 !important; }
-.c-ui-tier svg { width: 1.6cqw; height: 1.6cqw; color: #8f96a3; }
-.c-ui-tiles .c-ui-go { position: absolute; inset-inline-end: 1.4cqw; bottom: 1.2cqw; padding: 0.7cqw 1.6cqw; font-size: 1.2cqw; background: #17402f; color: var(--ivory); }
-.c-ui-cols { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 1.2fr 1fr; gap: 1.8cqw; margin-top: 2cqw; }
-.c-ui-cols .c-ui-lbl { margin-bottom: 0.9cqw; font-size: 1.25cqw; }
-.c-ui-rank ol, .c-ui-tour ul { display: flex; flex-direction: column; gap: 0.8cqw; }
-.c-ui-rank li { display: grid; grid-template-columns: 2.2cqw 3.3cqw minmax(0, 1fr) auto; align-items: center; gap: 1.1cqw; padding: 0.85cqw 1.3cqw; border-radius: 1cqw; background: #fff; border: 1px solid rgb(var(--felt-3-rgb) / 0.08); }
-.c-ui-rank li.me { background: #fbf3df; border-color: rgba(201, 162, 79, 0.7); }
-.c-ui-n { font: 600 1.6cqw/1 "Playfair Display", serif; color: var(--brass); text-align: center; }
-.c-ui-av { width: 3.3cqw; height: 3.3cqw; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #2a6a50, #0f2c22); color: var(--gold-hi); font: 600 1.15cqw/1 var(--ui); box-shadow: 0 0 0 0.25cqw #e3c27c; }
-.c-ui-who { min-width: 0; display: flex; flex-direction: column; }
-.c-ui-who b { font: 600 1.55cqw/1.15 var(--ui); color: #0f2c22; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.c-ui-who small { font: 400 1.2cqw/1.2 var(--ui); color: var(--soft); white-space: nowrap; }
-.c-ui-r { font: 600 1.8cqw/1 "Playfair Display", serif; color: #17402f; }
-.c-ui-tour li { display: flex; align-items: center; gap: 1.2cqw; padding: 1.15cqw 1.3cqw; border-radius: 1cqw; background: #fff; border: 1px solid rgb(var(--felt-3-rgb) / 0.08); }
-.c-ui-tour li > svg { flex: none; width: 3.3cqw; height: 3.3cqw; padding: 0.75cqw; border-radius: 50%; background: var(--ivory); color: #9a7631; }
-.c-ui-tour span { min-width: 0; display: flex; flex-direction: column; }
-.c-ui-tour b { font: 600 1.55cqw/1.15 var(--ui); color: #0f2c22; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.c-ui-tour small { font: 400 1.2cqw/1.2 var(--ui); color: var(--soft); white-space: nowrap; }
 .c-cl-cards { list-style: none; margin: 0; padding: 0; }
 .c-cl-cards li { position: relative; container-type: inline-size; border-radius: 4.6% / 14.5%; overflow: hidden; }
 .c-cl-cards li > img { display: block; width: 100%; height: auto; transform: scale(1.028, 1.085); }
@@ -1408,6 +1311,22 @@ html:not([lang="en"]) .cine-quote, html:not([lang="en"]) .ch-tag, html:not([lang
 }
 @media (max-width: 599px) { .c-cl-cards { grid-template-columns: minmax(0, 420px); justify-content: center; } }
 @media (max-width: 759px) { .c-club .c-clip { --cx: 238; --cy: 106; --cw: 724; --ch: 410; } }
+
+/* part: 45-screens.css */
+/* ---- device screens (Learn laptop, Club tablet): films recorded from the game itself, set into the painted devices
+   and loaded like every other film (parts/30-cine.js).
+   Each screen is placed in the painting's own pixel units (--k = one painting pixel), so it sits inside its device
+   at every size and crop. The laptop is painted in perspective, so its screen takes the same perspective. */
+.scr { position: absolute; overflow: hidden; background: var(--lacquer); }
+.scr > img, .scr > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.scr > video { opacity: 0; transition: opacity 0.9s ease; }
+.scr > video.on { opacity: 1; }
+/* a soft reflection and the dim of a real panel in a lamplit room */
+.scr::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(112deg, rgba(255, 244, 214, 0.10), transparent 30%, transparent 72%, rgba(255, 214, 150, 0.05)); box-shadow: inset 0 0 calc(22 * var(--k)) rgba(0, 0, 0, 0.55); }
+.c-ln-screen { left: calc(246 / 1788 * 100%); top: calc(92 / 880 * 100%); width: calc(696 / 1788 * 100%); height: calc(401 / 880 * 100%); border-radius: calc(5 * var(--k)); transform-origin: 0 0;
+  transform: matrix(1.06898, 0.02457, 0, 1.0217, 0, 0) perspective(calc(1000 * var(--k))) matrix3d(1, 0, -0.09911, 0, 0, 1, 0.03776, 0, 0, 0, 1, 0, 0, 0, 0, 1); }
+.c-cl-screen { left: calc(254 / 1880 * 100%); top: calc(119 / 837 * 100%); width: calc(690 / 1880 * 100%); height: calc(381 / 837 * 100%); border-radius: calc(13 * var(--k)); }
+@media (prefers-reduced-motion: reduce) { .scr > video { display: none; } }
 
 /* part: 50-lower.css */
 /* ==========================================================================================
@@ -1787,8 +1706,6 @@ html:not([lang="en"]) .thumbs .tn { letter-spacing: 0.02em; text-transform: none
 .er-cards { flex: 1; display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 16px; }
 .er-cards article { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 18px 22px 26px; border-radius: 18px; }
 .er-group.bought article { background: radial-gradient(80% 50% at 50% 0%, rgba(214, 178, 106, 0.14), transparent 70%), var(--card-bg); border-style: dashed; border-color: rgba(227, 194, 124, 0.55); }
-.er-cards img { width: clamp(132px, 11vw, 170px); height: auto; margin: -4px 0 -6px; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.5)); transition: transform 0.4s cubic-bezier(.2, .7, .2, 1); }
-.er-cards article:hover img { transform: translateY(-4px); }
 .er-cards h5 { margin: 0; font: 600 clamp(22px, 1.9vw, 28px)/1.15 var(--display-clear); color: #fbf3df; }
 .er-cards p { font-size: 15.5px; line-height: 1.5; color: var(--text); max-width: 34ch; }
 .er-promise { display: flex; align-items: center; justify-content: center; gap: 14px; text-align: center; font: 600 13.5px/1.4 var(--ui); letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold-hi); }
@@ -1857,3 +1774,25 @@ html:not([lang="en"]) .thumbs .tn { letter-spacing: 0.02em; text-transform: none
 .ft-legal { grid-column: 1 / -1; justify-self: center; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 28px; font: 500 13px/1.4 var(--ui); letter-spacing: 0.06em; }
 .ft-legal a { color: rgb(var(--ivory-rgb) / 0.78); text-decoration: none; padding-block: 8px; background: linear-gradient(var(--gold), var(--gold)) 0 calc(100% - 6px) / 0 1px no-repeat; transition: color 0.2s, background-size 0.3s; }
 .ft-legal a:hover, .ft-legal a:focus-visible { color: var(--gold-hi); background-size: 100% 1px; }
+
+/* part: 55-alive.css */
+/* ---- the living paintings (parts/55-alive.js): swaying blossom, tea steam, lantern flicker, a falling petal or two,
+   and light moving over the gold of the reward pieces. All of it stops for prefers-reduced-motion. */
+.live-cv { position: absolute; display: block; pointer-events: none; }
+.live-sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 40; pointer-events: none; }
+
+/* Play for It: each piece floats a breath above its card while lamplight travels across the gold.
+   Every card has its own tempo and start, and two unequal rhythms each, so the four never move together. */
+.er-obj { position: relative; display: block; width: clamp(132px, 11vw, 170px); margin: -4px 0 -6px; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.5)); animation: er-float var(--f, 7s) ease-in-out var(--fd, 0s) infinite alternate; }
+.er-cards .er-obj img { display: block; width: 100%; height: auto; margin: 0; filter: none; }
+.er-obj::before { content: ""; position: absolute; left: 8%; right: 8%; top: 38%; bottom: 2%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 196, 96, 0.5), rgba(255, 170, 60, 0.16) 55%, transparent); filter: blur(10px); animation: er-halo var(--h, 5.3s) ease-in-out var(--fd, 0s) infinite alternate; }
+.er-obj::after { content: ""; position: absolute; inset: 0; -webkit-mask: var(--m) center / 100% 100% no-repeat; mask: var(--m) center / 100% 100% no-repeat; background: linear-gradient(105deg, transparent 38%, rgba(255, 244, 214, 0.0) 42%, rgba(255, 246, 220, 0.85) 50%, rgba(255, 244, 214, 0.0) 58%, transparent 62%) 150% 0 / 260% 100% no-repeat; mix-blend-mode: screen; animation: er-glint var(--g, 9s) cubic-bezier(.4, 0, .3, 1) var(--gd, 1s) infinite; }
+.er-cards article:nth-child(1) .er-obj { --f: 6.7s; --h: 5.1s; --g: 8.3s; --gd: 1.2s; }
+.er-cards article:nth-child(2) .er-obj { --f: 8.1s; --h: 6.4s; --g: 11.9s; --gd: 4.6s; --fd: -3s; }
+.seasonal .er-obj { --f: 7.4s; --h: 4.7s; --g: 10.1s; --gd: 2.9s; --fd: -5s; }
+.bought .er-obj { --f: 9.2s; --h: 5.9s; --g: 13.7s; --gd: 6.8s; --fd: -1.5s; }
+@keyframes er-float { from { transform: translateY(2px) rotate(-0.4deg); } to { transform: translateY(-5px) rotate(0.5deg); } }
+@keyframes er-halo { from { opacity: 0.55; transform: scale(0.94); } to { opacity: 1; transform: scale(1.06); } }
+/* the light crosses in the first third of each turn and rests for the remainder */
+@keyframes er-glint { 0% { background-position: 150% 0; } 32%, 100% { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { .er-obj, .er-obj::before, .er-obj::after { animation: none; } .er-obj::after { display: none; } }
