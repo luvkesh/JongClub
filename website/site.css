@@ -780,6 +780,9 @@ html:not([lang="en"]) .mei-lab small, html:not([lang="en"]) .mp-sec h3, html:not
   .mei-fl.min .mei-face { width: 42px; height: 42px; }
   .mei-say, .mei-hint { font-size: 13.5px; max-width: calc(100vw - 96px); }
   .mei-hint p { font-size: 14px; }
+  /* while the first-visit invitation shows, her button folds to her face so the invitation fits beside it on the screen */
+  .mei-fl:has(.mei-hint:not([hidden])) .mei-lab { display: none; }
+  .mei-hint { max-width: calc(100vw - 92px); }
   .mei-panel, .mei-panel[data-side="left"] { left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); top: auto; bottom: max(8px, env(safe-area-inset-bottom, 0px)); width: auto; max-height: min(74vh, 74svh); border-radius: 18px; }
   .mp-head { padding: 12px 12px 12px 14px; }
   .mp-sec { padding: 12px 14px; }
@@ -1850,3 +1853,7 @@ html:not([lang="en"]) .thumbs .tn { letter-spacing: 0.02em; text-transform: none
 .ft-studio { display: inline-flex; align-items: center; gap: 10px; justify-self: end; margin: 0; }
 .ft-studio img { width: 26px; height: 26px; }
 @media (max-width: 760px) { .ft .lw { grid-template-columns: 1fr; justify-items: center; text-align: center; } .ft-home, .ft-studio { justify-self: center; } }
+/* Privacy Policy and Terms of Use, on their own row under the footer's three columns */
+.ft-legal { grid-column: 1 / -1; justify-self: center; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 28px; font: 500 13px/1.4 var(--ui); letter-spacing: 0.06em; }
+.ft-legal a { color: rgb(var(--ivory-rgb) / 0.78); text-decoration: none; padding-block: 8px; background: linear-gradient(var(--gold), var(--gold)) 0 calc(100% - 6px) / 0 1px no-repeat; transition: color 0.2s, background-size 0.3s; }
+.ft-legal a:hover, .ft-legal a:focus-visible { color: var(--gold-hi); background-size: 100% 1px; }
