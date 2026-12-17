@@ -1,0 +1,13 @@
+/* ---- device screens (Learn laptop, Club tablet): films recorded from the game itself, set into the painted devices.
+   Each screen is placed in the painting's own pixel units (--k = one painting pixel), so it sits inside its device
+   at every size and crop. The laptop is painted in perspective, so its screen takes the same perspective. */
+.scr { position: absolute; overflow: hidden; background: #0b1512; }
+.scr > img, .scr > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.scr > video { opacity: 0; transition: opacity 0.9s ease; }
+.scr > video.on { opacity: 1; }
+/* a soft reflection and the dim of a real panel in a lamplit room */
+.scr::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(112deg, rgba(255, 244, 214, 0.10), transparent 30%, transparent 72%, rgba(255, 214, 150, 0.05)); box-shadow: inset 0 0 calc(22 * var(--k)) rgba(0, 0, 0, 0.55); }
+.c-ln-screen { left: calc(246 / 1788 * 100%); top: calc(92 / 880 * 100%); width: calc(696 / 1788 * 100%); height: calc(401 / 880 * 100%); border-radius: calc(5 * var(--k)); transform-origin: 0 0;
+  transform: matrix(1.06898, 0.02457, 0, 1.0217, 0, 0) perspective(calc(1000 * var(--k))) matrix3d(1, 0, -0.09911, 0, 0, 1, 0.03776, 0, 0, 0, 1, 0, 0, 0, 0, 1); }
+.c-cl-screen { left: calc(254 / 1880 * 100%); top: calc(119 / 837 * 100%); width: calc(690 / 1880 * 100%); height: calc(381 / 837 * 100%); border-radius: calc(13 * var(--k)); }
+@media (prefers-reduced-motion: reduce) { .scr > video { display: none; } }
