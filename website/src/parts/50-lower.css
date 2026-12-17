@@ -441,3 +441,7 @@ html:not([lang="en"]) .thumbs .tn { letter-spacing: 0.02em; text-transform: none
 .ft-studio { display: inline-flex; align-items: center; gap: 10px; justify-self: end; margin: 0; }
 .ft-studio img { width: 26px; height: 26px; }
 @media (max-width: 760px) { .ft .lw { grid-template-columns: 1fr; justify-items: center; text-align: center; } .ft-home, .ft-studio { justify-self: center; } }
+/* Privacy Policy and Terms of Use, on their own row under the footer's three columns */
+.ft-legal { grid-column: 1 / -1; justify-self: center; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 28px; font: 500 13px/1.4 var(--ui); letter-spacing: 0.06em; }
+.ft-legal a { color: rgb(var(--ivory-rgb) / 0.78); text-decoration: none; padding-block: 8px; background: linear-gradient(var(--gold), var(--gold)) 0 calc(100% - 6px) / 0 1px no-repeat; transition: color 0.2s, background-size 0.3s; }
+.ft-legal a:hover, .ft-legal a:focus-visible { color: var(--gold-hi); background-size: 100% 1px; }
