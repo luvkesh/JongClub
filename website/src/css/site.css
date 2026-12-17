@@ -438,3 +438,17 @@ html:lang(hi) body * { letter-spacing: normal !important; }
 /* five Learn steps in two columns: the last one sits centred on its own row */
 /* the variation filters wrap two by two on narrow phones, never leaving one alone */
 /* the three family rows open the matching view of all thirty-one */
+
+/* Section menu on phones and tablets (user 2026-12-11): the header's section names open from a menu button below 1024px. */
+#nav-btn { display: none; }
+#nav-btn .shut, #nav-btn[aria-expanded="true"] .open { display: none; }
+#nav-btn[aria-expanded="true"] .shut { display: inline-block; }
+@media (max-width: 1023px) {
+  #nav-btn { display: inline-grid; }
+  .top.nav-open nav { display: flex; flex-direction: column; gap: 0; position: absolute; top: 100%; inset-inline: 0; margin: 0; padding: 8px max(16px, env(safe-area-inset-left, 0px)) 14px; max-height: calc(100dvh - 100%); overflow-y: auto; overscroll-behavior: contain; background: rgb(var(--velvet-rgb) / 0.97); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid rgb(var(--gold-rgb) / 0.32); box-shadow: 0 24px 50px rgba(0, 0, 0, 0.5); }
+  .top.nav-open nav a { display: block; padding: 15px 8px; font-size: 14px; letter-spacing: 0.16em; border-bottom: 1px solid var(--line); }
+  .top.nav-open nav a:last-child { border-bottom: 0; }
+  .top.nav-open nav a::after { left: 8px; right: auto; width: 28px; bottom: 9px; }
+  [dir="rtl"] .top.nav-open nav a::after { left: auto; right: 8px; }
+  .top.nav-open nav a:hover, .top.nav-open nav a.active { background: rgb(var(--gold-rgb) / 0.08); }
+}
