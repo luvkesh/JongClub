@@ -15,7 +15,7 @@
 <header class="top">
   <div class="wrap">
     <a class="brand" href="#top" aria-label="JongClub home"><img class="crest" src="{{CREST_SM}}" alt=""><img class="wm" src="{{WORDMARK}}" alt="JongClub"></a>
-    <nav aria-label="Sections">
+    <nav aria-label="Sections" id="sections-nav">
       <a href="#arrive" data-sec="arrive">The Regulars</a>
       <a href="#learn" data-sec="learn">Learn</a>
       <a href="#play" data-sec="play">Play</a>
@@ -25,6 +25,7 @@
       <a href="#about" data-sec="about">About</a>
     </nav>
     <div class="tools">
+      <button type="button" class="icon-btn" id="nav-btn" aria-controls="sections-nav" aria-expanded="false" aria-label="Sections"><span class="icon open">{{ICON:menu}}</span><span class="icon shut">{{ICON:close}}</span></button>
       <div class="lang">
         <button type="button" class="icon-btn" id="lang-btn" aria-haspopup="true" aria-expanded="false" aria-label="Language"><span class="icon">{{ICON:languages}}</span></button>
         <ul class="lang-menu" id="lang-menu" hidden>
@@ -632,6 +633,17 @@
   }), { rootMargin: '-45% 0px -50% 0px' });
   document.querySelectorAll('main section[id]').forEach((sec) => spy.observe(sec));
 
+  // ---- phones and tablets: the section names open from a menu button
+  const top = document.querySelector('.top'), nbtn = document.getElementById('nav-btn'), nav = document.getElementById('sections-nav');
+  const setNav = (open) => { top.classList.toggle('nav-open', open); nbtn.setAttribute('aria-expanded', String(open)); };
+  nbtn.addEventListener('click', () => { const open = !top.classList.contains('nav-open'); setNav(open); if (open) (nav.querySelector('a.active') || nav.querySelector('a')).focus({ preventScroll: true }); });
+  nav.addEventListener('click', (e) => { if (e.target.closest('a')) setNav(false); });
+  nav.addEventListener('keydown', (e) => { if (e.key === 'Escape' && top.classList.contains('nav-open')) { setNav(false); nbtn.focus(); } });
+  top.addEventListener('focusout', (e) => { if (e.relatedTarget && !top.contains(e.relatedTarget)) setNav(false); });
+  addEventListener('click', (e) => { if (!e.target.closest('#nav-btn, #sections-nav')) setNav(false); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') setNav(false); });
+  matchMedia('(min-width: 1024px)').addEventListener('change', () => setNav(false));
+
   // ---- pictures load two screens ahead of the reader, not at the last moment
   const ahead = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.loading = 'eager'; ahead.unobserve(e.target); } }), { rootMargin: '300% 0px 300% 0px' });
   document.querySelectorAll('img[loading=lazy]').forEach((img) => { if (!img.closest('.at-view') && !img.closest('.thumbs')) ahead.observe(img); });
@@ -789,7 +801,7 @@
 
 <footer class="ft">
   <div class="lw">
-    <a class="ft-home" href="#welcome"><img src="{{CREST_SM}}" alt="" width="36" height="36" loading="lazy"><span>JongClub.com</span></a>
+    <a class="ft-home" href="#welcome"><img src="{{CREST_SM}}" alt="" width="36" height="36" loading="lazy"><span>JongClub</span></a>
     <p class="ft-motto"><span>Learn.</span><span>Play.</span><span>Master.</span></p>
     <p class="ft-studio"><img src="assets/chacklate-mark.svg" alt="" width="28" height="28" loading="lazy"><span>© 2026 {{COMPANY}}</span></p>
   </div>
