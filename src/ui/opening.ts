@@ -27,6 +27,11 @@ export interface OpeningCtx {
   pulseSeat?: (seat: number, n: number) => void;
   /** Receives a stop function: leaving the table mid-ceremony ends it at once, without touching the table. */
   onCancel?: (stop: () => void) => void;
+  /**
+   * Live tables: Roll and Continue press themselves after this many seconds (counted down on the
+   * button), so a player who looked away doesn't hold the whole table at the opening.
+   */
+  autoPressS?: number;
 }
 
 const sum = (v: number[]) => v.reduce((a, b) => a + b, 0);
@@ -117,11 +122,26 @@ export async function runOpening(ctx: OpeningCtx, state: GameState): Promise<voi
       : new Promise<void>((res) => {
           const b = h('button', { class: 'op-act', type: 'button' });
           b.innerHTML = `${icon(ic)}<span>${label}</span>`;
+          let auto = 0;
           const done = () => {
+            window.clearInterval(auto);
             b.remove();
             wake = null;
             res();
           };
+          if (ctx.autoPressS) {
+            // Counted on the wall clock: a busy or backgrounded page runs its timers late.
+            const end = Date.now() + ctx.autoPressS * 1000;
+            const left = h('span', { class: 'op-auto', 'aria-hidden': 'true' });
+            b.append(left);
+            const tick = () => {
+              const n = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+              left.textContent = `${n}`;
+              if (n <= 0) done();
+            };
+            tick();
+            auto = window.setInterval(tick, 250);
+          }
           b.onclick = done;
           wake = done;
           act.append(b);

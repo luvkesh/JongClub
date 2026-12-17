@@ -18,6 +18,7 @@ import { tableFor } from './screens/tables';
 import { block, isBlocked, REPORT_REASONS, type ReportReason } from '../net/safety';
 import { reportPeer } from '../net/cloud';
 import type { Club as ClubT, LobbyTable } from '../net/session';
+import { distinctNames } from '../net/session';
 
 export interface LiveHost {
   club: Club | null;
@@ -376,6 +377,8 @@ export function waitingRoom(host: LiveHost, s: TableSession) {
     }
     const v = varName(t.cfg.variation);
     const seating = s.seating();
+    // The names the game will show: two players with one name (two Guests) become "Guest" and "Guest 2" (session.ts start).
+    const shown = distinctNames(seating.map((p) => p?.who.name));
     const seats = h('ol', { class: 'wr-seats' });
     seating.forEach((p, i) => {
       // Someone else at the table: report or block them; the host can also take them off before the start.
@@ -385,9 +388,9 @@ export function waitingRoom(host: LiveHost, s: TableSession) {
               'span',
               { class: 'wr-tools' },
               s.isHost
-                ? h('button', { class: 'icon-btn wr-tool', title: tr('Remove from this table'), 'aria-label': tr('Remove {name} from this table', { name: p.who.name }), onclick: () => s.remove(p.peer), html: icon('ban') })
+                ? h('button', { class: 'icon-btn wr-tool', title: tr('Remove from this table'), 'aria-label': tr('Remove {name} from this table', { name: shown[i] }), onclick: () => s.remove(p.peer), html: icon('ban') })
                 : null,
-              h('button', { class: 'icon-btn wr-tool', title: tr('Report or block'), 'aria-label': tr('Report or block {name}', { name: p.who.name }), onclick: () => ((sheet = true), reportSheet(card, s, p, () => ((sheet = false), render()), moveOn)), html: icon('flag') }),
+              h('button', { class: 'icon-btn wr-tool', title: tr('Report or block'), 'aria-label': tr('Report or block {name}', { name: shown[i] }), onclick: () => ((sheet = true), reportSheet(card, s, p, () => ((sheet = false), render()), moveOn)), html: icon('flag') }),
             )
           : null;
       seats.append(
@@ -395,7 +398,7 @@ export function waitingRoom(host: LiveHost, s: TableSession) {
           'li',
           { class: p ? 'taken' : 'open' },
           p ? avatarEl(p.who.avatar, p.who.name, 36) : h('div', { class: 'avatar ghost', 'aria-hidden': 'true' }, '·'),
-          h('span', { class: 'wr-name' }, p ? `${p.isMe ? tr('{name} (you)', { name: p.who.name }) : p.who.name}${i === 0 ? ` · ${tr('host')}` : ''}` : tr('Open seat')),
+          h('span', { class: 'wr-name' }, p ? `${p.isMe ? tr('{name} (you)', { name: shown[i] }) : shown[i]}${i === 0 ? ` · ${tr('host')}` : ''}` : tr('Open seat')),
           tools ?? h('span', { class: 'muted small' }, p ? '' : tr('An AI player sits here if nobody joins')),
         ),
       );
@@ -489,7 +492,9 @@ function beginLive(host: LiveHost, s: TableSession, back?: { seat: number; hand:
     link.onSeatLost = (why) => {
       host.suspendMatch();
       if (why === 'moved') watchInstead(host, s);
-      else rejoinSeat(host, s, mine, true);
+      // Cut off and back within the reconnect window: the player never chose to leave, so the seat
+      // comes back at the next hand without asking. Away from a connected page: they say when.
+      else rejoinSeat(host, s, mine, Date.now() - lastCutOff > RECONNECT_GIVE_UP_MS);
     };
   const seated = mine >= 0;
   const opts: MatchOptions = { seed: start.seed, seats, link, mode: t.ranked ? 'ranked' : 'multiplayer', ranked: t.ranked && seated };
@@ -619,6 +624,8 @@ export const RECONNECT_GIVE_UP_MS = 120_000;
 const DROP_GRACE_MS = 2500;
 
 let stopWatch: (() => void) | null = null;
+/** When this device last lost a live table's connection (0: not this session). */
+let lastCutOff = 0;
 
 /**
  * While a live game runs: when this device loses the table, a banner says so and counts down while
@@ -653,6 +660,7 @@ function connectionWatch(host: LiveHost, s: TableSession) {
     const down = now - downSince;
     if (down < DROP_GRACE_MS) return;
     wasDown = true;
+    lastCutOff = now;
     if (down >= RECONNECT_GIVE_UP_MS) {
       stop();
       const code = s.code;

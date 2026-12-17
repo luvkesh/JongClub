@@ -279,6 +279,28 @@ export function callerClip(voice: string, phrase: string): string | undefined {
   return clipNow(loaded.get('callers'), `${voice}|${phrase}`);
 }
 
+/**
+ * The table sound effects as raw mp3 bytes, by pool (clack, wood, metal, felt, table). The
+ * preview build fetches them from the small sfx pack beside the page, so the page itself carries
+ * no inline audio (the host cannot review a page full of embedded media); other builds embed them.
+ */
+export async function sfxBytes(): Promise<Record<string, ArrayBuffer[]>> {
+  if (!SIDECAR) {
+    const { SFX } = await import('./sfx.gen');
+    const bytes = (url: string) => Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (ch) => ch.charCodeAt(0)).buffer;
+    return Object.fromEntries(Object.entries(SFX).map(([pool, urls]) => [pool, urls.map(bytes)]));
+  }
+  const pack = await load('sfx');
+  if (!pack || !(await wholePack(pack))) return {};
+  const out: Record<string, ArrayBuffer[]> = {};
+  for (const [key, [part, off, len]] of Object.entries(pack.index)) {
+    const [pool, i] = key.split('|');
+    (out[pool] ??= [])[Number(i)] = pack.bufs[part]!.slice(off, off + len);
+  }
+  for (const pool of Object.keys(out)) out[pool] = out[pool].filter(Boolean);
+  return out;
+}
+
 /** A caller's clip for a phrase, waiting for the pack if it is still loading (Mei's composed lines). */
 export async function callerClipAsync(voice: string, phrase: string): Promise<string | undefined> {
   if (!SIDECAR) return (await embeddedVoices()).find((v) => v.id === voice)?.clips[phrase];
