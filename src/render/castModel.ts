@@ -157,9 +157,23 @@ export class CastFigure {
       const bent = list.map((mm) => {
         const std = mm as THREE.MeshStandardMaterial;
         if (std.isMeshStandardMaterial) {
-          std.roughness = Math.max(std.roughness, 0.55);
-          std.metalness = Math.min(std.metalness, 0.1);
           if (std.map) std.map.anisotropy = 8;
+          const lens = std.transparent && !std.map?.name && std.opacity < 0.5;
+          if (std.transparent && std.map && !/glass/i.test(std.name)) {
+            // Hair, brows and lashes are cut-out cards: test them rather than blend, so they sort with the face.
+            std.transparent = false;
+            std.alphaTest = 0.35;
+            std.alphaToCoverage = true;
+            std.side = THREE.DoubleSide;
+          } else if (!lens && !/glass/i.test(std.name)) {
+            std.roughness = Math.max(std.roughness, 0.4);
+          }
+          // The club room is dim: lift the model a little with its own colours so faces read across the table.
+          if (std.map && !/glass|eyes/i.test(std.name)) {
+            std.emissiveMap = std.map;
+            std.emissive = new THREE.Color('#ffffff');
+            std.emissiveIntensity = 0.16;
+          }
         }
         const b = bendable(mm, this.u);
         this.mats.push(b);
