@@ -1,13 +1,15 @@
 // Deep retest of 2026-12-11 (after the style guide, online play, full screen and dice changes).
 
+// @ts-expect-error node:fs has no type declarations in this project
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+// @ts-expect-error node:path has no type declarations in this project
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { distinctNames } from '../src/net/session';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const files = (dir: string, ext: RegExp): string[] =>
-  readdirSync(new URL(`../${dir}`, import.meta.url)).flatMap((n) => {
+  readdirSync(new URL(`../${dir}`, import.meta.url)).flatMap((n: string) => {
     const p = join(dir, n);
     return statSync(new URL(`../${p}`, import.meta.url)).isDirectory() ? files(p, ext) : ext.test(n) ? [p] : [];
   });
