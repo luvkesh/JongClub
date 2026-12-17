@@ -3,11 +3,11 @@
 // for a game with your own tiles, in the jeweller's window the tile sets and racks use.
 
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { tableStyle } from '../cosmetics/catalog';
 import { currentTileSet, mix } from './tileFaces';
 import { feltMotif, feltWeave } from './feltPattern';
 import { finishRim, paintFelt } from './tableLook';
+import { buildTableModel } from './tableModel';
 import { jewelStudio, jewelTiles } from './tilePicture';
 
 const W = 480,
@@ -52,26 +52,10 @@ function render(id: string, w: number, h: number) {
     table.add(m);
     return m;
   };
-  // The same proportions as the table in play (table3d.ts buildTable).
-  add(new RoundedBoxGeometry(9.7, 0.36, 9.7, 4, 0.1), rim, 0, -0.2);
-  const RIM_IN = 4.4,
-    RIM_W = 0.45,
-    RIM_H = 0.17,
-    RIM_TOP = 0.1;
-  for (let i = 0; i < 4; i++) {
-    const long = i % 2 === 0;
-    const a = (i * Math.PI) / 2;
-    const off = RIM_IN + RIM_W / 2;
-    add(new RoundedBoxGeometry(long ? (RIM_IN + RIM_W) * 2 : RIM_IN * 2 + 0.02, RIM_H, RIM_W, 3, 0.06), rim, Math.sin(a) * off, RIM_TOP - RIM_H / 2, Math.cos(a) * off, a);
-    add(new THREE.BoxGeometry(off * 2, 0.012, 0.028), trim, Math.sin(a) * off, RIM_TOP + 0.002, Math.cos(a) * off, a);
-    const bead = add(new THREE.CylinderGeometry(0.018, 0.018, RIM_IN * 2, 8), brass, Math.sin(a) * (RIM_IN - 0.005), 0.03, Math.cos(a) * (RIM_IN - 0.005));
-    bead.rotation.set(0, a, Math.PI / 2);
-    const ca = a + Math.PI / 4;
-    const cd = Math.SQRT2 * (RIM_IN + RIM_W / 2);
-    add(new THREE.BoxGeometry(RIM_W * 0.5, 0.02, RIM_W * 0.5), brass, Math.sin(ca) * cd, RIM_TOP + 0.005, Math.cos(ca) * cd, Math.PI / 4);
-  }
-  add(new RoundedBoxGeometry(9.2, 0.42, 9.2, 3, 0.06), rim, 0, -0.55);
-  add(new THREE.BoxGeometry(9.24, 0.025, 9.24), trim, 0, -0.73);
+  // The very table in play (tableModel.ts), in this style's finishes.
+  for (const m of [rim, trim, brass]) m.vertexColors = true;
+  const model = buildTableModel(rim, trim, brass);
+  table.add(model);
 
   // The felt, painted exactly as at the table, with its velvet nap.
   const feltMap = own(new THREE.CanvasTexture(paintFelt(t.felt, feltMotif(t.id), 1024)));
@@ -105,8 +89,8 @@ function render(id: string, w: number, h: number) {
   // In miniature, standing on the plinth.
   const s = 0.104;
   table.scale.setScalar(s);
-  // Standing low on the plinth (the pedestal would sit unseen in the apron's shadow, so it is left out).
-  table.position.y = 0.76 * s;
+  // Standing on its four feet on the plinth.
+  table.position.y = 1.6 * s;
   table.rotation.y = 0.62;
   table.traverse((o) => (o.castShadow = o.receiveShadow = true));
   studio.show(table);

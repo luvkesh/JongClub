@@ -3,12 +3,12 @@
 // change animates naturally (draws slide, discards arc, calls regroup).
 
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { tileGeometry } from './tileShape';
 import type { GameState } from '../engine/state';
 import { TILE_ID_COUNT, kindOfTileId, WINDS, compareTiles, type HandSort, type Tile, type Wind } from '../engine/tiles';
 import { feltMotif, feltWeave } from './feltPattern';
 import { finishRim, paintFelt } from './tableLook';
+import { buildTableModel, shadedCopy } from './tableModel';
 import { TILE_SET, drawFace, dropFace, faceDetail, faceUrl, mix, setFaceDetail, setTileSet as setFaceSet, warmFaceUrls } from './tileFaces';
 import { handTileScale, reduceMotionSetting } from './tileAccess';
 import { environmentStyle, tableStyle, type AvatarSpec, type EnvironmentStyle } from '../cosmetics/catalog';
@@ -342,6 +342,10 @@ export class TableRenderer {
   private rimMat!: THREE.MeshPhysicalMaterial;
   /** The inlay line along the rim and the trim on the apron: brass, or dark lacquer on a gilded rim. */
   private trimMat!: THREE.MeshStandardMaterial;
+  /** The table's own copies of the rim, trim and brass finishes, carrying its baked shade. */
+  private tableWood!: ReturnType<typeof shadedCopy<THREE.MeshPhysicalMaterial>>;
+  private tableTrim!: ReturnType<typeof shadedCopy<THREE.MeshStandardMaterial>>;
+  private tableBrass!: ReturnType<typeof shadedCopy<THREE.MeshStandardMaterial>>;
   private hemi!: THREE.HemisphereLight;
   private keyLight!: THREE.SpotLight;
   private fillLight!: THREE.DirectionalLight;
@@ -518,7 +522,8 @@ export class TableRenderer {
     this.scene.fog = new THREE.Fog('#0b0f0d', 16, 34);
 
     this.fx = new Effects(this.scene);
-    this.backdrop = new Backdrop(this.q.paint);
+    this.backdrop = new Backdrop(this.q.paint, this.q, this.renderer.capabilities.getMaxAnisotropy());
+    this.backdrop.onBaked = (room) => this.room.setBakedLight(room);
     this.room = new Room(this.q);
     this.scene.add(this.room.group);
     this.buildLights();
@@ -648,74 +653,17 @@ export class TableRenderer {
   }
 
   private buildTable() {
-    // Lacquered table: a deep base, a raised rim with a brass inlay, an apron and a turned pedestal.
+    // Lacquered table: a waisted table with a brass-strung rim, cusped aprons and hoof feet.
     const wood = new THREE.MeshPhysicalMaterial({ color: '#3b2416', roughness: 0.42, metalness: 0.05, clearcoat: 0.6, clearcoatRoughness: 0.2 });
     this.rimMat = wood;
     const brass = this.room.brass;
     this.trimMat = new THREE.MeshStandardMaterial({ color: '#c9a46a', metalness: 1, roughness: 0.3 });
-    const base = new THREE.Mesh(new RoundedBoxGeometry(9.7, 0.36, 9.7, 4, 0.1), wood);
-    base.position.y = -0.2;
-    base.receiveShadow = true;
-    base.castShadow = true;
-    this.scene.add(base);
-    // Raised rim: four rounded bars around the felt, thick and glossy.
-    const RIM_IN = 4.4,
-      RIM_W = 0.45,
-      RIM_H = 0.17,
-      RIM_TOP = 0.1;
-    for (let i = 0; i < 4; i++) {
-      const long = i % 2 === 0;
-      const bar = new THREE.Mesh(new RoundedBoxGeometry(long ? (RIM_IN + RIM_W) * 2 : RIM_IN * 2 + 0.02, RIM_H, RIM_W, 3, 0.06), wood);
-      const off = RIM_IN + RIM_W / 2;
-      const a = (i * Math.PI) / 2;
-      bar.position.set(Math.sin(a) * off, RIM_TOP - RIM_H / 2, Math.cos(a) * off);
-      bar.rotation.y = a;
-      bar.castShadow = true;
-      bar.receiveShadow = true;
-      this.scene.add(bar);
-      // Brass inlay line along the middle of the rim.
-      const inlay = new THREE.Mesh(new THREE.BoxGeometry(off * 2, 0.012, 0.028), this.trimMat);
-      inlay.position.set(Math.sin(a) * off, RIM_TOP + 0.002, Math.cos(a) * off);
-      inlay.rotation.y = a;
-      this.scene.add(inlay);
-      // A fine brass bead where the felt meets the rim.
-      const bead = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, RIM_IN * 2, 8), brass);
-      bead.rotation.z = Math.PI / 2;
-      bead.rotation.y = a;
-      bead.position.set(Math.sin(a) * (RIM_IN - 0.005), 0.03, Math.cos(a) * (RIM_IN - 0.005));
-      this.scene.add(bead);
-      // Brass corner caps.
-      const corner = new THREE.Mesh(new THREE.BoxGeometry(RIM_W * 0.5, 0.02, RIM_W * 0.5), brass);
-      const ca = a + Math.PI / 4;
-      const cd = Math.SQRT2 * (RIM_IN + RIM_W / 2);
-      corner.position.set(Math.sin(ca) * cd, RIM_TOP + 0.005, Math.cos(ca) * cd);
-      corner.rotation.y = Math.PI / 4;
-      this.scene.add(corner);
-    }
-    // Apron with a brass trim line, then the pedestal and its brass foot.
-    const apron = new THREE.Mesh(new RoundedBoxGeometry(9.2, 0.42, 9.2, 3, 0.06), wood);
-    apron.position.y = -0.55;
-    apron.castShadow = true;
-    this.scene.add(apron);
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(9.24, 0.025, 9.24), this.trimMat);
-    trim.position.y = -0.73;
-    this.scene.add(trim);
-    const profile = [
-      [1.5, -1.6],
-      [1.55, -1.52],
-      [1.1, -1.42],
-      [0.62, -1.2],
-      [0.5, -0.95],
-      [0.62, -0.8],
-      [1.0, -0.74],
-    ].map(([x, y]) => new THREE.Vector2(x, y));
-    const pedestal = new THREE.Mesh(new THREE.LatheGeometry(profile, 40), wood);
-    pedestal.castShadow = true;
-    this.scene.add(pedestal);
-    const foot = new THREE.Mesh(new THREE.TorusGeometry(1.52, 0.03, 8, 64), brass);
-    foot.rotation.x = Math.PI / 2;
-    foot.position.y = -1.5;
-    this.scene.add(foot);
+    // The table itself is Blender's model (tableModel.ts), in its own copies of the finishes so the
+    // baked shade in its mouldings does not reach the racks.
+    this.tableWood = shadedCopy(wood);
+    this.tableTrim = shadedCopy(this.trimMat);
+    this.tableBrass = shadedCopy(brass);
+    this.scene.add(buildTableModel(this.tableWood.material, this.tableTrim.material, this.tableBrass.material));
 
     // Felt: each variation brings its own colour (Classic Green, Tokyo Night).
     // Velvet sheen on the felt only where the GPU has room for it: the felt covers most of the screen.
@@ -1027,6 +975,8 @@ export class TableRenderer {
     this.tableId = t.id;
     this.setFelt(t.felt);
     finishRim(this.rimMat, this.trimMat, t);
+    this.tableWood.sync();
+    this.tableTrim.sync();
   }
 
   /** The equipped table id ('' until setTableStyle is called). */
