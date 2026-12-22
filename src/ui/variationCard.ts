@@ -116,7 +116,7 @@ export function specialTiles(p: RuleProfile): Special[] {
   if (p.nukiDora) out.push({ tiles: [t(30, { glow: true })], label: 'Kita' });
   const w = p.naturalWild;
   if (w) {
-    const label = `${w.name} · ${tr('Wild')}`;
+    const label = `${tr(w.name)} · ${tr('Wild')}`;
     if (w.pick === 'next') out.push({ tiles: [t(22), 'arrow', t(23, { glow: true })], label });
     else if (w.pick === 'same') out.push({ tiles: [t(23, { glow: true })], label });
     else out.push({ tiles: [t(w.pick, { glow: true })], label });
