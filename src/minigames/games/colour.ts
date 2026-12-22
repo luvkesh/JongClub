@@ -309,6 +309,8 @@ class ColourSession implements MiniSession {
     this.hintIds = m;
     this.refresh();
     window.setTimeout(() => {
+      // Only this hint's own timer puts it out (a newer hint keeps its full time).
+      if (this.hintIds !== m) return;
       this.hintIds = [];
       if (!this.ended) this.refresh();
     }, 2400);

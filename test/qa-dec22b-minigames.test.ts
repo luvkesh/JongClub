@@ -320,3 +320,19 @@ describe('best times are compared in the whole seconds they are kept in', () => 
     expect(o2.best.seconds).toBe(58);
   });
 });
+
+describe('a second hint keeps its full time', () => {
+  for (const id of ['colour', 'chain'])
+    it(`${id}: the first hint's timer does not put out the second`, async () => {
+      const r = start(id, 'easy', 5);
+      const lit = () => r.board.ids().filter((t) => r.board.look(t) === 'hint').length;
+      expect(r.s.hint!()).toBe(true);
+      await vi.advanceTimersByTimeAsync(1500);
+      expect(r.s.hint!()).toBe(true);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(lit()).toBeGreaterThan(0);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(lit()).toBe(0);
+      r.s.dispose();
+    });
+});
