@@ -30,6 +30,8 @@ function sheet(ctx: AppCtx, cls: string, label: string, ...kids: (Node | null)[]
 
 /** A small toast that says what was earned. */
 export function toastPoints(n: number, what: string) {
+  // A second tap on a reward already collected pays 0: say nothing rather than "+0 JP".
+  if (!(n > 0)) return;
   const t = h('div', { class: 'ec-toast', role: 'status' }, h('span', { class: 'ec-coin', html: glyph('coin') }), h('b', {}, `+${fmt(n)} JP`), h('span', {}, what));
   document.body.append(t);
   window.setTimeout(() => t.classList.add('out'), 2400);
