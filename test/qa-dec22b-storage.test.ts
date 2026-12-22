@@ -12,6 +12,7 @@ const { loadReplays, saveReplay, renameMe } = await import('../src/net/replay');
 const { loadTournament } = await import('../src/ui/compete');
 const { loadLadder, sortLadder, recordLadder, LADDER_KEY } = await import('../src/club/ladder');
 const { clubsBackend } = await import('../src/club/privateClubs');
+const { tabIdentity } = await import('../src/net/cloud');
 const { loadPrefs } = await import('../src/ui/screens/minigames');
 const { loadDrills, recordAnswer, dueItems, accuracy } = await import('../src/learn/drillSchedule');
 
@@ -77,5 +78,24 @@ describe('private clubs kept on this device', () => {
     store.set('jongclub.clubs.v1', JSON.stringify({ clubs: [null, { id: 'c1', name: 'Old', memberIds: [], created: '2026-01-01' }, { id: 'c2' }], results: { c1: [null, { id: 'guest', week: 'x' }], c2: 5 } }));
     const list = await clubsBackend().list(new Date('2026-12-22T12:00:00Z'));
     expect(list.map((c) => c.id)).toEqual(['c1']);
+  });
+});
+
+describe("this tab's online identity", () => {
+  it('a damaged saved identity is replaced, not used', () => {
+    const ss = new Map<string, string>();
+    (globalThis as { sessionStorage?: unknown }).sessionStorage = { getItem: (k: string) => ss.get(k) ?? null, setItem: (k: string, v: string) => void ss.set(k, v), removeItem: (k: string) => void ss.delete(k) };
+    try {
+      for (const bad of ['null', '5', '{"peer":3}', '[]']) {
+        ss.set('jongclub.cloud.peer.v1', bad);
+        const id = tabIdentity();
+        expect(typeof id.peer).toBe('string');
+        expect(id.key.length).toBeGreaterThan(8);
+      }
+      const keep = tabIdentity();
+      expect(tabIdentity()).toEqual(keep);
+    } finally {
+      delete (globalThis as { sessionStorage?: unknown }).sessionStorage;
+    }
   });
 });

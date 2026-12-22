@@ -31,11 +31,13 @@ const rand = (n: number) => {
 };
 
 /** This tab's peer label and resume key (kept for the tab's life, so a reload keeps the seat). */
-function tabIdentity(): { peer: string; key: string } {
+export function tabIdentity(): { peer: string; key: string } {
   const KEY = 'jongclub.cloud.peer.v1';
   try {
     const raw = globalThis.sessionStorage?.getItem(KEY);
-    if (raw) return JSON.parse(raw);
+    const v = raw ? JSON.parse(raw) : null;
+    // A damaged entry is replaced: a null here stopped every online table from connecting in this tab.
+    if (v && typeof v.peer === 'string' && v.peer && typeof v.key === 'string' && v.key) return { peer: v.peer, key: v.key };
   } catch {
     /* no session storage */
   }
