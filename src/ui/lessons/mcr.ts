@@ -18,7 +18,7 @@ export const mcrLesson: Lesson = {
     S('Some patterns', 'Here are a few to aim for. Mixed triple chow, the same run in all three suits, is eight. Mixed shifted chows is six. Half flush is six, and full flush is twenty-four. All chows is two. And a concealed hand, won on a discard, is two.', { tiles: ['234m', '234p', '234s'] }),
     S('No double counting', 'One golden rule. A big pattern never also scores the smaller patterns already inside it. Full flush, for example, already means no honours, so you don’t count both. The score card does this for you.', { tiles: ['123s', '456s', '789s', '111s', '55s'] }),
     S('Who pays', 'Every other player pays the winner a base of eight. On a discard, the discarder also pays the hand’s fan. On a self-draw, everyone does.', { tiles: ['5p'] }),
-    S('An example', 'Same run in three suits, all chows, no calls, and you win on a discard. Mixed triple chow, eight. All chows, two. Concealed hand, two. No honours, one. Thirteen fan. The discarder pays eight plus thirteen, twenty-one, and the others pay eight each.', { tiles: ['234m', '234p', '234s', '789s', '55p'] }),
+    S('An example', 'Same run in three suits, all chows, no calls, and you win on a discard. Mixed triple chow, eight. All chows, two. Concealed hand, two. All chows already means no honours, so that one isn’t added. Twelve fan. The discarder pays eight plus twelve, twenty, and the others pay eight each.', { tiles: ['234m', '234p', '234s', '789s', '55p'] }),
     S('Our table', 'JongClub plays the main fan list, knitted hands included. Only Last Tile, for winning on the fourth copy of a tile, isn’t scored. For practice, the host can drop the eight fan minimum. Now, shall we try your test?', { board: 'seats' }),
   ],
   quiz: [

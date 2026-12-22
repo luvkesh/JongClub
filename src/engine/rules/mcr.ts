@@ -119,7 +119,8 @@ const EXCLUDES: Record<string, string[]> = {
   'Seven Shifted Pairs': ['Full Flush', 'Seven Pairs', 'Concealed Hand', 'Single Wait', 'No Honours', 'One Voided Suit'],
   'Thirteen Orphans': ['All Types', 'Concealed Hand', 'Fully Concealed Hand', 'Single Wait', 'All Terminals and Honours'],
   'All Terminals': ['All Pungs', 'Outside Hand', 'Pung of Terminals or Honours', 'No Honours', 'All Terminals and Honours', 'Double Pung'],
-  'Little Four Winds': ['Big Three Winds', 'Pung of Terminals or Honours'],
+  // Its three wind pungs score no Pung of Terminals or Honours (left out where they are scored, below).
+  'Little Four Winds': ['Big Three Winds'],
   'Little Three Dragons': ['Two Dragon Pungs', 'Dragon Pung'],
   'All Honours': ['All Pungs', 'Outside Hand', 'Pung of Terminals or Honours', 'All Terminals and Honours'],
   'Four Concealed Pungs': ['All Pungs', 'Three Concealed Pungs', 'Two Concealed Pungs', 'Concealed Hand'],
@@ -149,7 +150,8 @@ const EXCLUDES: Record<string, string[]> = {
   'Two Melded Kongs': ['Melded Kong'],
   'Two Concealed Kongs': ['Concealed Kong'],
   'Triple Pung': ['Double Pung'],
-  'Big Three Winds': ['Pung of Terminals or Honours'],
+  'All Simples': ['No Honours'],
+  'All Chows': ['No Honours'],
 };
 
 type Set = { type: 'pung' | 'chow' | 'kong'; kind: number; concealed: boolean; exposed: boolean };
@@ -354,6 +356,8 @@ export function mcrScore(ctx: ScoringContext): HandScore {
     if (pungs.some((p) => p.kind === windKind(ctx.seatWind))) add('Seat Wind', 2);
     for (const p of pungs) {
       const valueWind = p.kind === windKind(ctx.prevailingWind) || p.kind === windKind(ctx.seatWind);
+      // Big Three Winds and Little Four Winds include their wind pungs (a terminal pung beside them still scores).
+      if (isWind(p.kind) && windP.length >= 3) continue;
       if ((isTerminal(p.kind) || isWind(p.kind)) && !valueWind) add('Pung of Terminals or Honours', 1);
     }
 
