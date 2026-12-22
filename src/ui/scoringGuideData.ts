@@ -160,7 +160,9 @@ function winLines(p: RuleProfile, unit: string): string[] {
   if (p.missingSuit) out.push(tr('Your winning hand must be missing one suit entirely.'));
   if (p.yakuRequired) out.push(tr('You also need at least one yaku (a scoring pattern). Riichi, a concealed self-draw or all simples are the easiest.'));
   if (p.yakuRequired) out.push(tr('Closed means no sets claimed. A closed hand may still win on a discard (ron).'));
-  if (p.wilds) out.push(choice(p, 'cleanBonus') === 'off' ? tr('Jokers can stand in for tiles in sets.') : tr('Jokers can stand in for tiles in sets. A hand won without any scores a bonus.'));
+  // Only Kolkata and Vietnamese tables score a hand won without jokers (goulash jokers add none).
+  const cleanBonus = (family(p) === 'indian' || family(p) === 'vietnamese') && choice(p, 'cleanBonus') !== 'off';
+  if (p.wilds) out.push(cleanBonus ? tr('Jokers can stand in for tiles in sets. A hand won without any scores a bonus.') : tr('Jokers can stand in for tiles in sets.'));
   if (p.yakuRequired || family(p) === 'mcr') {
     // The yaku line (Riichi) or the payment line (MCR's 8 fan) says what a win needs.
   } else if (p.minValue > 0) out.push(tr('You need at least {n} {unit} to declare a win.', { n: p.minValue, unit }));
@@ -232,7 +234,9 @@ function classicGuide(p: RuleProfile, unit: string): Guide {
     unit,
     win: winLines(p, unit),
     // Hong Kong pays on the half-spicy table: doubling only up to four faan, then half steps.
-    pay: hk
+    pay: choice(p, 'payout') === 'equal'
+      ? tr('Each faan doubles the payment, up to the limit of {limit} faan. Every other player pays the same, on a discard or a self-draw.', { limit })
+      : hk
       ? tr('Up to four faan, each faan doubles the payment; after that it rises by half steps, up to the limit of {limit} faan. On a discard the discarder pays the most; a self-draw is paid by everyone.', { limit })
       : tr('Each faan doubles the payment, up to the limit of {limit} faan. On a discard the discarder pays the most; a self-draw is paid by everyone.', { limit }),
     sections,
@@ -387,7 +391,14 @@ function singaporeGuide(p: RuleProfile, unit: string): Guide {
       ],
     },
   ];
-  return { unit, win: winLines(p, unit), pay: tr('Each tai doubles the payment, up to the cap of {cap} tai. Animal pairs and kongs also pay on the spot.', { cap }), sections };
+  // Bites and kong money are house rules: say they pay on the spot only when the table keeps them.
+  const bites = choice(p, 'bites') !== 'off';
+  const kongs = choice(p, 'kongMoney') !== 'off';
+  const pay =
+    bites && kongs
+      ? tr('Each tai doubles the payment, up to the cap of {cap} tai. Animal pairs and kongs also pay on the spot.', { cap })
+      : [tr('Each tai doubles the payment, up to the cap of {cap} tai.', { cap }), bites ? tr('Animal pairs also pay on the spot.') : kongs ? tr('Kongs also pay on the spot.') : ''].filter(Boolean).join(' ');
+  return { unit, win: winLines(p, unit), pay, sections };
 }
 
 function vietnameseGuide(p: RuleProfile, unit: string): Guide {
@@ -428,7 +439,9 @@ function mcrGuide(p: RuleProfile, unit: string): Guide {
   return {
     unit,
     win: winLines(p, unit),
-    pay: tr('Add up the fan; you need 8 to win (flowers don’t count toward it). The discarder pays the fan plus 8, the others 8 each; a self-draw is paid fan plus 8 by everyone.'),
+    pay: minToWin(p) > 0
+      ? tr('Add up the fan; you need 8 to win (flowers don’t count toward it). The discarder pays the fan plus 8, the others 8 each; a self-draw is paid fan plus 8 by everyone.')
+      : tr('Add up the fan; at this table any complete hand may win. The discarder pays the fan plus 8, the others 8 each; a self-draw is paid fan plus 8 by everyone.'),
     sections: [
       {
         title: tr('Mixed hands'),
@@ -557,6 +570,52 @@ function koreanGuide(p: RuleProfile, unit: string): Guide {
       },
     ],
   };
+}
+
+/**
+ * The least a hand must score to win at this table, in the table's unit. MCR and EMA keep
+ * it in their own house rule (minFan, 8 by default) rather than in minValue.
+ */
+export function minToWin(p: RuleProfile): number {
+  if (family(p) === 'mcr') return Number(choice(p, 'minFan') ?? 8);
+  return p.minValue;
+}
+
+/**
+ * The guide lines a won hand's score lines stand for. The hand result names some lines
+ * more exactly than the guide ("Red Dragon pung", "Seat season", "Dealer streak × 2"),
+ * and a few families word the same line differently, so each score line also marks the
+ * guide line it belongs to.
+ */
+const MARK_ALIAS: Record<string, string[]> = {
+  'Win on a kong replacement': ['Win after Kong'],
+  'Robbing the kong': ['Robbing the Kong'],
+  'Last tile of the wall': ['Last tile'],
+  'Last discard': ['Last tile self-draw'],
+  'All four flowers': ['All four plants'],
+  'All four seasons': ['All four plants'],
+  'Full set of plants': ['All four plants'],
+  'Full set of seasons': ['All four plants'],
+  'Seat season': ['Seat flower'],
+  Mouse: ['Cat'],
+  Rooster: ['Cat'],
+  Centipede: ['Cat'],
+  Haitei: ['Haitei / Houtei'],
+  Houtei: ['Haitei / Houtei'],
+  'Four concealed pungs': ['Three concealed pungs'],
+  'Five concealed pungs': ['Three concealed pungs'],
+};
+export function guideMarks(scored: string[]): Set<string> {
+  const out = new Set<string>();
+  for (const raw of scored) {
+    const n = raw.replace(/ × \d+$/, '');
+    out.add(n);
+    for (const a of MARK_ALIAS[n] ?? []) out.add(a);
+    if (/^(Red|Green|White) Dragon pung$/.test(n)) out.add('Dragon pung');
+    if (n.startsWith('Yakuhai: ')) out.add('Yakuhai');
+    if (n.startsWith('Dealer streak')) out.add('Dealer');
+  }
+  return out;
 }
 
 /** The guide for the table being played (house rules applied). */

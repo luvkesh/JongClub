@@ -11,7 +11,7 @@ import type { RuleProfile } from '../engine/rules/types';
 import { ANIMAL_BASE, FLOWER_BASE, JOKER_KIND, isAnimal, isTypedJoker, kindOfTileId } from '../engine/tiles';
 import { h, tileImg } from './dom';
 import { icon } from './icons';
-import { guideFor } from './scoringGuideData';
+import { guideFor, minToWin } from './scoringGuideData';
 import { tr } from '../i18n';
 
 interface T {
@@ -213,7 +213,7 @@ function stats(p: RuleProfile): HTMLElement {
   const total = p.tileKinds.length * p.copiesPerKind + (p.flowers ? 8 : 0) + (p.jokers ?? 0) + (p.extraTiles?.length ?? 0);
   const stat = (ico: string, value: string, sub: string, label: string) =>
     h('li', { class: 'vc-stat' }, h('span', { class: 'vc-stat-ico', html: icon(ico) }), h('span', { class: 'vc-stat-v' }, value, sub ? h('small', {}, sub) : null), h('span', { class: 'vc-stat-l' }, label));
-  const win = p.card ? stat('card', tr('Card'), '', tr('To win')) : p.minValue > 0 ? stat('trophy', String(p.minValue), unit, tr('To win')) : stat('trophy', tr('Any'), '', tr('To win'));
+  const win = p.card ? stat('card', tr('Card'), '', tr('To win')) : minToWin(p) > 0 ? stat('trophy', String(minToWin(p)), unit, tr('To win')) : stat('trophy', tr('Any'), '', tr('To win'));
   return h('ul', { class: 'vc-stats' }, stat('people', String(p.players), '', tr('Players')), stat('hand', String(p.handSize), '', tr('Tiles in hand')), stat('wall', String(total), '', tr('Tile set')), win);
 }
 
