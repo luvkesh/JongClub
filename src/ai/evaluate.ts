@@ -108,15 +108,20 @@ export function evaluateDiscards(game: MahjongGame, seat: number): DiscardEval[]
   const voidKind = voidSuit(game, seat);
   const inexact = approxShapes(rules);
   const big = !!game.profile.big;
+  // Special shapes the AI tracks (knitted hands, mixed sets, knits...) can take tiles of other suits
+  // than those held: while one of them is as near as the hand's best, any kind may help it.
+  const specials = card ? [] : (rules.special ?? []).filter((sp) => sp.ai && !sp.uses);
+  const specialNear = (s: number) => specials.some((sp) => (!sp.bound || sp.bound(counts, melds) - wilds.length <= s) && sp.shanten(counts, melds) - wilds.length <= s);
   for (let k = 0; k < KIND_COUNT; k++) {
     if (!counts[k]) continue;
     counts[k]--;
     const s = shanten(counts, melds, rules);
     let uke = 0;
     const improvers: number[] = [];
+    const wide = anyKind || specialNear(s);
     for (let j = 0; j < KIND_COUNT; j++) {
       if (!unseen[j] || counts[j] >= 4) continue;
-      if (!touches[j] && !anyKind && !(orphans && isTerminalOrHonor(j))) continue;
+      if (!touches[j] && !wide && !(orphans && isTerminalOrHonor(j))) continue;
       counts[j]++;
       if (shanten(counts, melds, rules) < s) {
         uke += unseen[j];
