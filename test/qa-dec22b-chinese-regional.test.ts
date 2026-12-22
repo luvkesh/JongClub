@@ -8,7 +8,8 @@ import { getProfile, withHouseRules } from '../src/engine/rules';
 import { parseKinds } from '../src/engine/tiles';
 import { rig, total } from './helpers/qaRig';
 import { calculate, handNow } from '../src/ai/handScore';
-import { shapeWaits } from '../src/ai/evaluate';
+import { shapeWaits, unseenCounts } from '../src/ai/evaluate';
+import { tileSetLine } from '../src/ui/social';
 
 const game = (id: string, house: Record<string, string> = {}, seed = 7) => {
   const g = new MahjongGame(withHouseRules(getProfile(id)!, house), ['A', 'B', 'C', 'D'], seed);
@@ -62,5 +63,19 @@ describe('waits on a wild', () => {
     if (now.state !== 'ready') throw new Error(now.state);
     expect(now.waits.length).toBeGreaterThan(0);
     expect(now.waits.every((w) => ok(w.kind))).toBe(true);
+  });
+});
+
+describe('Wuhan tile set', () => {
+  it('the table rules line counts 108 suit tiles and 4 Red Dragons, not 112 suit tiles', () => {
+    const line = tileSetLine(getProfile('wuhan')!);
+    expect(line).toContain('112 tiles');
+    expect(line).toContain('108 suit tiles');
+    expect(line).toContain('4 Red Dragons');
+    expect(tileSetLine(getProfile('sichuan')!)).toBe('108 tiles: 108 suit tiles (no winds or dragons). Hands of 13 tiles.');
+  });
+  it('the AI never counts a Red Dragon as a tile still to come into a hand', () => {
+    const g = game('wuhan');
+    expect(unseenCounts(g, 0)[31]).toBe(0);
   });
 });

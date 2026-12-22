@@ -39,7 +39,8 @@ export function unseenCounts(game: MahjongGame, seat: number): number[] {
   }
   // Kinds missing from a reduced set (three-player Korean's Characters 2–8) are never unseen.
   const set = game.profile.tileKinds;
-  return seen.map((n, k) => (set.length < KIND_COUNT && !set.includes(k) ? 0 : Math.max(0, game.profile.copiesPerKind - n)));
+  // Nor are bonus kinds, set aside when drawn (Wuhan's Red Dragons).
+  return seen.map((n, k) => ((set.length < KIND_COUNT && !set.includes(k)) || game.isBonus(k) ? 0 : Math.max(0, game.profile.copiesPerKind - n)));
 }
 
 export function isValueHonor(game: MahjongGame, seat: number, kind: number) {
