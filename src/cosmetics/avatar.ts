@@ -2,7 +2,7 @@
 // as an SVG string so it works in the DOM, as a data URL, and as a 3D sprite.
 // Purely cosmetic.
 
-import { SKIN_TONES, type AvatarSpec } from './catalog';
+import { DEFAULT_AVATAR, SKIN_TONES, type AvatarSpec } from './catalog';
 import { SEASON_FRAME_RINGS } from './seasonal';
 import { tr } from '../i18n';
 
@@ -39,11 +39,43 @@ export const FRAMES: Record<string, [string, string, string]> = {
   ...SEASON_FRAME_RINGS,
 };
 
+const COLOR_KEYS = new Set(['hairColor', 'outfitColor', 'eyeColor', 'wearColor']);
+const SAFE_COLOR = /^#[0-9a-fA-F]{3,8}$/;
+const SAFE_WORD = /^[a-z][a-zA-Z0-9-]{0,31}$/;
+
+/**
+ * A look that came from somewhere we do not control (another player's presence, a table's start
+ * message, saved data) made safe to draw: colours must be hex (they go into SVG markup as they
+ * are), style names must be plain words that are not Object.prototype keys (they index lookup
+ * tables), and unknown keys are dropped. Key order is kept, so a cast look still matches itself.
+ * Returns undefined for anything that is not an object.
+ */
+export function cleanAvatar(raw: unknown): AvatarSpec | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!Object.prototype.hasOwnProperty.call(DEFAULT_AVATAR, k) && !OPTIONAL_KEYS.has(k)) continue;
+    if (k === 'skin') {
+      if (typeof v === 'number' && Number.isFinite(v)) out.skin = Math.max(0, Math.min(SKIN_TONES.length - 1, v | 0));
+    } else if (k === 'turtleneck') {
+      if (typeof v === 'boolean') out.turtleneck = v;
+    } else if (COLOR_KEYS.has(k)) {
+      if (typeof v === 'string' && SAFE_COLOR.test(v)) out[k] = v;
+    } else if (typeof v === 'string' && SAFE_WORD.test(v) && !(v in Object.prototype)) out[k] = v;
+  }
+  for (const [k, v] of Object.entries(DEFAULT_AVATAR)) if (out[k] === undefined) out[k] = v;
+  return out as unknown as AvatarSpec;
+}
+
+const OPTIONAL_KEYS = new Set(['hairPart', 'face', 'eyes', 'eyeColor', 'brows', 'nose', 'lips', 'facialHair', 'eyewear', 'headwear', 'wearColor', 'garment', 'badge', 'hairBun', 'turtleneck']);
+
 /**
  * An avatar bust as an SVG string: head and shoulders inside a circle, with
  * the chosen skin, hair, outfit, accessory and frame.
  */
 export function avatarSvg(spec: AvatarSpec, size = 64): string {
+  // Looks can come from other players: never put their raw strings into markup.
+  spec = cleanAvatar(spec) ?? DEFAULT_AVATAR;
   const id = `av${++uid}`;
   const skin = SKIN_TONES[Math.max(0, Math.min(SKIN_TONES.length - 1, spec.skin | 0))] ?? '#eac3a1';
   const skinShade = shade(skin, 0.14);
