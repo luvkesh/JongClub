@@ -427,6 +427,7 @@ export function demoPic(kind: DemoKind, labels: boolean): HTMLElement {
     const paused = wrap.classList.toggle('paused');
     for (const a of wrap.getAnimations({ subtree: true })) if (a instanceof Animation && !(a instanceof CSSAnimation)) paused ? a.pause() : a.play();
   };
+  playToggleKeys(wrap);
   return wrap;
 }
 
@@ -441,6 +442,16 @@ const clipUrl = (name: string) => {
   }
 };
 
+/** Keyboard users can pause and play a moving picture too: Tab to it, then Enter or Space. */
+function playToggleKeys(el: HTMLElement) {
+  el.tabIndex = 0;
+  el.addEventListener('keydown', (e) => {
+    if (e.target !== el || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    el.click();
+  });
+}
+
 /** A looping, silent clip filmed at the 3D table. If it can't load (offline, a single-file build), the moving demo stands in. */
 export function videoPic(name: string, labels: boolean, fallback?: DemoKind, caption?: string): HTMLElement {
   const wrap = h('div', { class: 'lesson-pic video-pic' });
@@ -449,16 +460,18 @@ export function videoPic(name: string, labels: boolean, fallback?: DemoKind, cap
   const last = h('source', { src: mp4, type: 'video/mp4' });
   const v = h(
     'video',
-    { class: 'lv-video', poster: mp4.replace(/\.mp4$/, '.jpg'), muted: true, loop: true, playsinline: true, autoplay: true, preload: 'auto', 'aria-label': caption ? lt(caption) : lt('A clip from the table') },
+    // Reduce motion: the clip waits on its poster until it is tapped (or Enter is pressed on it).
+    { class: 'lv-video', poster: mp4.replace(/\.mp4$/, '.jpg'), muted: true, loop: true, playsinline: true, autoplay: !reduced(), preload: 'auto', 'aria-label': caption ? lt(caption) : lt('A clip from the table') },
     h('source', { src: mp4.replace(/\.mp4$/, '.webm'), type: 'video/webm; codecs="vp9"' }),
     last,
   ) as HTMLVideoElement;
   v.muted = true;
   last.addEventListener('error', () => fallback && wrap.replaceWith(demoPic(fallback, labels)));
   // Autoplay can stall on an element built off-page: start it once it is on screen.
-  window.setTimeout(() => v.isConnected && v.paused && void v.play().catch(() => {}), 50);
+  if (!reduced()) window.setTimeout(() => v.isConnected && v.paused && void v.play().catch(() => {}), 50);
   // Tap to pause or play.
   v.onclick = () => (v.paused ? void v.play().catch(() => {}) : v.pause());
+  playToggleKeys(v);
   wrap.append(h('div', { class: 'demo-frame' }, v, h('span', { class: 'demo-badge' }, lt('At the table'))));
   if (caption) wrap.append(h('p', { class: 'lv-caption' }, lt(caption)));
   return wrap;

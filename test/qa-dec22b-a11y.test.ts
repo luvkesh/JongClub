@@ -142,3 +142,16 @@ describe('Reduce motion reaches scripted scrolls', () => {
     expect(read('src/ui/academy.ts')).not.toMatch(/!matchMedia\('\(prefers-reduced-motion: reduce\)'\)\.matches\) \{/);
   });
 });
+
+describe('lesson pictures that move', () => {
+  const v = read('src/ui/lessonVisuals.ts');
+  it('the filmed clip does not autoplay with Reduce motion (it looped forever regardless)', () => {
+    expect(v).toMatch(/autoplay: !reduced\(\)/);
+    expect(v).toMatch(/if \(!reduced\(\)\) window\.setTimeout\(\(\) => v\.isConnected && v\.paused/);
+  });
+  it('demos and clips can be paused from the keyboard, not only by a tap', () => {
+    expect(v).toMatch(/function playToggleKeys\(el: HTMLElement\) \{\s*el\.tabIndex = 0;/);
+    expect(v).toMatch(/playToggleKeys\(wrap\);/);
+    expect(v).toMatch(/playToggleKeys\(v\);/);
+  });
+});
