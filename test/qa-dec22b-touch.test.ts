@@ -56,3 +56,14 @@ describe('on-screen keyboards: Enter that confirms an IME word', () => {
     expect(read('src/ui/screens/profile.ts')).toMatch(/e\.key === 'Enter' && !e\.isComposing && e\.keyCode !== 229\) endEdit\(\)/);
   });
 });
+
+describe('tablets: iPad Split View and Safari toolbars', () => {
+  it('the hand status row never reaches the right player’s plate at about 780px wide', () => {
+    // The 320px floor ran "Sort: by suit" over Mei's plate at 778x820 (iPad Air landscape, 2/3 Split View).
+    const css = read('src/ui/match.css');
+    expect(css).toMatch(/\.hud \.bottom > \.status-row \{ max-width: min\(max\(320px, calc\(100vw - 2 \* \(var\(--gutter\) \+ 290px\)\)\), calc\(100vw - 2 \* var\(--gutter\) - 500px\)\); \}/);
+  });
+  it('the World Tour destination card fits the visible height with Safari’s bars showing', () => {
+    expect(read('src/style.css')).toMatch(/\.destination \{[^}]*max-height: calc\(100dvh - 40px\)/);
+  });
+});

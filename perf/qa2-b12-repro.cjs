@@ -3,11 +3,12 @@
 // 2) a finger resting on a tray tile while the tray redraws, then dragging, moves the wrong (detached) tile.
 const pw = require('playwright');
 const fs = require('fs');
-const [url = 'http://localhost:4173', out = '/tmp/b12r'] = process.argv.slice(2);
+const [url = 'http://localhost:4173', out = '/tmp/b12r', A = '678x820', B = '507x820'] = process.argv.slice(2);
+const [AW, AH] = A.split('x').map(Number), [BW, BH] = B.split('x').map(Number);
 fs.mkdirSync(out, { recursive: true });
 (async () => {
   const browser = await pw.chromium.launch({ args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--js-flags=--max-old-space-size=512'] });
-  const ctx = await browser.newContext({ viewport: { width: 678, height: 820 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  const ctx = await browser.newContext({ viewport: { width: AW, height: AH }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
   await page.route(/fonts\.(googleapis|gstatic)\.com|ipapi|ipwho/, (r) => r.abort());
   page.on('pageerror', (e) => console.log('PAGEERR', e.message));
@@ -19,24 +20,29 @@ fs.mkdirSync(out, { recursive: true });
   for (let i = 0; i < 30; i++) {
     const c = await page.evaluate(() => { const b = [...document.querySelectorAll('.hud button')].find((b) => /^(Skip|Start play|Draw a tile)/.test(b.textContent.trim()) && b.getBoundingClientRect().width > 0 && !b.disabled); b?.click(); const m = window.jongclub.match; const ph = m.game.state.phase; return { c: b?.textContent.trim(), mine: ph.kind === 'turn' && ph.seat === m.me && !!ph.drawn }; });
     if (c.mine && !c.c) break;
+    if (i === 29) console.log('never reached my turn');
     await page.waitForTimeout(700);
   }
+  await page.waitForTimeout(1500);
+  const ov = await page.evaluate(() => { const a = document.querySelector('.hud .bottom > .status-row'), b = document.querySelector('.hud .seat-1'); const p = a.getBoundingClientRect(), q = b.getBoundingClientRect(); return { row: [p.left, p.top, p.right, p.bottom].map(Math.round), seat1: [q.left, q.top, q.right, q.bottom].map(Math.round), overlap: Math.min(p.right, q.right) > Math.max(p.left, q.left) && Math.min(p.bottom, q.bottom) > Math.max(p.top, q.top), kids: [...a.children].filter((k) => k.getBoundingClientRect().width).map((k) => { const r = k.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; }) }; });
+  console.log('status row vs right plate', JSON.stringify(ov));
+  await page.screenshot({ path: `${out}/start.png` });
   // Open JongBot from the dock if it is tucked away.
   await page.evaluate(() => document.querySelector('.dock-btn.db-bot')?.click());
   await page.waitForTimeout(800);
   const grip = await page.evaluate(() => { const g = document.querySelector('.hud .jongbot .card-grip'); if (!g) return null; const r = g.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; });
-  console.log('grip', JSON.stringify(grip));
+  console.log('grip', JSON.stringify(grip), await page.evaluate(() => [...document.querySelectorAll('.card-grip')].map((g) => g.parentElement.className + ' ' + JSON.stringify(g.getBoundingClientRect())).join(' | ') + ' bot=' + document.querySelector('.hud .jongbot')?.className));
   if (grip && grip.w) {
     await page.mouse.move(grip.x, grip.y); await page.mouse.down();
-    await page.mouse.move(grip.x + 200, grip.y - 150, { steps: 6 }); await page.mouse.move(660, 300, { steps: 6 }); await page.mouse.up();
+    await page.mouse.move(grip.x + 200, grip.y - 150, { steps: 6 }); await page.mouse.move(AW - 10, 300, { steps: 6 }); await page.mouse.up();
     await page.waitForTimeout(300);
     const before = await page.evaluate(() => { const r = document.querySelector('.hud .jongbot').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), innerWidth, document.querySelector('.hud .jongbot').className]; });
-    console.log('card at 678', JSON.stringify(before));
+    console.log('card at ' + A, JSON.stringify(before));
     await page.screenshot({ path: `${out}/card-678.png` });
-    await page.setViewportSize({ width: 507, height: 820 });
+    await page.setViewportSize({ width: BW, height: BH });
     await page.waitForTimeout(1200);
     const after = await page.evaluate(() => { const r = document.querySelector('.hud .jongbot').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), innerWidth]; });
-    console.log('card at 507', JSON.stringify(after), after[1] > after[2] + 1 ? 'BUG: card runs off the right edge' : 'ok');
+    console.log('card at ' + B, JSON.stringify(after), after[1] > after[2] + 1 ? 'BUG: card runs off the right edge' : 'ok');
     await page.screenshot({ path: `${out}/card-507.png` });
     await page.evaluate(() => localStorage.removeItem('jongclub.cards.v1'));
   }
