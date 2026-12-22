@@ -26,7 +26,7 @@ import { ROSTER, type ClubMember } from '../club/roster';
 import { shieldLine, shieldedDays } from '../club/streakShield';
 import { addSeasonXp } from '../progression/season';
 import { SEASON_XP } from '../club/seasons';
-import { PLACEMENT_RULE, FORMATS, FORMAT_IDS, TROPHIES, createTournament, entryStatus, humanPrize, humanTable, isFinalNext, nextRound, pendingAiTables, playAiTable, playRound, standings, startTime, tournamentVariation, type TournamentState } from '../club/tournament';
+import { PLACEMENT_RULE, FORMATS, FORMAT_IDS, TROPHIES, trophyName, createTournament, entryStatus, humanPrize, humanTable, isFinalNext, nextRound, pendingAiTables, playAiTable, playRound, standings, startTime, tournamentVariation, type TournamentState } from '../club/tournament';
 import { byId } from '../cosmetics/catalog';
 import type { MahjongGame } from '../engine/game';
 import { randomSeed } from '../engine/rng';
@@ -635,14 +635,14 @@ export function tournamentsScreen(ctx: AppCtx): HTMLElement {
   };
   body.push(h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h3', {}, tr('Events')), h('p', { class: 'muted' }, tr('Tournaments are played against the club’s members. Prizes are Jong Points, trophies and frames.'))), h('label', { class: 'muted small t-scoring' }, tr('Scoring for your next event: '), scoringSel), ruleLine, list));
 
-  if (p.trophies.length) body.push(h('section', { class: 'section' }, h('h3', {}, tr('Your trophies')), h('div', { class: 'trophies' }, ...p.trophies.map((t) => h('div', { class: 'trophy' }, h('span', { class: 'tr-mark', 'aria-hidden': 'true' }, '🏆'), h('span', {}, t.name), h('span', { class: 'muted small' }, new Date(t.date).toLocaleDateString(lang())))))));
+  if (p.trophies.length) body.push(h('section', { class: 'section' }, h('h3', {}, tr('Your trophies')), h('div', { class: 'trophies' }, ...p.trophies.map((t) => h('div', { class: 'trophy' }, h('span', { class: 'tr-mark', 'aria-hidden': 'true' }, '🏆'), h('span', {}, trophyName(t)), h('span', { class: 'muted small' }, new Date(t.date).toLocaleDateString(lang())))))));
   return page(tr('Tournaments'), tr('Compete for the cup'), h('button', { class: 'btn sm ghost clubs-back page-back', onclick: () => ctx.go('play') }, tr('‹ Play')), ...body);
 }
 
 export function alertModal(ctx: AppCtx, title: string, text: string) {
   const o = ctx.modal;
   clear(o).hidden = false;
-  o.append(h('div', { class: 'card' }, h('h3', {}, title), h('p', { class: 'muted' }, text), h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', onclick: () => (o.hidden = true) }, 'OK'))));
+  o.append(h('div', { class: 'card' }, h('h3', {}, title), h('p', { class: 'muted' }, text), h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', onclick: () => (o.hidden = true) }, tr('Got it')))));
 }
 
 export const personalityLabel = (p: string) => PERSONALITIES[p as Personality]?.label ?? p;

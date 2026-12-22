@@ -1439,7 +1439,7 @@ export class MatchController {
     this.table.setPurses(g.players.map((p) => p.score), g.profile.startingScore);
     this.els.round.textContent = rl.round;
     this.els.hand.textContent = g.profile.rounds.maxHands === 1 ? tr('Single hand') : rl.hand;
-    this.els.wall.textContent = tr('{n} tiles left', { n: g.liveRemaining });
+    this.els.wall.textContent = trn(g.liveRemaining, '{n} tile left', '{n} tiles left');
     const extra = clear(this.els.extra);
     if (g.profile.doraFromIndicator && g.state.doraRevealed) {
       const dora = h('span', { class: 'dora', title: tr('Dora: each one in your winning hand adds 1 han. The indicator tile in the dead wall points to the next tile in order.') }, tr('Dora'));
@@ -1479,7 +1479,7 @@ export class MatchController {
     if (card) extra.append(h('button', { class: 'goulash-pill round-pill card-pill', title: tr(card.how), onclick: () => this.showSmallCard(card) }, tr('Your card: {name}', { name: tr(card.name) })));
     // India Rules North round: the Big Card East chose for everyone.
     const big = g.profile.big;
-    if (big) extra.append(h('button', { class: 'goulash-pill round-pill card-pill', title: big.how, onclick: () => this.showBigCard(big) }, tr('Big Card: {name}', { name: tr(big.name) })));
+    if (big) extra.append(h('button', { class: 'goulash-pill round-pill card-pill', title: tr(big.how), onclick: () => this.showBigCard(big) }, tr('Big Card: {name}', { name: tr(big.name) })));
     if (g.state.instant?.length && !this.spectator) {
       const net = netOf(g.state.instant, this.me);
       extra.append(h('span', { class: 'instant-pill', title: tr('Paid on the spot this hand (animal bites, kong money). Settled with the hand.') }, tr('On the spot {n}', { n: `${net > 0 ? '+' : net < 0 ? '−' : ''}${fmt(Math.abs(net))}` })));
@@ -2000,7 +2000,7 @@ export class MatchController {
       if (slot.set >= 0) b.classList.add('in-set');
       if (t.id === drawnId) {
         b.classList.add('drawn');
-        b.append(h('span', { class: 'new-mark', 'aria-hidden': 'true' }, 'new'));
+        b.append(h('span', { class: 'new-mark', 'aria-hidden': 'true' }, tr('new')));
       }
       if (t.id === this.table.selectedId || this.table.selectedIds.has(t.id)) b.classList.add('selected');
       if (this.table.hintKind === t.kind) b.classList.add('hint');

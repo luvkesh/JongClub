@@ -63,6 +63,9 @@ export const TROPHIES: Trophy[] = [
   { id: 'trophy-season-finals', name: tr('Season Finals Cup'), blurb: tr('Champion of a Club Season’s closing tournament.') },
 ];
 
+/** A won trophy's name in the language on screen (the profile keeps the name in the language it was won in). */
+export const trophyName = (t: { id: string; name: string }) => TROPHIES.find((x) => x.id === t.id)?.name ?? t.name;
+
 /** Placement points at each table: 1st 4, 2nd 2, 3rd 1, 4th 0. */
 export const PLACEMENT_POINTS = [4, 2, 1, 0];
 
