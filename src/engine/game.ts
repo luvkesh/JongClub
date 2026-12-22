@@ -521,7 +521,8 @@ export class MahjongGame {
     if (this.profile.card) return this.profile.card.distance(pl.hand, pl.melds) === 1;
     if (this.profile.big) return bigDistance(this.profile.big, pl.hand.map((t) => t.kind), this.bigMelds(seat), this.bigCtx(seat)) === 1;
     if (this.profile.wilds) return wildShanten(this.concealedCounts(seat), this.wildsIn(pl.hand), pl.melds.length, this.shapesFor(seat)) === 0;
-    return shanten(this.concealedCounts(seat), pl.melds.length, this.shapesFor(seat)) === 0;
+    // A hand whose only wait is a tile it already holds four of can never win: not ready.
+    return shanten(this.concealedCounts(seat), pl.melds.length, this.shapesFor(seat)) === 0 && this.waitsOf(seat).length > 0;
   }
 
   /** Wild kinds among these tiles (empty unless the profile plays Asian jokers). */
@@ -1042,6 +1043,8 @@ export class MahjongGame {
         d.riichi = false;
         d.riichiDiscard = null;
       }
+      // Three robbers on an added (or concealed) kong: the tile goes back to the hand it came from.
+      if (ph.robKong) d.hand.push(ph.tile);
       return this.abortiveDraw('tripleRon');
     }
     const winner = pick(['win']);
@@ -1176,6 +1179,7 @@ export class MahjongGame {
   charlestonVote(seat: number, again: boolean) {
     const ph = this.state.phase;
     if (ph.kind !== 'charlestonVote') throw new Error('No vote now');
+    if (!Number.isInteger(seat) || seat < 0 || seat >= this.profile.players) throw new Error('No such seat');
     ph.votes[seat] = again;
     if (Object.keys(ph.votes).length < this.profile.players) return;
     if (Object.values(ph.votes).every(Boolean)) {
