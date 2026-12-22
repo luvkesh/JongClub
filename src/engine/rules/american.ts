@@ -209,6 +209,16 @@ export function progress(hand: Tile[], melds: Meld[], limit = 5): Progress[] {
   return out.slice(0, limit);
 }
 
+/** Tiles still needed for each card hand (its closest reading), by hand id. Hands the exposures rule out are left out. */
+export function missingByHand(hand: Tile[], melds: Meld[]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const inst of INSTANCES) {
+    const missing = missingFor(inst, hand, melds);
+    if (missing < (out.get(inst.hand.id) ?? Infinity)) out.set(inst.hand.id, missing);
+  }
+  return out;
+}
+
 export function distance(hand: Tile[], melds: Meld[]): number {
   let best = Infinity;
   for (const inst of INSTANCES) best = Math.min(best, missingFor(inst, hand, melds));

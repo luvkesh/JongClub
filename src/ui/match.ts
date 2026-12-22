@@ -29,7 +29,7 @@ import { eastRoll, openingRules, type EastRound } from '../engine/opening';
 import { runOpening } from './opening';
 import { VARIATIONS, getProfile, withHouseRules } from '../engine/rules';
 import { allHouseRules, partnerOf, teamTotals } from '../engine/rules/tableOptions';
-import { CARD, CARD_KEY, progress } from '../engine/rules/american';
+import { CARD, CARD_KEY, missingByHand } from '../engine/rules/american';
 import { classicProfile } from '../engine/rules/classic';
 import type { ClaimOption, ClaimResponse, GameEvent, HandResult } from '../engine/state';
 import type { Payment } from '../engine/rules/types';
@@ -1234,13 +1234,14 @@ export class MatchController {
     const o = this.els.sheet;
     clear(o).hidden = false;
     const pl = this.game.players[this.me];
-    const near = new Map(progress(pl.hand, pl.melds, 40).map((p) => [p.instance.hand.id, p.missing] as const));
+    // The closest reading of each hand (a Map built from every reading would keep the farthest).
+    const near = missingByHand(pl.hand, pl.melds);
     const list = h('div', { class: 'card-list' });
     let section = '';
     for (const hand of CARD) {
       if (hand.section !== section) {
         section = hand.section;
-        list.append(h('h4', { class: 'card-section' }, section));
+        list.append(h('h4', { class: 'card-section' }, tr(section)));
       }
       const pattern = h('span', { class: 'card-pattern' });
       for (const tok of hand.pattern.split(' ')) {
@@ -1266,7 +1267,7 @@ export class MatchController {
         h('h3', {}, tr('Hands you can win with')),
         h('p', { class: 'muted small' }, tr('This is JongClub’s own card in the American style, not the National Mah Jongg League card.')),
         list,
-        h('ul', { class: 'card-key' }, ...CARD_KEY.map((k) => h('li', {}, k))),
+        h('ul', { class: 'card-key' }, ...CARD_KEY.map((k) => h('li', {}, tr(k)))),
         h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', onclick: () => (o.hidden = true) }, tr('Back to the table'))),
       ),
     );

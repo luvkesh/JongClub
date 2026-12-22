@@ -141,7 +141,7 @@ export function swapHelps(hand: Tile[], melds: Meld[], tileId: number): boolean 
 /** Plain-language description of a target hand. */
 export function describeTarget(p: Progress) {
   const h = p.instance.hand;
-  return `${h.section} · ${h.pattern} (${h.concealed ? tr('{n}, concealed', { n: h.value }) : h.value})`;
+  return `${tr(h.section)} · ${h.pattern} (${h.concealed ? tr('{n}, concealed', { n: h.value }) : h.value})`;
 }
 
 export const flowerKind = FLOWER_BASE;

@@ -180,6 +180,9 @@ export function scoreLine(name: string): string {
   // India's card lists: "12. Triple Kongs".
   const numbered = /^(\d+)\. (.+)$/.exec(name);
   if (numbered && !dict.has(name)) return `${numbered[1]}. ${tr(numbered[2])}`;
+  // An American card line: "Winds & Dragons: NNNN EEE WWW SSSS" (the pattern reads the same in every language).
+  const card = /^([^:]+): ([0-9A-Za-z ]+)$/.exec(name);
+  if (card && !dict.has(name) && dict.has(card[1])) return `${tr(card[1])}: ${card[2]}`;
   const x = /^(.+) × (\d+)$/.exec(name);
   if (x && !dict.has(name)) return `${tr(x[1])} × ${x[2]}`;
   return tr(name);
