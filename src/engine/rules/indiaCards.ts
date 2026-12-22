@@ -112,8 +112,10 @@ const NEWS = [E, S, W, N];
 const GRW = [GD, RD, WD];
 const run = (s: number, a: number, b: number) => suitTiles(s, a, b);
 const conc = (w: CardWin) => w.concealed;
-/** The wind pair of a hand (the wind held twice or more beyond NEWS), for "own wind" values. */
-const extraWind = (w: CardWin, base: number) => WINDS_K.find((k) => w.counts[k] + w.melds.filter((m) => m.kind === k).length * 3 >= base + 1);
+/** "Own wind" values (cards 16 and 20): is a natural wind other than your own held `n` times? With
+ *  jokers (North round, flowers) `counts` holds the natural tiles only: a joker in the wind pair (or
+ *  as the extra wind) stands for your own wind unless a natural tile already names another wind. */
+const otherWind = (w: CardWin, n: number) => WINDS_K.some((k) => k !== w.seat && w.counts[k] >= n);
 
 // ------------------------------------------------------------ the 55 cards
 
@@ -150,7 +152,7 @@ export const SMALL_CARDS: SmallCard[] = [
     name: 'Three Philosophers',
     how: 'GRW, a pair of winds, and a chow in each suit. Limit if the pair is your own wind, half limit otherwise',
     picture: 'GdRdWd SS 123m 456p 789s',
-    value: (w) => (w.counts[w.seat] >= 2 ? 'limit' : 'half'),
+    value: (w) => (otherWind(w, 1) ? 'half' : 'limit'),
     suits: 3,
     alts: (e) => [[F(...GRW), Pr(WINDS_K), Ch([e.A]), Ch([e.B]), Ch([e.C])]],
   },
@@ -170,7 +172,7 @@ export const SMALL_CARDS: SmallCard[] = [
     name: 'Windy Chows',
     how: 'A chow in each suit, NEWS and one more wind. Limit if the extra wind is your own, half limit otherwise',
     picture: '123m 456p 789s ESWN S',
-    value: (w) => (extraWind(w, 1) === w.seat ? 'limit' : 'half'),
+    value: (w) => (otherWind(w, 2) ? 'half' : 'limit'),
     suits: 3,
     alts: (e) => [[Ch([e.A]), Ch([e.B]), Ch([e.C]), F(...NEWS), One(WINDS_K)]],
   },
