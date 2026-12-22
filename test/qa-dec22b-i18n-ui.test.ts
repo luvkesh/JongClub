@@ -62,7 +62,7 @@ describe('signed figures in Arabic', () => {
   });
 
   it('and on their own (score columns, rule book values)', () => {
-    expect(read('i18n/rtl.css')).toMatch(/\[dir='rtl'\] :is\(\.num, \.cs-pts, \.sg-val b\) \{ unicode-bidi: plaintext; \}/);
+    expect(read('i18n/rtl.css')).toContain("[dir='rtl'] :is(.num, .cs-pts, .sg-val b,");
   });
 });
 
@@ -106,5 +106,17 @@ describe('variation card', () => {
 
   it('the Big Card pill’s tip is translated like the Small Card’s', () => {
     expect(read('ui/match.ts')).toContain("card-pill', title: tr(big.how)");
+  });
+});
+
+describe('results standings in Arabic', () => {
+  it('the place column grows to fit “المركز الأول” and its laurel instead of running into the name', () => {
+    const css = read('ui/resultsLook.css');
+    expect(css).toContain("[dir='rtl'] .results .standings li, [dir='rtl'] .results .standings li.me { grid-template-columns: minmax(104px, max-content) minmax(0, 1fr) auto; column-gap: 8px; }");
+    expect(css).not.toMatch(/grid-template-columns: 104px /);
+  });
+
+  it('reward figures (+50 Jong Points, +50 JP toasts, mini-game pay) keep the plus in front', () => {
+    expect(read('i18n/rtl.css')).toContain('.reward .v, .ec-toast b, .mini-pay-n, .placement-pts) { unicode-bidi: plaintext; }');
   });
 });

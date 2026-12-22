@@ -50,7 +50,7 @@
 [dir='rtl'] .ico-dir { transform: scaleX(-1); }
 
 /* A signed figure on its own (+1,200, −300, +5) keeps its sign in front: with no Arabic letter in it, it reads left to right. */
-[dir='rtl'] :is(.num, .cs-pts, .sg-val b) { unicode-bidi: plaintext; }
+[dir='rtl'] :is(.num, .cs-pts, .sg-val b, .reward .v, .ec-toast b, .mini-pay-n, .placement-pts) { unicode-bidi: plaintext; }
 
 /* Tiles and score readouts in a hand read in table order. */
 [dir='rtl'] .tray { direction: ltr; }

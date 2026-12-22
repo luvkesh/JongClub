@@ -447,7 +447,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px va
 .results-title { font: 400 clamp(30px, 5vw, 42px)/1.1 var(--display-clear); margin-bottom: var(--s5); }
 .results-title .ord { font: italic 500 0.62em var(--display-clear); letter-spacing: 0; vertical-align: 0.18em; color: var(--gold-hi); }
 .standings { list-style: none; padding: 0; margin: 0 0 var(--s5); border-top: 1px solid var(--line); }
-.standings li { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: baseline; padding: 11px 4px; border-bottom: 1px solid var(--line-soft); }
+.standings li { display: grid; grid-template-columns: minmax(48px, max-content) minmax(0, 1fr) auto; align-items: baseline; padding: 11px 4px; border-bottom: 1px solid var(--line-soft); }
 .standings li .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .standings li .num { font: 500 16px var(--ui); font-variant-numeric: tabular-nums lining-nums; }
 .standings li.me { color: var(--gold-hi); background: linear-gradient(90deg, rgb(var(--gold-rgb) / 0.1), transparent 70%); box-shadow: inset 2px 0 0 var(--gold-hi); padding-left: 10px; }
