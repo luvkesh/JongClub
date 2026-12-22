@@ -58,12 +58,16 @@ class Soundscape {
 
   /** Run `fn` again and again, `a`..`b` seconds apart. */
   private every(a: number, b: number, fn: () => void, first = rnd(a, b)) {
+    // One slot per loop, holding only its next timer: the busiest loops tick several times a second.
+    const slot = this.timers.length;
     const tick = () => {
       if (this.stopped) return;
-      fn();
-      this.timers.push(window.setTimeout(tick, rnd(a, b) * 1000));
+      // A suspended context (iOS sends the page to the background) holds its clock still: sounds
+      // scheduled meanwhile would all pile up and play at once when it resumes.
+      if (this.ctx.state === 'running') fn();
+      this.timers[slot] = window.setTimeout(tick, rnd(a, b) * 1000);
     };
-    this.timers.push(window.setTimeout(tick, first * 1000));
+    this.timers[slot] = window.setTimeout(tick, first * 1000);
   }
 
   private panner(pan: number, dest: AudioNode = this.bus) {

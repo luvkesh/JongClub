@@ -316,6 +316,11 @@ export class ZenMusic {
   private phrase() {
     if (this.stopped) return;
     const c = this.ctx;
+    // A suspended context holds its clock still: phrases scheduled meanwhile would all play at once on resume.
+    if (c.state !== 'running') {
+      this.timer = window.setTimeout(() => this.phrase(), 2000);
+      return;
+    }
     let t = c.currentTime + 0.1;
     const kinds = ['zither', 'zither', 'flute', 'erhu', 'pipa', 'glissando'].filter((k) => k !== this.last);
     const kind = pick(kinds);

@@ -108,7 +108,8 @@ class Callers {
     }
     if (typeof speechSynthesis === 'undefined') return;
     const u = new SpeechSynthesisUtterance(phrase.replace(/^(\d) /, '$1 '));
-    u.volume = 1;
+    // The Voices slider governs the device voice too.
+    u.volume = Math.max(0, Math.min(1, sound.volumes.voices));
     u.rate = 1.05;
     u.pitch = [1.25, 0.8, 1.1, 0.9][seat % 4];
     speechSynthesis.speak(u);
