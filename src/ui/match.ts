@@ -64,11 +64,11 @@ import { showCheatSheet, usesDubaiCard } from './cheatSheet';
 import { ScoringGuide } from './scoringGuide';
 import { CALC_ICON, ScoreCalc } from './scoreCalc';
 import { handNow, onShow } from '../ai/handScore';
-import { handNowView, lineName, onShowView } from './handScoreView';
+import { endLines, handNowView, lineName, onShowView } from './handScoreView';
 import { fillEtiquetteBar, showSignal } from './etiquette';
 import { TeaService } from './tea';
 import { diceForVariation } from '../render/sideTables';
-import { andList, listSep, shownName, tr, trn } from '../i18n';
+import { andList, listSep, scoreNote, shownName, tr, trn } from '../i18n';
 import { tileLabel } from '../i18n/tiles';
 import { cardGrip, consoleWidth, dockButton, hudMode, moreSheet, restoreCard, type GridItem, type HudMode } from './matchControls';
 import { applyVolumes, setTableMuted, type MusicSettings } from './musicToggle';
@@ -1416,7 +1416,7 @@ export class MatchController {
       extra.append(wild);
     }
     if (g.profile.riichi?.cost) extra.append(h('span', { class: 'sticks' }, tr('Riichi sticks {n} · Honba {honba}', { n: g.state.riichiPot / g.profile.riichi.cost, honba: g.state.round.repeat })));
-    else if (g.state.riichiPot) extra.append(h('span', { class: 'sticks', title: g.profile.buyFromLeft ? tr('Buy money and drawn-hand stakes wait here. The next winner collects them.') : tr('Put in the bank at drawn hands. The next winner collects it.') }, `${g.state.goulash || g.profile.goulashPot ? tr('Goulash pot') : tr('Bank')} ${fmt(g.state.riichiPot)}`));
+    else if (g.state.riichiPot) extra.append(h('span', { class: 'sticks', title: g.profile.buyFromLeft || g.baseProfile.id === 'india' ? tr('Buy money and drawn-hand stakes wait here. The next winner collects them.') : tr('Put in the bank at drawn hands. The next winner collects it.') }, `${g.state.goulash || g.profile.goulashPot ? tr('Goulash pot') : tr('Bank')} ${fmt(g.state.riichiPot)}`));
     if (g.state.goulash)
       extra.append(
         g.profile.card
@@ -1475,7 +1475,7 @@ export class MatchController {
         h(
           'div',
           { class: 'seat-info' },
-          h('div', { class: 'seat-name' }, h('span', { class: 'seat-nm' }, shownName(p.name)), g.teamOf(s) !== null && s !== this.you ? h('span', { class: `team-pill team-${g.teamOf(s)}`, title: g.sameTeam(s, this.you) ? tr('Team play: you and {name} score together', { name: p.name }) : tr('Team play: the other team') }, g.sameTeam(s, this.you) ? tr('Partner') : tr('Rival')) : null, s === g.dealer && eastKnown ? h('span', { class: 'dealer', title: tr('Dealer: this player starts the hand and makes the first discard') }, tr('Dealer')) : null, p.riichi ? h('span', { class: 'riichi-pill' }, callWord(g.profile.callNames.riichi ?? 'Riichi')) : null, p.flowers.length && !preDeal ? h('span', { class: 'flower-pill', title: g.profile.flowersHidden && s !== this.me && g.state.phase.kind !== 'handOver' ? tr('Face down until Mahjong') : p.flowers.map((f) => tileLabel(f.kind)).join(', ') }, `✿ ${p.flowers.length}`) : null),
+          h('div', { class: 'seat-name' }, h('span', { class: 'seat-nm' }, shownName(p.name)), g.teamOf(s) !== null && s !== this.you ? h('span', { class: `team-pill team-${g.teamOf(s)}`, title: g.sameTeam(s, this.you) ? tr('Team play: you and {name} score together', { name: p.name }) : tr('Team play: the other team') }, g.sameTeam(s, this.you) ? tr('Partner') : tr('Rival')) : null, s === g.dealer && eastKnown ? h('span', { class: 'dealer', title: tr('Dealer: this player starts the hand and makes the first discard') }, tr('Dealer')) : null, p.riichi ? h('span', { class: 'riichi-pill' }, callWord(g.profile.callNames.riichi ?? 'Riichi')) : null, p.flowers.length && !preDeal ? h('span', { class: 'flower-pill', title: g.profile.flowersHidden && s !== this.me && g.state.phase.kind !== 'handOver' && p.melds.filter((m) => !m.concealed).length < 3 ? tr('Face down until Mahjong') : p.flowers.map((f) => tileLabel(f.kind)).join(', ') }, `✿ ${p.flowers.length}`) : null),
           h('div', { class: 'seat-sub' }, h('span', { class: 'wind', title: { E: tr('East seat'), S: tr('South seat'), W: tr('West seat'), N: tr('North seat') }[wind] }, wind), this.seats[s].kind === 'ai' ? PERSONALITIES[ai.personality].label : s === this.you ? tr('You') : tr('Club member')),
           reads.has(s) ? h('div', { class: 'seat-pp', title: reads.get(s)!.line }, h('span', { class: 'seat-pp-tag' }, reads.get(s)!.tag ?? tr('Likely')), h('span', { class: 'seat-pp-name' }, planName(reads.get(s)!.name))) : null,
         ),
@@ -3678,7 +3678,7 @@ export class MatchController {
       const wm = r.revealedMelds ?? [];
       card.append(winHandSection({ hand: wh, melds: wm, flowers: g.players[winner].flowers, winTileId: r.winTile?.id, labels: this.settings.labels, red: (id) => isRed(g.state, id), passports: g.profile.passportView?.(wh, wm), winFrom: this.winFrom(r) }));
       const items = h('ul', { class: 'score-items' });
-      for (const it of s.items) items.append(h('li', {}, h('span', {}, lineName(it.name), it.note ? h('em', {}, ` ${tr(it.note)}`) : ''), h('span', { class: 'num' }, it.value ? `${fmt(it.value)} ${tr(s.unit)}` : '')));
+      for (const it of s.items) items.append(h('li', {}, h('span', {}, lineName(it.name), it.note ? h('em', {}, ` ${scoreNote(it.note)}`) : ''), h('span', { class: 'num' }, it.value ? `${fmt(it.value)} ${tr(s.unit)}` : '')));
       const summary = totalLabel(s);
       card.append(items, h('div', { class: 'score-total' }, h('span', {}, summary), h('strong', {}, tr('{n} pts', { n: fmt(s.points) }))));
       // Multiple winners: each other winner's hand and score, under the first.
@@ -3687,7 +3687,7 @@ export class MatchController {
         card.append(h('h3', { class: 'co-win-head' }, c.seat === this.me ? tr('You win the hand too') : tr('{name} wins the hand too', { name: g.players[c.seat].name })));
         card.append(winHandSection({ hand: c.revealedHand, melds: c.revealedMelds, flowers: g.players[c.seat].flowers, winTileId: r.winTile?.id, labels: this.settings.labels, red: (id) => isRed(g.state, id), passports: g.profile.passportView?.(c.revealedHand, c.revealedMelds), winFrom: this.winFrom(r) }));
         const citems = h('ul', { class: 'score-items' });
-        for (const it of cs.items) citems.append(h('li', {}, h('span', {}, lineName(it.name), it.note ? h('em', {}, ` ${tr(it.note)}`) : ''), h('span', { class: 'num' }, it.value ? `${fmt(it.value)} ${tr(cs.unit)}` : '')));
+        for (const it of cs.items) citems.append(h('li', {}, h('span', {}, lineName(it.name), it.note ? h('em', {}, ` ${scoreNote(it.note)}`) : ''), h('span', { class: 'num' }, it.value ? `${fmt(it.value)} ${tr(cs.unit)}` : '')));
         const csum = totalLabel(cs);
         card.append(citems, h('div', { class: 'score-total' }, h('span', {}, csum), h('strong', {}, tr('{n} pts', { n: fmt(cs.points) }))));
       }
@@ -3704,8 +3704,14 @@ export class MatchController {
         const ready = g.players.filter((_, i) => r.tenpai![i]).map((p, _i) => (p.seat === this.me ? tr('you') : shownName(p.name)));
         card.append(h('p', { class: 'muted' }, ready.length ? tr('The wall ran out. Ready (tenpai): {names}. Players who weren’t ready pay {n} points in total to those who were.', { names: andList(ready), n: g.profile.players === 3 ? '2,000' : '3,000' }) : tr('The wall ran out and nobody was ready. No points change hands.')));
       } else if (g.profile.drawPot) card.append(h('p', { class: 'muted' }, tr('The live wall ran out before anyone completed a hand. Everyone puts {n} in the bank for the next winner.', { n: fmt(g.profile.drawPot) })));
+      // India Rules: flowers and seasons are paid even at a drawn game.
+      else if (r.payments.some((p) => p.reason)) card.append(h('p', { class: 'muted' }, tr('The live wall ran out before anyone completed a hand. Only flowers and seasons are paid.')));
       else card.append(h('p', { class: 'muted' }, tr('The live wall ran out before anyone completed a hand. No points change hands.')));
+      // India Rules (book p. 16): a drawn last game with money in the bank is played again, once.
+      if (!over && g.willPlayExtraGame()) card.append(h('p', { class: 'muted' }, tr('The last game was drawn with {n} in the bank: East keeps the deal for one extra game, and its winner collects the bank.', { n: fmt(g.state.riichiPot) })));
     }
+    // Money still in the bank when the match ends goes to first place.
+    if (over && g.state.riichiPot > 0 && !g.profile.riichi?.cost) card.append(h('p', { class: 'muted' }, tr('The match is over: the {n} still in the bank goes to first place.', { n: fmt(g.state.riichiPot) })));
     // India Rules East round: which passport you were closest to, and the discard that let it slip (passportReview.ts).
     if (isPassportRound(g) && !this.spectator && this.handStart && this.handLog.some((a) => a.t === 'd' && a.s === this.me)) {
       const { hand, ...at } = this.handStart;
@@ -3715,9 +3721,9 @@ export class MatchController {
     const lines = instantLines(g, r);
     const nameOf = (s: number) => (s === this.me ? tr('You') : g.players[s].name);
     const signed = (d: number) => (d > 0 ? `+${fmt(d)}` : d < 0 ? `−${fmt(-d)}` : '0');
-    if (lines.length) {
+    const payList = (rows: InstantLine[]) => {
       const list = h('ul', { class: 'instant-items' });
-      for (const l of lines) {
+      for (const l of rows) {
         const total = l.pays.reduce((a, p) => a + p.amount, 0);
         const payers = [...new Set(l.pays.map((p) => p.from))];
         const each = l.pays.every((p) => p.amount === l.pays[0].amount) ? l.pays[0].amount : 0;
@@ -3731,8 +3737,13 @@ export class MatchController {
           ),
         );
       }
-      card.append(h('h4', { class: 'instant-head' }, tr('Paid on the spot')), list);
-    }
+      return list;
+    };
+    if (lines.length) card.append(h('h4', { class: 'instant-head' }, tr('Paid on the spot')), payList(lines));
+    // India Rules: what the end of the hand pays besides the win (flowers and seasons, the West round's
+    // penalty and the losers' counts), each with its reason; otherwise only the totals below show it.
+    const ends = endLines(r);
+    if (ends.length) card.append(h('h4', { class: 'instant-head' }, tr('Paid at the end of the hand')), payList(ends));
     const deltas = h('div', { class: 'deltas' });
     // The dealer often pays more than the others (Taiwanese dealer tai, East pays double): name that part,
     // measured against what another player who neither won nor discarded paid the same winner.
