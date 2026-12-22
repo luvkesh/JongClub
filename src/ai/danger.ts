@@ -261,6 +261,8 @@ export function tileDanger(game: MahjongGame, kind: number, read: OpponentRead, 
   const u = (rr: number) => unseen[base + rr];
   let seq = 0;
   let sujiKills = 0;
+  // Two-sided waits ruled out by a partner others let go (not one they discarded): as safe, but not suji to name.
+  let passKills = 0;
   let kabeKills = 0;
   const sujiVia: number[] = [];
   const kabeVia: number[] = [];
@@ -275,10 +277,10 @@ export function tileDanger(game: MahjongGame, kind: number, read: OpponentRead, 
     let w = weight * av;
     if (sujiPartner !== null) {
       const s = safeLevel(base + sujiPartner);
-      if (s >= 1) {
+      if (s >= 1 && safe.own.has(base + sujiPartner)) {
         sujiKills++;
         sujiVia.push(base + sujiPartner);
-      }
+      } else if (s >= 1) passKills++;
       w *= 1 - s;
     }
     seq += w;
@@ -308,7 +310,7 @@ export function tileDanger(game: MahjongGame, kind: number, read: OpponentRead, 
     if (rk !== null && rk < 27 && rk !== kind && Math.floor(rk / 9) === Math.floor(kind / 9) && Math.abs(rk - kind) <= 2) mult *= 1.25;
   } else {
     // Basic reading only knows plain genbutsu: undo suji and kabe credit.
-    if (sujiKills || kabeKills) seq = Math.max(seq, 1.2);
+    if (sujiKills || passKills || kabeKills) seq = Math.max(seq, 1.2);
     sujiKills = kabeKills = 0;
   }
   // Sixteen-tile hands hold more shapes, so live suited tiles hit more often (measured).
