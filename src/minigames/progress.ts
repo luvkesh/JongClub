@@ -153,9 +153,11 @@ export function recordResult(key: string, r: MiniResult, timed = true): RecordOu
   let newBestTime = false;
   if (r.won) {
     next.wins++;
-    if (timed && (!prev.seconds || r.seconds < prev.seconds)) {
+    // Times are kept (and shown) in whole seconds: 59.6 s after a 1:00 is not a new best.
+    const secs = Math.max(1, Math.round(r.seconds));
+    if (timed && (!prev.seconds || secs < prev.seconds)) {
       newBestTime = prev.seconds > 0 || prev.wins > 0;
-      next.seconds = Math.max(1, Math.round(r.seconds));
+      next.seconds = secs;
     }
   }
   s.best[key] = next;
