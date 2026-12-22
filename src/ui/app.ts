@@ -1,7 +1,7 @@
 // App shell: navigation, the match lifecycle and replays. The screens live in
 // their own modules (screens/ for home, play, learn, results and settings).
 
-import { lastTable, rememberTable } from './lastTable';
+import { isOrdinaryAiTable, lastTable, rememberTable } from './lastTable';
 import { refreshLocation } from '../club/location';
 import { sound } from '../audio/sound';
 import { narrator } from '../audio/voice';
@@ -49,7 +49,7 @@ import { applyVolumes, musicButton } from './musicToggle';
 import { fullscreenButton } from './fullscreen';
 import { currentMini, minigamesScreen, playById } from './screens/minigames';
 import { miniGame } from '../minigames/registry';
-import { miniFromLink, miniHash } from '../minigames/deepLink';
+import { asksForMini, miniFromLink, miniHash } from '../minigames/deepLink';
 import { storeScreen } from './screens/store';
 import { pointsPill } from './economySheets';
 import type { MiniApp } from '../minigames/play';
@@ -84,6 +84,9 @@ export class App {
   screen: Screen = 'home';
   match: MatchController | null = null;
   lastConfig: TableConfig = lastTable();
+  /** The Play screen's set-up: your last AI table, then your edits to it. A daily, lesson, tournament or other
+   *  special game leaves it alone, so Return to Lobby does not open the set-up on that game's table. */
+  setupConfig: TableConfig = structuredClone(this.lastConfig);
   lastOpts: MatchOptions = {};
   curTag: string | undefined;
   private navEl: HTMLElement;
@@ -151,8 +154,9 @@ export class App {
     const SCREENS: Screen[] = ['home', 'play', 'versions', 'learn', 'passport', 'club', 'collection', 'profile', 'daily', 'tournaments', 'atelier', 'minigames', 'seasons', 'store'];
     // A club invite link (?club=CODE) opens the Club screen, which opens the clubs page.
     // A link to one mini-game (?mini=<id> or #minigames/<id>, from the website) opens its set-up sheet.
+    const miniAsked = !joinCode && asksForMini(location.href);
     const miniLink = joinCode ? null : miniFromLink((id) => !!miniGame(id));
-    this.go(joinCode ? 'play' : miniLink ? 'minigames' : takeClubInvite() ? 'club' : SCREENS.includes(hash) ? hash : 'home');
+    this.go(joinCode ? 'play' : miniLink || miniAsked ? 'minigames' : takeClubInvite() ? 'club' : SCREENS.includes(hash) ? hash : 'home');
     if (miniLink) {
       playById(this.miniApp(), miniLink);
       // Keep the game in the address, so a refresh opens it again.
@@ -441,7 +445,10 @@ export class App {
     sound.play('button');
     this.lastConfig = structuredClone(cfg);
     // An ordinary AI table (not a daily, tournament or live game) is the one Quick Start replays.
-    if (!opts.tag && !opts.link && (!opts.mode || opts.mode === 'ai' || opts.mode === 'casual')) rememberTable(cfg);
+    if (isOrdinaryAiTable(opts)) {
+      rememberTable(cfg);
+      this.setupConfig = structuredClone(cfg);
+    }
     this.lastOpts = opts.link ? {} : { ...opts, seed: undefined };
     opts = withCoachMode(cfg, opts);
     this.curTag = opts.tag;
