@@ -1806,6 +1806,12 @@ export class MahjongGame {
     return this.nextRound().over;
   }
 
+  /** India Rules: this finished hand is a drawn last game with money in the bank, so East keeps the
+   *  deal for one extra game (nextRound). */
+  willPlayExtraGame(): boolean {
+    return this.nextRound().extra;
+  }
+
   /**
    * The match is over: money still waiting for a winner (riichi sticks, a goulash pot, a club-card or
    * India bank) goes to first place (the user, 2026-11-13), the earlier seat on a tie. Returns what was

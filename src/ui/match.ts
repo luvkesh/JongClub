@@ -1416,7 +1416,7 @@ export class MatchController {
       extra.append(wild);
     }
     if (g.profile.riichi?.cost) extra.append(h('span', { class: 'sticks' }, tr('Riichi sticks {n} · Honba {honba}', { n: g.state.riichiPot / g.profile.riichi.cost, honba: g.state.round.repeat })));
-    else if (g.state.riichiPot) extra.append(h('span', { class: 'sticks', title: g.profile.buyFromLeft ? tr('Buy money and drawn-hand stakes wait here. The next winner collects them.') : tr('Put in the bank at drawn hands. The next winner collects it.') }, `${g.state.goulash || g.profile.goulashPot ? tr('Goulash pot') : tr('Bank')} ${fmt(g.state.riichiPot)}`));
+    else if (g.state.riichiPot) extra.append(h('span', { class: 'sticks', title: g.profile.buyFromLeft || g.baseProfile.id === 'india' ? tr('Buy money and drawn-hand stakes wait here. The next winner collects them.') : tr('Put in the bank at drawn hands. The next winner collects it.') }, `${g.state.goulash || g.profile.goulashPot ? tr('Goulash pot') : tr('Bank')} ${fmt(g.state.riichiPot)}`));
     if (g.state.goulash)
       extra.append(
         g.profile.card
@@ -3704,8 +3704,14 @@ export class MatchController {
         const ready = g.players.filter((_, i) => r.tenpai![i]).map((p, _i) => (p.seat === this.me ? tr('you') : shownName(p.name)));
         card.append(h('p', { class: 'muted' }, ready.length ? tr('The wall ran out. Ready (tenpai): {names}. Players who weren’t ready pay {n} points in total to those who were.', { names: andList(ready), n: g.profile.players === 3 ? '2,000' : '3,000' }) : tr('The wall ran out and nobody was ready. No points change hands.')));
       } else if (g.profile.drawPot) card.append(h('p', { class: 'muted' }, tr('The live wall ran out before anyone completed a hand. Everyone puts {n} in the bank for the next winner.', { n: fmt(g.profile.drawPot) })));
+      // India Rules: flowers and seasons are paid even at a drawn game.
+      else if (r.payments.some((p) => p.reason)) card.append(h('p', { class: 'muted' }, tr('The live wall ran out before anyone completed a hand. Only flowers and seasons are paid.')));
       else card.append(h('p', { class: 'muted' }, tr('The live wall ran out before anyone completed a hand. No points change hands.')));
+      // India Rules (book p. 16): a drawn last game with money in the bank is played again, once.
+      if (!over && g.willPlayExtraGame()) card.append(h('p', { class: 'muted' }, tr('The last game was drawn with {n} in the bank: East keeps the deal for one extra game, and its winner collects the bank.', { n: fmt(g.state.riichiPot) })));
     }
+    // Money still in the bank when the match ends goes to first place.
+    if (over && g.state.riichiPot > 0 && !g.profile.riichi?.cost) card.append(h('p', { class: 'muted' }, tr('The match is over: the {n} still in the bank goes to first place.', { n: fmt(g.state.riichiPot) })));
     // India Rules East round: which passport you were closest to, and the discard that let it slip (passportReview.ts).
     if (isPassportRound(g) && !this.spectator && this.handStart && this.handLog.some((a) => a.t === 'd' && a.s === this.me)) {
       const { hand, ...at } = this.handStart;

@@ -216,3 +216,27 @@ describe('India Rules guides read in every language', () => {
     }
   });
 });
+
+describe('The extra game after a drawn last game is announced (book p. 16)', () => {
+  it('willPlayExtraGame: only for a drawn last game with money in the bank, and only once', () => {
+    const g = new MahjongGame(withHouseRules(indiaProfile, { indiaRounds: 'S' }), ['A', 'B', 'C', 'D'], 3);
+    g.state.round = { ...g.state.round, dealerHand: 3, dealerSeat: 3, handsPlayed: 3 };
+    const end = (pot: number, type: 'draw' | 'win' = 'draw') => {
+      g.state.riichiPot = pot;
+      g.state.phase = { kind: 'handOver', result: type === 'draw' ? { type: 'draw', payments: [], deltas: [0, 0, 0, 0] } : ({ type: 'win', winner: 1, discarder: null, payments: [], deltas: [0, 0, 0, 0] } as never) };
+    };
+    end(0);
+    expect(g.willEnd()).toBe(true);
+    expect(g.willPlayExtraGame()).toBe(false);
+    end(100, 'win');
+    expect(g.willPlayExtraGame()).toBe(false);
+    end(100);
+    expect(g.willEnd()).toBe(false);
+    expect(g.willPlayExtraGame()).toBe(true);
+    g.advance();
+    // The extra game drawn too: the match ends, no second extra game.
+    end(100);
+    expect(g.willPlayExtraGame()).toBe(false);
+    expect(g.willEnd()).toBe(true);
+  });
+});
