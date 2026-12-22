@@ -252,6 +252,8 @@ export const calcNeed = (game: MahjongGame, melds: number) => game.profile.handS
 export function calculate(game: MahjongGame, seat: number, input: CalcInput): CalcResult {
   const need = calcNeed(game, input.melds.length);
   if (input.hand.length !== need) return { ok: false, reason: 'count', need };
+  // A bonus tile (a flower, Wuhan's Red Dragon) is set aside when drawn: it never makes a set.
+  if ([...input.hand, ...input.melds.flatMap((m) => m.kinds)].some((k) => game.isBonus(k))) return { ok: false, reason: 'noWin' };
   const pl = game.players[seat];
   let id = -1000;
   const tile = (kind: number): Tile => ({ id: id--, kind });
