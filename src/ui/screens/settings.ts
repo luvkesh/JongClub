@@ -107,7 +107,7 @@ export function showSettings(app: App) {
         clearFaceCache();
         app.table.refreshFaces();
       },
-      { on: tr('A small number or letter in each tile’s corner, in the suit’s colour: 1 to 9, E S W N for the winds, R G W for the dragons.'), off: tr('Plain traditional faces with no corner label. Suit-marked tiles, under Accessibility, still add their own corner index.') },
+      { on: tr('A small number or letter in each tile’s corner, in the suit’s colour: 1 to 9, E S W N for the winds, RED, GREEN and WHITE for the dragons.'), off: tr('Plain traditional faces with no corner label. Suit-marked tiles, under Accessibility, still add their own corner index.') },
     ),
     tr('The small index in the top corner of every tile face, on the table and in your hand.'),
   );

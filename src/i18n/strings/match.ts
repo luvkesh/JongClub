@@ -302,6 +302,8 @@ export const MATCH: Row[] = [
   ['Pass', '过', '過', 'パス', 'مرّر', 'छोड़ें'],
   // The badge on the tile you just drew.
   ['new', '新', '新', '新', 'جديدة', 'नई'],
+  // A replay timeline mark: a discard was claimed here.
+  ['Claim', '吃碰', '吃碰', '鳴き', 'مطالبة', 'टाइल ली'],
   ['your', '你', '你', 'あなた', 'الخاصة بك', 'आप'],
   ['{name}’s', '{name}', '{name}', '{name}', 'من {name}', '{name}'],
   ['by robbing {whose} kong', '抢{whose}的杠', '搶{whose}的槓', '槍槓（{whose}のカン）', 'بسرقة الكونغ {whose}', '{whose} का कॉन्ग लूटकर'],

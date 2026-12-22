@@ -53,8 +53,9 @@
 [dir='rtl'] :is(.num, .cs-pts, .sg-val b) { unicode-bidi: plaintext; }
 
 /* Tiles and score readouts in a hand read in table order. */
-[dir='rtl'] .tray,
-[dir='rtl'] .rp-marks { direction: ltr; }
+[dir='rtl'] .tray { direction: ltr; }
+/* The replay's slider runs right to left in Arabic, so its marks (placed by left %) mirror to sit on their moves. */
+[dir='rtl'] .rp-marks { transform: scaleX(-1); }
 
 /* Japanese and Chinese headings break between phrases, not mid-word, where the browser can. */
 :lang(ja) :is(h1, h2, h3, .card-title, .mode-title),

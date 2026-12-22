@@ -134,12 +134,12 @@ export const TIPS: Row[] = [
     'हर टाइल के ऊपरी कोने का छोटा संकेत, टेबल पर और आपके हाथ में।',
   ],
   [
-    'A small number or letter in each tile’s corner, in the suit’s colour: 1 to 9, E S W N for the winds, R G W for the dragons.',
-    '每张牌角上一个小数字或字母，颜色与花色一致：1 到 9，风牌为 E S W N，箭牌为 R G W。',
-    '每張牌角上一個小數字或字母，顏色與花色一致：1 到 9，風牌為 E S W N，三元牌為 R G W。',
-    '牌の隅に種類の色で小さな数字か文字。1 から 9、風牌は E S W N、三元牌は R G W。',
-    'رقم أو حرف صغير في زاوية كل بلاطة، بلون نوعها: من 1 إلى 9، وE S W N للرياح، وR G W للتنانين.',
-    'हर टाइल के कोने में सूट के रंग में छोटा अंक या अक्षर: 1 से 9, हवाओं के लिए E S W N, ड्रैगनों के लिए R G W।',
+    'A small number or letter in each tile’s corner, in the suit’s colour: 1 to 9, E S W N for the winds, RED, GREEN and WHITE for the dragons.',
+    '每张牌角上一个小数字或字母，颜色与花色一致：1 到 9，风牌为 E S W N，箭牌为 RED、GREEN、WHITE。',
+    '每張牌角上一個小數字或字母，顏色與花色一致：1 到 9，風牌為 E S W N，三元牌為 RED、GREEN、WHITE。',
+    '牌の隅に種類の色で小さな数字か文字。1 から 9、風牌は E S W N、三元牌は RED・GREEN・WHITE。',
+    'رقم أو حرف صغير في زاوية كل بلاطة، بلون نوعها: من 1 إلى 9، وE S W N للرياح، وRED وGREEN وWHITE للتنانين.',
+    'हर टाइल के कोने में सूट के रंग में छोटा अंक या अक्षर: 1 से 9, हवाओं के लिए E S W N, ड्रैगनों के लिए RED, GREEN और WHITE।',
   ],
   [
     'Plain traditional faces with no corner label. Suit-marked tiles, under Accessibility, still add their own corner index.',

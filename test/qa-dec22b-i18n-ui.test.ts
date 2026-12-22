@@ -63,3 +63,31 @@ describe('signed figures in Arabic', () => {
     expect(read('i18n/rtl.css')).toMatch(/\[dir='rtl'\] :is\(\.num, \.cs-pts, \.sg-val b\) \{ unicode-bidi: plaintext; \}/);
   });
 });
+
+describe('replay timeline', () => {
+  it('marks name themselves in the player’s language (they said win, call, mistake)', () => {
+    const src = read('ui/replay.ts');
+    expect(src).not.toContain('title: kind }');
+    useLang('ja');
+    expect(tr('Claim')).not.toBe('Claim');
+  });
+
+  it('marks mirror with the slider in Arabic, which Chromium runs right to left', () => {
+    const css = read('i18n/rtl.css');
+    expect(css).toContain("[dir='rtl'] .rp-marks { transform: scaleX(-1); }");
+    expect(css).not.toMatch(/\.rp-marks \{ direction: ltr/);
+  });
+});
+
+describe('settings tips', () => {
+  it('the corner-label tip names the dragons as the tiles show them (RED, GREEN, WHITE)', async () => {
+    const { DRAGON_INDEX } = await import('../src/render/tileAccess');
+    expect(read('ui/screens/settings.ts')).toContain(`${DRAGON_INDEX[0]}, ${DRAGON_INDEX[1]} and ${DRAGON_INDEX[2]} for the dragons.`);
+    for (const l of COLUMNS) {
+      useLang(l);
+      const tip = tr('A small number or letter in each tile’s corner, in the suit’s colour: 1 to 9, E S W N for the winds, RED, GREEN and WHITE for the dragons.');
+      expect(tip, l).toContain('GREEN');
+      expect(tip, l).not.toContain('R G W');
+    }
+  });
+});

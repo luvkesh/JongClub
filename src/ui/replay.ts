@@ -120,7 +120,7 @@ export class ReplayViewer {
       const rv = this.reviews.get(st.index);
       const kind = st.events.some((e) => e.type === 'win') ? 'win' : st.events.some((e) => e.type === 'call') ? 'call' : rv && rv.verdict !== 'best' && rv.verdict !== 'good' ? rv.verdict : '';
       if (!kind) continue;
-      marks.append(h('i', { class: `mk mk-${kind}`, style: { left: `${(st.index / total) * 100}%` }, title: kind }));
+      marks.append(h('i', { class: `mk mk-${kind}`, style: { left: `${(st.index / total) * 100}%` }, title: kind === 'win' ? tr('Win') : kind === 'call' ? tr('Claim') : VERDICT_LABEL(kind) }));
     }
     const hands = clear(this.els.hands);
     this.rec.hands.forEach((_, i) => hands.append(h('button', { class: `chip-btn ${i === n ? 'on' : ''}`, onclick: () => this.loadHand(i) }, tr('Hand {n}', { n: i + 1 }))));
