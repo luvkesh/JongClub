@@ -23,7 +23,7 @@ import { ambience } from '../audio/ambience';
 import { DEFAULT_AVATAR, HAIR_COLORS, SKIN_TONES, VARIATION_TABLE, tileSetStyle, type AvatarSpec } from '../cosmetics/catalog';
 import { withBotAccessories } from '../cosmetics/avatar';
 import { castLook } from '../cosmetics/cast';
-import { clear, h } from './dom';
+import { clear, h, wireGroupArrows } from './dom';
 import { MatchController, type MatchOptions, type TableConfig } from './match';
 import { renameMe, type ReplayRecord } from '../net/replay';
 import { Club, tableBeforeReload, type TableSession, type Who } from '../net/session';
@@ -53,6 +53,7 @@ import { asksForMini, miniFromLink, miniHash } from '../minigames/deepLink';
 import { storeScreen } from './screens/store';
 import { pointsPill } from './economySheets';
 import type { MiniApp } from '../minigames/play';
+import { scrollMotion } from '../render/tileAccess';
 
 
 /** The top strip. The six main tabs match the phone tab bar (tabbar.ts); the `extra` four show only
@@ -121,6 +122,7 @@ export class App {
     this.modal = h('div', { id: 'modal', hidden: true, role: 'dialog', 'aria-modal': 'true' });
     root.append(stage, this.shell, this.hud, this.modal);
     this.wireModal();
+    wireGroupArrows();
 
     try {
       this.table = new TableRenderer(stage, this.settings.labels);
@@ -332,7 +334,7 @@ export class App {
         // Both edges of a scrolling strip fade out, so a tab under a fade counts as hidden.
         const nr = nav.getBoundingClientRect();
         const br = b.getBoundingClientRect();
-        if (nav.scrollWidth > nav.clientWidth && (br.left < nr.left + 48 || br.right > nr.right - 48)) nav.scrollTo({ left: nav.scrollLeft + br.left - nr.left - (nr.width - br.width) / 2, behavior: 'smooth' });
+        if (nav.scrollWidth > nav.clientWidth && (br.left < nr.left + 48 || br.right > nr.right - 48)) nav.scrollTo({ left: nav.scrollLeft + br.left - nr.left - (nr.width - br.width) / 2, behavior: scrollMotion() });
       }
     }
     this.phone.update(screen);
@@ -371,7 +373,7 @@ export class App {
     const el = document.getElementById(id);
     if (!el) return;
     const m = this.main;
-    m.scrollTo({ top: el.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop - 8, behavior: 'smooth' });
+    m.scrollTo({ top: el.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop - 8, behavior: scrollMotion() });
   }
 
   // ------------------------------------------------------------ learn
