@@ -84,7 +84,9 @@ describe('Chinese Official (MCR)', () => {
     expect(n).toContain('Single Wait');
     expect(n).toContain('Two Terminal Chows');
     expect(n).not.toContain('Mixed Double Chow');
-    expect(s.value).toBe(8 + 2 + 2 + 1 + 1 + 1);
+    // All Chows already includes No Honours.
+    expect(n).not.toContain('No Honours');
+    expect(s.value).toBe(8 + 2 + 2 + 1 + 1);
   });
   it('scores Mixed Shifted Chows', () => {
     expect(names(ron(withHouseRules(mcrProfile, { minFan: '0' }), '123m 234p 345s 678s 9m', '9m'))).toContain('Mixed Shifted Chows');
@@ -96,12 +98,12 @@ describe('Chinese Official (MCR)', () => {
     expect(s.value).toBeGreaterThanOrEqual(24);
   });
   it('needs eight fan, not counting flowers', () => {
-    // All Chows 2 + Concealed Hand 2 + No Honours 1 + Single Wait 1 = 6.
+    // All Chows 2 + Concealed Hand 2 + Single Wait 1 = 5 (All Chows already includes No Honours).
     expect(ron(M, '123m 567p 789s 234s 6p', '6p', [FLOWER_BASE, FLOWER_BASE + 1, FLOWER_BASE + 2])).toBeNull();
     const practice = withHouseRules(mcrProfile, { minFan: '0' });
     const s = ron(practice, '123m 567p 789s 234s 6p', '6p', [FLOWER_BASE])!;
-    expect(s.value).toBe(6);
-    expect(s.points).toBe(7);
+    expect(s.value).toBe(5);
+    expect(s.points).toBe(6);
     expect(names(s)).toContain('Flower Tiles');
   });
   it('full flush, pure straight and its exclusions', () => {

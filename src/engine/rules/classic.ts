@@ -119,6 +119,8 @@ function classicSpecialScore(ctx: ScoringContext): HandScore {
   const plain: SetShape[] = r.sets.filter((x) => x.type === 'pung' || x.type === 'chow').map((x) => ({ type: x.type as 'pung' | 'chow', kind: x.kinds[0] }));
   const knit = r.pair[0] !== r.pair[1];
   const base = classicScore({ ...ctx, decomposition: { shape: 'standard', sets: plain, pair: knit ? -1 : r.pair[0] } });
+  // A limit hand (Big Three Dragons beside a mixed pung) is already the most a hand pays.
+  if (base.limit) return base;
   const items = base.items.filter((i) => !['All Chows', 'All Pungs', 'Chicken hand'].includes(i.name) && !i.name.endsWith(' Kongs'));
   const mixedPungs = r.sets.filter((x) => x.type === 'mixedPung').length;
   const mixedChows = r.sets.filter((x) => x.type === 'mixedChow').length;
