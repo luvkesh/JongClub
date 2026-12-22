@@ -2,7 +2,7 @@
 // room before a multiplayer game starts.
 
 import { seatNames, type Personality } from '../ai/players';
-import { avatarSvg } from '../cosmetics/avatar';
+import { avatarSvg, cleanAvatar } from '../cosmetics/avatar';
 import type { AvatarSpec } from '../cosmetics/catalog';
 import { GAME_LENGTHS, liveSafeLength, type GameLength } from '../engine/rounds';
 import { VARIATIONS } from '../engine/rules';
@@ -467,8 +467,8 @@ function beginLive(host: LiveHost, s: TableSession, back?: { seat: number; hand:
       ? { kind: 'ai', name: x.name, personality: (x.personality as Personality) ?? 'zen' }
       : back
         ? // Back in your own seat: the others as they sit at that hand (a player who left plays as an AI).
-          { kind: i === back.seat ? 'local' : link.aiAt(i, back.hand, 0) ? 'ai' : 'remote', name: x.name, avatar: x.avatar }
-        : { kind: x.peer === me ? 'local' : 'remote', name: x.name, avatar: x.avatar },
+          { kind: i === back.seat ? 'local' : link.aiAt(i, back.hand, 0) ? 'ai' : 'remote', name: x.name, avatar: cleanAvatar(x.avatar) }
+        : { kind: x.peer === me ? 'local' : 'remote', name: x.name, avatar: cleanAvatar(x.avatar) },
   );
   link.onHostLost = () => {
     host.onSessionEnd();
