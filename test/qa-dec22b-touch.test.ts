@@ -31,3 +31,19 @@ describe('touch: hand tray drag', () => {
     expect(render).toMatch(/if \(!this\.table\.tray \|\| this\.spectator\) return void \(this\.drag = null\)/);
   });
 });
+
+describe('touch: long-press name plaques', () => {
+  const tip = read('src/ui/tooltip.ts');
+  it('the pointerdown that follows a finger’s pointerover does not cancel the long-press timer', () => {
+    // Touch sends pointerover just before pointerdown, and pointerdown hid every tip: holding a
+    // button never showed its name on a phone (perf/qa2-b12-tips.cjs).
+    expect(tip).not.toMatch(/addEventListener\('pointerdown', hideTip, true\)/);
+    expect(tip).toMatch(/e\.pointerType === 'touch' && owner && !el\?\.classList\.contains\('on'\) && tipOf\(e\.target as Element\) === owner \? undefined : hideTip\(\)/);
+  });
+  it('a quick tap never shows a plaque later, and the lift after a long press does not also press the button', () => {
+    expect(tip).toMatch(/if \(!el\?\.classList\.contains\('on'\)\) hideTip\(\);/);
+    expect(tip).toMatch(/byPress && el\?\.classList\.contains\('on'\)/);
+    expect(tip).toMatch(/swallow = performance\.now\(\) \+ 700/);
+    expect(tip).toMatch(/addEventListener\('pointercancel', \(e\) => e\.pointerType === 'touch' && hideTip\(\)\)/);
+  });
+});

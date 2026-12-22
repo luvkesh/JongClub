@@ -12,6 +12,8 @@ import './tooltip.css';
 let el: HTMLDivElement | null = null;
 let owner: Element | null = null;
 let timer = 0;
+/** The plaque showing now came up under a finger held on its button (a long press). */
+let byPress = false;
 
 function plaque() {
   if (!el) {
@@ -88,6 +90,7 @@ export function showTile(kind: number, x: number, y: number, opts: { red?: boole
 export function hideTip() {
   window.clearTimeout(timer);
   owner = null;
+  byPress = false;
   if (el) {
     el.classList.remove('on');
     el.hidden = true;
@@ -136,7 +139,12 @@ export function installTooltips() {
     if (!n) return;
     owner = n;
     // Touch shows on a long press; mouse after a short pause.
-    timer = window.setTimeout(() => owner === n && n.isConnected && showFor(n), e.pointerType === 'touch' ? 450 : 260);
+    const touch = e.pointerType === 'touch';
+    timer = window.setTimeout(() => {
+      if (owner !== n || !n.isConnected) return;
+      showFor(n);
+      byPress = touch;
+    }, touch ? 450 : 260);
   });
   document.addEventListener('pointerout', (e) => {
     // A finger lifting fires pointerout straight after pointerup: that must not take back a tapped tip
@@ -152,11 +160,27 @@ export function installTooltips() {
     }
   });
   document.addEventListener('focusout', hideTip);
-  document.addEventListener('pointerdown', hideTip, true);
+  // A finger's pointerover comes just before its pointerdown: keep that press's long-press timer running
+  // (hiding here cancelled every long-press tip on touch screens).
+  document.addEventListener('pointerdown', (e) => (e.pointerType === 'touch' && owner && !el?.classList.contains('on') && tipOf(e.target as Element) === owner ? undefined : hideTip()), true);
+  // A held finger that turns into a scroll is no long press.
+  document.addEventListener('pointercancel', (e) => e.pointerType === 'touch' && hideTip());
   // Touch has no hover: in settings-like panels ([data-tap-tips]) a tap shows the
   // option's plaque for a few seconds, so choosing it also says what it changes.
+  let swallow = 0;
   document.addEventListener('pointerup', (e) => {
-    if (e.pointerType !== 'touch' || !(e.target as Element)?.closest?.('[data-tap-tips]')) return;
+    if (e.pointerType !== 'touch') return;
+    if (byPress && el?.classList.contains('on')) {
+      // A long press was to read the name: the tap that ends it doesn't press the button too,
+      // and the plaque goes after a moment (the button may have been rebuilt under it).
+      swallow = performance.now() + 700;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(hideTip, 2500);
+      return;
+    }
+    // A finger lifted before the long press was up: a tap, so no tip later.
+    if (!el?.classList.contains('on')) hideTip();
+    if (!(e.target as Element)?.closest?.('[data-tap-tips]')) return;
     const n = tipOf(e.target as Element);
     if (!n) return;
     window.clearTimeout(timer);
@@ -164,6 +188,16 @@ export function installTooltips() {
     showFor(n);
     timer = window.setTimeout(() => owner === n && hideTip(), 3600);
   });
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (performance.now() > swallow) return;
+      swallow = 0;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+    true,
+  );
   document.addEventListener('keydown', (e) => e.key === 'Escape' && hideTip());
   window.addEventListener('scroll', hideTip, true);
   // Titles added later (screens are rebuilt often) are converted lazily on hover.
