@@ -689,6 +689,12 @@ export function lessonPlayer(lesson: Lesson, opts: LessonPlayerOptions): HTMLEle
             setTimeout(() => {
               q++;
               missed = false;
+              // The player left the lesson in the meantime: no next question read out (or page scrolled) on
+              // another screen, but a last right answer still passes the test.
+              if (!root.isConnected) {
+                if (q >= lesson.quiz.length && passedQuiz(firstTry, lesson.quiz.length)) opts.onPassed();
+                return;
+              }
               go(q < lesson.quiz.length ? ask : done);
             }, 700);
           } else {
