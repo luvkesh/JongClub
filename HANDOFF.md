@@ -168,7 +168,7 @@ and ask only when a choice changes the goal or can't be undone. Merging needs th
    `src/render/bakedRoom.ts` (ids in `BAKED_ROOMS`), painted room as fallback. Deploy folder needs `rooms/`.
    Polish round (2026-12-22): Modern Luxury, Tokyo, Kyoto, Al Fahidi Majlis, HK Teahouse and Tokyo Janso relit and
    dressed (glowing paper screens and paper lamps, Sadu hangings, carved gypsum lattice, lettered menu slips and a
-   results board), day-room floors toned down (`DAY_FLOOR` in `room.ts`), room meshes shipped as
+   results board), real panelled doors behind the player in Private Club, Imperial, Taipei and Shanghai, day-room floors toned down (`DAY_FLOOR` in `room.ts`), room meshes shipped as
    `<id>.mesh.json` instead of `.bin` so visitors on the public claude.ai link get them too, and the Atelier and
    profile show photographs of the real rooms (`rooms/<id>-view.webp`, taken by `perf/room-view.cjs`, shown by
    `src/render/roomArt.ts`). Sign and textile pictures are drawn by `scripts/blender/art/make_signs.py` and
