@@ -18,7 +18,7 @@ export const malaysian3Lesson: Lesson = {
     S('One suit comes easily', 'With only two suits, a one-suit hand is much easier to build. Full colour is four tai and half colour is two, so watch what your neighbours collect, and think about it for your own hand too.', { tiles: ['123p', '456p', '789p', 'EEE', '55p'] }),
     S('Animals still bite', 'Draw the cat and the mouse, or the rooster and the centipede, and both other players pay you on the spot. A kong pays on the spot too.', { tiles: ['Cat', 'Mse'] }),
     S('Paying', 'Tai are capped at five, and you need one to win. Win on a discard, and the discarder pays double while the other player pays single. Win by self-draw, and both players pay double.', { tiles: ['5p'] }),
-    S('An example', 'All pungs, with a cat set aside, won on a discard. Pong Pong is two tai, and the cat is one. Three tai is worth one hundred and twenty-eight, so the discarder pays two hundred and fifty-six, and the other player one hundred and twenty-eight.', { tiles: ['222p', '444p', '555s', '888s', '66p'] }),
+    S('An example', 'All pungs, with a cat set aside, won on a discard. Pong Pong is two tai, and the cat is one. Three tai is worth one hundred and twenty-eight, so the discarder pays two hundred and fifty-six, and the other player one hundred and twenty-eight.', { tiles: ['222p', '444p', '555s', '888s', '66p', 'Cat'] }),
     S('House rules', 'The host may keep the one and nine of Characters, raise the tai cap, or change who pays on a discard. Check the house rules before you sit down. Now, shall we try your test?', { tiles: ['1m', '9m'] }),
   ],
   quiz: [
