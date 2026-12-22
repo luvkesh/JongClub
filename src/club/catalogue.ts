@@ -153,7 +153,7 @@ export const FORMATS: FormatEntry[] = [
   { id: 'timed', name: tr('Timed match'), kind: 'length', status: 'playable', length: 'timed', detail: tr('Play until the clock runs out, then finish the round') },
   { id: 'suddenDeath', name: tr('Sudden death'), kind: 'length', status: 'playable', length: 'suddenDeath', detail: tr('The first hand anyone wins ends the match') },
   { id: 'dealerStreak', name: tr('Dealer streak'), kind: 'scoring', status: 'playable', detail: tr('Set under house rules: when the dealer keeps the deal') },
-  { id: 'fourPlayer', name: tr('Four players'), kind: 'players', status: 'playable', detail: tr('Every table except Korean') },
+  { id: 'fourPlayer', name: tr('Four players'), kind: 'players', status: 'playable', detail: tr('Every table except the three-player ones') },
   { id: 'threePlayer', name: tr('Three players'), kind: 'players', status: 'playable', detail: tr('Korean, Sanma and Malaysian three-player') },
   { id: 'tournamentScoring', name: tr('Tournament scoring'), kind: 'scoring', status: 'playable', detail: tr('Placement points (uma): +15, +5, −5, −15 by place plus the score difference in thousands, added up across rounds. A table option, and a choice for club tournaments') },
 ];
