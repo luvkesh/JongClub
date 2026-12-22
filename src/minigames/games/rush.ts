@@ -8,7 +8,7 @@
 // (a mixed run there) or complete a run another way.
 
 import * as THREE from 'three';
-import { tr } from '../../i18n';
+import { tr, trn } from '../../i18n';
 import { registerMiniGame } from '../registry';
 import { FLAT, FLAT_DOWN } from '../board';
 import { GameClock } from '../helpers';
@@ -169,7 +169,7 @@ class RushSession implements MiniSession {
       this.wrong.add(id);
       b.shake(id);
       this.host.sound('click');
-      this.host.toast(this.strikes >= this.st.strikes ? tr('Out of lives') : tr('Not a set. {n} lives left.', { n: this.st.strikes - this.strikes }), 'bad');
+      this.host.toast(this.strikes >= this.st.strikes ? tr('Out of lives') : trn(this.st.strikes - this.strikes, 'Not a set. {n} life left.', 'Not a set. {n} lives left.'), 'bad');
       this.refresh();
       if (this.strikes >= this.st.strikes) {
         // Out of lives: no more picks (or hints) while the end shows.
@@ -220,7 +220,7 @@ class RushSession implements MiniSession {
       total: this.st.target,
       headline: tr('Rush complete'),
       tally: { label: tr('Solved'), text: `${this.solved} / ${this.st.target}` },
-      notes: [tr('{n} puzzles solved', { n: this.solved }), ...(bonus ? [tr('Time bonus +{n}', { n: bonus })] : []), ...(this.bestStreak > 2 ? [tr('Best streak ×{n}', { n: this.bestStreak })] : [])],
+      notes: [trn(this.solved, '{n} puzzle solved', '{n} puzzles solved'), ...(bonus ? [tr('Time bonus +{n}', { n: bonus })] : []), ...(this.bestStreak > 2 ? [tr('Best streak ×{n}', { n: this.bestStreak })] : [])],
     });
   }
   dispose() {

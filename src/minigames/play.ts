@@ -406,6 +406,8 @@ export class MiniPlay {
       daily: !!this.start.daily,
       fit: (snap) => this.fit(snap),
       burst: (at, big) => {
+        // A late burst from a game already left or replaced would sparkle over the next board.
+        if (host !== this.host || this.disposed) return;
         this.sparkle.burst(at, big ? 40 : 14, big ? 2 : 1);
         this.stage.wake(1200);
       },
