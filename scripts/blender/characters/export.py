@@ -5,7 +5,7 @@ from mathutils import Vector
 a = sys.argv[1:]
 bpy.ops.wm.open_mainfile(filepath=a[0])
 CUT = float(a[2]) if len(a) > 2 else 0.78
-DECIMATE = {'suit': 0.3, 'knit': 1.0, 'glasses': 0.4, 'hairback': 0.5, 'cap': 0.6, 'fedora': 0.6, 'body': 0.75}
+DECIMATE = {'suit': 0.3, 'knit': 1.0, 'glasses': 0.75, 'hairback': 0.5, 'cap': 0.6, 'fedora': 0.6, 'body': 0.75}
 rig = bpy.data.objects['rig']
 skull = (rig.matrix_world @ rig.pose.bones['head'].head).z
 neck0 = (rig.matrix_world @ rig.pose.bones['neck_01'].head).z
