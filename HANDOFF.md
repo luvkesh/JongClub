@@ -34,7 +34,7 @@ Owner: Luvkesh Agarwal (GitHub `luvkesh`). Brand owner: Chacklate Experiences.
 | Rules engine, deal, rounds, scoring | `src/engine/` (`game.ts`, `hand.ts`, `rounds.ts`, `rules/*.ts`) |
 | India Rules (East passports, South Small Cards, West Goulash, North choice, Big Cards, Classic) | `src/engine/rules/india*.ts`; spec `docs/variants/india-rules.md` |
 | Bots, JongBot, targets, review | `src/ai/` |
-| 3D table, tiles, rooms, chairs, figures, camera | `src/render/` (`table3d.ts`, `tileMesh.gen.ts`, `castModel.ts`, procedural figures `avatar3d.ts`); `tableMesh.gen.ts` and `bakedRoom.ts` arrive with the rooms branch (section 7) |
+| 3D table, tiles, rooms, chairs, figures, camera | `src/render/` (`table3d.ts`, `tileMesh.gen.ts`, `castModel.ts`, procedural figures `avatar3d.ts`), Blender table `tableMesh.gen.ts`, baked rooms `bakedRoom.ts` |
 | Screens | `src/ui/screens/`; match table `src/ui/match.ts` + `match.css`; Learn in `src/ui/academy.ts`, lessons `src/ui/lessons/` |
 | Text and languages | `src/i18n/` (`tr()`/`trn()`; strings in `src/i18n/strings/`) |
 | Audio | `src/audio/` (Mei narration parts `narration.gen.<n>.ts`, callers, sfx, music `zen.ts`) |
@@ -43,7 +43,7 @@ Owner: Luvkesh Agarwal (GitHub `luvkesh`). Brand owner: Chacklate Experiences.
 | Mini-games | `src/minigames/` |
 | Shared design system (game + website) | `design/` (`tokens.css`, `fonts.css`, `components.css`, `icons/`, `README.md`) |
 | Website | `website/src/` (built by `build.py`), `website/tools/` (render tools), `website/scenes`, `website/video` |
-| Blender pipelines | `scripts/blender/` (tiles in main; table and rooms on branch `claude/project-thread-iaxovy`, realistic cast on PR #74) |
+| Blender pipelines | `scripts/blender/` (tiles, table, rooms and realistic cast) |
 | QA and render harnesses (Playwright) | `perf/*.cjs`, `scripts/qa/` |
 | Tests | `test/` (about 130 files, vitest) |
 
@@ -76,7 +76,7 @@ In ChatGPT, deploy to beta yourself and ask the owner before prod (see `AGENTS.m
    after `<meta charset>`. Cloudflare adds the `agent:*` metas and the `.webmcp` bridge itself at serve time;
    do not copy those.
 3. Add folders: `audio/` (from `dist-artifact/audio`), `tilesets/` and `video/` (from `public/`), plus `models/`
-   once the realistic cast (PR #74) is merged, and `rooms/` once the Blender rooms branch is merged.
+   once the realistic cast (PR #74) is merged, and `rooms/` (baked rooms, from `public/`).
 4. Deploy:
    ```bash
    npx wrangler@4 pages deploy DEPLOY_DIR --project-name jongclub-beta --branch beta   # beta
@@ -161,10 +161,18 @@ and ask only when a choice changes the goal or can't be undone. Merging needs th
    parting shows a pale scalp line, faces are similar, no skeleton animation, seat-plate portraits and website
    still use the painted stylised cast. Rebuild needs MakeHuman CC0 data (about 1.6 GB, not in git; sources in
    `scripts/blender/characters/README.md`; use CC0 packs only) and Blender `bpy` 5.3 from pip.
-2. **Blender table and rooms** (branch `claude/project-thread-iaxovy`, no PR yet): table mesh
-   `scripts/blender/table_model.py`, baked rooms `scripts/blender/rooms.py`, `room_build.py` (a 4096 bake takes about
-   10 minutes on 4 CPUs), game loader `src/render/bakedRoom.ts`. Private Club sample shown 2026-12-17; the owner's
-   verdict is pending. Deploy folder needs `rooms/` once merged.
+2. **Blender table and rooms** (PR #79, merged 2026-12-22): the owner approved the look on 2026-12-18 ("The lights
+   and all are a lot better with Blender"). Table mesh `scripts/blender/table_model.py` (packed into
+   `src/render/tableMesh.gen.ts`); all twelve rooms in `scripts/blender/rooms.py` on the kit in `room_kit.py`, baked by
+   `room_build.py bake ROOM OUT 4096 40` (11 to 17 minutes a room on 4 CPUs) into `public/rooms/<id>.*`; game loader
+   `src/render/bakedRoom.ts` (ids in `BAKED_ROOMS`), painted room as fallback. Deploy folder needs `rooms/`.
+   Left to polish: (a) Tokyo's back wall and alcove bake dark next to the brightly lit floor: raise the room's
+   exposure in `rooms.py` and re-bake; (b) day rooms (Kyoto, Modern Luxury) have a very bright floor: tune
+   `lightMapIntensity` in `Room.setBakedLight`; (c) Al Fahidi Majlis walls are plain: add screens or niches;
+   (d) the in-game set pieces of `venueProps.ts` (birdcages, parlour tables, floor lanterns) are still drawn inside
+   the baked teahouse, janso and majlis: check them for clashes on a real device; (e) frame rate and atlas memory
+   were only checked in software rendering here: confirm on an iPad and a phone (phones and tablets load the 2k
+   atlas); (f) Atelier room pictures could use the Cycles views (`room_build.py view`).
 3. **Website redeploy**: `main` has all website work (PRs #68-#73). Waiting on the owner's Chacklate project to
    redeploy chacklate.com/jongclub.
 4. **Branch `claude/preview-sfx-sidecar`**: already in main since 2026-12-17; can be deleted with the owner's OK.
