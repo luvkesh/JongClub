@@ -314,3 +314,39 @@ describe('relay reports', () => {
     expect(reports[0].who).toBe('');
   });
 });
+
+describe('who a guest follows as host', () => {
+  it('a visitor announcing itself as a newer host does not replace the real table for the guests', async () => {
+    const { TableSession } = await import('../src/net/session');
+    const peer = (label: string, presence: Record<string, unknown>, me = false) => ({ peer: label, presence, by: null, isMe: me, sameTab: me, kind: 'viewer', guest: true, updatedAt: 0 }) as RoomPeer;
+    const cfg = { variation: 'classic', length: 'eastRound', houseRules: {} };
+    const real = { title: 'Real', cfg, seats: ['h', 'g', null, null], ranked: false, start: { seed: 1, seats: [{ kind: 'human', name: 'H', peer: 'h' }, { kind: 'human', name: 'G', peer: 'g' }, { kind: 'ai', name: 'A' }, { kind: 'ai', name: 'B' }] } };
+    const fake = { title: 'Fake', cfg, seats: ['m', 'g', null, null], ranked: false, start: { seed: 666, seats: [{ kind: 'human', name: 'M', peer: 'm' }, { kind: 'human', name: 'G', peer: 'g' }, { kind: 'ai', name: 'A' }, { kind: 'ai', name: 'B' }] } };
+    const peers = [peer('h', { role: 'host', who: { name: 'Hana' }, table: real }), peer('g', { role: 'player' }, true), peer('m', { role: 'host', he: 5, who: { name: 'Mallory' }, table: fake })];
+    const room = { name: 'jc-abcde', peers: () => peers, onPeers: () => () => {}, presence: async () => {}, connected: () => true, leave: async () => {}, status: () => ({ room: 'on', store: 'none', error: null }) };
+    const s = new (TableSession as unknown as new (...a: unknown[]) => InstanceType<typeof TableSession>)({ uid: null, advertise() {} }, room, 'abcde', false, { name: 'G' }, true);
+    expect(s.table()?.start?.seed).toBe(1);
+    expect(s.hostName()).toBe('Hana');
+    // A real move of hosting (to the seated guest, after the host left) is still followed.
+    peers.splice(0, 1, peer('g2', { role: 'host', he: 1, who: { name: 'Gina' }, table: real }));
+    real.seats[1] = 'g2';
+    expect(s.hostName()).toBe('Gina');
+    s.link()?.close();
+  }, 30000);
+});
+
+describe('who a guest follows as host (before the start)', () => {
+  it('the host is followed while its first advert has no one seated yet', async () => {
+    const { TableSession } = await import('../src/net/session');
+    const peer = (label: string, presence: Record<string, unknown>, me = false) => ({ peer: label, presence, by: null, isMe: me, sameTab: me, kind: 'viewer', guest: true, updatedAt: 0 }) as RoomPeer;
+    const cfg = { variation: 'classic', length: 'eastRound', houseRules: {} };
+    const table = { title: 'Real', cfg, seats: [null, null, null, null] as (string | null)[], ranked: false };
+    const peers = [peer('h', { role: 'host', who: { name: 'Hana' }, table }), peer('g', { role: 'player' }, true)];
+    const room = { name: 'jc-abcde', peers: () => peers, onPeers: () => () => {}, presence: async () => {}, connected: () => true, leave: async () => {}, status: () => ({ room: 'on', store: 'none', error: null }) };
+    const s = new (TableSession as unknown as new (...a: unknown[]) => InstanceType<typeof TableSession>)({ uid: null, advertise() {} }, room, 'abcde', false, { name: 'G' }, true);
+    expect(s.table()?.title).toBe('Real');
+    peers[0] = peer('h', { role: 'host', who: { name: 'Hana' }, table: { ...table, title: 'Real 2', seats: ['h', 'g', null, null] } });
+    expect(s.table()?.title).toBe('Real 2');
+    expect(s.hostName()).toBe('Hana');
+  }, 30000);
+});

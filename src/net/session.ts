@@ -386,10 +386,24 @@ export class TableSession {
 
   /** The host: the newest of the tabs saying so (hosting can move mid-game; `he` counts the moves). */
   private hostPeer(): RoomPeer | undefined {
+    const hosts = this.room.peers().filter((p) => p.presence?.role === 'host');
+    if (this.hosting) return hosts.find((p) => p.isMe && p.sameTab);
+    const he = (p: RoomPeer) => num(p.presence?.he) || 0;
+    // Hosting only ever moves to a player seated at this table (as lockstep's newerHost): anyone else in the
+    // room saying they host with a higher count is ignored, or they could hand the guests a table of their own.
+    const seatedAt = (t: TableInfo | null | undefined, host: RoomPeer | undefined, label: string) =>
+      !!t &&
+      ((Array.isArray(t.seats) && t.seats.includes(label)) ||
+        (Array.isArray(t.start?.seats) && t.start.seats.some((x) => x?.peer === label)) ||
+        ((host?.presence?.play as { back?: { p?: unknown }[] } | undefined)?.back ?? []).some?.((b) => b?.p === label) === true);
     let best: RoomPeer | undefined;
-    for (const p of this.room.peers()) {
-      if (p.presence?.role !== 'host') continue;
-      if (this.hosting ? p.isMe && p.sameTab : !best || (num(p.presence?.he) || 0) > (num(best.presence?.he) || 0)) best = p;
+    // Oldest claim first (lowest count, then the order the room lists them), each newer one checked against it.
+    const order = hosts.map((p, i) => ({ p, i })).sort((a, b) => he(a.p) - he(b.p) || a.i - b.i);
+    for (const { p } of order) {
+      if (best && he(p) <= he(best)) continue;
+      const known = this.lastTable ?? (best?.presence?.table as TableInfo | undefined);
+      if (best && !seatedAt(known, best, p.peer)) continue;
+      best = p;
     }
     return best;
   }
