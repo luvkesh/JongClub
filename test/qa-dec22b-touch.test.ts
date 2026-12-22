@@ -47,3 +47,12 @@ describe('touch: long-press name plaques', () => {
     expect(tip).toMatch(/addEventListener\('pointercancel', \(e\) => e\.pointerType === 'touch' && hideTip\(\)\)/);
   });
 });
+
+describe('on-screen keyboards: Enter that confirms an IME word', () => {
+  it('does not send the Ask Mei question or end the name edit half-typed', () => {
+    // Japanese and Chinese keyboards press Enter to pick the word: the question went to Mei
+    // (and the table name was saved) with the last word still unconverted.
+    expect(read('src/ui/askMei.ts')).toMatch(/e\.key === 'Enter' && !e\.shiftKey && !e\.isComposing && e\.keyCode !== 229/);
+    expect(read('src/ui/screens/profile.ts')).toMatch(/e\.key === 'Enter' && !e\.isComposing && e\.keyCode !== 229\) endEdit\(\)/);
+  });
+});
