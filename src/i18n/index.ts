@@ -180,11 +180,15 @@ export function scoreLine(name: string): string {
 }
 
 /** A score line's note in the player's language. India's Small Card wins read "Limit: <the card's
- *  hand>": the value and the card's description are translated apart. */
+ *  hand>": the value and the card's description are translated apart; India West's count line
+ *  carries its numbers. */
 export function scoreNote(note: string): string {
   if (dict.has(note)) return tr(note);
   const card = /^(Half limit|Limit|Double limit): (.+)$/.exec(note);
-  return card ? `${tr(card[1])}: ${tr(card[2])}` : tr(note);
+  if (card) return `${tr(card[1])}: ${tr(card[2])}`;
+  // India West: "44 points doubled 10 times".
+  const dbl = /^(\d+) points doubled (\d+) times$/.exec(note);
+  return dbl ? tr('{n} points doubled {m} times', { n: dbl[1], m: dbl[2] }) : tr(note);
 }
 
 /**

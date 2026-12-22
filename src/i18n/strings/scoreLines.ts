@@ -304,6 +304,7 @@ export const SCORE_LINES: Row[] = [
   ['Bouquet of seasons', '四季齐', '四季齊', '四季揃い', 'باقة الفصول', 'मौसमों का गुलदस्ता'],
   ['Bouquet of flowers', '四花齐', '四花齊', '四花揃い', 'باقة الزهور', 'फूलों का गुलदस्ता'],
   ['{n} points x {m}', '{n} 分 × {m}', '{n} 分 × {m}', '{n}点 × {m}', '{n} نقطة × {m}', '{n} अंक × {m}'],
+  ['{n} points doubled {m} times', '{n} 分翻倍 {m} 次', '{n} 分翻倍 {m} 次', '{n}点を{m}回倍に', '{n} نقطة مضاعفة {m} مرات', '{n} अंक, {m} बार दोगुने'],
   // Rule book line names that the hand result does not use (India Rules passports and flowers, places, and a few others).
   ['9 tiles', '9 张', '9 張', '9枚', '9 بلاطات', '9 टाइलें'],
   ['6 tiles', '6 张', '6 張', '6枚', '6 بلاطات', '6 टाइलें'],

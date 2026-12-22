@@ -122,6 +122,8 @@ describe('Small Card win notes read in the player’s language', () => {
       expect(note).toBe(`${tr('Limit')}: ${tr(card.how)}`);
       expect(note).not.toContain('Limit');
       expect(tr(card.how)).not.toBe(card.how);
+      // India West's count line keeps its numbers.
+      expect(scoreNote('44 points doubled 10 times')).toBe('44 अंक, 10 बार दोगुने');
       // Any other note is translated whole, as before.
       expect(scoreNote('Nothing exposed; the winning tile may be a discard')).toBe(tr('Nothing exposed; the winning tile may be a discard'));
     } finally {
