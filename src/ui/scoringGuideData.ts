@@ -492,7 +492,7 @@ function koreanGuide(p: RuleProfile, unit: string): Guide {
   return {
     unit,
     win: winLines(p, unit),
-    pay: tr('Points are added up, to a limit of 10. Flowers pay but never count toward the minimum.'),
+    pay: p.flowers ? tr('Points are added up, to a limit of 10. Flowers pay but never count toward the minimum.') : tr('Points are added up, to a limit of 10.'),
     sections: [
       {
         title: tr('Hand patterns'),

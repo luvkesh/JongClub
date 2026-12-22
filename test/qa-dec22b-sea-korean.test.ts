@@ -195,6 +195,9 @@ describe('scoring guide follows the table’s house rules', () => {
     expect(lines('korean', { riichi: 'off' })).not.toContain('Riichi');
     expect(lines('korean3', { riichi: 'off' })).not.toContain('Riichi');
     expect(lines('korean3', {})).toContain('Riichi');
+    // With no flowers in the set, the payment line does not talk about them.
+    expect(guideFor(withHouseRules(getProfile('korean')!, { flowers: 'off' })).pay).not.toMatch(/Flowers/);
+    expect(guideFor(withHouseRules(getProfile('korean3')!, {})).pay).toMatch(/Flowers pay/);
   });
 });
 
