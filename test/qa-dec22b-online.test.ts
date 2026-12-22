@@ -114,3 +114,22 @@ describe('seat hand-overs and returns over a long game', () => {
     expect(hub.oversize).toBe(0);
   });
 });
+
+describe('relay labels', () => {
+  const sock = () => ({ send() {}, close() {}, on() {} });
+  it('after the relay restarts (a deploy), nobody can take another tab’s label by asking for it first', async () => {
+    const hubPath = '../server/rooms.js';
+    const { RoomHub } = (await import(/* @vite-ignore */ hubPath)) as unknown as { RoomHub: new () => { attach(ws: unknown, ask: unknown, user: unknown): { peer: string } } };
+    const key = 'victim-resume-key-0123456789';
+    const victim = new RoomHub().attach(sock(), { peer: 'victimtab1234', key }, null);
+    const label = victim.peer;
+    // The relay restarts: it remembers nothing. A stranger who saw the label in the lobby asks for it first.
+    const fresh = new RoomHub();
+    const mallory = fresh.attach(sock(), { peer: label, key: 'mallory-key-0123456789abc' }, null);
+    expect(mallory.peer).not.toBe(label);
+    // The tab itself comes back and keeps its label (its seat at the table).
+    expect(fresh.attach(sock(), { peer: label, key }, null).peer).toBe(label);
+    // And on a relay that never restarted, the same tab keeps it too.
+    expect(new RoomHub().attach(sock(), { peer: label, key }, null).peer).toBe(label);
+  });
+});

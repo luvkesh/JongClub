@@ -31,6 +31,11 @@ const REFILL_PER_S = 20;
 export const MAX_KEYS = 20000;
 
 const sha = (s) => createHash('sha256').update(String(s)).digest('hex');
+/**
+ * The label a resume key earns: fixed by the key alone, so a tab keeps it across a relay restart (when the
+ * relay remembers no keys) and nobody without the key can ask for it first.
+ */
+export const labelOfKey = (key) => 'k' + sha(`label:${key}`).slice(0, 15);
 const bytes = (s) => new TextEncoder().encode(s).length;
 /** Reasons a player may give when reporting someone. */
 export const REPORT_REASONS = ['name', 'chat', 'cheating', 'leaving', 'other'];
@@ -54,8 +59,10 @@ export class RoomHub {
   attach(ws, ask, user) {
     let peer = typeof ask.peer === 'string' && /^[a-z0-9]{8,32}$/i.test(ask.peer) ? ask.peer : '';
     const key = typeof ask.key === 'string' && ask.key.length >= 16 ? ask.key : '';
-    if (peer && (!key || (this.keys.has(peer) && this.keys.get(peer) !== sha(key)))) peer = '';
-    if (!peer) peer = randomBytes(9).toString('base64url').replace(/[-_]/g, 'x');
+    // A label is kept only by the key it was given to: one this relay remembers, or the label of the key itself.
+    // Any other label asked for (an older tab's, or someone else's seen in a room) is not handed out.
+    if (peer && (!key || (this.keys.has(peer) ? this.keys.get(peer) !== sha(key) : peer !== labelOfKey(key)))) peer = '';
+    if (!peer) peer = key ? labelOfKey(key) : randomBytes(9).toString('base64url').replace(/[-_]/g, 'x');
     if (key) {
       // Re-insert so the newest tabs sit at the end of the map, then forget the oldest offline ones past the cap.
       this.keys.delete(peer);
