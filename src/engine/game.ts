@@ -1730,7 +1730,8 @@ export class MahjongGame {
 
   private exhausted() {
     this.emit({ type: 'exhausted' });
-    const tenpai = this.players.map((_, s) => this.isTenpai(s));
+    // Sichuan: a ready shape that still holds all three suits can never win, so it is not ready.
+    const tenpai = this.players.map((_, s) => this.isTenpai(s) && (!this.profile.missingSuit || this.waitsOf(s).some((k) => !!this.evaluateWin(s, k, true, true))));
     const instant = this.state.instant ?? [];
     // Nagashi mangan: paid as a self-drawn mangan, in place of the ready-hand payments.
     const nagashi = this.profile.nagashiMangan ? this.players.filter((p) => p.discardKinds.length > 0 && !p.claimedDiscards.length && p.discardKinds.every(isTerminalOrHonor)).map((p) => p.seat) : [];
