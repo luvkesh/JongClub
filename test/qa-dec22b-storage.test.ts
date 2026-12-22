@@ -259,3 +259,28 @@ describe('the last AI table (Quick Play)', () => {
     expect(lastTable().length).not.toBe('toString');
   });
 });
+
+describe('moved cards at the table', () => {
+  it('a damaged saved place is ignored instead of throwing when the table opens', async () => {
+    const { readSpots } = await import('../src/ui/matchControls');
+    const key = 'jongclub.cards.v1';
+    for (const raw of ['null', '[]', '5']) store.set(key, raw), expect(readSpots()).toEqual({});
+    store.set(key, JSON.stringify({ a: { x: 0.1, y: 0.2 }, b: null, c: { x: 'left', y: 1 } }));
+    expect(readSpots()).toEqual({ a: { x: 0.1, y: 0.2 } });
+  });
+});
+
+describe('small saved switches and counters', () => {
+  it('a damaged sign-in nudge counter no longer makes the club ask on every visit', async () => {
+    const { loadNudge } = await import('../src/auth/nudge');
+    store.set('jongclub.auth.nudge.v1', JSON.stringify({ sessions: 9, askedSession: 8, asks: 3, declines: '3' }));
+    const s = loadNudge();
+    expect(Object.values(s).every((v) => Number.isFinite(v))).toBe(true);
+  });
+
+  it('a damaged reminders save does not switch reminders on', async () => {
+    const { reminderPrefs } = await import('../src/ui/reminders');
+    store.set('jongclub.reminders.v1', JSON.stringify({ daily: 'no', friend: 1, streak: true }));
+    expect(reminderPrefs()).toEqual({ daily: false, friend: false, streak: true, email: false });
+  });
+});

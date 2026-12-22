@@ -34,7 +34,11 @@ const write = (key: string, v: unknown) => {
   }
 };
 
-export const reminderPrefs = (): ReminderPrefs => read(PREFS_KEY, { ...NO_REMINDERS });
+export const reminderPrefs = (): ReminderPrefs => {
+  // Each switch is on only when saved as true (a damaged save must not switch reminders on).
+  const p = read<Record<string, unknown>>(PREFS_KEY, { ...NO_REMINDERS });
+  return { daily: p.daily === true, friend: p.friend === true, streak: p.streak === true, email: p.email === true };
+};
 
 const canNotify = () => typeof Notification !== 'undefined';
 

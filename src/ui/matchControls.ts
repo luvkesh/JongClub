@@ -29,9 +29,13 @@ export function hudMode(W = window.innerWidth, H = window.innerHeight): HudMode 
 const STORE = 'jongclub.cards.v1';
 type Spot = { x: number; y: number };
 
-function readSpots(): Record<string, Spot> {
+export function readSpots(): Record<string, Spot> {
   try {
-    return JSON.parse(localStorage.getItem(STORE) || '{}') as Record<string, Spot>;
+    const all: unknown = JSON.parse(localStorage.getItem(STORE) || '{}');
+    if (!all || typeof all !== 'object' || Array.isArray(all)) return {};
+    // Only real places: a damaged save (null, or a place that is not two numbers) threw or put the card nowhere.
+    const ok = (v: unknown): v is Spot => !!v && typeof v === 'object' && Number.isFinite((v as Spot).x) && Number.isFinite((v as Spot).y);
+    return Object.fromEntries(Object.entries(all).filter(([, v]) => ok(v))) as Record<string, Spot>;
   } catch {
     return {};
   }
