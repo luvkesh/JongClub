@@ -124,7 +124,9 @@ function page(ctx: AppCtx, mode: Mode) {
   const grid = h('div', { class: 'cc-grid' });
   const fill = () => {
     const q = st.q.trim().toLowerCase();
-    let items = CATALOG.filter((c) => c.category === st.cat && real(c) && (mode === 'collection' || c.price > 0 || !!c.earnedBy));
+    // The "none" choices are not things to collect, but Collection keeps them so an effect, accessory or frame can be taken off again.
+    const offCard = () => mode === 'collection' && !q && st.show !== 'missing';
+    let items = CATALOG.filter((c) => c.category === st.cat && (real(c) ? mode === 'collection' || c.price > 0 || !!c.earnedBy : offCard()));
     if (q) items = items.filter((c) => `${c.name} ${c.blurb}`.toLowerCase().includes(q));
     if (st.show === 'owned') items = items.filter((c) => owns(p, c));
     if (st.show === 'missing') items = items.filter((c) => !owns(p, c));

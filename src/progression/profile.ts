@@ -393,6 +393,13 @@ export function applyMatch(p: Profile, m: MatchSummary): Rewards {
     p.streak++;
     p.longestStreak = Math.max(p.longestStreak, p.streak);
   } else p.streak = 0;
+  // A practice table (hands open) pays no Jong Points, so it must not move the weekly challenges
+  // (play 5, win 3, win 10 hands) that pay them either: its counts are added to the week's start.
+  if (m.practice) {
+    const base = econOf(p).week.base;
+    const add = { games: 1, wins: m.placement === 1 ? 1 : 0, hands: m.handsWon };
+    for (const [k, n] of Object.entries(add)) if (typeof base[k] === 'number') base[k] += n;
+  }
   if (m.bestHand && (!p.bestHand || m.bestHand.points > p.bestHand.points)) p.bestHand = m.bestHand;
   const vs = (p.varStats[m.variation] ??= emptyVarStats());
   vs.games++;
@@ -454,6 +461,8 @@ function applyRating(p: Profile, variation: string, placement: number, field: { 
   p.ratedByVariation[variation] = (p.ratedByVariation[variation] ?? 0) + 1;
   p.ratedGames++;
   p.ratingHistory = [...p.ratingHistory, { date: new Date().toISOString(), rating: p.rating, variation }].slice(-80);
+  // Master’s Crown is kept once earned (the rating history only holds the last 80 games).
+  if (p.rating >= 2100 && !p.owned.includes('frame:frame-master')) p.owned.push('frame:frame-master');
 }
 
 function consecutiveDays(days: string[]) {
