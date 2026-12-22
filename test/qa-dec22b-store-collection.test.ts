@@ -55,3 +55,22 @@ describe('Master’s Crown from a ranked game', () => {
     expect(p.owned).toContain('frame:frame-master');
   });
 });
+
+const { checkCollector } = await import('../src/ui/atelier');
+const { CATALOG } = await import('../src/cosmetics/catalog');
+const { claimStep, emptyProgress, SEASON_STEPS } = await import('../src/club/seasons');
+
+describe('Collector achievement', () => {
+  it('counts a tile set earned on the season track', () => {
+    const p = loadProfile();
+    const sold = CATALOG.filter((c) => c.category === 'tileSet' && c.price > 0).slice(0, 8);
+    p.owned.push(...sold.map((c) => `tileSet:${c.id}`)); // 1 free + 8 bought = 9
+    expect(checkCollector(p)).toBe(false);
+    const prog = emptyProgress(0);
+    prog.xp = 1e9;
+    for (let k = 1; k <= SEASON_STEPS; k++) claimStep(prog, k, p);
+    expect(p.owned.some((k) => k.startsWith('tileSet:') && !sold.some((c) => `tileSet:${c.id}` === k))).toBe(true);
+    expect(checkCollector(p)).toBe(true);
+    expect(p.achievements.collector).toBeTruthy();
+  });
+});

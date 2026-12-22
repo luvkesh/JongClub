@@ -34,6 +34,9 @@ export function owns(p: Profile, c: Cosmetic): boolean {
   return false;
 }
 
+/** Collector: own 10 tile sets, bought or earned (a season's set counts too). Returns true when it is new. */
+export const checkCollector = (p: Profile) => CATALOG.filter((x) => x.category === 'tileSet' && owns(p, x)).length >= 10 && unlock(p, 'collector');
+
 /** Which loadout slot a category fills (avatar parts live on the avatar). */
 const SLOT: Partial<Record<CosmeticCategory, keyof Loadout>> = {
   tileSet: 'tileSet',
@@ -162,7 +165,7 @@ export function buy(ctx: AppCtx, c: Cosmetic, done: () => void = () => ctx.go('a
                   if (owns(p, c) || p.jongPoints < c.price) return void (o.hidden = true);
                   p.jongPoints -= c.price;
                   p.owned.push(key(c));
-                  if (CATALOG.filter((x) => x.category === 'tileSet' && owns(p, x)).length >= 10) unlock(p, 'collector');
+                  checkCollector(p);
                   saveProfile(p);
                   equip(ctx, c);
                   o.hidden = true;

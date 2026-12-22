@@ -12,6 +12,7 @@ import { loadSeasonLeague } from '../club/seasonLeague';
 import { createTournament, nextRound } from '../club/tournament';
 import type { VariationId } from '../club/roster';
 import { saveProfile } from '../progression/profile';
+import { checkCollector } from './atelier';
 import { saveSeasonProgress, seasonProgress } from '../progression/season';
 import { loadTournament, saveTournament } from './compete';
 import type { AppCtx } from './ctx';
@@ -52,6 +53,8 @@ function collect(ctx: AppCtx, prog: SeasonProgress, steps: number[] | 'all') {
   if (track) trackScroll = track.scrollLeft;
   const got = steps === 'all' ? claimAll(prog, p) : steps.map((k) => claimStep(prog, k, p)).filter((r): r is SeasonReward => !!r);
   if (!got.length) return;
+  // A season's tile set can be the tenth one owned.
+  if (got.some((r) => r.cosmetic?.category === 'tileSet')) checkCollector(p);
   saveProfile(p);
   saveSeasonProgress(prog);
   const jp = got.reduce((a, r) => a + (r.jongPoints ?? 0), 0);
