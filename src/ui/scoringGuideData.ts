@@ -12,7 +12,7 @@ import { CARD_FAAN, GOULASH_ROUND_MIN, SPECIAL_ROUNDS, type SpecialRoundId } fro
 import { SMALL_CARDS } from '../engine/rules/indiaCards';
 import { BIG_CARDS } from '../engine/rules/indiaBig';
 import type { RuleProfile } from '../engine/rules/types';
-import { tr } from '../i18n';
+import { hasTr, tr } from '../i18n';
 
 export interface GuideLine {
   name: string;
@@ -41,6 +41,21 @@ export interface Guide {
 }
 
 const L = (name: string, value: number | string, how: string): GuideLine => ({ name, value, how });
+
+/** A rule set's own guide line in the player's language. India's Big Card lines are built from the
+ *  card's name, hand and jokers, each translated on its own. */
+export function guideText(line: string): string {
+  if (!line || hasTr(line)) return tr(line);
+  const big = /^Everyone plays East’s Big Card: (.+)\.$/.exec(line);
+  if (big) {
+    // The card's name may hold dots of its own (T.O.E. 2): split where the name is a known one.
+    const at = [...big[1].matchAll(/\. /g)].map((m) => m.index!).find((i) => hasTr(big[1].slice(0, i))) ?? big[1].indexOf('. ');
+    if (at > 0) return tr('Everyone plays East’s Big Card: {name}. {how}.', { name: tr(big[1].slice(0, at)), how: tr(big[1].slice(at + 2)) });
+  }
+  const jokers = /^Jokers: (.+)\.$/.exec(line);
+  if (jokers) return tr('Jokers: {jokers}.', { jokers: tr(jokers[1]) });
+  return tr(line);
+}
 const family = (p: RuleProfile) => p.base ?? p.id;
 const choice = (p: RuleProfile, id: string) => p.houseChoices?.[id] ?? p.houseRules.find((r) => r.id === id)?.default;
 
@@ -537,7 +552,7 @@ export function guideFor(p: RuleProfile): Guide {
   if (p.specialRound && !p.guide) return specialRoundGuide(p, unit);
   if (p.guide) {
     const g = p.guide;
-    const own: Guide = { unit, win: g.win.map((w) => tr(w)), pay: g.pay ? tr(g.pay) : '', sections: g.sections.map((x) => ({ title: tr(x.title), closed: x.closed, lines: x.lines.map(([n, v, how]) => L(n, v, tr(how))) })) };
+    const own: Guide = { unit, win: g.win.map(guideText), pay: g.pay ? guideText(g.pay) : '', sections: g.sections.map((x) => ({ title: tr(x.title), closed: x.closed, lines: x.lines.map(([n, v, how]) => L(n, typeof v === 'string' && v ? tr(v) : v, guideText(how))) })) };
     if (!g.extend) return own;
     const fam = guideFor({ ...p, guide: undefined });
     return { ...fam, win: [...fam.win, ...own.win], pay: own.pay ? `${fam.pay} ${own.pay}` : fam.pay, sections: [...fam.sections, ...own.sections] };

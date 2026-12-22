@@ -127,6 +127,9 @@ export function shownName(name: string): string {
 }
 
 /** Translate an English UI string, filling {placeholders} from `params`. */
+/** Does the chosen language have its own text for this string? */
+export const hasTr = (src: string) => dict.has(src);
+
 export function tr(src: string, params?: Record<string, string | number>): string {
   const e = dict.get(src);
   return fill(typeof e === 'string' ? e : e?.other ?? src, params);
@@ -174,6 +177,9 @@ export function scoreLine(name: string): string {
   // India West: the base points and what the doubles multiply them by.
   const px = /^(\d+) points x (\d+)$/.exec(name);
   if (px) return tr('{n} points x {m}', { n: px[1], m: px[2] });
+  // India's card lists: "12. Triple Kongs".
+  const numbered = /^(\d+)\. (.+)$/.exec(name);
+  if (numbered && !dict.has(name)) return `${numbered[1]}. ${tr(numbered[2])}`;
   const x = /^(.+) × (\d+)$/.exec(name);
   if (x && !dict.has(name)) return `${tr(x[1])} × ${x[2]}`;
   return tr(name);

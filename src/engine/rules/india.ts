@@ -584,8 +584,22 @@ function northSmall(base: RuleProfile): RuleProfile {
     },
     // Flowers are jokers this game, so nobody is paid for them.
     handPayments: () => [],
+    guide: NORTH_SMALL_GUIDE,
   };
 }
+
+/** The South round's guide, with the jokers in and the flower payments out (they are jokers here). */
+const NORTH_SMALL_GUIDE: RuleProfile['guide'] = {
+  ...SOUTH_GUIDE,
+  win: [SOUTH_GUIDE.win[0], 'Flowers and seasons are jokers this game: each stands for any tile. They are not set aside and not paid.', 'A joker can be used for anything the card needs, in hand or in a called set.', ...SOUTH_GUIDE.win.slice(1)],
+  pay: 'Everyone else pays the winner. East pays and receives double.',
+};
+
+/** The West round's guide, with the joker number in. */
+const NORTH_GOULASH_GUIDE: RuleProfile['guide'] = {
+  ...WEST_GUIDE,
+  win: [...WEST_GUIDE.win, 'Jokers this game: one of each in your hand stands for any tile in a pung, kong or the pair. A second copy is a natural tile.'],
+};
 
 /** Goulash with jokers (p. 31): East names a number; that number in each suit is a joker, one of
  *  each per player (a second copy is a natural tile). West round rules and scoring, no buying.
@@ -597,6 +611,7 @@ function northGoulashRound(base: RuleProfile, n: number): RuleProfile {
     wildCap: 1,
     // Every set and the pair keep at least one natural tile (the user's ruling, 2026-10-25).
     wilds: { inPair: true, inChow: false, inCalls: false, discard: true, natural: true },
+    guide: NORTH_GOULASH_GUIDE,
   };
 }
 

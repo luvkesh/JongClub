@@ -155,3 +155,64 @@ describe('Small Cards with jokers: a card’s own condition still holds (North r
     expect(pay(northSmall('All Pair Ruby Jade Hand', both).g, 0, both)).toBe(1000);
   });
 });
+
+describe('North round guides say how the chosen game differs', () => {
+  const north = (code: number) => {
+    const g = new MahjongGame(withHouseRules(indiaProfile, { indiaRounds: 'N' }), ['A', 'B', 'C', 'D'], 3);
+    g.startHand(3);
+    g.chooseRound(g.dealer, code);
+    return g.profile.guide!;
+  };
+  it('Small Cards with jokers: flowers are jokers and not paid (the South guide said they are paid)', async () => {
+    const guide = north(NORTH.small);
+    expect(guide.win.join(' ')).toContain('Flowers and seasons are jokers this game');
+    expect(guide.pay).not.toMatch(/Flowers and seasons are paid/);
+    const { dictionary } = await import('../src/i18n');
+    for (const line of [...guide.win, guide.pay!]) expect(dictionary('hi').has(line), line).toBe(true);
+  });
+  it('Goulash with jokers: the joker number is explained', async () => {
+    const guide = north(13);
+    expect(guide.win.join(' ')).toContain('Jokers this game');
+    const { dictionary } = await import('../src/i18n');
+    for (const line of guide.win) expect(dictionary('ja').has(line), line).toBe(true);
+  });
+});
+
+describe('India Rules guides read in every language', () => {
+  it('the South, West and Big Card guides have no English left (lines, names and values)', async () => {
+    const { useLang, hasTr, tr } = await import('../src/i18n');
+    const { guideText } = await import('../src/ui/scoringGuideData');
+    const { NORTH_CHOICES } = await import('../src/engine/rules/india');
+    const guides = ['S', 'W'].map((r) => {
+      const g = new MahjongGame(withHouseRules(indiaProfile, { indiaRounds: r }), ['A', 'B', 'C', 'D'], 3);
+      g.startHand(3);
+      return g.profile.guide!;
+    });
+    for (const c of NORTH_CHOICES.filter((x) => x.code > 100)) {
+      const g = new MahjongGame(withHouseRules(indiaProfile, { indiaRounds: 'N' }), ['A', 'B', 'C', 'D'], 3);
+      g.startHand(3);
+      g.chooseRound(g.dealer, c.code);
+      guides.push(g.profile.guide!);
+    }
+    for (const lang of ['hi', 'ar'] as const) {
+      useLang(lang);
+      try {
+        for (const gd of guides) {
+          for (const t of [...gd.win, gd.pay ?? '', ...gd.sections.flatMap((x) => [...x.lines.map((l) => l[2])])].filter(Boolean)) expect(guideText(t), `${lang}: ${t}`).not.toBe(t);
+          for (const x of gd.sections) {
+            expect(hasTr(x.title), x.title).toBe(true);
+            for (const [name, value] of x.lines) {
+              expect(hasTr(name.replace(/^\d+\. /, '')), name).toBe(true);
+              if (typeof value === 'string' && /[a-z]/i.test(value)) expect(hasTr(value), value).toBe(true);
+            }
+          }
+        }
+        // A card whose name holds dots of its own.
+        const toe = guideText('Everyone plays East’s Big Card: T.O.E. 2. A terminal kong, an odd kong (3, 5 or 7) and an even kong in three different suits, GRW, and a clean minor pair.');
+        expect(toe).toContain(tr('T.O.E. 2'));
+      } finally {
+        useLang('en');
+      }
+    }
+  });
+});
