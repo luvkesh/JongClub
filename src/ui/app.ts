@@ -31,6 +31,7 @@ import { joinTable, tableFromLink, type LiveHost } from './live';
 import { takeClubInvite } from '../club/privateClubs';
 import { ReplayViewer } from './replay';
 import { versionsScreen } from './versions';
+import { dropStaleViewControls } from './viewControls';
 import { CoachMode, withCoachMode } from './coachMode';
 import { brandSvg, brandWordmark } from '../brand';
 import { phoneNav, tabOf, type PhoneNav } from './tabbar';
@@ -509,6 +510,8 @@ export class App {
     this.match = null;
     this.hud.hidden = true;
     clear(this.hud);
+    // The left table's view controls let go of the table (they hold its whole HUD).
+    dropStaleViewControls();
     this.shell.hidden = false;
     this.table.idle();
     // A table opened from Learn (a lesson's practice, a guided game, the passport practice table) leads back to Learn.
@@ -541,6 +544,8 @@ export class App {
     this.match = null;
     this.hud.hidden = true;
     clear(this.hud);
+    // The left table's view controls let go of the table (they hold its whole HUD).
+    dropStaleViewControls();
     this.shell.hidden = false;
     this.table.idle();
   }
