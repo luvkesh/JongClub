@@ -30,3 +30,28 @@ describe('practice tables (open hands) pay no Jong Points', () => {
     expect(CHALLENGES.length).toBeGreaterThan(0);
   });
 });
+
+const { owns } = await import('../src/ui/atelier');
+const { byId } = await import('../src/cosmetics/catalog');
+
+describe('Master’s Crown', () => {
+  it('stays owned once Master is reached, even after the rating drops back', () => {
+    const p = loadProfile();
+    const crown = byId('frame', 'frame-master')!;
+    expect(owns(p, crown)).toBe(false);
+    p.rating = 2090;
+    p.ratingHistory = [{ date: '2026-12-01', rating: 2110, variation: 'riichi' }, { date: '2026-12-02', rating: 2090, variation: 'riichi' }];
+    expect(owns(p, crown)).toBe(true);
+  });
+});
+
+describe('Master’s Crown from a ranked game', () => {
+  it('is put in the collection when a ranked game reaches 2,100', () => {
+    const p = loadProfile();
+    p.rating = 2095;
+    p.ratedGames = 50;
+    applyMatch(p, game({ ranked: true, field: [{ rating: 2400, place: 2 }, { rating: 2400, place: 3 }, { rating: 2400, place: 4 }] }));
+    expect(p.rating).toBeGreaterThanOrEqual(2100);
+    expect(p.owned).toContain('frame:frame-master');
+  });
+});

@@ -435,6 +435,8 @@ function applyRating(p: Profile, variation: string, placement: number, field: { 
   p.ratedByVariation[variation] = (p.ratedByVariation[variation] ?? 0) + 1;
   p.ratedGames++;
   p.ratingHistory = [...p.ratingHistory, { date: new Date().toISOString(), rating: p.rating, variation }].slice(-80);
+  // Master’s Crown is kept once earned (the rating history only holds the last 80 games).
+  if (p.rating >= 2100 && !p.owned.includes('frame:frame-master')) p.owned.push('frame:frame-master');
 }
 
 function consecutiveDays(days: string[]) {

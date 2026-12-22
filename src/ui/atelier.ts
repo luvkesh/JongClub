@@ -28,7 +28,8 @@ export function owns(p: Profile, c: Cosmetic): boolean {
     const v = Object.entries(VARIATION_TABLE).find(([, t]) => t === c.id)?.[0];
     if (v && (p.variationGames[v] ?? 0) > 0) return true;
   }
-  if (c.id === 'frame-master') return p.rating >= 2100;
+  // Reaching Master earns the crown for good: a later dip below 2,100 does not take it away.
+  if (c.id === 'frame-master') return p.rating >= 2100 || p.ratingHistory.some((r) => r.rating >= 2100);
   if (c.category === 'environment' && venueStampEarned(p, c.id)) return true;
   return false;
 }
