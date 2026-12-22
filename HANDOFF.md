@@ -173,6 +173,9 @@ and ask only when a choice changes the goal or can't be undone. Merging needs th
    the baked teahouse, janso and majlis: check them for clashes on a real device; (e) frame rate and atlas memory
    were only checked in software rendering here: confirm on an iPad and a phone (phones and tablets load the 2k
    atlas); (f) Atelier room pictures could use the Cycles views (`room_build.py view`).
+   **Not yet on the live sites**: beta and prod still need a deploy with `rooms/` (no Cloudflare key was at hand on
+   2026-12-22). The claude.ai preview serves `.bin` files only to signed-in organisation members, so visitors on
+   its public link see the old painted rooms; Cloudflare Pages serves them to everyone.
 3. **Website redeploy**: `main` has all website work (PRs #68-#73). Waiting on the owner's Chacklate project to
    redeploy chacklate.com/jongclub.
 4. **Branch `claude/preview-sfx-sidecar`**: already in main since 2026-12-17; can be deleted with the owner's OK.
