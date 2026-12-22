@@ -204,6 +204,8 @@
         render();
         if (refocus) th.focus({ preventScroll: true });
         await toRiver(0, T.discard, from, fromW);
+        // Skip, Play again or closing during the throw started a new run: this one must not speak over it
+        if (t !== tok) return;
         speak(T.after || 'wait');
         for (let s = 1; s <= 3; s++) {
           await wait(420, t); turnTo(s);

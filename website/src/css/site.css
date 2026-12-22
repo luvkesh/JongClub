@@ -259,6 +259,9 @@ body { background: var(--velvet); }
 .btn.primary { box-shadow: 0 0 0 1px rgba(255, 236, 190, 0.5) inset, 0 -2px 0 rgba(120, 84, 30, 0.45) inset, 0 12px 30px rgba(0, 0, 0, 0.4), 0 0 34px rgba(227, 194, 124, 0.28); }
 .btn.primary:hover:not(:disabled) { box-shadow: 0 0 0 1px rgba(255, 236, 190, 0.6) inset, 0 -2px 0 rgba(120, 84, 30, 0.45) inset, 0 16px 34px rgba(0, 0, 0, 0.45), 0 0 46px rgba(227, 194, 124, 0.42); }
 .top .btn { min-height: 42px; padding: 0 22px; }
+/* phones: the narrower pill (the 640px rule above is overruled by the line before), and tighter tools on 320px screens, where "Play now" ran off the edge */
+@media (max-width: 640px) { .top .btn { padding: 0 14px; } }
+@media (max-width: 359px) { .tools { gap: 4px; } .top .btn { padding: 0 12px; --btn-track: 0.12em; } }
 .top { background: rgb(var(--velvet-rgb) / 0.88); border-bottom: 1px solid rgba(214, 178, 106, 0.32); }
 .top nav a { color: #e9e1cc; }
 
