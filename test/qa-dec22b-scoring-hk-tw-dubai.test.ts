@@ -10,6 +10,7 @@ import { TW_BASE, TW_PER_TAI } from '../src/engine/rules/taiwanese';
 import type { HandScore, RuleProfile, ScoringContext } from '../src/engine/rules/types';
 import type { Meld } from '../src/engine/state';
 import { parseKinds, toCounts } from '../src/engine/tiles';
+import { onClaim } from './audit-helpers';
 import { COLUMNS, scoreLine, useLang } from '../src/i18n';
 import { guideFor } from '../src/ui/scoringGuideData';
 
@@ -144,4 +145,36 @@ describe('hand-score card: the waits after a discard are later tiles, never a he
       if (c.ok) expect(c.win.score.items.map((i) => i.name).filter((n) => heavenly.includes(n))).toHaveLength(1);
     });
   }
+});
+
+describe('hand-score card: the discard on the table is scored as the real discard', () => {
+  const settle = (g: MahjongGame) => {
+    g.respond(0, { type: 'win' });
+    for (const s of g.pendingClaimSeats()) if (g.state.phase.kind === 'claims') g.respond(s, { type: 'pass' });
+    const ph = g.state.phase;
+    if (ph.kind !== 'handOver' || ph.result.type !== 'win') throw new Error('no win');
+    return { score: ph.result.score!, delta: ph.result.deltas[0] - (ph.result.potWon ?? 0) };
+  };
+  it('Hong Kong: East’s first discard is the earthly hand, and the card says what it pays', () => {
+    // Seat 3 deals and throws its first tile.
+    const { g, kind } = onClaim({ variation: 'hongkong', hand: '123m 456m 789p RdRdRd 5s', tile: '5s' });
+    const now = handNow(g, 0);
+    if (now.state !== 'ready') throw new Error(now.state);
+    const ron = now.waits.find((w) => w.kind === kind)!.ron!;
+    expect(ron.score.items[0].name).toBe('Blessing of Earth');
+    const real = settle(g);
+    expect(ron.score.points).toBe(real.score.points);
+    expect(ron.collect).toBe(real.delta);
+  });
+
+  it('Dubai card: the card shows "East gives winning tile" and the table pays the same', () => {
+    const { g, kind } = onClaim({ variation: 'taiwanese', house: { scoring: 'dubai' }, hand: '123m 456m 789p 234p 567s 9s', tile: '9s' });
+    const now = handNow(g, 0);
+    if (now.state !== 'ready') throw new Error(now.state);
+    const ron = now.waits.find((w) => w.kind === kind)!.ron!;
+    expect(ron.score.items.map((i) => i.name)).toEqual(expect.arrayContaining(['East gives winning tile', 'Earthly Hand']));
+    const real = settle(g);
+    expect(ron.score.points).toBe(real.score.points);
+    expect(ron.collect).toBe(real.delta);
+  });
 });

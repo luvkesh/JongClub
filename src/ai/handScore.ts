@@ -76,10 +76,12 @@ export function withHand<T>(game: MahjongGame, seat: number, hand: Tile[], fn: (
 
 /** What a win with this score pays the winner: the profile's payment rule, a non-dealer discarder for a discard win
  *  (at a winner-takes-all table every other player pays a discard win, as settlement does). */
-export function collectFor(game: MahjongGame, seat: number, score: HandScore, selfDrawn: boolean): number {
+export function collectFor(game: MahjongGame, seat: number, score: HandScore, selfDrawn: boolean, discarder?: number): number {
   const n = game.profile.players;
   let from: number | null = null;
   if (!selfDrawn && !game.table?.winnerTakesAll) {
+    // The discard on the table now is paid by whoever threw it.
+    if (discarder !== undefined) from = discarder;
     for (let i = 1; i < n && from === null; i++) if ((seat + i) % n !== game.dealer) from = (seat + i) % n;
     if (from === null) from = (seat + 1) % n;
   }
@@ -103,8 +105,8 @@ export function collectFor(game: MahjongGame, seat: number, score: HandScore, se
   return net(game.profile.payments(seat, from, score, game.dealer, n, game.state.round.repeat)) * stakes + net(end ?? []);
 }
 
-const value = (game: MahjongGame, seat: number, score: HandScore | undefined | null, selfDrawn: boolean): WinValue | null =>
-  score ? { score, collect: collectFor(game, seat, score, selfDrawn) } : null;
+const value = (game: MahjongGame, seat: number, score: HandScore | undefined | null, selfDrawn: boolean, discarder?: number): WinValue | null =>
+  score ? { score, collect: collectFor(game, seat, score, selfDrawn, discarder) } : null;
 
 /** Could `seat` win on a discarded `kind` at all? Not at a self-draw-only table, nor where the seat's rules
  *  take no discard to win (an India Rules Small Card all from the wall, say). */
@@ -121,8 +123,13 @@ function discardWinAllowed(game: MahjongGame, seat: number, kind: number): boole
 export function waitScores(game: MahjongGame, seat: number, unseen = unseenCounts(game, seat), future = false): WaitScore[] {
   const out: WaitScore[] = [];
   const ctx = { future };
+  // The tile on the table now is scored as the real discard: who threw it (East's first discard is the
+  // earthly hand at some tables), robbing a kong, and who pays.
+  const ph = game.state.phase;
+  const onTable = !future && ph.kind === 'claims' && ph.discarder !== seat ? ph : null;
   for (const k of shapeWaits(game, seat)) {
-    const ron = discardWinAllowed(game, seat, k) ? value(game, seat, game.evaluateWin(seat, k, false, true, false, ctx)?.score, false) : null;
+    const now = onTable?.tile.kind === k ? { winTileId: onTable.tile.id, discarder: onTable.discarder, robbedKong: !!onTable.robKong && !onTable.kita } : null;
+    const ron = discardWinAllowed(game, seat, k) ? value(game, seat, game.evaluateWin(seat, k, false, true, false, now ?? ctx)?.score, false, now?.discarder) : null;
     const tsumo = value(game, seat, game.evaluateWin(seat, k, true, true, false, ctx)?.score, true);
     if (ron || tsumo) out.push({ kind: k, ron, tsumo, left: k < KIND_COUNT ? (unseen[k] ?? 0) : 0 });
   }
