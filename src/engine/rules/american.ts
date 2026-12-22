@@ -226,8 +226,9 @@ export function evaluateCard(hand: Tile[], melds: Meld[], selfDrawn: boolean): H
     const jokerless = ![...hand, ...melds.flatMap((m) => m.tiles)].some((t) => isJoker(t.kind));
     const items = [{ name: `${h.section}: ${h.pattern}`, value: h.value, note: h.concealed ? 'Concealed' : undefined }];
     let value = h.value;
-    // Jokerless doubles the value, except for hands that can't use jokers anyway.
-    if (jokerless && !h.section.startsWith('Singles')) {
+    // Jokerless doubles the value, except for hands that can't use jokers anyway
+    // (only pairs and singles, such as Singles & Pairs or FF 2026 2026 2026).
+    if (jokerless && inst.groups.some((g) => g.size >= 3)) {
       items.push({ name: 'Jokerless', value: h.value, note: 'Doubled' });
       value *= 2;
     }

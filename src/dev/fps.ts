@@ -3,7 +3,7 @@
 // say whether the table holds 60 fps. Reads the table's per-second numbers
 // (TableRenderer.perf), so it costs nothing while hidden.
 
-import { dev } from './devMode';
+import { dev, onDevChange } from './devMode';
 
 const QUALITY_KEY = 'jongclub.quality.v1';
 
@@ -83,4 +83,6 @@ export function setForcedQuality(v: string) {
 }
 
 // Restore the meter after a reload.
-if (typeof window !== 'undefined' && dev.fps) window.setTimeout(() => fpsMeter(true), 1500);
+if (typeof window !== 'undefined' && dev.fps) window.setTimeout(() => dev.fps && fpsMeter(true), 1500);
+// Hiding Labs turns its aids off, the meter included.
+onDevChange(() => !dev.fps && box && fpsMeter(false));

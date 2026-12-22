@@ -141,7 +141,21 @@ const fresh = (): Profile => ({
 export function loadProfile(): Profile {
   try {
     const raw = localStorage.getItem(KEY);
-    const s = raw ? JSON.parse(raw) : null;
+    const p = repairProfile(raw ? JSON.parse(raw) : null);
+    if (p) return p;
+  } catch {
+    /* storage unavailable: play as guest */
+  }
+  return fresh();
+}
+
+/**
+ * A saved profile (or one the club server sent) read back safely: every field
+ * of the right kind, older shapes brought up to date. Null if it is not a profile at all.
+ */
+export function repairProfile(input: unknown): Profile | null {
+  const s = input as Record<string, any> | null;
+  {
     if (s && typeof s === 'object' && !Array.isArray(s)) {
       const base = fresh();
       const p: Profile = { ...base, ...s };
@@ -197,12 +211,13 @@ export function loadProfile(): Profile {
         p.varStats[v] = fixed;
       }
       if (p.bestHand !== null && (!isObj(p.bestHand) || !num(p.bestHand.points))) p.bestHand = null;
+      // Game and rating history feed averages and the rating chart: a missing number showed "NaN".
+      p.history = p.history.filter((g) => typeof g.date === 'string').map((g) => ({ ...g, placement: num(g.placement) ? g.placement : 0, variation: typeof g.variation === 'string' ? g.variation : '', length: typeof g.length === 'string' ? g.length : '', score: num(g.score) ? g.score : 0, points: num(g.points) ? g.points : 0, handsWon: num(g.handsWon) ? g.handsWon : 0 }));
+      p.ratingHistory = p.ratingHistory.filter((r) => num(r.rating));
       return p;
     }
-  } catch {
-    /* storage unavailable: play as guest */
   }
-  return fresh();
+  return null;
 }
 
 /** Called after every save (src/progression/cloudSync.ts sends changes to the club server). */
@@ -427,4 +442,15 @@ function consecutiveDays(days: string[]) {
   return n;
 }
 
-export const ordinal = (n: number) => (lang() === 'en' ? `${n}${['st', 'nd', 'rd'][n - 1] ?? 'th'}` : tr('{n}th', { n }));
+/** A place as a word: 1st, 2nd, 21st, 11th in English; the first four places by name where a language words them (Hindi पहला, दूसरा). */
+export function ordinal(n: number): string {
+  if (lang() === 'en') {
+    const t = n % 100;
+    return `${n}${t >= 11 && t <= 13 ? 'th' : ['st', 'nd', 'rd'][(n % 10) - 1] ?? 'th'}`;
+  }
+  if (n === 1) return tr('1st');
+  if (n === 2) return tr('2nd');
+  if (n === 3) return tr('3rd');
+  if (n === 4) return tr('4th');
+  return tr('{n}th', { n });
+}

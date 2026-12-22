@@ -76,7 +76,7 @@ export function playScreen(app: App) {
   ]);
 
   const live = h('div', { id: 'live' });
-  const renderLive = () => clear(live).append(liveSection(host, () => app.lastConfig, renderLive, { actions: false }));
+  const renderLive = () => clear(live).append(liveSection(host, () => app.setupConfig, renderLive, { actions: false }));
   renderLive();
 
   const head = (ico: string, title: string, extra?: HTMLElement | null) => h('div', { class: 'pl-head' }, h('span', { class: 'pl-head-ico', html: icon(ico) }), h('h3', {}, title), extra ?? null);
@@ -130,7 +130,7 @@ function joinCard(app: App): HTMLElement {
 }
 
 function createForm(app: App): HTMLElement {
-  const cfg: TableConfig = structuredClone(app.lastConfig);
+  const cfg: TableConfig = structuredClone(app.setupConfig);
   if (!getProfile(cfg.variation)) cfg.variation = 'classic';
   // `tip`: what the choice changes, on the label (hover, or a tap on touch screens).
   const sel = (id: string, label: string, options: [string, string][], value: string, onChange: (v: string) => void, tip?: string) => {
@@ -141,13 +141,13 @@ function createForm(app: App): HTMLElement {
     return h('label', { class: 'field', for: id, title: tip ?? null }, h('span', {}, label), s);
   };
   const listTip = (rows: { label: string; detail: string }[]) => rows.map((r) => `${r.label}: ${r.detail}`).join('\n');
-  app.lastConfig = cfg;
+  app.setupConfig = cfg;
   // Rule set, then format, then mode and house rules (lobby.ts); the table's own fields come last.
   const form = tableSetup({
     cfg,
     tableFor,
     rerender: (next) => {
-      app.lastConfig = next;
+      app.setupConfig = next;
       form.replaceWith(createForm(app));
     },
     aiLevel: sel('f-difficulty', tr('AI level'), Object.entries(DIFFICULTIES).map(([k, v]) => [k, v.label]), cfg.difficulty, (v) => (cfg.difficulty = v as Difficulty), listTip(Object.values(DIFFICULTIES))),

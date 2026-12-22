@@ -191,6 +191,19 @@ function explain(evals: DiscardEval[]): string {
  */
 export function perfectDiscard(date: Date | string = new Date()): PerfectDiscardPuzzle {
   const day = dailyKey(date);
+  // Building the puzzle plays out AI turns (about a second on a laptop): the same day always
+  // gives the same puzzle, so keep the last few days' rather than rebuild it on every redraw.
+  const kept = puzzleCache.get(day);
+  if (kept) return kept;
+  const p = buildDailyPuzzle(day);
+  puzzleCache.set(day, p);
+  if (puzzleCache.size > 3) puzzleCache.delete(puzzleCache.keys().next().value!);
+  return p;
+}
+
+const puzzleCache = new Map<string, PerfectDiscardPuzzle>();
+
+function buildDailyPuzzle(day: string): PerfectDiscardPuzzle {
   const variation: 'classic' | 'riichi' = dayNumber(day) % 2 === 0 ? 'classic' : 'riichi';
   const base = seedOf(dailySeed(day), 'discard');
   let fallback: PerfectDiscardPuzzle | null = null;

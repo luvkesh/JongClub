@@ -8,8 +8,8 @@ import { clear, h } from './dom';
 import './cheatSheet.css';
 import { tr } from '../i18n';
 
-/** True when this table scores with the Dubai card. */
-export const usesDubaiCard = (p: RuleProfile) => p.id === 'taiwanese' && p.houseChoices?.scoring === 'dubai';
+/** True when this table scores with the Dubai card (Taiwanese, or a ruleset built on it such as Dubai Taiwanese). */
+export const usesDubaiCard = (p: RuleProfile) => (p.base ?? p.id) === 'taiwanese' && p.houseChoices?.scoring === 'dubai';
 
 export interface CheatSheetOpts {
   /** Score item names from the latest win, to mark on the card. */

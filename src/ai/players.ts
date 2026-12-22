@@ -124,8 +124,8 @@ export class AiPlayer {
     if (game.profile.card) return this.americanTurn(game, opts.jokerSwaps);
     if (game.profile.big) return bigTurn(game, this.seat, opts, this.style.blunderRate + this.style.noise / 200, () => this.rng.next());
     if (game.players[this.seat].riichi) return { action: 'discard', tileId: opts.discards[0].id, kind: opts.discards[0].kind };
-    // Only jokers left to choose from (Asian wild profiles): nothing to weigh.
-    if (!opts.discards.some((t) => t.kind < 34)) return { action: 'discard', tileId: opts.discards[0].id, kind: opts.discards[0].kind };
+    // Only jokers left to choose from (Asian wild profiles, natural wilds included): nothing to weigh.
+    if (!game.naturalCounts(opts.discards).some((n) => n > 0)) return { action: 'discard', tileId: opts.discards[0].id, kind: opts.discards[0].kind };
     if (isStrong(this.difficulty)) return this.strongTurn(game, opts.kongs, opts.riichiDiscards);
     const before = currentShanten(game, this.seat);
     for (const k of opts.kongs) {
@@ -344,8 +344,8 @@ export function shantenAfterKong(game: MahjongGame, seat: number, kind: number) 
   const pl = game.players[seat];
   const isAdded = pl.melds.some((m) => m.type === 'pung' && m.tiles[0].kind === kind);
   const remove = isAdded ? [kind] : [kind, kind, kind, kind];
-  const counts = new Array(34).fill(0);
-  for (const t of pl.hand) if (t.kind < 34) counts[t.kind]++;
+  // Natural tiles only: a natural wild (Beijing, Wuhan...) is counted once, as a wild.
+  const counts = game.naturalCounts(pl.hand);
   for (const k of remove) counts[k]--;
   // After a kong a replacement is drawn; compare on the 13-tile-equivalent hand.
   if (isAdded) return shantenOf(counts, pl.melds.length, game, seat);
@@ -354,8 +354,7 @@ export function shantenAfterKong(game: MahjongGame, seat: number, kind: number) 
 
 function shantenAfterKongCall(game: MahjongGame, seat: number, kind: number) {
   const pl = game.players[seat];
-  const counts = new Array(34).fill(0);
-  for (const t of pl.hand) if (t.kind < 34) counts[t.kind]++;
+  const counts = game.naturalCounts(pl.hand);
   counts[kind] -= 3;
   return game.withPendingMeld(seat, { type: 'kong', kind }, () => shantenOf(counts, pl.melds.length + 1, game, seat));
 }

@@ -247,6 +247,8 @@ class Narrator {
       u.rate = natural ? 0.98 : 0.9;
       // Questions and exclamations lift a little.
       u.pitch = /[!?]$/.test(text) ? 1.06 : 1;
+      // The Voices slider governs a device voice as it does Mei's recordings.
+      u.volume = Math.max(0, Math.min(1, sound.volumes.voices));
       let done = false;
       const end = () => {
         if (done) return;

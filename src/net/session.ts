@@ -15,6 +15,7 @@ import { DbNamedRoom, plain, type Db } from './dbroom';
 import { MeshRoom, type LinkStatus } from './mesh';
 import { liveDb, lobbyRoom, myPeer, newTableCode, userApi, type LobbyRoom, type RoomPeer } from './room';
 import { isBlocked, politeName } from './safety';
+import { cleanAvatar } from '../cosmetics/avatar';
 
 export interface Who {
   name: string;
@@ -82,7 +83,7 @@ const clean = (s: unknown, max = 24) =>
 
 export function whoOf(p: RoomPeer | undefined): Who {
   const w = (p?.presence?.who ?? {}) as Partial<Who>;
-  return { name: politeName(clean(w.name)), avatar: w.avatar && typeof w.avatar === 'object' ? (w.avatar as AvatarSpec) : undefined };
+  return { name: politeName(clean(w.name)), avatar: cleanAvatar(w.avatar) };
 }
 
 /**

@@ -193,12 +193,12 @@ function foundForm(ctx: AppCtx) {
       spec.houseRules = {};
       drawRules();
     };
-    const lenSel = h('select', { id: 'club-len' }, ...(Object.keys(GAME_LENGTHS) as GameLength[]).map((k) => h('option', { value: k, selected: k === spec.length }, GAME_LENGTHS[k].label))) as HTMLSelectElement;
+    const lenSel = h('select', { id: 'club-len' }, ...(Object.keys(GAME_LENGTHS) as GameLength[]).map((k) => h('option', { value: k, selected: k === spec.length }, tr(GAME_LENGTHS[k].label)))) as HTMLSelectElement;
     lenSel.onchange = () => (spec.length = lenSel.value);
     const house = (prof?.houseRules ?? []).map((r) => {
-      const s = h('select', { id: `club-hr-${r.id}` }, ...r.options.map((o) => h('option', { value: o.value, selected: o.value === spec.houseRules[r.id] }, o.label))) as HTMLSelectElement;
+      const s = h('select', { id: `club-hr-${r.id}` }, ...r.options.map((o) => h('option', { value: o.value, selected: o.value === spec.houseRules[r.id] }, tr(o.label)))) as HTMLSelectElement;
       s.onchange = () => (spec.houseRules[r.id] = s.value);
-      return h('label', { class: 'field', for: `club-hr-${r.id}` }, h('span', {}, r.label), s);
+      return h('label', { class: 'field', for: `club-hr-${r.id}` }, h('span', {}, tr(r.label)), s);
     });
     clear(rules).append(
       h('label', { class: 'field', for: 'club-var' }, h('span', {}, tr('Club variation')), varSel),

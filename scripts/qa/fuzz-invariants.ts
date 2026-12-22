@@ -204,6 +204,7 @@ export function fuzzMatch(variation: string, seed: number, stats: FuzzStats, for
     const pw = profile.rounds.prevailingWinds;
     if (g.state.prevailingWind !== pw[Math.min(g.state.round.windIndex, pw.length - 1)]) fail(h, `prevailing wind ${g.state.prevailingWind} at wind index ${g.state.round.windIndex}`);
     if (g.state.seatWinds[g.dealer] !== profile.rounds.seatWindOrder[0]) fail(h, 'dealer is not East');
+    for (let s = 0; s < n; s++) if (g.state.seatWinds[s] !== profile.rounds.seatWindOrder[(s - g.dealer + n) % n]) fail(h, `seat ${s} has wind ${g.state.seatWinds[s]}`);
     if (err) fail(h, `after deal: ${err}`);
     const actions: Action[] = [];
     let before: GameState = structuredClone(g.state);
@@ -221,6 +222,17 @@ export function fuzzMatch(variation: string, seed: number, stats: FuzzStats, for
       }
       err = checkTable(g, total);
       if (err) fail(h, `after ${JSON.stringify(a)}: ${err}`);
+      // Turn order: a discard nobody could claim (or every claim passed) moves the turn to the next seat;
+      // a call goes to the caller, who only discards.
+      const now = g.state.phase;
+      const was = before.phase;
+      if (now.kind === 'turn' && a.t === 'd' && was.kind === 'turn' && now.seat !== (was.seat + 1) % n) fail(h, `turn went from ${was.seat} to ${now.seat} after an unclaimed discard`);
+      if (now.kind === 'turn' && a.t === 'c' && was.kind === 'claims' && !was.robKong) {
+        const r = { ...was.responses, [a.s]: a.r };
+        const callers = Object.keys(was.options).map(Number).filter((q) => r[q] && r[q]!.type !== 'pass');
+        const expect = callers.length ? now.seat : (was.discarder + 1) % n;
+        if (now.seat !== expect || (callers.length && !callers.includes(now.seat))) fail(h, `turn went to ${now.seat} after the claim window on seat ${was.discarder}'s tile`);
+      }
     };
     let steps = 0;
     while (g.state.phase.kind !== 'handOver') {
@@ -319,6 +331,10 @@ export function fuzzMatch(variation: string, seed: number, stats: FuzzStats, for
       }
     } else {
       stats.draws++;
+      // A ready hand at a wall game has a tile it can still win on (a wait on a fifth copy is not ready).
+      res.tenpai?.forEach((t, s) => {
+        if (t && !g.waitsOf(s).length) fail(h, `seat ${s} counted ready with no wait`);
+      });
       if (!res.abortive && last && ['d', 'c', 'k', 'n', 'j', 'g'].includes(last.t) && g.liveRemaining !== 0) fail(h, `wall game with ${g.liveRemaining} live tiles left`);
     }
     // Snapshot / restore: replaying the rest of the hand on the copy reaches the same state.

@@ -50,6 +50,14 @@ export function loadMini(): MiniStore {
   } catch {
     mem = empty();
   }
+  // A damaged save (a field of the wrong type) starts that field afresh rather than breaking every mini-game.
+  const m = mem!;
+  const isMap = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v);
+  if (!isMap(m.best)) m.best = {};
+  if (!isMap(m.earned)) m.earned = {};
+  if (!isMap(m.daily)) m.daily = {};
+  if (!Array.isArray(m.seen)) m.seen = [];
+  if (!Number.isFinite(m.totalEarned)) m.totalEarned = 0;
   if ((mem!.recordsV ?? 1) < 2) {
     migrateBest(mem!.best);
     mem!.recordsV = 2;

@@ -18,7 +18,17 @@ function open(): Promise<IDBDatabase | null> {
       if (typeof indexedDB === 'undefined') return resolve(null);
       const req = indexedDB.open(DB, 1);
       req.onupgradeneeded = () => req.result.createObjectStore(STORE);
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => {
+        const db = req.result;
+        // The browser can close the connection (storage cleared, another tab upgrading, Safari
+        // dropping it in the background): open a fresh one next time instead of failing for good.
+        db.onclose = () => void (dbP = null);
+        db.onversionchange = () => {
+          db.close();
+          dbP = null;
+        };
+        resolve(db);
+      };
       req.onerror = req.onblocked = () => resolve(null);
     } catch {
       resolve(null);

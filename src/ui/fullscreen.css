@@ -16,6 +16,10 @@
 @media (max-width: 420px) {
   .topbar-tools .icon-btn { width: 34px; height: 34px; }
   .topbar-tools .icon-btn .ico { width: 19px; height: 19px; }
+  /* The discs stay 34px to keep the row on one line, but each takes 40px of touch: an invisible ring 3px out
+     (2px sideways, so neighbours 4px apart don't steal each other's taps). Insets count from inside the 1px border. */
+  .topbar-tools > .icon-btn { position: relative; }
+  .topbar-tools > :is(.icon-btn, .ec-pill-top)::after { content: ''; position: absolute; inset: -4px -3px; border-radius: inherit; }
 }
 @media (max-width: 380px) {
   .topbar > .wordmark-sm { gap: 8px; }

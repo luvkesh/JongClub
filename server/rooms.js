@@ -27,6 +27,8 @@ const MAX_PEERS = { lobby: 500, other: 64 };
 /** Messages a connection may send: a burst of 40, refilled at 20 a second. */
 const BURST = 40;
 const REFILL_PER_S = 20;
+/** Resume keys remembered for tabs that are not connected (oldest forgotten first), so the map cannot grow without end. */
+export const MAX_KEYS = 20000;
 
 const sha = (s) => createHash('sha256').update(String(s)).digest('hex');
 const bytes = (s) => new TextEncoder().encode(s).length;
@@ -54,7 +56,16 @@ export class RoomHub {
     const key = typeof ask.key === 'string' && ask.key.length >= 16 ? ask.key : '';
     if (peer && (!key || (this.keys.has(peer) && this.keys.get(peer) !== sha(key)))) peer = '';
     if (!peer) peer = randomBytes(9).toString('base64url').replace(/[-_]/g, 'x');
-    if (key) this.keys.set(peer, sha(key));
+    if (key) {
+      // Re-insert so the newest tabs sit at the end of the map, then forget the oldest offline ones past the cap.
+      this.keys.delete(peer);
+      this.keys.set(peer, sha(key));
+      if (this.keys.size > MAX_KEYS)
+        for (const p of this.keys.keys()) {
+          if (this.keys.size <= MAX_KEYS) break;
+          if (p !== peer && !this.conns.has(p)) this.keys.delete(p);
+        }
+    }
     // The same tab reconnecting: drop its old socket first.
     this.conns.get(peer)?.ws.close(4000, 'replaced');
     const conn = { ws, peer, by: user?.uid ?? null, guest: !user, rooms: new Set(), tokens: BURST, at: Date.now() };

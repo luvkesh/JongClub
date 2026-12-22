@@ -77,7 +77,9 @@ export function countryName(cc: string, lang = 'en'): string {
 
 const km = (aLat: number, aLon: number, bLat: number, bLon: number) => {
   const r = Math.PI / 180;
-  const x = (bLon - aLon) * r * Math.cos(((aLat + bLat) / 2) * r);
+  // The short way round: across the date line, 179°E and 179°W are 2° apart, not 358°.
+  const dLon = ((((bLon - aLon) % 360) + 540) % 360) - 180;
+  const x = dLon * r * Math.cos(((aLat + bLat) / 2) * r);
   const y = (bLat - aLat) * r;
   return Math.hypot(x, y) * 6371;
 };

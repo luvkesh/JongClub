@@ -72,6 +72,12 @@ const takeAutostart = () => {
   return v;
 };
 
+/** A newer ruleset's lesson (src/club/sheets): the button that practises it, and its table's variation. */
+export function sheetPractice(id: string): { cta: string; variation: string } | null {
+  const sh = VARIATION_SHEETS.find((s) => s.lesson === id);
+  return sh ? { cta: tr('Play {name}', { name: sh.level.t }), variation: sh.id } : null;
+}
+
 export function learnScreen(app: App) {
   const practice = (v: Lesson, name: string): TableConfig => ({ ...(v === 'basics' ? DEFAULT_TABLE : tableFor(v)), name, length: 'oneHand', difficulty: 'beginner', personalities: ['teacher', 'zen', 'teacher'], hints: true, timer: 0, pace: 'untimed' });
   const indiaRound = (round: string, name: string): TableConfig => { const t = practice('india', name); return { ...t, houseRules: { ...t.houseRules, indiaRounds: round } }; };
@@ -117,7 +123,9 @@ export function learnScreen(app: App) {
   };
   const id = app.learnLesson;
   rememberLesson(id);
-  const [cta, table] = tables[id] ?? [tr('Play a guided game with Mei'), practice('basics', tr('Guided Game'))];
+  // The newer rulesets (src/club/sheets) practise at their own table, not a Classic "guided game" without Mei.
+  const sheet = sheetPractice(id);
+  const [cta, table] = tables[id] ?? (sheet ? [sheet.cta, practice(sheet.variation as Lesson, tableFor(sheet.variation).name)] : [tr('Play a guided game with Mei'), practice('basics', tr('Guided Game'))]);
   // The level list, the counts above it and the top cards, redrawn in place when the lesson starts or its test is passed
   // (the lesson card itself stays where it is). Set once the screen is built.
   let refresh = () => {};

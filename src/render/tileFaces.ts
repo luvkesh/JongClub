@@ -272,7 +272,8 @@ export async function primeFaces(labels: boolean, timeoutMs = 2500): Promise<num
     const stored = await loadFaces(prefix);
     await Promise.all(
       [...stored].map(async ([rest, v]) => {
-        if (!v.relief) return;
+        // A damaged entry (not an object, or missing its face) is skipped: that face is simply drawn.
+        if (!v || typeof v !== 'object' || !v.face || !v.relief) return;
         const [face, foil, relief] = await Promise.all([blobCanvas(v.face), v.foil ? blobCanvas(v.foil) : null, blobCanvas(v.relief)]);
         // The set or detail may have changed while decoding.
         if (!face || !relief || TILE_SET.id !== setId || detail !== scale) return;

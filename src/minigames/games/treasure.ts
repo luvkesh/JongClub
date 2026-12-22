@@ -106,6 +106,8 @@ class TreasureSession implements MiniSession {
   private hints: number;
   private clock = new GameClock();
   private ended = false;
+  /** Set by dispose (a restart or leaving): late timers must not reach the next game's board. */
+  private disposed = false;
   private busy = false;
   private hintCell = -1;
   private st: (typeof SETUP)['easy'];
@@ -165,7 +167,7 @@ class TreasureSession implements MiniSession {
     this.turn(opened);
     if (this.g.treasure.has(id)) {
       this.host.sound('pung');
-      window.setTimeout(() => this.host.burst(this.world(id).setY(0.3)), 300);
+      window.setTimeout(() => !this.disposed && this.host.burst(this.world(id).setY(0.3)), 300);
       this.host.toast(tr('Treasure!'), 'good');
     } else this.host.sound(opened.length > 1 ? 'shuffle' : 'click');
     this.refresh();
@@ -237,7 +239,7 @@ class TreasureSession implements MiniSession {
     });
   }
   dispose() {
-    this.ended = true;
+    this.ended = this.disposed = true;
   }
 }
 

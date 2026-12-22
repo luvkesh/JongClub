@@ -184,19 +184,23 @@ async function clipUrl(pack: Pack | null, key: string): Promise<string | undefin
       const end = Math.min(pack.sizes[part], off + len + AHEAD) - 1;
       const r = await fetchPack(`${pack.name}-${part}.mp3`, `bytes=${off}-${end}`);
       const buf = await r.arrayBuffer();
-      if (r.status === 206 && buf.byteLength >= len && buf.byteLength < pack.sizes[part]) {
+      if (r.status === 206 && buf.byteLength >= len) {
+        // A partial answer: the host serves ranges (even when the window happened to reach the whole part).
         pack.ranged = true;
         const chunks = pack.chunks[part];
         chunks.push({ start: off, buf });
         if (chunks.length > 6) chunks.shift();
-      } else if (buf.byteLength >= pack.sizes[part]) {
+      } else if (r.status !== 206 && buf.byteLength >= pack.sizes[part]) {
         pack.ranged = false;
         pack.bufs[part] = buf;
         pack.wholeP[part] = Promise.resolve(buf);
         if (!frugal()) void wholePack(pack);
       } else pack.ranged = false;
     } catch {
-      /* fall through to the whole part */
+      // The host serves ranges but this one failed (offline, a dropped connection): no clip this
+      // time, rather than pulling the whole part (megabytes) down a poor connection.
+      if (pack.ranged) return undefined;
+      /* otherwise fall through to the whole part */
     }
     const got = clipNow(pack, key);
     if (got) return got;
@@ -269,8 +273,19 @@ export const CALLERS: CallerMeta[] = [
   { id: 'omar', name: 'Omar', gender: 'male' },
 ];
 
+/**
+ * Call words some rule sets spell differently from the recorded ones, though they are the same
+ * word: each plays the recorded clip of its twin until it has a recording of its own.
+ */
+export const CALL_ALIASES: Record<string, string> = { Peng: 'Pung', Gong: 'Kong', Kang: 'Kong', 'Mah-Jong': 'Mahjong', 'Zi Mo': 'Zimo' };
+
 /** A caller's clip for a phrase, if it is ready now (calls never wait). */
 export function callerClip(voice: string, phrase: string): string | undefined {
+  const exact = callerClipNow(voice, phrase);
+  return exact ?? (CALL_ALIASES[phrase] ? callerClipNow(voice, CALL_ALIASES[phrase]) : undefined);
+}
+
+function callerClipNow(voice: string, phrase: string): string | undefined {
   if (!SIDECAR) {
     if (!voicesNow) void embeddedVoices();
     return voicesNow?.find((v) => v.id === voice)?.clips[phrase];
@@ -303,6 +318,11 @@ export async function sfxBytes(): Promise<Record<string, ArrayBuffer[]>> {
 
 /** A caller's clip for a phrase, waiting for the pack if it is still loading (Mei's composed lines). */
 export async function callerClipAsync(voice: string, phrase: string): Promise<string | undefined> {
+  const exact = await callerClipWait(voice, phrase);
+  return exact ?? (CALL_ALIASES[phrase] ? callerClipWait(voice, CALL_ALIASES[phrase]) : undefined);
+}
+
+async function callerClipWait(voice: string, phrase: string): Promise<string | undefined> {
   if (!SIDECAR) return (await embeddedVoices()).find((v) => v.id === voice)?.clips[phrase];
   return clipUrl(await load('callers'), `${voice}|${phrase}`);
 }

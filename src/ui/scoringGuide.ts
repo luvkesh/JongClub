@@ -12,7 +12,7 @@ import { sevenPairsShanten, standardShanten, thirteenOrphansShanten } from '../e
 import { DUBAI_CARD } from '../engine/rules/taiwaneseDubai';
 import type { RuleProfile } from '../engine/rules/types';
 import { parseKinds, toCounts } from '../engine/tiles';
-import { tr, trn } from '../i18n';
+import { scoreLine, tr, trn } from '../i18n';
 import { clear, h, tileImg } from './dom';
 import { anatomy, guideFor, pictureFor, specialShapes, type GuideLine } from './scoringGuideData';
 import './scoringGuide.css';
@@ -138,7 +138,7 @@ export class ScoringGuide {
         'div',
         { class: `sg-line${pic ? ' has-pic' : ''}`, 'data-line': l.name },
         h('span', { class: `sg-val${num ? '' : ' word'}` }, h('b', {}, String(l.value)), num ? h('small', {}, g.unit) : null),
-        h('div', { class: 'sg-name' }, h('strong', {}, l.name), h('span', { class: 'sg-how' }, l.how), pic ? this.tiles(pic) : null),
+        h('div', { class: 'sg-name' }, h('strong', {}, scoreLine(l.name)), h('span', { class: 'sg-how' }, l.how), pic ? this.tiles(pic) : null),
       );
     };
     const sec = (title: string, open: boolean, count: number | null, ...body: (Node | null)[]) => {

@@ -340,7 +340,9 @@ describe('MCR knitted hands', () => {
     const s = score('147m 258p 369s 456m 1p', '1p', true)!;
     expect(s).not.toBeNull();
     const n = names(s);
-    expect(n).toEqual(expect.arrayContaining(['Knitted Straight', 'Fully Concealed Hand', 'All Chows', 'No Honours']));
+    expect(n).toEqual(expect.arrayContaining(['Knitted Straight', 'Fully Concealed Hand', 'All Chows']));
+    // All Chows already implies No Honours (MCR's non-repeat principle).
+    expect(n).not.toContain('No Honours');
     expect(n).not.toContain('Outside Hand');
     expect(s.items.find((i) => i.name === 'Knitted Straight')!.value).toBe(12);
   });

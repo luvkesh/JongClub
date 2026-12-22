@@ -223,11 +223,11 @@ describe('variant lesson examples match their engines', () => {
     expect(amounts(hkHalfGun(0, 3, s, 1, 4))).toEqual([96, 96, 192]);
   });
 
-  it('MCR: mixed triple chow, all chows, concealed, no honours is 13 fan; the discarder pays 21, the others 8', () => {
+  it('MCR: mixed triple chow, all chows (which already means no honours), concealed is 12 fan; the discarder pays 20, the others 8', () => {
     const s = mcrScore(ctx('234m 234p 234s 789s 55p', [], '4m', false));
-    expect(s.value).toBe(13);
-    expect(s.items.map((i) => i.name).sort()).toEqual(['All Chows', 'Concealed Hand', 'Mixed Triple Chow', 'No Honours']);
-    expect(amounts(mcrPayments(0, 3, s, 1, 4))).toEqual([8, 8, 21]);
+    expect(s.value).toBe(12);
+    expect(s.items.map((i) => i.name).sort()).toEqual(['All Chows', 'Concealed Hand', 'Mixed Triple Chow']);
+    expect(amounts(mcrPayments(0, 3, s, 1, 4))).toEqual([8, 8, 20]);
   });
 
   it('Sichuan: all pungs in one suit by self-draw is 3 fan, 90 from each player', () => {

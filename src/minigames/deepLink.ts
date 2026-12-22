@@ -23,3 +23,14 @@ export function miniFromLink(exists: (id: string) => boolean): string | null {
 
 /** The address of one mini-game's set-up sheet. */
 export const miniHash = (id: string) => `#minigames/${id}`;
+
+/** True when an address asks for a mini-game at all (?mini=… or #minigames/…), even one that no longer
+ *  exists: such a link opens the Mini-games hub rather than Home. */
+export function asksForMini(href: string): boolean {
+  try {
+    const u = new URL(href);
+    return u.searchParams.has('mini') || /^#minigames\//i.test(u.hash);
+  } catch {
+    return false;
+  }
+}

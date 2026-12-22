@@ -534,16 +534,24 @@ function openVersion(ctx: AppCtx, id: string, from: HTMLElement | null) {
   const learned = !v.sharedLesson && done(v.lesson);
 
   let closed = false;
+  const detach = () => {
+    closed = true;
+    watch.disconnect();
+    o.removeEventListener('click', onBackdrop);
+    o.removeEventListener('keydown', onKey);
+  };
   const close = () => {
     if (closed) return;
-    closed = true;
+    detach();
+    // Another dialog has taken the modal over: leave it, and its voice, alone.
+    if (!card.isConnected) return;
     narrator.stop();
     o.hidden = true;
     clear(o);
-    o.removeEventListener('click', onBackdrop);
-    o.removeEventListener('keydown', onKey);
     from?.focus();
   };
+  // Hidden or replaced without close(): stop listening, or a later dialog (even the results) closes on this one's backdrop and Escape.
+  const watch = new MutationObserver(() => (o.hidden || !card.isConnected) && close());
   const leave = (then: () => void) => () => {
     close();
     then();
@@ -583,9 +591,7 @@ function openVersion(ctx: AppCtx, id: string, from: HTMLElement | null) {
   const prev = VERSIONS[(i + VERSIONS.length - 1) % VERSIONS.length];
   const next = VERSIONS[(i + 1) % VERSIONS.length];
   const hop = (to: Version) => () => {
-    closed = true;
-    o.removeEventListener('click', onBackdrop);
-    o.removeEventListener('keydown', onKey);
+    detach();
     openVersion(ctx, to.id, document.querySelector<HTMLElement>(`.vt-node[data-version="${to.id}"]`) ?? from);
   };
 
@@ -659,6 +665,7 @@ function openVersion(ctx: AppCtx, id: string, from: HTMLElement | null) {
     ),
   );
   o.append(card);
+  watch.observe(o, { attributes: true, attributeFilter: ['hidden'], childList: true });
   (card.querySelector('.vp-close') as HTMLElement).focus();
   if (v.mei) speak();
 }

@@ -4,12 +4,13 @@
 import { reviewClaim, reviewDiscard, type DecisionReview } from '../ai/review';
 import { ABORTIVE_NAMES } from './drawnHand';
 import type { MahjongGame } from '../engine/game';
-import type { GameEvent, GameState } from '../engine/state';
+import type { GameEvent, GameState, Meld } from '../engine/state';
+import type { Tile } from '../engine/tiles';
 import { tileLabel } from '../i18n/tiles';
 import type { Action } from '../net/actions';
 import { gameAt, replayHand, type ReplayRecord, type ReplayStep } from '../net/replay';
 import type { TableRenderer } from '../render/table3d';
-import { clear, h, tileImg } from './dom';
+import { clear, fmt, h, tileImg } from './dom';
 import { tr } from '../i18n';
 import { icon } from './icons';
 import { getProfile } from '../engine/rules';
@@ -17,6 +18,11 @@ import { getProfile } from '../engine/rules';
 // Looked up when shown, so the labels follow the player's language (a table built at load stays English).
 const VERDICT_LABEL = (v: DecisionReview['verdict']) =>
   ({ best: tr('Best move'), good: tr('Good'), inaccuracy: tr('Inaccuracy'), mistake: tr('Mistake'), blunder: tr('Blunder') })[v];
+
+/** The tile a call took: the claimed discard (a chow's tiles are sorted, so the first is often another), else the set's first tile. */
+export function calledTile(meld: Meld): Tile {
+  return meld.tiles.find((t) => t.id === meld.claimedId) ?? meld.tiles[0];
+}
 
 export class ReplayViewer {
   private hand = 0;
@@ -187,7 +193,7 @@ export class ReplayViewer {
       case 'discard':
         return tr(you ? (e.riichi ? 'You discard {tile} and declare riichi.' : 'You discard {tile}.') : e.riichi ? '{name} discards {tile} and declares riichi.' : '{name} discards {tile}.', { ...p, tile: tileLabel(e.tile.kind) });
       case 'call':
-        return tr(you ? 'You call {claim} on {tile}.' : '{name} calls {claim} on {tile}.', { ...p, claim: ({ pung: tr('pung'), chow: tr('chow'), kong: tr('kong') } as Record<string, string>)[e.claim] ?? e.claim, tile: tileLabel(e.meld.tiles[0].kind) });
+        return tr(you ? 'You call {claim} on {tile}.' : '{name} calls {claim} on {tile}.', { ...p, claim: ({ pung: tr('pung'), chow: tr('chow'), kong: tr('kong') } as Record<string, string>)[e.claim] ?? e.claim, tile: tileLabel(calledTile(e.meld).kind) });
       case 'win':
         return tr(you ? (e.selfDrawn ? 'You win by self-draw with {tile}!' : 'You win with {tile}!') : e.selfDrawn ? '{name} wins by self-draw with {tile}!' : '{name} wins with {tile}!', { ...p, tile: tileLabel(e.tile.kind) });
       case 'flower':
@@ -200,6 +206,8 @@ export class ReplayViewer {
         return tr('Abortive draw: {name}.', { name: tr(ABORTIVE_NAMES[e.reason]) });
       case 'charlestonPassed':
         return tr('Charleston: everyone passes three tiles.');
+      case 'buy':
+        return tr(you ? 'You buy the {tile} for {n}' : '{name} buys the {tile} for {n}', { ...p, tile: tileLabel(e.tile.kind), n: fmt(e.price) });
       case 'jokerSwap':
         return tr(you ? 'You swap for a joker.' : '{name} swaps for a joker.', p);
       default:
@@ -219,6 +227,8 @@ export class ReplayViewer {
   private toggle() {
     if (this.playing) this.stop();
     else {
+      // At the end of the hand, Play starts the hand again (it used to stop at once and seem broken).
+      if (this.at >= this.steps.length - 1) this.go(0);
       this.playing = true;
       this.els.play.textContent = tr('Pause');
       this.timer = window.setInterval(() => {

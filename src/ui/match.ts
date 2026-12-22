@@ -41,7 +41,7 @@ import { castPortrait } from '../cosmetics/castArt';
 import type { MatchSummary } from '../progression/profile';
 import type { TableRenderer } from '../render/table3d';
 import type { AvatarSpec } from '../cosmetics/catalog';
-import { applyAction, decisionAction, handSeed, type Action } from '../net/actions';
+import { applyAction, decisionAction, handSeed, isLegalAction, type Action } from '../net/actions';
 import { ABORTIVE_NAMES, drawnHandNote } from './drawnHand';
 import type { LockstepLink } from '../net/lockstep';
 import type { ReplayRecord } from '../net/replay';
@@ -72,6 +72,7 @@ import { andList, listSep, shownName, tr, trn } from '../i18n';
 import { tileLabel } from '../i18n/tiles';
 import { cardGrip, consoleWidth, dockButton, hudMode, moreSheet, restoreCard, type GridItem, type HudMode } from './matchControls';
 import { applyVolumes, setTableMuted, type MusicSettings } from './musicToggle';
+import { AFTER_DRAW_GUARD_MS, tapGuard } from './tapGuard';
 import { fullscreenLook, fullscreenOffered, toggleFullscreen, fullscreenButton } from './fullscreen';
 import './matchControls.css';
 
@@ -454,6 +455,8 @@ export class MatchController {
       this.resync();
     };
     els.autoDraw.onclick = () => this.setAutoDraw(!this.settings.autoDraw);
+    // Just after Draw, your turn's buttons appear where Draw was: the second tap of a double tap is dropped.
+    els.actions.addEventListener('click', this.barGuard.listener, true);
     // The passport strip scrolls with a mouse wheel too, not only a swipe.
     els.pp.addEventListener(
       'wheel',
@@ -2475,6 +2478,8 @@ export class MatchController {
       this.sync({ dealing: true });
       sound.play('slide');
       await sleep(this.settings.speed === 'minimal' ? 250 : this.settings.speed === 'cinematic' ? 2300 : 1500);
+      // Left during the deal: the table is the club's again, so nothing here may touch it.
+      if (this.aborted) return;
       // The front and back marks were for the opening; the marked section's token stays for the hand.
       this.table.wallEnds = false;
       const rl = roundLabel(this.game.profile.rounds, this.game.state.round);
@@ -2483,6 +2488,7 @@ export class MatchController {
       const wildKind = this.game.state.wildKinds?.[0];
       if (nat && wildKind !== undefined) {
         await sleep(this.catchingUp() ? 0 : 1400);
+        if (this.aborted) return;
         this.toast(tr(nat.name).toUpperCase(), tr('Wild this hand: {tile}', { tile: tileName(wildKind) }));
       }
       // Special wind rounds: a new wind brings new rules, so say which and rebuild the guide.
@@ -2516,8 +2522,9 @@ export class MatchController {
       await this.showHandResult(ph.result, over, label);
       if (this.aborted) return;
       this.game.advance();
-      // A match ended by the clock or a hand limit: money still in the bank goes to first place too.
-      if (over && !this.game.matchOver) this.game.payLeftoverPot();
+      // A match ended by the clock or a hand limit: money still in the bank goes to first place too,
+      // and a placement bonus (Riichi tournament uma) is paid as at a natural end.
+      if (over && !this.game.matchOver) this.game.settleMatchEnd();
       if (over) break;
     }
     if (!this.aborted) this.finish();
@@ -2568,7 +2575,8 @@ export class MatchController {
       this.limits.turn > 0
         ? 0
         : window.setTimeout(() => this.toast(tr('WAITING'), tr('{name} seems to be away. Their move is made for them in {n}s.', { name: this.game.players[seat].name, n: AWAY_WARN_S })), (AWAY_S - AWAY_WARN_S) * 1000);
-    const got = await link.next(seat, this.handNo, index);
+    // The host plays only a decision the engine accepts here (a tampered or broken page can't stop the table).
+    const got = await link.next(seat, this.handNo, index, (a) => isLegalAction(this.game, a));
     window.clearTimeout(hint);
     if (this.aborted) return null;
     if (got === 'ai') {
@@ -2813,6 +2821,8 @@ export class MatchController {
   /** The tile you have drawn but not yet taken: it stays shown in the wall until you tap Draw. */
   private heldDraw = -1;
   private releaseDraw: (() => void) | null = null;
+  /** Drops taps on the action bar for a moment after a draw (tapGuard.ts). */
+  private barGuard = tapGuard();
 
   /** The table as you see it: while you have still to draw, the drawn tile waits in the wall. */
   private viewState(): GameState {
@@ -2898,6 +2908,7 @@ export class MatchController {
     this.releaseDraw = null;
     this.heldDraw = -1;
     clear(this.els.actions);
+    this.barGuard.arm(AFTER_DRAW_GUARD_MS);
     if (!this.aborted) sound.play('draw');
   }
 

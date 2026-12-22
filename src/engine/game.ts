@@ -521,7 +521,8 @@ export class MahjongGame {
     if (this.profile.card) return this.profile.card.distance(pl.hand, pl.melds) === 1;
     if (this.profile.big) return bigDistance(this.profile.big, pl.hand.map((t) => t.kind), this.bigMelds(seat), this.bigCtx(seat)) === 1;
     if (this.profile.wilds) return wildShanten(this.concealedCounts(seat), this.wildsIn(pl.hand), pl.melds.length, this.shapesFor(seat)) === 0;
-    return shanten(this.concealedCounts(seat), pl.melds.length, this.shapesFor(seat)) === 0;
+    // A hand whose only wait is a tile it already holds four of can never win: not ready.
+    return shanten(this.concealedCounts(seat), pl.melds.length, this.shapesFor(seat)) === 0 && this.waitsOf(seat).length > 0;
   }
 
   /** Wild kinds among these tiles (empty unless the profile plays Asian jokers). */
@@ -588,7 +589,8 @@ export class MahjongGame {
    */
   callingForMahjong(seat: number): boolean {
     if (!this.isTenpai(seat)) return false;
-    return this.waitsOf(seat).some((k) => !!this.evaluateWin(seat, k, true, false));
+    // The waiting tile is not in the hand yet: evaluate the hand with it added (as a self-draw).
+    return this.waitsOf(seat).some((k) => !!this.evaluateWin(seat, k, true, true));
   }
 
   /** Best scoring reading of a winning hand, or null if not a legal win. */
@@ -787,7 +789,8 @@ export class MahjongGame {
         }
         seen.add(t.kind);
         c[t.kind]--;
-        if (shanten(c, pl.melds.length, this.shapesFor(seat)) === 0) out.riichiDiscards.push(t.id);
+        // Ready, with a tile left to wait on (not only the fifth copy of a kind held four times).
+        if (shanten(c, pl.melds.length, this.shapesFor(seat)) === 0 && waits(c, pl.melds.length, this.shapesFor(seat), this.meldShapes(seat)).length) out.riichiDiscards.push(t.id);
         c[t.kind]++;
       }
     }
@@ -1042,6 +1045,8 @@ export class MahjongGame {
         d.riichi = false;
         d.riichiDiscard = null;
       }
+      // Three robbers on an added (or concealed) kong: the tile goes back to the hand it came from.
+      if (ph.robKong) d.hand.push(ph.tile);
       return this.abortiveDraw('tripleRon');
     }
     const winner = pick(['win']);
@@ -1176,6 +1181,7 @@ export class MahjongGame {
   charlestonVote(seat: number, again: boolean) {
     const ph = this.state.phase;
     if (ph.kind !== 'charlestonVote') throw new Error('No vote now');
+    if (!Number.isInteger(seat) || seat < 0 || seat >= this.profile.players) throw new Error('No such seat');
     ph.votes[seat] = again;
     if (Object.keys(ph.votes).length < this.profile.players) return;
     if (Object.values(ph.votes).every(Boolean)) {
@@ -1222,7 +1228,11 @@ export class MahjongGame {
     this.seatShapeCache = [];
     this.emit({ type: 'cardsPicked' });
     if (this.profile.indiaExchange) this.beginIndiaExchange();
-    else this.beginPlay();
+    // The hand after a wall game at an Asian goulash table: its exchange follows the card choice.
+    else if (s.goulash && this.profile.goulashExchange && !this.profile.card && !this.profile.charleston) {
+      s.phase = { kind: 'charleston', stage: 0, picks: {} };
+      this.emit({ type: 'charleston', stage: 0 });
+    } else this.beginPlay();
   }
 
   private askExchange(step: IndiaExchangeStep) {
@@ -1730,7 +1740,8 @@ export class MahjongGame {
 
   private exhausted() {
     this.emit({ type: 'exhausted' });
-    const tenpai = this.players.map((_, s) => this.isTenpai(s));
+    // Sichuan: a ready shape that still holds all three suits can never win, so it is not ready.
+    const tenpai = this.players.map((_, s) => this.isTenpai(s) && (!this.profile.missingSuit || this.waitsOf(s).some((k) => !!this.evaluateWin(s, k, true, true))));
     const instant = this.state.instant ?? [];
     // Nagashi mangan: paid as a self-drawn mangan, in place of the ready-hand payments.
     const nagashi = this.profile.nagashiMangan ? this.players.filter((p) => p.discardKinds.length > 0 && !p.claimedDiscards.length && p.discardKinds.every(isTerminalOrHonor)).map((p) => p.seat) : [];
@@ -1819,12 +1830,20 @@ export class MahjongGame {
     this.matchOver = over;
     // Money still waiting at the end (riichi sticks, a goulash pot, a club-card bank, India buy money)
     // goes to the leader, before any placement bonus is paid.
-    if (over) this.payLeftoverPot();
-    if (over && this.profile.matchEnd) {
+    if (over) this.settleMatchEnd();
+    return over;
+  }
+
+  /**
+   * The match is over (at its natural end, or early by the clock or a hand limit): money still in the
+   * bank goes to first place, then the rule set's placement bonus (Riichi tournament uma) is paid.
+   */
+  settleMatchEnd() {
+    this.payLeftoverPot();
+    if (this.profile.matchEnd) {
       const uma = this.profile.matchEnd(this.players.map((p) => p.score));
       this.players.forEach((p, i) => (p.score += uma[i] ?? 0));
     }
-    return over;
   }
 }
 
