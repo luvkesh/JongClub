@@ -123,3 +123,16 @@ export const reduceMotionSetting = () => reduceMotion;
 export function setReduceMotionSetting(on: boolean) {
   reduceMotion = on;
 }
+
+/** Less motion asked for, by Settings or by the device. */
+export function calmMotion(): boolean {
+  if (reduceMotion) return true;
+  try {
+    return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+}
+
+/** The behaviour for a scripted scroll: smooth, unless less motion is asked for (CSS scroll-behavior does not reach scrollTo). */
+export const scrollMotion = (): ScrollBehavior => (calmMotion() ? 'auto' : 'smooth');

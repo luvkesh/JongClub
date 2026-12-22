@@ -14,6 +14,7 @@ import { tr } from '../i18n';
 import { lastTable } from './lastTable';
 import { sound } from '../audio/sound';
 import type { App } from './app';
+import { scrollMotion } from '../render/tileAccess';
 
 /** One conversation for the whole visit (kept in sessionStorage by the chat itself). */
 let chat: AskMeiChat | null = null;
@@ -101,7 +102,7 @@ export function askMeiSection(app: App): HTMLElement {
     stop.hidden = !c.busy;
     send.disabled = c.busy || !input.value.trim();
     input.disabled = c.busy;
-    if (thread.childElementCount) requestAnimationFrame(() => thread.lastElementChild?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+    if (thread.childElementCount) requestAnimationFrame(() => thread.lastElementChild?.scrollIntoView({ block: 'nearest', behavior: scrollMotion() }));
   }
 
   async function ask(q: string) {
