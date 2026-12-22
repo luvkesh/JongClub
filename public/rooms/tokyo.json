@@ -1,1 +1,1 @@
-{"id": "tokyo", "vertices": 39655, "triangles": 27246, "atlas": 4096, "floorScale": 0.37636619806289673, "floorHalf": 30.0, "glows": []}
+{"id": "tokyo", "vertices": 40839, "triangles": 27838, "atlas": 4096, "floorScale": 0.6121822595596313, "floorHalf": 30.0, "glows": [[-6.4, -0.15, -16.025, 3.4, "#ffc890"], [-15.715, -0.15, 6.947, 3.4, "#ffc890"], [15.715, -0.15, 6.947, 3.4, "#ffc890"]]}
