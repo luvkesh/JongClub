@@ -119,7 +119,7 @@ export function remindersField(): HTMLElement {
       { class: 'seg rem-seg' },
       chip('daily', tr('Daily ready'), tr('From 9 in the morning, if you have not started today’s challenges yet.')),
       chip('friend', tr('Friend at a table'), tr('When a friend sits down at a live table, once a day for each friend.')),
-      chip('streak', tr('Streak ending'), tr('Late in the day (from 18:00 UTC), when a streak of two days or more ends unless you play today.')),
+      chip('streak', tr('Streak ending'), tr('Before the day ends at midnight UTC, between 9:00 and 23:00 your time, when a streak of two days or more ends unless you play today.')),
       cloudSignedIn() ? chip('email', tr('Also by email'), tr('Sends the same reminders by email as well, once the club sends email.')) : '',
     ),
     note,
