@@ -54,7 +54,7 @@ const LESSON_KEY = 'jongclub.learnLesson.v1';
 export const lastLesson = (): Lesson | null => {
   try {
     const v = localStorage.getItem(LESSON_KEY);
-    return v && v in LESSONS ? (v as Lesson) : null;
+    return v && Object.prototype.hasOwnProperty.call(LESSONS, v) ? (v as Lesson) : null;
   } catch {
     return null;
   }
@@ -71,6 +71,10 @@ const takeAutostart = () => {
   autostartNext = false;
   return v;
 };
+
+/** Every lesson on the Academy path is passed (the optional ones aside): the Student of the Game trophy.
+ * It used to check only the lessons with a practice table here, so the fifteen newer rulesets' lessons didn't count. */
+export const academyComplete = (done: readonly string[]) => ACADEMY_ORDER.every((l) => OPTIONAL_LESSONS.includes(l) || done.includes(l));
 
 /** A newer ruleset's lesson (src/club/sheets): the button that practises it, and its table's variation. */
 export function sheetPractice(id: string): { cta: string; variation: string } | null {
@@ -140,7 +144,7 @@ export function learnScreen(app: App) {
     onPassed: () => {
       if (!app.profile.lessonsDone.includes(id)) (app.profile.lessonsDone.push(id), addSeasonXp('lesson', SEASON_XP.lesson));
       if (id === 'basics') unlock(app.profile, 'student');
-      if ((Object.keys(tables) as Lesson[]).every((l) => OPTIONAL_LESSONS.includes(l) || app.profile.lessonsDone.includes(l))) unlock(app.profile, 'student-of-the-game');
+      if (academyComplete(app.profile.lessonsDone)) unlock(app.profile, 'student-of-the-game');
       saveProfile(app.profile);
       refresh();
       window.setTimeout(() => void promptSignIn('lesson', { points: app.profile.jongPoints }), 1500);
