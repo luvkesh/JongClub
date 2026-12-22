@@ -212,3 +212,32 @@ describe('saved settings', () => {
     expect([loadSettings().speed, loadSettings().discardLayout]).toEqual(['cinematic', 'pond']);
   });
 });
+
+describe('two tabs: season XP and mini-game progress', () => {
+  it("season XP earned in another tab is kept when this tab earns some too", async () => {
+    const { addSeasonXp, seasonProgress, onSeasonStorage } = await import('../src/progression/season');
+    const { seasonAt } = await import('../src/club/seasons');
+    const n = seasonAt().number;
+    const before = seasonProgress().xp;
+    // The other tab saves 300 more.
+    const other = JSON.parse(store.get('jongclub.season.v1') ?? '{}');
+    other[n] = { season: n, xp: before + 300, claimed: [], bySource: {} };
+    store.set('jongclub.season.v1', JSON.stringify(other));
+    onSeasonStorage('jongclub.season.v1');
+    const { added } = addSeasonXp('lesson', 50);
+    expect(added).toBeGreaterThan(0);
+    expect(JSON.parse(store.get('jongclub.season.v1')!)[n].xp).toBe(before + 300 + added);
+  });
+
+  it("mini-game progress saved in another tab is read again, not overwritten", async () => {
+    const { loadMini, saveMini, onMiniStorage, resetMiniCache } = await import('../src/minigames/progress');
+    resetMiniCache();
+    loadMini();
+    const other = { ...JSON.parse(store.get('jongclub.minigames.v1') ?? '{}'), totalEarned: 777 };
+    store.set('jongclub.minigames.v1', JSON.stringify(other));
+    onMiniStorage('jongclub.minigames.v1');
+    loadMini().seen.push('x');
+    saveMini();
+    expect(JSON.parse(store.get('jongclub.minigames.v1')!).totalEarned).toBe(777);
+  });
+});
