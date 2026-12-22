@@ -15,7 +15,10 @@ import * as THREE from 'three';
 import type { QualitySpec } from './quality';
 
 /** Environments that have a baked room. */
-export const BAKED_ROOMS = new Set<string>(['private-club']);
+export const BAKED_ROOMS = new Set<string>([
+  'private-club', 'tokyo', 'kyoto', 'taipei', 'imperial', 'dubai', 'al-fahidi-majlis', 'new-york', 'shanghai', 'modern-luxury',
+  'hk-teahouse', 'tokyo-janso',
+]);
 
 export interface BakedRoomMeta {
   id: string;

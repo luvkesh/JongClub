@@ -131,7 +131,7 @@ VIEWS = {
 def view(room_id, out, samples=48, names=None, exposure=None):
     sc, spec, shell, floor = build(room_id)
     sc.cycles.samples = samples
-    sc.render.resolution_x, sc.render.resolution_y = 1280, 720
+    sc.render.resolution_x, sc.render.resolution_y = (int(v) for v in os.environ.get('VIEW_SIZE', '1280x720').split('x'))
     sc.render.image_settings.file_format = 'JPEG'
     sc.view_settings.view_transform = 'Standard'
     sc.view_settings.exposure = spec['exposure'] if exposure is None else exposure

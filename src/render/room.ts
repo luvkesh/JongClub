@@ -1090,6 +1090,8 @@ export class Room {
    * clear of the fog so it meets the lit walls; `null` returns both to the painted room's ways.
    */
   setBakedLight(room: BakedRoom | null) {
+    // A baked room carries its own hung lanterns.
+    this.hanging.visible = !room;
     for (const [m, plane] of [[this.floorMat, 30], [this.rug.material, 7.5]] as const) {
       m.lightMap?.dispose();
       m.lightMap = null;

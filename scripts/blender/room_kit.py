@@ -207,11 +207,11 @@ def mat_stone(name, base, vein, rough=0.2, scale=1.0):
     n.inputs['Distortion'].default_value = 3.5
     L.new(mp.outputs['Vector'], n.inputs['Vector'])
     ramp = N.new('ShaderNodeValToRGB')
-    ramp.color_ramp.elements[0].position = 0.46
+    ramp.color_ramp.elements[0].position = 0.485
     ramp.color_ramp.elements[0].color = (*srgb(base), 1)
-    ramp.color_ramp.elements[1].position = 0.52
+    ramp.color_ramp.elements[1].position = 0.515
     ramp.color_ramp.elements[1].color = (*srgb(vein), 1)
-    e = ramp.color_ramp.elements.new(0.58)
+    e = ramp.color_ramp.elements.new(0.545)
     e.color = (*srgb(base), 1)
     L.new(n.outputs['Fac'], ramp.inputs['Fac'])
     L.new(ramp.outputs['Color'], b.inputs['Base Color'])
