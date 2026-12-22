@@ -133,3 +133,73 @@ describe('relay labels', () => {
     expect(new RoomHub().attach(sock(), { peer: label, key }, null).peer).toBe(label);
   });
 });
+
+/** WebSocket stand-in that talks to a real RoomHub in memory (as in qa-dec22-online.test.ts). */
+async function relayWs() {
+  const hubPath = '../server/rooms.js';
+  const { RoomHub } = (await import(/* @vite-ignore */ hubPath)) as unknown as { RoomHub: new () => { attach(ws: unknown, ask: unknown, user: unknown): unknown } };
+  const hub = new RoomHub();
+  class FakeWs {
+    onmessage: ((e: { data: string }) => void) | null = null;
+    onclose: ((e: { code: number }) => void) | null = null;
+    server: { handlers: Record<string, (x?: unknown) => void>; closed: boolean; close(code?: number): void };
+    constructor(url: string) {
+      const q = new URL(url).searchParams;
+      const self = this;
+      const server = {
+        handlers: {} as Record<string, (x?: unknown) => void>,
+        closed: false,
+        send(text: string) {
+          if (!server.closed) setTimeout(() => self.onmessage?.({ data: text }), 0);
+        },
+        close(code = 1000) {
+          if (server.closed) return;
+          server.closed = true;
+          server.handlers.close?.();
+          setTimeout(() => self.onclose?.({ code }), 0);
+        },
+        on(ev: string, fn: (x?: unknown) => void) {
+          server.handlers[ev] = fn;
+        },
+      };
+      this.server = server;
+      setTimeout(() => hub.attach(server, { peer: q.get('peer'), key: q.get('key') }, null), 0);
+    }
+    send(text: string) {
+      if (!this.server.closed) this.server.handlers.message?.(text);
+    }
+    close() {
+      this.server.close(1000);
+    }
+  }
+  const g = globalThis as { WebSocket?: unknown };
+  const before = g.WebSocket;
+  g.WebSocket = FakeWs;
+  return { hub, restore: () => (g.WebSocket = before) };
+}
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+describe('relay client', () => {
+  it('a presence patch the relay refused for coming too fast still reaches the others', async () => {
+    const { restore } = await relayWs();
+    const { CloudSocket } = await import('../src/net/cloud');
+    const a = new CloudSocket('http://relay.test', () => null, { peer: 'aaaaaaaaaaaa', key: 'a'.repeat(24) });
+    const b = new CloudSocket('http://relay.test', () => null, { peer: 'bbbbbbbbbbbb', key: 'b'.repeat(24) });
+    try {
+      await a.join('jc-abcde');
+      await b.join('jc-abcde');
+      // A burst past the relay's limit (a host catching up, a Charleston): the last word must still land.
+      const sent: Promise<unknown>[] = [];
+      for (let n = 1; n <= 60; n++) sent.push(a.presence('jc-abcde', { play: { n } }).catch(() => null));
+      await Promise.all(sent);
+      await wait(2500);
+      const seen = b.peersOf('jc-abcde').find((p) => p.peer === a.peer)?.presence?.play as { n?: number } | undefined;
+      expect(seen?.n).toBe(60);
+    } finally {
+      a.close();
+      b.close();
+      restore();
+    }
+  }, 10000);
+});
