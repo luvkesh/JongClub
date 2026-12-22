@@ -124,12 +124,18 @@ export function replayHand(rec: ReplayRecord, hand: number): { steps: ReplayStep
   events = [];
   game.startHand(handSeed(rec.matchSeed, first + hand));
   const steps: ReplayStep[] = [{ hand, index: 0, action: null, before: null, state: structuredClone(game.state), events }];
-  (rec.hands[hand] ?? []).forEach((a, i) => {
+  // A record that no longer replays cleanly (saved by an older version) stops at the bad action, as walkMatch does.
+  for (const [i, a] of (rec.hands[hand] ?? []).entries()) {
     const before = structuredClone(game.state);
     events = [];
-    applyAction(game, a);
+    try {
+      applyAction(game, a);
+    } catch {
+      game.state = before;
+      break;
+    }
     steps.push({ hand, index: i + 1, action: a, before, state: structuredClone(game.state), events });
-  });
+  }
   return { steps, game };
 }
 
