@@ -174,7 +174,8 @@ export const zungJungProfile: RuleProfile = {
   region: 'Hong Kong',
   flag: '🇭🇰',
   summary: 'A modern scoring system by Alan Kwan: 136 tiles, no flowers, and a short list of patterns whose points add up, capped at 320. Any complete hand wins; with nothing else it is a Chicken Hand, worth 1.',
-  shapes: { sevenPairs: true, thirteenOrphans: true },
+  // Four identical tiles may stand as two pairs in Seven Pairs, unless declared as a kong (ZJ 10.2).
+  shapes: { sevenPairs: true, sevenPairsQuads: true, thirteenOrphans: true },
   minValue: 0,
   rounds: { ...classicProfile.rounds, dealerRetention: 'onDealerWin' },
   score: zungJungScore,
@@ -210,7 +211,7 @@ export const zungJungProfile: RuleProfile = {
       { title: 'Triplets and kongs', lines: [L('All Triplets', 30, 'Four pungs or kongs'), L('Two Concealed Triplets', 5, 'Two pungs from your own draws, none finished on a discard'), L('Three Concealed Triplets', 30, 'Three pungs from your own draws, none finished on a discard'), L('Four Concealed Triplets', 125, 'Four pungs from your own draws, none finished on a discard'), L('One Kong', 5, 'A kong'), L('Two Kongs', 20, 'Two kongs'), L('Three Kongs', 120, 'Three kongs'), L('Four Kongs', 480, 'Four kongs')] },
       { title: 'Identical, similar and consecutive', closed: true, lines: [L('Two Identical Sequences', 10, 'The same run twice in one suit'), L('Two Identical Sequences Twice', 60, 'Two runs, each twice'), L('Three Identical Sequences', 120, 'The same run three times'), L('Three Similar Sequences', 35, 'The same run in all three suits'), L('Small Three Similar Triplets', 30, 'Pungs of one number in two suits, and its pair in the third'), L('Three Similar Triplets', 120, 'Pungs of one number in all three suits'), L('Nine-Tile Straight', 40, '1 to 9 of one suit as three runs'), L('Three Consecutive Triplets', 100, 'Pungs of three numbers in a row in one suit'), L('Four Consecutive Triplets', 200, 'Pungs of four numbers in a row in one suit')] },
       { title: 'Terminals', closed: true, lines: [L('Mixed Lesser Terminals', 40, 'Every set and the pair hold a one, nine or honour'), L('Pure Lesser Terminals', 50, 'Every set and the pair hold a one or a nine'), L('Mixed Greater Terminals', 100, 'Only ones, nines and honours'), L('Pure Greater Terminals', 400, 'Only ones and nines')] },
-      { title: 'Incidental and irregular', closed: true, lines: [L('Final Draw', 10, 'Self-drawn on the last tile of the wall'), L('Final Discard', 10, 'Won on the last discard'), L('Win on Kong', 10, 'Won on a kong replacement'), L('Robbing a Kong', 10, 'Won on the tile added to a pung'), L('Blessing of Heaven', 155, 'The dealer wins on the deal'), L('Blessing of Earth', 155, 'Won on the dealer’s first discard'), L('Seven Pairs', 30, 'Seven different pairs'), L('Thirteen Terminals', 160, 'One of each one, nine, wind and dragon, plus any one of them again'), L('Nine Gates', 480, '1112345678999 of one suit, nothing claimed, plus any tile of that suit, even a discard')] },
+      { title: 'Incidental and irregular', closed: true, lines: [L('Final Draw', 10, 'Self-drawn on the last tile of the wall'), L('Final Discard', 10, 'Won on the last discard'), L('Win on Kong', 10, 'Won on a kong replacement'), L('Robbing a Kong', 10, 'Won on the tile added to a pung'), L('Blessing of Heaven', 155, 'The dealer wins on the deal'), L('Blessing of Earth', 155, 'Won on the dealer’s first discard'), L('Seven Pairs', 30, 'Seven pairs; only the winning tile may be claimed'), L('Thirteen Terminals', 160, 'One of each one, nine, wind and dragon, plus any one of them again'), L('Nine Gates', 480, '1112345678999 of one suit, nothing claimed, plus any tile of that suit, even a discard')] },
     ],
   },
 };

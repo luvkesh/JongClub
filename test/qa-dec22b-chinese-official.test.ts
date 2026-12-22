@@ -103,4 +103,8 @@ describe('Zung Jung (v3.3 pattern list)', () => {
     expect(zungJungPayments(0, null, s, 0, 4).reduce((a, p) => a + p.amount, 0)).toBe(270);
     expect(zungJungPayments(0, 2, s, 0, 4).reduce((a, p) => a + p.amount, 0)).toBe(270);
   });
+  it('Seven Pairs may hold four of a kind as two pairs (ZJ 10.2)', () => {
+    const sc = win({ ...ZJ, hand: '22m 22m 55p 77p 99s 11s 33s' }, '3s', true);
+    expect(names(sc)).toContain('Seven Pairs');
+  });
 });
