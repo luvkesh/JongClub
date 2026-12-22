@@ -155,3 +155,11 @@ describe('lesson pictures that move', () => {
     expect(v).toMatch(/playToggleKeys\(v\);/);
   });
 });
+
+describe("Mei's guide at the table", () => {
+  it('a long line clipped in the dock can be opened from the keyboard', () => {
+    const c = read('src/ui/coach.ts');
+    expect(c).toMatch(/this\.text\.tabIndex = 0;/);
+    expect(c).toMatch(/this\.text\.addEventListener\('keydown'/);
+  });
+});
