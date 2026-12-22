@@ -154,3 +154,15 @@ describe('counts of one and two', () => {
     expect(read('minigames/games/solitaire/session.ts')).toContain("trn(this.boards, '{n} board cleared', '{n} boards cleared')");
   });
 });
+
+describe('club server errors', () => {
+  it('reach the player in their language, the server’s own messages included', () => {
+    const src = read('net/api.ts');
+    expect(src).toContain("tr('The club server can’t be reached. Check your connection and try again.')");
+    expect(src).toContain('data.message ? tr(data.message)');
+    for (const l of COLUMNS) {
+      useLang(l);
+      for (const k of ['The club server can’t be reached. Check your connection and try again.', 'Sign in first.', 'This club is full.', 'Too many attempts. Wait a minute and try again.']) expect(tr(k), `${l}: ${k}`).not.toBe(k);
+    }
+  });
+});

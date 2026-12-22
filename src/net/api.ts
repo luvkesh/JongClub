@@ -7,6 +7,7 @@
 //   2. VITE_JONGCLUB_SERVER at build time (.env.local), e.g. http://127.0.0.1:8787
 
 import type { Account, Provider } from '../auth/account';
+import { tr } from '../i18n';
 
 const SERVER_KEY = 'jongclub.server.v1';
 const SESSION_KEY = 'jongclub.cloud.session.v1';
@@ -126,7 +127,7 @@ export class ApiError extends Error {
 /** Call the server. Throws ApiError with a message fit to show the player. */
 export async function api<T>(path: string, opts: { method?: string; body?: unknown; keepalive?: boolean; auth?: boolean } = {}): Promise<T> {
   const base = serverUrl();
-  if (!base) throw new ApiError(0, 'no_server', 'The club server isn’t set up yet.');
+  if (!base) throw new ApiError(0, 'no_server', tr('The club server isn’t set up yet.'));
   const headers: Record<string, string> = {};
   if (opts.body !== undefined) headers['content-type'] = 'application/json';
   const s = cloudSession();
@@ -135,10 +136,10 @@ export async function api<T>(path: string, opts: { method?: string; body?: unkno
   try {
     res = await fetch(base + path, { method: opts.method ?? (opts.body === undefined ? 'GET' : 'POST'), headers, body: opts.body === undefined ? undefined : JSON.stringify(opts.body), keepalive: opts.keepalive });
   } catch {
-    throw new ApiError(0, 'offline', 'The club server can’t be reached. Check your connection and try again.');
+    throw new ApiError(0, 'offline', tr('The club server can’t be reached. Check your connection and try again.'));
   }
   const data = (await res.json().catch(() => ({}))) as { error?: string; message?: string };
-  if (!res.ok) throw new ApiError(res.status, data.error ?? 'error', data.message ?? 'Something went wrong. Please try again.');
+  if (!res.ok) throw new ApiError(res.status, data.error ?? 'error', data.message ? tr(data.message) : tr('Something went wrong. Please try again.'));
   return data as T;
 }
 
