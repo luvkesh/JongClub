@@ -13,7 +13,7 @@ import { TableRenderer } from '../render/table3d';
 import { LESSONS } from './academy';
 import { TutorialCoach } from './coach';
 import { atelierScreen, collectionScreen } from './screens/collection';
-import { resetFourWinds, dailyOnHand, dailyScreen, rankedFieldFromTag, tournamentOnFinish, tournamentsScreen } from './compete';
+import { clearRankedOpen, noteRankedOpen, resetFourWinds, dailyOnHand, dailyScreen, rankedFieldFromTag, settleRankedLeft, tournamentOnFinish, tournamentsScreen } from './compete';
 import type { AppCtx, Screen } from './ctx';
 import { passportScreen } from './social';
 import { profileScreen } from './screens/profile';
@@ -202,6 +202,9 @@ export class App {
       saveProfile(this.profile);
       if ((this.screen === 'profile' || this.screen === 'club') && !this.match && this.modal.hidden) this.go(this.screen);
     });
+
+    // A ranked game left by reloading or closing the page counts as leaving it.
+    settleRankedLeft(this.profile);
 
     // Another tab saved the profile: take its copy, or this tab's next save would undo it.
     // (The screen is not redrawn under the player: the new numbers show on the next screen.)
@@ -456,6 +459,7 @@ export class App {
     this.lastOpts = opts.link ? {} : { ...opts, seed: undefined };
     opts = withCoachMode(cfg, opts);
     this.curTag = opts.tag;
+    if (opts.tag?.startsWith('ranked:')) noteRankedOpen(opts.tag, cfg.variation);
     if (opts.tag === 'daily:fourWinds') resetFourWinds();
     this.shell.hidden = true;
     this.hud.hidden = false;
@@ -484,8 +488,10 @@ export class App {
     // Leaving a ranked or tournament game early counts as finishing last there.
     const m = this.match;
     if (m && !m.spectator) {
-      if (this.curTag?.startsWith('ranked:')) forfeitRanked(this.profile, this.lastConfig.variation, rankedFieldFromTag(this.curTag) ?? undefined);
-      else if (this.curTag === 'tournament') {
+      if (this.curTag?.startsWith('ranked:')) {
+        forfeitRanked(this.profile, this.lastConfig.variation, rankedFieldFromTag(this.curTag) ?? undefined);
+        clearRankedOpen();
+      } else if (this.curTag === 'tournament') {
         const scores = m.game.players.map((p) => p.score);
         const low = Math.min(...scores.filter((_, i) => i !== m.me));
         tournamentOnFinish(this.ctx(), scores.map((score, seat) => ({ seat, score: seat === m.me ? Math.min(score, low - 1) : score })), () => this.screen === 'tournaments' && !this.match && this.go('tournaments'));

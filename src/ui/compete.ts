@@ -33,8 +33,9 @@ import { randomSeed } from '../engine/rng';
 import { GAME_LENGTHS } from '../engine/rounds';
 import { VARIATIONS, seatsOf } from '../engine/rules';
 import type { HandResult } from '../engine/state';
-import { leagueOf, saveProfile, unlock, type MatchSummary } from '../progression/profile';
-import { accountKey } from '../progression/accountKey';
+import { forfeitRanked, leagueOf, saveProfile, unlock, type MatchSummary, type Profile } from '../progression/profile';
+import { accountKey, readJson, writeJson } from '../progression/accountKey';
+import { tabPid } from '../net/session';
 import type { AppCtx } from './ctx';
 import { clear, fmt, h, tileImg } from './dom';
 import { icon } from './icons';
@@ -383,6 +384,37 @@ export function openRanked(ctx: AppCtx) {
 
 /** Ratings of a ranked table's opponents, from the game's tag. */
 export const rankedFieldFromTag = (tag: string | undefined) => (tag?.startsWith('ranked:') ? tag.slice(7).split(',').map(Number) : null);
+
+// A ranked game left by reloading or closing the page counts as leaving it (fourth place), like the
+// Leave button: otherwise a losing game could be escaped with a reload. The game is noted when it
+// starts and cleared when it ends; a note from this tab (a reload), or an old one from a tab that
+// has gone, is settled when the club opens again. A game still running in another tab is left alone.
+const RANKED_OPEN_KEY = () => accountKey('jongclub.ranked.open.v1');
+const RANKED_OPEN_STALE = 3 * 3600_000;
+
+export function noteRankedOpen(tag: string, variation: string, now = Date.now()) {
+  writeJson(RANKED_OPEN_KEY(), { tag, variation, tab: tabPid(), at: now });
+}
+
+export function clearRankedOpen() {
+  try {
+    localStorage.removeItem(RANKED_OPEN_KEY());
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+/** Settle a ranked game this player left by reloading or closing the page. True when one was. */
+export function settleRankedLeft(p: Profile, now = Date.now()): boolean {
+  const o = readJson<{ tag?: unknown; variation?: unknown; tab?: unknown; at?: unknown }>(RANKED_OPEN_KEY());
+  if (!o || typeof o !== 'object') return false;
+  if (typeof o.tag !== 'string' || !o.tag.startsWith('ranked:') || typeof o.variation !== 'string') return clearRankedOpen(), false;
+  if (o.tab !== tabPid() && !(now - Number(o.at) > RANKED_OPEN_STALE)) return false;
+  clearRankedOpen();
+  const field = rankedFieldFromTag(o.tag)?.filter((r) => Number.isFinite(r) && r > 0);
+  forfeitRanked(p, o.variation, field?.length ? field : undefined);
+  return true;
+}
 
 // ================================================================ tournaments
 

@@ -1,4 +1,5 @@
 // QA Dec 22, round 2 (b10): persistence. Damaged, old-shape and blocked saves, and two tabs at once.
+// @ts-expect-error node:fs has no type declarations in this project
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -282,5 +283,41 @@ describe('small saved switches and counters', () => {
     const { reminderPrefs } = await import('../src/ui/reminders');
     store.set('jongclub.reminders.v1', JSON.stringify({ daily: 'no', friend: 1, streak: true }));
     expect(reminderPrefs()).toEqual({ daily: false, friend: false, streak: true, email: false });
+  });
+});
+
+describe('a ranked game left by reloading the page', () => {
+  it('counts as leaving it (fourth place) when the club opens again, once', async () => {
+    const { noteRankedOpen, settleRankedLeft, clearRankedOpen } = await import('../src/ui/compete');
+    const p = loadProfile();
+    const before = { rating: p.rating, games: p.ratedGames };
+    noteRankedOpen('ranked:1500,1500,1500', 'india');
+    // The page reloads: the same tab opens the club again.
+    expect(settleRankedLeft(p)).toBe(true);
+    expect(p.ratedGames).toBe(before.games + 1);
+    expect(p.rating).toBeLessThan(before.rating);
+    expect(loadProfile().ratedGames).toBe(before.games + 1);
+    expect(settleRankedLeft(p)).toBe(false);
+    // A finished (or properly left) game clears its note.
+    noteRankedOpen('ranked:1500,1500,1500', 'india');
+    clearRankedOpen();
+    expect(settleRankedLeft(p)).toBe(false);
+  });
+
+  it('leaves a game still running in another tab alone, but settles one from a tab long gone', async () => {
+    const { settleRankedLeft } = await import('../src/ui/compete');
+    const p = loadProfile();
+    const games = p.ratedGames;
+    store.set('jongclub.ranked.open.v1', JSON.stringify({ tag: 'ranked:1400,1500,1600', variation: 'india', tab: 'othertab0000', at: Date.now() - 60_000 }));
+    expect(settleRankedLeft(p)).toBe(false);
+    expect(p.ratedGames).toBe(games);
+    expect(settleRankedLeft(p, Date.now() + 4 * 3600_000)).toBe(true);
+    expect(p.ratedGames).toBe(games + 1);
+    // A damaged note is dropped without touching the rating.
+    for (const bad of ['null', '{"tag":5}', '{bad']) {
+      store.set('jongclub.ranked.open.v1', bad);
+      expect(settleRankedLeft(p)).toBe(false);
+    }
+    expect(p.ratedGames).toBe(games + 1);
   });
 });
