@@ -157,7 +157,9 @@ export function handNow(game: MahjongGame, seat: number, deep = true): HandNow {
   const full = game.profile.big ? !waitingView(game, seat) : held % 3 === 2;
   const unseen = unseenCounts(game, seat);
   if (full) {
-    const last = ph.kind === 'turn' && ph.seat === seat && ph.drawn ? ph.drawn : pl.hand[pl.hand.length - 1];
+    // Only a drawn tile can be declared (as the engine's turn options): after a call or a bought
+    // tile the hand may look complete, but the seat must discard.
+    const last = ph.kind === 'turn' && ph.seat === seat ? ph.drawn : null;
     if (last) {
       const ev = game.evaluateWin(seat, last.kind, true, false, ph.kind === 'turn' && ph.afterKong);
       if (ev) return { state: 'win', win: value(game, seat, ev.score, true)!, selfDrawn: true, winKind: last.kind };

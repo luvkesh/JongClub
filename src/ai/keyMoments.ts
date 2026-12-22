@@ -4,6 +4,7 @@
 // the replay viewer (review.ts), so the words match what Review Game says.
 
 import { tileLabel } from '../i18n/tiles';
+import type { MahjongGame } from '../engine/game';
 import type { ReplayRecord } from '../net/replay';
 import { readOpponent, threatSentence } from './danger';
 import { runAll, snapshot, walkMatch } from './matchWalk';
@@ -48,6 +49,15 @@ export function shortLine(text: string, max = 2): string {
   return parts.slice(0, max).join('').trim();
 }
 
+/** How each opponent looked as your tile went out, for a deal-in card. */
+function threatsNow(g: MahjongGame, me: number): string[] {
+  return g.players.map((_, s) => {
+    if (s === me || g.profile.card) return '';
+    const r = readOpponent(g, s);
+    return r.tenpai >= 0.35 ? threatSentence(g, r, true) : '';
+  });
+}
+
 /** A review's words for a card: without its opening word of praise, and short. */
 function cardLine(r: DecisionReview): string {
   const text = r.opener && r.explanation.startsWith(r.opener) ? r.explanation.slice(r.opener.length).trim() : r.explanation;
@@ -80,14 +90,12 @@ export function* keyMomentScan(rec: ReplayRecord): Generator<void, KeyMoment[] |
           const tile = g.players[me].hand.find((t) => t.id === a.id)?.kind;
           const copy = snapshot(g);
           discards.push({ hand: ev.hand, step, review: reviewDiscard(copy, me, a.id), tile });
-          // How each opponent looked when it went out, for a deal-in card.
-          const threats = g.players.map((_, s) => {
-            if (s === me || g.profile.card) return '';
-            const r = readOpponent(g, s);
-            return r.tenpai >= 0.35 ? threatSentence(g, r, true) : '';
-          });
-          if (tile !== undefined) lastMine = { step, tile, threats };
+          if (tile !== undefined) lastMine = { step, tile, threats: threatsNow(g, me) };
           reviewed++;
+        } else if (a.t === 'k' || a.t === 'n') {
+          // An added kong can be robbed, and a North set aside won on, like a discard: the deal-in card
+          // then points at this step, not at the discard before it.
+          lastMine = { step, tile: a.t === 'k' ? a.k : (g.profile.nukiDora ?? -1), threats: threatsNow(g, me) };
         } else if (a.t === 'c' && g.state.phase.kind === 'claims') {
           const opts = g.state.phase.options[me] ?? [];
           if (opts.length) {
