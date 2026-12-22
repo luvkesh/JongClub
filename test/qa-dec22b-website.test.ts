@@ -1,18 +1,21 @@
 import { describe, expect, it } from 'vitest';
+// The project has no Node typings; vitest runs on Node.
+// @ts-expect-error node:fs has no type declarations in this project
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 
 // The marketing website (website/, built by website/src/build.py). Browser checks live in website/tools/qa-site.mjs.
-const SITE = join(__dirname, '..', 'website');
-const SRC = join(SITE, 'src');
-const read = (p: string) => readFileSync(p, 'utf8');
+const ROOT = new URL('../', import.meta.url);
+const join = (base: URL, ...parts: string[]): URL => new URL(parts.join('/'), base); // base ends with '/'
+const SITE = join(ROOT, 'website/');
+const SRC = join(SITE, 'src/');
+const read = (p: URL): string => readFileSync(p, 'utf8');
 
 describe('website: every visible string is translated', () => {
   const en: string[] = JSON.parse(read(join(SRC, 'i18n', 'en.json')));
   for (const lang of ['zh-Hans', 'zh-Hant', 'ja', 'ar', 'hi']) {
     it(lang, () => {
       const d: Record<string, string> = JSON.parse(read(join(SRC, 'i18n', `${lang}.json`)));
-      for (const f of readdirSync(join(SRC, 'i18n', 'parts')).sort()) if (f.endsWith(`.${lang}.json`)) Object.assign(d, JSON.parse(read(join(SRC, 'i18n', 'parts', f))));
+      for (const f of readdirSync(join(SRC, 'i18n', 'parts/')).sort()) if (f.endsWith(`.${lang}.json`)) Object.assign(d, JSON.parse(read(join(SRC, 'i18n', 'parts', f))));
       // the footer's "Legal" label and the studio logo's alt text stayed English in every language
       expect(en.filter((s) => !d[s])).toEqual([]);
     });
@@ -38,7 +41,7 @@ describe('website: links and files', () => {
   it('every mini-game deep link (?mini=) names a game the club registers', () => {
     const page = read(join(SITE, 'index.html'));
     const asked = new Set([...page.matchAll(/\?mini=([a-z0-9-]+)/g)].map((m) => m[1]));
-    const dir = join(__dirname, '..', 'src', 'minigames', 'games');
+    const dir = join(ROOT, 'src/minigames/games/');
     const reg = new Set<string>();
     for (const f of readdirSync(dir)) if (f.endsWith('.ts')) for (const m of read(join(dir, f)).matchAll(/registerMiniGame\(\{\s*id: '([a-z0-9-]+)'/g)) reg.add(m[1]);
     expect(asked.size).toBe(20);
