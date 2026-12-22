@@ -241,3 +241,21 @@ describe('two tabs: season XP and mini-game progress', () => {
     expect(JSON.parse(store.get('jongclub.minigames.v1')!).totalEarned).toBe(777);
   });
 });
+
+describe('the last AI table (Quick Play)', () => {
+  it('damaged fields of a saved table take the defaults instead of breaking Quick Play', async () => {
+    const { lastTable } = await import('../src/ui/lastTable');
+    store.set('jongclub.lastTable.v1', JSON.stringify({ variation: 'india', length: 'eastRound', difficulty: 'godlike', personalities: ['ghost', 3], houseRules: null, timer: 'x', name: 5 }));
+    const t = lastTable();
+    expect(t.variation).toBe('india');
+    expect(t.difficulty).toBe('casual');
+    expect(t.personalities).toEqual(['teacher', 'zen', 'shark']);
+    expect(t.houseRules).toBeTypeOf('object');
+    expect(t.houseRules).not.toBeNull();
+    expect(t.timer).toBe(25);
+    expect(typeof t.name).toBe('string');
+    for (const raw of ['null', '[]', '7', '{"length":"toString"}']) store.set('jongclub.lastTable.v1', raw), expect(lastTable().variation).toBeTypeOf('string');
+    store.set('jongclub.lastTable.v1', JSON.stringify({ variation: 'india', length: 'toString' }));
+    expect(lastTable().length).not.toBe('toString');
+  });
+});
