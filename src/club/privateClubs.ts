@@ -141,7 +141,18 @@ const storeKey = () => {
 function readLocal(): LocalStore {
   try {
     const s = JSON.parse(localStorage.getItem(storeKey()) ?? 'null');
-    if (s && Array.isArray(s.clubs) && s.results && typeof s.results === 'object') return s;
+    if (s && Array.isArray(s.clubs) && s.results && typeof s.results === 'object' && !Array.isArray(s.results)) {
+      // A damaged club or result is dropped: one null club broke the whole clubs list.
+      s.clubs = s.clubs.filter((c: unknown) => {
+        const x = c as LocalStore['clubs'][number] | null;
+        if (!x || typeof x !== 'object' || typeof x.id !== 'string' || typeof x.name !== 'string' || !Array.isArray(x.memberIds)) return false;
+        if (typeof x.crest !== 'string') x.crest = '';
+        return true;
+      });
+      for (const k of Object.keys(s.results)) if (Array.isArray(s.results[k])) s.results[k] = s.results[k].filter((r: unknown) => !!r && typeof r === 'object' && typeof (r as ClubResult).week === 'string' && typeof (r as ClubResult).name === 'string' && typeof (r as ClubResult).place === 'number');
+      else delete s.results[k];
+      return s;
+    }
   } catch {
     /* fall through */
   }

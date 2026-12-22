@@ -51,12 +51,18 @@ export function resumeAt(game: MahjongGame, at: ResumePoint) {
 const KEY = 'jongclub.replays.v1';
 const MAX = 25;
 
+const isReplay = (r: unknown): r is ReplayRecord => {
+  const x = r as Partial<ReplayRecord> | null;
+  return !!x && typeof x === 'object' && typeof x.id === 'string' && typeof x.date === 'string' && !!x.config && typeof x.config === 'object' && Array.isArray(x.names) && typeof x.me === 'number' && Array.isArray(x.hands) && x.hands.every(Array.isArray) && Array.isArray(x.finalScores);
+};
+
 export function loadReplays(): ReplayRecord[] {
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const all: unknown = JSON.parse(raw);
-      return Array.isArray(all) ? (all as ReplayRecord[]) : [];
+      // A damaged or older-shaped entry is dropped: one null entry broke the Profile screen, every new save and sign-in.
+      return Array.isArray(all) ? (all.filter(isReplay) as ReplayRecord[]) : [];
     }
   } catch {
     /* none */

@@ -124,6 +124,13 @@ export function saveMini() {
 /** Forget the cached copy (tests). */
 export const resetMiniCache = () => void (mem = null);
 
+/** Another tab saved mini-game progress (or cleared storage): read it again, or this tab's next save
+ *  would undo it (and its daily Jong Point limits would start again from that tab's older copy). */
+export function onMiniStorage(key: string | null) {
+  if (key === null || key === KEY) mem = null;
+}
+if (typeof window !== 'undefined') window.addEventListener('storage', (e) => onMiniStorage(e.key));
+
 export const bestKey = (game: string, level: MiniLevel, variant = '') => `${game}:${level}${variant ? `:${variant}` : ''}`;
 
 export function bestOf(key: string): MiniBest | null {

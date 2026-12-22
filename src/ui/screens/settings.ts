@@ -27,6 +27,13 @@ export interface StoredSettings extends Settings {
   musicOff?: boolean;
 }
 
+const CHOICES: Record<string, readonly string[]> = {
+  speed: ['minimal', 'classic', 'cinematic'],
+  hintDepth: ['beginner', 'learning', 'advanced'],
+  sort: ['suit', 'number'],
+  discardLayout: ['auto', 'rows', 'pond', 'centre'],
+};
+
 export function loadSettings(): StoredSettings {
   const d: StoredSettings = { speed: 'classic', hintDepth: 'beginner', labels: true, sort: 'suit', groupSets: false, volumes: { effects: 0.8, music: 0.25, ambient: 0.35, voices: 1 } };
   try {
@@ -37,6 +44,8 @@ export function loadSettings(): StoredSettings {
       // A damaged save must not break the app: a setting keeps its default's type, and a
       // volume must be a number from 0 to 1 (the audio graph throws on anything else).
       for (const k of Object.keys(d) as (keyof StoredSettings)[]) if (k in s && typeof s[k] !== typeof d[k]) delete s[k];
+      // A choice must be one the game still has: an unknown speed made every pause and animation NaN.
+      for (const [k, ok] of Object.entries(CHOICES)) if (k in s && !ok.includes(s[k] as string)) delete s[k];
       const vol = s.volumes && typeof s.volumes === 'object' ? (s.volumes as Record<string, unknown>) : {};
       const volumes = { ...d.volumes };
       for (const k of Object.keys(volumes) as (keyof StoredSettings['volumes'])[]) {

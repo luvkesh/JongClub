@@ -240,7 +240,12 @@ let saving = false;
 
 /** PNG-encodes (off the main thread where it can) and stores faces one after another. */
 function queueSave(prefix: string, rest: string, face: HTMLCanvasElement, foil: HTMLCanvasElement | null, relief: HTMLCanvasElement) {
-  if (typeof indexedDB === 'undefined') return;
+  // Reading `indexedDB` itself throws where the browser blocks storage (a SecurityError, not undefined).
+  try {
+    if (typeof indexedDB === 'undefined' || !indexedDB) return;
+  } catch {
+    return;
+  }
   saveQueue.push(async () => {
     const [f, m, h] = await Promise.all([encodePng(face), foil ? encodePng(foil) : null, encodePng(relief)]);
     if (f && h) await saveFace(prefix, rest, m ? { face: f, foil: m, relief: h } : { face: f, relief: h });

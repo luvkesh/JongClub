@@ -35,8 +35,16 @@ export const LADDER_KEY = 'jongclub.ladder.v1';
 export function loadLadder(): LadderRow[] {
   try {
     const raw = localStorage.getItem(LADDER_KEY);
-    const rows = raw ? (JSON.parse(raw) as LadderRow[]) : [];
-    return Array.isArray(rows) ? rows : [];
+    const rows: unknown = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(rows)) return [];
+    // A damaged row is dropped (a row with no name threw in the sort) and a bad number counts as 0.
+    const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+    return rows
+      .filter((r): r is Record<string, unknown> => !!r && typeof r === 'object' && typeof r.name === 'string')
+      .map((r) => {
+        const bv = r.byVariation && typeof r.byVariation === 'object' && !Array.isArray(r.byVariation) ? (r.byVariation as Record<string, unknown>) : {};
+        return { name: r.name as string, points: n(r.points), matches: n(r.matches), wins: n(r.wins), byVariation: Object.fromEntries(Object.entries(bv).filter(([, v]) => typeof v === 'number' && Number.isFinite(v))) as Record<string, number>, last: typeof r.last === 'string' ? r.last : '' };
+      });
   } catch {
     return [];
   }

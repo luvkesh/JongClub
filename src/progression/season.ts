@@ -45,6 +45,12 @@ function writeStore(s: Store) {
 let memo: Store | null = null;
 let memoKey = '';
 
+/** Another tab saved season progress (or cleared storage): read it again, or this tab's next save would undo it. */
+export function onSeasonStorage(key: string | null) {
+  if (key === null || key === storageKey()) memo = null;
+}
+if (typeof window !== 'undefined') window.addEventListener('storage', (e) => onSeasonStorage(e.key));
+
 function store(): Store {
   const k = storageKey();
   if (!memo || memoKey !== k) {

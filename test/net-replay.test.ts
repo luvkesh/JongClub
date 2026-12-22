@@ -66,7 +66,7 @@ describe('replays of live games', () => {
     try {
       store.set('jongclub.replays.v1', '{"not":"a list"}');
       expect(loadReplays()).toEqual([]);
-      saveReplay({ id: 'r1' } as ReplayRecord);
+      saveReplay({ id: 'r1', date: '2026-12-01', config, names: ['A', 'B', 'C', 'D'], me: 0, matchSeed: 1, hands: [], finalScores: [0, 0, 0, 0], placement: 1, mode: 'ai' } as ReplayRecord);
       expect(loadReplays().map((r) => r.id)).toEqual(['r1']);
     } finally {
       g.localStorage = prev;

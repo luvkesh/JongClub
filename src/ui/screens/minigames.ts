@@ -21,9 +21,19 @@ import { dayNumber, isoDay } from '../../club/util';
 
 const PREFS_KEY = 'jongclub.minigames.prefs.v1';
 type Prefs = Record<string, { level: MiniLevel; options: Record<string, string> }>;
-const loadPrefs = (): Prefs => {
+export const loadPrefs = (): Prefs => {
   try {
-    return JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}') ?? {};
+    const all: unknown = JSON.parse(localStorage.getItem(PREFS_KEY) ?? '{}');
+    if (!all || typeof all !== 'object' || Array.isArray(all)) return {};
+    // A game's choices from a damaged save start afresh (choices with no options broke its set-up sheet).
+    const out: Prefs = {};
+    for (const [id, v] of Object.entries(all as Record<string, unknown>)) {
+      const p = v as { level?: unknown; options?: unknown } | null;
+      if (!p || typeof p !== 'object') continue;
+      const opts = p.options && typeof p.options === 'object' && !Array.isArray(p.options) ? Object.fromEntries(Object.entries(p.options).filter(([, c]) => typeof c === 'string')) : {};
+      out[id] = { level: (typeof p.level === 'string' ? p.level : '') as MiniLevel, options: opts as Record<string, string> };
+    }
+    return out;
   } catch {
     return {};
   }

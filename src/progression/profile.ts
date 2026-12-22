@@ -220,6 +220,32 @@ export function repairProfile(input: unknown): Profile | null {
   return null;
 }
 
+/**
+ * Keep `p` up to date with saves made in another tab or window of the club. The app holds its
+ * profile in memory and saves it whole, so without this the next save in a second tab put back
+ * its older copy: Jong Points, purchases and games from the other tab were lost.
+ * `onChange` runs after `p` has been replaced in place. Returns a function that stops watching.
+ */
+export function watchProfile(p: Profile, onChange: () => void, target: Pick<EventTarget, 'addEventListener' | 'removeEventListener'> | undefined = typeof window !== 'undefined' ? window : undefined): () => void {
+  if (!target) return () => {};
+  const on = (e: Event) => {
+    const { key, newValue } = e as StorageEvent;
+    if (key !== KEY || !newValue) return;
+    let next: Profile | null = null;
+    try {
+      next = repairProfile(JSON.parse(newValue));
+    } catch {
+      return;
+    }
+    if (!next) return;
+    for (const k of Object.keys(p)) if (!(k in next)) delete (p as unknown as Record<string, unknown>)[k];
+    Object.assign(p, next);
+    onChange();
+  };
+  target.addEventListener('storage', on);
+  return () => target.removeEventListener('storage', on);
+}
+
 /** Called after every save (src/progression/cloudSync.ts sends changes to the club server). */
 export const profileSaveHooks: ((p: Profile) => void)[] = [];
 

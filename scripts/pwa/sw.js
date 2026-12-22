@@ -16,7 +16,9 @@ const shellUrls = new Set(SHELL.map(url));
 const isAudio = (u) => AUDIO.some((p) => u.pathname.endsWith('/' + p)) || /\/audio\/[^/]+\.(mp3|json)$/.test(u.pathname);
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(SHELL_CACHE).then((c) => c.addAll([...shellUrls])));
+  // Past the browser's HTTP cache: a stale copy of the page from there pointed the new shell at the
+  // previous build's files, which this cache does not hold (a blank app offline after a deploy).
+  e.waitUntil(caches.open(SHELL_CACHE).then((c) => c.addAll([...shellUrls].map((u) => new Request(u, { cache: 'reload' })))));
 });
 
 self.addEventListener('activate', (e) => {
@@ -62,7 +64,10 @@ self.addEventListener('fetch', (e) => {
     if (req.mode === 'navigate') return e.respondWith(page(req));
     if (isAudio(u)) return e.respondWith(cacheFirst(AUDIO_CACHE, req));
     if (shellUrls.has(u.origin + u.pathname)) return e.respondWith(cacheFirst(SHELL_CACHE, req));
-    return;
+    // Not this worker's file, such as the next build's while its worker waits to take over (until
+    // every tab closes): from the network, or offline from whichever cache holds it.
+    if (req.cache === 'only-if-cached' && req.mode !== 'same-origin') return;
+    return e.respondWith(fetch(req).catch(async () => (await caches.match(req)) ?? Response.error()));
   }
   // Web fonts, so faces and type look the same offline.
   if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') e.respondWith(cacheFirst(FONT_CACHE, req));
