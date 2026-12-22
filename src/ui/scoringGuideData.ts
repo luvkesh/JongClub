@@ -145,7 +145,7 @@ function winLines(p: RuleProfile, unit: string): string[] {
   if (p.missingSuit) out.push(tr('Your winning hand must be missing one suit entirely.'));
   if (p.yakuRequired) out.push(tr('You also need at least one yaku (a scoring pattern). Riichi, a concealed self-draw or all simples are the easiest.'));
   if (p.yakuRequired) out.push(tr('Closed means no sets claimed. A closed hand may still win on a discard (ron).'));
-  if (p.wilds) out.push(tr('Jokers can stand in for tiles in sets. A hand won without any scores a bonus.'));
+  if (p.wilds) out.push(choice(p, 'cleanBonus') === 'off' ? tr('Jokers can stand in for tiles in sets.') : tr('Jokers can stand in for tiles in sets. A hand won without any scores a bonus.'));
   if (p.yakuRequired || family(p) === 'mcr') {
     // The yaku line (Riichi) or the payment line (MCR's 8 fan) says what a win needs.
   } else if (p.minValue > 0) out.push(tr('You need at least {n} {unit} to declare a win.', { n: p.minValue, unit }));
@@ -366,6 +366,7 @@ function singaporeGuide(p: RuleProfile, unit: string): Guide {
 }
 
 function vietnameseGuide(p: RuleProfile, unit: string): Guide {
+  const jokers = choice(p, 'jokers') !== 'off';
   return {
     unit,
     win: winLines(p, unit),
@@ -387,7 +388,13 @@ function vietnameseGuide(p: RuleProfile, unit: string): Guide {
         title: tr('Honours'),
         lines: [...honourLines(1, 1, 1, 6, 24).map((l) => (l.name === 'Small Three Dragons' ? { ...l, name: 'Small three dragons (Tiểu tam nguyên)' } : l.name === 'Small Four Winds' ? { ...l, name: 'Small four winds (Tiểu tứ hỷ)' } : l)), L('Big three dragons (Đại tam nguyên)', 12, tr('Pungs of all three dragons')), L('Big four winds (Đại tứ hỷ)', 36, tr('Pungs of all four winds'))],
       },
-      { title: tr('Flowers and jokers'), lines: [L('Seat flower (Hoa vị trí)', 1, tr('The flower or season numbered for your seat (East 1, South 2, West 3, North 4)')), L('All four plants', 2, tr('All four flowers of one set')), L('Flower Joker', 1, tr('Each Flower Joker set aside')), L('No flowers (Không hoa)', 1, tr('You won without drawing any flower')), L('No jokers used', 1, tr('Your winning hand uses no joker'))] },
+      // Only the lines this table can score: the host may take out the flowers or the jokers.
+      ...[{ title: tr('Flowers and jokers'), lines: [
+        ...(p.flowers ? [L('Seat flower (Hoa vị trí)', 1, tr('The flower or season numbered for your seat (East 1, South 2, West 3, North 4)')), L('All four plants', 2, tr('All four flowers of one set'))] : []),
+        ...(jokers ? [L('Flower Joker', 1, tr('Each Flower Joker set aside'))] : []),
+        ...(p.flowers ? [L('No flowers (Không hoa)', 1, tr('You won without drawing any flower'))] : []),
+        ...(jokers && choice(p, 'cleanBonus') !== 'off' ? [L('No jokers used', 1, tr('Your winning hand uses no joker'))] : []),
+      ] }].filter((x) => x.lines.length),
     ],
   };
 }
@@ -492,7 +499,7 @@ function koreanGuide(p: RuleProfile, unit: string): Guide {
         lines: [
           L('Self-drawn', 1, tr('You drew the winning tile yourself')),
           L('Concealed hand', 1, tr('No sets claimed; the winning tile may be a discard')),
-          L('Riichi', 1, tr('Declared ready with a concealed hand')),
+          ...(p.riichi ? [L('Riichi', 1, tr('Declared ready with a concealed hand'))] : []),
           ...(p.shapes.sevenPairs ? [L('Seven Pairs', 2, tr('Seven different pairs; only the winning tile may be claimed'))] : []),
           L('Dragon pung', 1, tr('A pung or kong of any dragon, each one')),
           L('Seat wind pung', 1, tr('A pung of your own seat’s wind')),
