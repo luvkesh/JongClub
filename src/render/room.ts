@@ -8,6 +8,7 @@ import type { EnvironmentStyle } from '../cosmetics/catalog';
 import { mix } from './tileFaces';
 import type { QualitySpec } from './quality';
 import { ChairSet } from './chairs';
+import type { BakedRoom } from './bakedRoom';
 import { SideTables } from './sideTables';
 import { VenueProps, buildVenueLamp, paintSaduRug, paintVenueFloor } from './venueProps';
 
@@ -1082,6 +1083,30 @@ export class Room {
     this.daylight.color.set(mix('#dfe8f0', e.sky, 0.3));
     this.setHanging(e);
     this.venue.set(e);
+  }
+
+  /**
+   * A baked room (bakedRoom.ts) lends the floor and rug the light of its lamps, and the floor stays
+   * clear of the fog so it meets the lit walls; `null` returns both to the painted room's ways.
+   */
+  setBakedLight(room: BakedRoom | null) {
+    // A baked room carries its own hung lanterns.
+    this.hanging.visible = !room;
+    for (const [m, plane] of [[this.floorMat, 30], [this.rug.material, 7.5]] as const) {
+      m.lightMap?.dispose();
+      m.lightMap = null;
+      m.fog = !room;
+      if (room) {
+        const t = room.floorLight.clone();
+        const k = plane / room.meta.floorHalf;
+        t.repeat.set(k, k);
+        t.offset.set((1 - k) / 2, (1 - k) / 2);
+        t.needsUpdate = true;
+        m.lightMap = t;
+        m.lightMapIntensity = room.meta.floorScale * Math.PI;
+      }
+      m.needsUpdate = true;
+    }
   }
 
   private placeDust(now: number) {

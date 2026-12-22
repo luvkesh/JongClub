@@ -10,6 +10,9 @@ import { IN_FLOOR, IN_RADIUS, IN_REPEAT, IN_TOP, hasOpenings, paintInterior } fr
 import { floorCanvas, rugCanvas } from './room';
 import { paintHkStreet } from './venueRooms';
 import { environmentStyle } from '../cosmetics/catalog';
+import { BAKED_ROOMS, loadBakedRoom, type BakedRoom } from './bakedRoom';
+import { softGlow } from './room';
+import { qualitySpec, type QualitySpec } from './quality';
 
 const W = 2048;
 const H = 512;
@@ -525,8 +528,14 @@ export class Backdrop {
   private band: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshBasicMaterial>;
   private room: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshBasicMaterial>;
   private bokeh?: THREE.Points;
+  /** The room built in Blender, where this environment has one (bakedRoom.ts). */
+  private baked?: BakedRoom;
+  /** Counts environment changes, so a room that finishes loading late is dropped. */
+  private epoch = 0;
+  /** Told when a baked room arrives or leaves, so the floor can take its light. */
+  onBaked?: (room: BakedRoom | null) => void;
 
-  constructor(private paint: 1 | 2 = 2) {
+  constructor(private paint: 1 | 2 = 2, private q: QualitySpec = qualitySpec('medium'), private anisotropy = 4) {
     const geo = new THREE.CylinderGeometry(RADIUS, RADIUS, SPAN, 48, 1, true);
     geo.translate(0, FLOOR + SPAN / 2, 0);
     this.band = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, depthWrite: false }));
@@ -540,6 +549,88 @@ export class Backdrop {
   }
 
   set(e: EnvironmentStyle) {
+    const epoch = ++this.epoch;
+    this.dropBaked();
+    this.room.visible = true;
+    if (BAKED_ROOMS.has(e.id)) {
+      // Blender's room: until it arrives the walls stay dark, and if it cannot be had they are painted.
+      this.room.visible = false;
+      this.setView(e);
+      this.clearBokeh();
+      loadBakedRoom(e.id, this.q, softGlow(), this.anisotropy).then(
+        (room) => {
+          if (epoch !== this.epoch) return room.dispose();
+          this.baked = room;
+          this.group.add(room.group);
+          this.onBaked?.(room);
+        },
+        () => {
+          if (epoch === this.epoch) this.paintRoom(e);
+        },
+      );
+      return;
+    }
+    this.paintRoom(e);
+  }
+
+  private dropBaked() {
+    if (!this.baked) return;
+    this.group.remove(this.baked.group);
+    this.baked.dispose();
+    this.baked = undefined;
+    this.onBaked?.(null);
+  }
+
+  private clearBokeh() {
+    if (!this.bokeh) return;
+    this.group.remove(this.bokeh);
+    this.bokeh.geometry.dispose();
+    (this.bokeh.material as THREE.Material).dispose();
+    this.bokeh = undefined;
+  }
+
+  /** The painted room: the view, the walls and the out-of-focus lights. */
+  private paintRoom(e: EnvironmentStyle) {
+    this.room.visible = true;
+    this.setView(e);
+    const open = hasOpenings(e);
+    const rt = new THREE.CanvasTexture(paintInterior(e, this.paint));
+    rt.colorSpace = THREE.SRGBColorSpace;
+    rt.wrapS = THREE.RepeatWrapping;
+    rt.repeat.set(IN_REPEAT, 1);
+    rt.anisotropy = 4;
+    this.room.material.map?.dispose();
+    this.room.material.map = rt;
+    this.room.material.needsUpdate = true;
+
+    this.clearBokeh();
+    // Out-of-focus lights: sconces and lamps inside the room, plus the city through the glass.
+    const r = rng(e.id.length * 977 + 13);
+    const n = open ? 34 : 22;
+    const pos = new Float32Array(n * 3);
+    const col = new Float32Array(n * 3);
+    const c = new THREE.Color();
+    for (let i = 0; i < n; i++) {
+      const a = r() * Math.PI * 2;
+      const inside = !open || i % 2 === 0;
+      const rad = inside ? 9 + r() * 6 : 18 + r() * 6;
+      pos.set([Math.cos(a) * rad, inside ? 0.5 + r() * 5.5 : -0.5 + r() * 7, Math.sin(a) * rad], i * 3);
+      c.set(inside ? mix('#ffd9a6', e.key, 0.4) : e.bokeh[i % e.bokeh.length]).multiplyScalar(0.5 + r() * 0.5);
+      col.set([c.r, c.g, c.b], i * 3);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    this.bokeh = new THREE.Points(
+      geo,
+      new THREE.PointsMaterial({ map: bokehTexture(), size: 1.1, vertexColors: true, transparent: true, opacity: e.ambient > 0.5 ? 0.05 : 0.16, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }),
+    );
+    this.bokeh.renderOrder = -8;
+    this.group.add(this.bokeh);
+  }
+
+  /** The view beyond the room's openings (none in a closed room). */
+  private setView(e: EnvironmentStyle) {
     const open = hasOpenings(e);
     this.band.visible = open;
     if (open) {
@@ -566,43 +657,6 @@ export class Backdrop {
       this.band.material.color.setScalar(e.ambient > 0.5 ? 1 : 1.45);
       this.band.material.needsUpdate = true;
     }
-    const rt = new THREE.CanvasTexture(paintInterior(e, this.paint));
-    rt.colorSpace = THREE.SRGBColorSpace;
-    rt.wrapS = THREE.RepeatWrapping;
-    rt.repeat.set(IN_REPEAT, 1);
-    rt.anisotropy = 4;
-    this.room.material.map?.dispose();
-    this.room.material.map = rt;
-    this.room.material.needsUpdate = true;
-
-    if (this.bokeh) {
-      this.group.remove(this.bokeh);
-      this.bokeh.geometry.dispose();
-      (this.bokeh.material as THREE.Material).dispose();
-    }
-    // Out-of-focus lights: sconces and lamps inside the room, plus the city through the glass.
-    const r = rng(e.id.length * 977 + 13);
-    const n = open ? 34 : 22;
-    const pos = new Float32Array(n * 3);
-    const col = new Float32Array(n * 3);
-    const c = new THREE.Color();
-    for (let i = 0; i < n; i++) {
-      const a = r() * Math.PI * 2;
-      const inside = !open || i % 2 === 0;
-      const rad = inside ? 9 + r() * 6 : 18 + r() * 6;
-      pos.set([Math.cos(a) * rad, inside ? 0.5 + r() * 5.5 : -0.5 + r() * 7, Math.sin(a) * rad], i * 3);
-      c.set(inside ? mix('#ffd9a6', e.key, 0.4) : e.bokeh[i % e.bokeh.length]).multiplyScalar(0.5 + r() * 0.5);
-      col.set([c.r, c.g, c.b], i * 3);
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    this.bokeh = new THREE.Points(
-      geo,
-      new THREE.PointsMaterial({ map: bokehTexture(), size: 1.1, vertexColors: true, transparent: true, opacity: e.ambient > 0.5 ? 0.05 : 0.16, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }),
-    );
-    this.bokeh.renderOrder = -8;
-    this.group.add(this.bokeh);
   }
 
   update(dt: number) {
