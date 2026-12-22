@@ -15,6 +15,8 @@ export interface HubConn {
 
 export const PRESENCE_LIMIT: number;
 export const MAX_KEYS: number;
+/** The label a resume key earns (kept across relay restarts). */
+export function labelOfKey(key: string): string;
 export const REPORT_REASONS: string[];
 
 export class RoomHub {
