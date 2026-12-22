@@ -26,6 +26,8 @@ function handFor(profile: RuleProfile, spec: string, flowers: number[] = []) {
   pl.melds = [];
   pl.flowers = flowers.map((kind) => ({ id: id++, kind }));
   g.state.phase = { kind: 'turn', seat: 0, drawn: tiles[tiles.length - 1], afterKong: false, mustDiscardOnly: false };
+  // Not the deal's first turn, so heavenly/earthly hands stay out of these examples.
+  g.state.turnCount = 4;
   return g;
 }
 /** Score a self-drawn win of the full 14-tile spec. */

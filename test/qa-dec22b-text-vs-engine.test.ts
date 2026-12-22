@@ -12,6 +12,7 @@ const P = (v: string, house: Record<string, string> = {}) => buildProfile(v, 'fu
 const lineNames = (p: RuleProfile) => guideFor(p).sections.flatMap((s) => s.lines.map((l) => l.name));
 function win(s: Setup, tile: string, self: boolean, prep?: (g: ReturnType<typeof onTurn>) => void) {
   const g = onTurn(s);
+  g.state.turnCount = 4; // not the deal's first turn (no heavenly hand)
   prep?.(g);
   return g.evaluateWin(0, k(tile), self, false)?.score ?? null;
 }

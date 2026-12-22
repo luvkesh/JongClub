@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 // The project has no Node typings; vitest runs on Node.
+// @ts-expect-error node:child_process has no type declarations in this project
+import { execFileSync } from 'node:child_process';
 // @ts-expect-error node:fs has no type declarations in this project
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
@@ -23,6 +25,9 @@ describe('website: every visible string is translated', () => {
 });
 
 describe('website: links and files', () => {
+  // Files the website build makes (git-ignored) are absent from a fresh clone: only a missing tracked file is a bug.
+  const ignored = (rel: string) => { try { execFileSync('git', ['check-ignore', '-q', join(SITE, rel).pathname], { cwd: ROOT.pathname, stdio: 'ignore' }); return true; } catch { return false; } };
+  const present = (rel: string) => existsSync(join(SITE, rel)) || ignored(rel);
   const local = (s: string) =>
     [...s.matchAll(/(?:src|href|poster|data-src)="([^"#][^"]*)"/g)].map((m) => m[1])
       .filter((u) => !/^(https?:|data:|mailto:|javascript:|\$\{)/.test(u))
@@ -30,7 +35,7 @@ describe('website: links and files', () => {
   for (const page of ['index.html', 'privacy.html', 'terms.html']) {
     it(`${page}: every local file it names exists`, () => {
       const s = read(join(SITE, page));
-      expect(local(s).filter((u) => !existsSync(join(SITE, u)))).toEqual([]);
+      expect(local(s).filter((u) => !present(u))).toEqual([]);
       const ids = new Set([...s.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
       expect([...s.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]).filter((h) => h !== 'top' && !ids.has(h))).toEqual([]);
     });
@@ -51,7 +56,7 @@ describe('website: links and files', () => {
     const lines: Record<string, unknown> = JSON.parse(read(join(SITE, 'tour', 'lines.json')));
     const page = read(join(SITE, 'index.html'));
     for (const k of Object.keys(lines)) {
-      expect(existsSync(join(SITE, 'tour', `mei-${k}.mp3`)), k).toBe(true);
+      expect(present(`tour/mei-${k}.mp3`), k).toBe(true);
       expect(page.includes(k.startsWith('item-') ? `data-voice="${k}"` : `id="${k}"`), k).toBe(true);
     }
   });
