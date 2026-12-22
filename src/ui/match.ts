@@ -68,7 +68,7 @@ import { endLines, handNowView, lineName, onShowView } from './handScoreView';
 import { fillEtiquetteBar, showSignal } from './etiquette';
 import { TeaService } from './tea';
 import { diceForVariation } from '../render/sideTables';
-import { andList, listSep, shownName, tr, trn } from '../i18n';
+import { andList, listSep, scoreNote, shownName, tr, trn } from '../i18n';
 import { tileLabel } from '../i18n/tiles';
 import { cardGrip, consoleWidth, dockButton, hudMode, moreSheet, restoreCard, type GridItem, type HudMode } from './matchControls';
 import { applyVolumes, setTableMuted, type MusicSettings } from './musicToggle';
@@ -3678,7 +3678,7 @@ export class MatchController {
       const wm = r.revealedMelds ?? [];
       card.append(winHandSection({ hand: wh, melds: wm, flowers: g.players[winner].flowers, winTileId: r.winTile?.id, labels: this.settings.labels, red: (id) => isRed(g.state, id), passports: g.profile.passportView?.(wh, wm), winFrom: this.winFrom(r) }));
       const items = h('ul', { class: 'score-items' });
-      for (const it of s.items) items.append(h('li', {}, h('span', {}, lineName(it.name), it.note ? h('em', {}, ` ${tr(it.note)}`) : ''), h('span', { class: 'num' }, it.value ? `${fmt(it.value)} ${tr(s.unit)}` : '')));
+      for (const it of s.items) items.append(h('li', {}, h('span', {}, lineName(it.name), it.note ? h('em', {}, ` ${scoreNote(it.note)}`) : ''), h('span', { class: 'num' }, it.value ? `${fmt(it.value)} ${tr(s.unit)}` : '')));
       const summary = totalLabel(s);
       card.append(items, h('div', { class: 'score-total' }, h('span', {}, summary), h('strong', {}, tr('{n} pts', { n: fmt(s.points) }))));
       // Multiple winners: each other winner's hand and score, under the first.
@@ -3687,7 +3687,7 @@ export class MatchController {
         card.append(h('h3', { class: 'co-win-head' }, c.seat === this.me ? tr('You win the hand too') : tr('{name} wins the hand too', { name: g.players[c.seat].name })));
         card.append(winHandSection({ hand: c.revealedHand, melds: c.revealedMelds, flowers: g.players[c.seat].flowers, winTileId: r.winTile?.id, labels: this.settings.labels, red: (id) => isRed(g.state, id), passports: g.profile.passportView?.(c.revealedHand, c.revealedMelds), winFrom: this.winFrom(r) }));
         const citems = h('ul', { class: 'score-items' });
-        for (const it of cs.items) citems.append(h('li', {}, h('span', {}, lineName(it.name), it.note ? h('em', {}, ` ${tr(it.note)}`) : ''), h('span', { class: 'num' }, it.value ? `${fmt(it.value)} ${tr(cs.unit)}` : '')));
+        for (const it of cs.items) citems.append(h('li', {}, h('span', {}, lineName(it.name), it.note ? h('em', {}, ` ${scoreNote(it.note)}`) : ''), h('span', { class: 'num' }, it.value ? `${fmt(it.value)} ${tr(cs.unit)}` : '')));
         const csum = totalLabel(cs);
         card.append(citems, h('div', { class: 'score-total' }, h('span', {}, csum), h('strong', {}, tr('{n} pts', { n: fmt(cs.points) }))));
       }

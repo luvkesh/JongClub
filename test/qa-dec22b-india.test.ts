@@ -111,3 +111,21 @@ describe('Hand result: payments at the end of the hand are named (flowers, West 
       for (const name of ['Clean suit', 'Terminal hand', 'Major hand', 'Paid at the end of the hand', 'Count: {hand}', 'Penalty: pays for the table']) expect(dictionary(lang).has(name), `${lang} ${name}`).toBe(true);
   });
 });
+
+describe('Small Card win notes read in the player’s language', () => {
+  it('"Limit: <the card’s hand>" translates both parts', async () => {
+    const { scoreNote, useLang, tr } = await import('../src/i18n');
+    const card = cardByName('Three Philosophers')!;
+    useLang('hi');
+    try {
+      const note = scoreNote(`Limit: ${card.how}`);
+      expect(note).toBe(`${tr('Limit')}: ${tr(card.how)}`);
+      expect(note).not.toContain('Limit');
+      expect(tr(card.how)).not.toBe(card.how);
+      // Any other note is translated whole, as before.
+      expect(scoreNote('Nothing exposed; the winning tile may be a discard')).toBe(tr('Nothing exposed; the winning tile may be a discard'));
+    } finally {
+      useLang('en');
+    }
+  });
+});

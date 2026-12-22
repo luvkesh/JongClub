@@ -179,6 +179,14 @@ export function scoreLine(name: string): string {
   return tr(name);
 }
 
+/** A score line's note in the player's language. India's Small Card wins read "Limit: <the card's
+ *  hand>": the value and the card's description are translated apart. */
+export function scoreNote(note: string): string {
+  if (dict.has(note)) return tr(note);
+  const card = /^(Half limit|Limit|Double limit): (.+)$/.exec(note);
+  return card ? `${tr(card[1])}: ${tr(card[2])}` : tr(note);
+}
+
 /**
  * Run `fn` with English text, then switch back: for lines that stay English in
  * every language (Mei's spoken words, the lessons) but are built from shared
