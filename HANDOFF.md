@@ -174,9 +174,9 @@ and ask only when a choice changes the goal or can't be undone. Merging needs th
    `src/render/roomArt.ts`). Sign and textile pictures are drawn by `scripts/blender/art/make_signs.py` and
    `make_sadu.py`. **`index.html` and `rooms/` must be deployed together**: an older page looks for `.bin` files.
    Left: (a) frame rate and atlas memory were only checked in software rendering (draw calls match the painted
-   rooms; phones and tablets load the 2k atlas): confirm on a real iPad and phone; (b) rooms not re-baked in the
-   polish round (Dubai, New York and others) can show tiny dark dots where ceiling beams cross: re-bake with the
-   current kit when convenient.
+   rooms; phones and tablets load the 2k atlas): confirm on a real iPad and phone.
+   After any bake run `scripts/blender/fill_overlaps.py ROOM`: it mends the small black squares Cycles leaves where
+   two faces share a plane (a rail crossing a post), without a re-bake.
    Live sites: beta and prod have the rooms of PR #79 since 2026-12-22 17:07 UTC; the polish round goes out with the
    next deploy from main.
 3. **Website redeploy**: `main` has all website work (PRs #68-#73). Waiting on the owner's Chacklate project to
