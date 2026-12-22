@@ -110,16 +110,24 @@ class MemorySession implements MiniSession {
     this.refresh();
   }
 
+  /** Tiles turned up by a peek, and the seconds of play they stay up (the game clock's, so a peek waits while paused). */
+  private peekIds: number[] = [];
+  private peekLeft = 0;
+
   /** Turn every tile face up for a moment. */
   private peekAll(sec: number) {
     this.busy = true;
     const hidden = this.kinds.map((_, i) => i).filter((i) => !this.done.has(i) && !this.up.has(i));
     hidden.forEach((i, n) => this.flip(i, true, n * 0.012));
-    window.setTimeout(() => {
-      if (this.disposed) return;
-      hidden.forEach((i, n) => this.flip(i, false, n * 0.012));
-      window.setTimeout(() => (this.busy = false), 400);
-    }, sec * 1000);
+    // Counted down in tick, which stops while the game is paused: the first-time how-to sheet (or a
+    // hidden tab) no longer hides the whole look at the tiles.
+    this.peekIds = hidden;
+    this.peekLeft = sec;
+  }
+  private endPeek() {
+    this.peekIds.forEach((i, n) => this.flip(i, false, n * 0.012));
+    this.peekIds = [];
+    window.setTimeout(() => !this.disposed && (this.busy = false), 400);
   }
 
   /** The hint is a peek: every tile shows for a second. */
@@ -140,6 +148,10 @@ class MemorySession implements MiniSession {
   tick(dt: number) {
     if (this.ended) return;
     this.clock.tick(dt);
+    if (this.peekLeft > 0 && !this.clock.paused) {
+      this.peekLeft -= dt;
+      if (this.peekLeft <= 0) this.endPeek();
+    }
     this.host.setStat('time', this.clock.text(), tr('Time'));
   }
   pause(p: boolean) {

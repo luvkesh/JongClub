@@ -182,7 +182,9 @@ describe('memory, played through', () => {
       for (let seed = 1; seed <= 25; seed++) {
         const h = makeHost(level, seed);
         const s = d.start(h.host);
-        vi.advanceTimersByTime(2500); // easy peeks first
+        // Easy peeks first (the peek runs on play time, so it waits while the game is paused).
+        s.tick?.(2);
+        vi.advanceTimersByTime(2500);
         const byKind = new Map<number, number[]>();
         for (const id of h.board.ids()) byKind.set(h.board.kindOf(id), [...(byKind.get(h.board.kindOf(id)) ?? []), id]);
         for (const ids of byKind.values()) expect(ids.length % 2).toBe(0);

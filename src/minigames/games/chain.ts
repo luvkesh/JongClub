@@ -226,6 +226,8 @@ class ChainSession implements MiniSession {
     this.hover = g;
     this.refresh();
     window.setTimeout(() => {
+      // Only this hint's own timer puts it out (a newer hint keeps its full time).
+      if (this.hover !== g) return;
       this.hover = [];
       if (!this.ended) this.refresh();
     }, 2200);
