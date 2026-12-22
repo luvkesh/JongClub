@@ -36,7 +36,7 @@ def tinted(path, key, fn, size=None):
     im.save(out)
     return out
 
-def recolour(rgb, keep_bright=None, gain=1.0):
+def recolour(rgb, keep_bright=None, gain=1.0, alpha_gain=None):
     def f(im):
         a = np.asarray(im).astype(np.float32) / 255
         lum = a[..., :3] @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
@@ -47,6 +47,7 @@ def recolour(rgb, keep_bright=None, gain=1.0):
             m = np.clip((lum - keep_bright) / 0.12, 0, 1) * np.clip(1 - sat / 0.25, 0, 1)
             col = col * (1 - m[..., None]) + a[..., :3] * m[..., None]
         a[..., :3] = np.clip(col, 0, 1)
+        if alpha_gain: a[..., 3] = np.clip(a[..., 3] * alpha_gain, 0, 1)
         from PIL import Image
         return Image.fromarray((a * 255 + 0.5).astype(np.uint8), 'RGBA')
     return f
@@ -55,7 +56,9 @@ def glasses_tex(frame, lens_alpha, lens_rgb=(200, 215, 225)):
     def f(im):
         from PIL import Image
         a = np.asarray(im).copy()
-        lens = a[..., 3] < 250
+        # the lens is the gradient strip across the top third of this asset's texture (opaque at its top edge,
+        # so an alpha test alone leaves a tinted band across the upper lens)
+        lens = np.zeros(a.shape[:2], bool); lens[:int(a.shape[0] * 0.335)] = True; lens |= a[..., 3] < 250
         a[~lens, :3] = (np.array(frame) * 255).astype(np.uint8)
         a[lens, :3] = lens_rgb; a[lens, 3] = int(lens_alpha * 255)
         return Image.fromarray(a, 'RGBA')
@@ -141,11 +144,21 @@ def add_asset(kind, key, spec):
     if spec.get('offset'): v = v + np.array(spec['offset'])
     if spec.get('inflate'):
         ctr = v.mean(0); v = ctr + (v - ctr) * np.array(spec['inflate'])
+    if spec.get('shrink'):
+        # glasses: make the front smaller about its centre; the arms keep reaching the ears
+        k = spec['shrink']; zf = v[:, 2].max(); F = 0.35; front = v[v[:, 2] > zf - F]
+        cx, cy = front[:, 0].mean(), front[:, 1].mean()
+        t = np.clip((zf - v[:, 2] - F) / max(zf - v[:, 2].min() - F, 1e-6), 0, 1)
+        fx = k + (1 - k) * t; v = v.copy()
+        v[:, 0] = cx + (v[:, 0] - cx) * fx; v[:, 1] = cy + (v[:, 1] - cy) * (k + (1 - k) * t * 0.5)
+        # the rims are modelled deep (a short tube); thin them so no gold wall shows inside the lens from below
+        d = zf - v[:, 2]; D0 = 0.1; thin = 0.35
+        v[:, 2] = zf - np.where(d < D0, d * thin, np.where(d < F, D0 * thin + (d - D0) * (F - D0 * thin) / (F - D0), d))
     mm = mhlib.load_mhmat(spec.get('mhmat') and A + spec['mhmat'] or c.material) if (spec.get('mhmat') or c.material) else {}
     tex = mm.get('diffuseTexture'); alpha = kind in ('hair', 'eyebrows', 'eyelashes', 'eyes') or spec.get('alpha', False)
     if (tex and not os.path.exists(tex)) or spec.get('flat_only'): tex = None
     if tex:
-        fn = recolour(spec['colour'], spec.get('keep_bright'), spec.get('gain', 1.0)) if spec.get('colour') else None
+        fn = recolour(spec['colour'], spec.get('keep_bright'), spec.get('gain', 1.0), spec.get('alpha_gain')) if spec.get('colour') else None
         if spec.get('mul'): fn = skin_mul(spec['mul'])
         if spec.get('strands'): fn = strands_tex(spec['strands'])
         if spec.get('frame'): fn = glasses_tex(spec['frame'], spec.get('lens', 0.08), spec.get('lens_rgb', (200, 215, 225)))
@@ -173,7 +186,7 @@ if C.get('bun'):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=bn.get('r', 0.045), location=tuple(top + np.array(bn['pos'])))
     ob = bpy.context.active_object; ob.name = 'hairbun'; ob.scale = bn.get('scale', (1, 1, 0.85));     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True); bpy.ops.object.shade_smooth()
     from PIL import Image
-    bt = os.path.join(TEX, 'hairbun.png'); strands_tex(C['assets'][bn.get('like', 'hair')]['strands'], size=512)(Image.new('RGBA', (64, 64), (255, 255, 255, 255))).save(bt)
+    bt = os.path.join(TEX, 'hairbun.png'); strands_tex(C['assets'][bn.get('like', 'hair')].get('strands') or C['assets'][bn.get('like', 'hair')]['colour'], size=512)(Image.new('RGBA', (64, 64), (255, 255, 255, 255))).save(bt)
     ob.data.materials.append(material('hairbun', bt, rough=0.55, spec=0.25))
     objects['hairbun'] = ob; n = len(ob.data.vertices)
     src_index['hairbun'] = (np.zeros((n, 3), dtype=np.int64), np.tile([1.0, 0, 0], (n, 1))); RIGID['hairbun'] = 'head'
@@ -205,7 +218,9 @@ for bn_, lst in _W.items():
 neck_y = (mhlib.rig_bones(D + 'rigs/standard/rig.game_engine.json', base, hv)['neck_01']['head'])[1] + C.get('neckline', 0.0)
 def under_clothes(f):
     return all(hv[v][1] < neck_y - 1.0 and v not in hand for v in f)
-keep = [i for i in mhlib.body_faces(base) if not any(vi in deleted for vi in base.faces[i]) and not all(vi in covered for vi in base.faces[i]) and not (C.get('cover_all') and under_clothes(base.faces[i]))]
+def collar(f):   # skin seen inside an open collar stays, whatever the garment's own hide list says
+    return 'collar' in C and any(hv[v][1] > neck_y + C['collar'] for v in f)
+keep = [i for i in mhlib.body_faces(base) if collar(base.faces[i]) or (not any(vi in deleted for vi in base.faces[i]) and not all(vi in covered for vi in base.faces[i]) and not (C.get('cover_all') and under_clothes(base.faces[i])))]
 used = sorted({vi for i in keep for vi in base.faces[i]}); remap = {v: i for i, v in enumerate(used)}
 body = mesh_object('body', hv[used], [[remap[v] for v in base.faces[i]] for i in keep], base.vt, [base.fuv[i] for i in keep],
                    material('skin', skin_tex, rough=0.5, sss=0.12, spec=0.35))

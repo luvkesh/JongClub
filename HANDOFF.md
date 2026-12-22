@@ -150,16 +150,17 @@ not NMJL. UAE / Dubai is a configurable profile, never "the official UAE rules".
 **Working style**: the owner drops a request and returns later. Lead replies with the result, keep them short,
 and ask only when a choice changes the goal or can't be undone. Merging needs the owner's direct OK.
 
-## 7. Open work and open decisions (as of 2026-12-18)
+## 7. Open work and open decisions (as of 2026-12-22)
 
-1. **Realistic cast, PR #74** (branch `claude/project-thread-j5t18f`): the five regulars (Mei, Rex, Hiro, Lucky,
-   Amara) as Blender-built realistic busts (`scripts/blender/characters/`, models in `public/models/cast/*.gltf.json`
-   + `manifest.json`, loader `src/render/castModel.ts`). The owner's latest word (2026-12-18): **"the hair and eye
-   glasses still look weird. Pls fix"**. Not started yet. Known flaws: card-style hair, similar unsmiling faces,
-   notches in Amara's knit collar with head down, no skeleton animation, seat-plate portraits and website still
-   use the painted stylised cast. Merge/deploy decision still open (recommended: keep on preview until fixed).
-   Rebuild needs MakeHuman CC0 data (about 1.6 GB, not in git; sources in `scripts/blender/characters/README.md`;
-   use CC0 packs only) and Blender `bpy` 5.3 from pip.
+1. **Realistic cast** (PR #74 merged and live 2026-12-18; hair and glasses pass 2026-12-22): the five regulars
+   (Mei, Rex, Hiro, Lucky, Amara) as Blender-built realistic busts (`scripts/blender/characters/`, models in
+   `public/models/cast/*.gltf.json` + `manifest.json`, loader `src/render/castModel.ts`). The owner's "hair and eye
+   glasses still look weird" (2026-12-18) was answered on 2026-12-22: glasses a fifth smaller with clear lenses,
+   new hair pieces using the assets' own strand textures, knit collar gaps closed. Left for later: brows and
+   lashes read as hard dark lines in the game (alpha test), fringe tips are a little jagged up close, Rex's
+   parting shows a pale scalp line, faces are similar, no skeleton animation, seat-plate portraits and website
+   still use the painted stylised cast. Rebuild needs MakeHuman CC0 data (about 1.6 GB, not in git; sources in
+   `scripts/blender/characters/README.md`; use CC0 packs only) and Blender `bpy` 5.3 from pip.
 2. **Blender table and rooms** (branch `claude/project-thread-iaxovy`, no PR yet): table mesh
    `scripts/blender/table_model.py`, baked rooms `scripts/blender/rooms.py`, `room_build.py` (a 4096 bake takes about
    10 minutes on 4 CPUs), game loader `src/render/bakedRoom.ts`. Private Club sample shown 2026-12-17; the owner's
