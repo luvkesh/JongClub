@@ -5,7 +5,7 @@
 // tiles as you can.
 
 import * as THREE from 'three';
-import { tr } from '../../i18n';
+import { tr, trn } from '../../i18n';
 import { registerMiniGame } from '../registry';
 import { FLAT } from '../board';
 import { FAMILY_KINDS, GameClock, UndoStack, family } from '../helpers';
@@ -260,7 +260,7 @@ class ChainSession implements MiniSession {
       total,
       headline: left === 0 ? tr('Board cleared') : tr('Goal reached'),
       tally: { label: tr('Tiles left'), text: String(left) },
-      notes: [left === 0 ? tr('Every tile cleared: +1,000') : tr('{n} tiles left (goal {t} or fewer)', { n: left, t: this.st.target }), tr('Biggest group: {n}', { n: this.best })],
+      notes: [left === 0 ? tr('Every tile cleared: +1,000') : trn(left, '{n} tile left (goal {t} or fewer)', '{n} tiles left (goal {t} or fewer)', { t: this.st.target }), tr('Biggest group: {n}', { n: this.best })],
     });
   }
   dispose() {

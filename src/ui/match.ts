@@ -1402,7 +1402,7 @@ export class MatchController {
     this.table.setPurses(g.players.map((p) => p.score), g.profile.startingScore);
     this.els.round.textContent = rl.round;
     this.els.hand.textContent = g.profile.rounds.maxHands === 1 ? tr('Single hand') : rl.hand;
-    this.els.wall.textContent = tr('{n} tiles left', { n: g.liveRemaining });
+    this.els.wall.textContent = trn(g.liveRemaining, '{n} tile left', '{n} tiles left');
     const extra = clear(this.els.extra);
     if (g.profile.doraFromIndicator && g.state.doraRevealed) {
       const dora = h('span', { class: 'dora', title: tr('Dora: each one in your winning hand adds 1 han. The indicator tile in the dead wall points to the next tile in order.') }, tr('Dora'));

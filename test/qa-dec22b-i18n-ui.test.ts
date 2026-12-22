@@ -3,7 +3,7 @@
 // @ts-expect-error node:fs has no type declarations in this project
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
-import { COLUMNS, tr, useLang } from '../src/i18n';
+import { COLUMNS, tr, trn, useLang } from '../src/i18n';
 import { TROPHIES, trophyName } from '../src/club/tournament';
 import { VARIATIONS } from '../src/engine/rules';
 import { sampleHand } from '../src/ui/variationCard';
@@ -118,5 +118,39 @@ describe('results standings in Arabic', () => {
 
   it('reward figures (+50 Jong Points, +50 JP toasts, mini-game pay) keep the plus in front', () => {
     expect(read('i18n/rtl.css')).toContain('.reward .v, .ec-toast b, .mini-pay-n, .placement-pts) { unicode-bidi: plaintext; }');
+  });
+});
+
+describe('counts of one and two', () => {
+  const ONE: [string, string, Record<string, number>?][] = [
+    ['{n} tile left', '{n} tiles left'],
+    ['{n} pair cleared', '{n} pairs cleared'],
+    ['{n} board cleared', '{n} boards cleared'],
+    ['{n} dig to spare', '{n} digs to spare'],
+    ['{n} move to spare: +{b}', '{n} moves to spare: +{b}', { b: 40 }],
+    ['{n} tile left (goal {t} or fewer)', '{n} tiles left (goal {t} or fewer)', { t: 3 }],
+    ['{n} row cleared', '{n} rows cleared'],
+    ['{n} monster beaten, {g} gold', '{n} monsters beaten, {g} gold', { g: 5 }],
+  ];
+
+  it('Hindi says 1 टाइल बाकी, not 1 टाइलें बाकी (the wall counter, mini-game results)', () => {
+    useLang('hi');
+    expect(trn(1, '{n} tile left', '{n} tiles left')).toBe('1 टाइल बाकी');
+    expect(trn(9, '{n} tile left', '{n} tiles left')).toBe('9 टाइलें बाकी');
+    for (const [one, other, p] of ONE) expect(trn(1, one, other, p), other).not.toBe(trn(5, one, other, p).replace('5', '1'));
+  });
+
+  it('Arabic counts 1, 2, 3 to 10 and 11 up with their own forms', () => {
+    useLang('ar');
+    expect(trn(1, '{n} tile left', '{n} tiles left')).toBe('باقي بلاطة واحدة');
+    expect(trn(2, '{n} tile left', '{n} tiles left')).toBe('باقي بلاطتان');
+    expect(trn(5, '{n} tile left', '{n} tiles left')).toBe('باقي 5 بلاطات');
+    expect(trn(88, '{n} tile left', '{n} tiles left')).toBe('باقي 88 بلاطة');
+    for (const [one, other, p] of ONE) for (const n of [1, 2, 5, 11]) expect(trn(n, one, other, p), `${other} ${n}`).not.toContain('{');
+  });
+
+  it('the call sites ask for the count, not a fixed plural', () => {
+    expect(read('ui/match.ts')).toContain("trn(g.liveRemaining, '{n} tile left', '{n} tiles left')");
+    expect(read('minigames/games/solitaire/session.ts')).toContain("trn(this.boards, '{n} board cleared', '{n} boards cleared')");
   });
 });

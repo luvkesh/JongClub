@@ -6,7 +6,7 @@
 // Every dungeon is checked to have a way to the key and the door you can survive.
 
 import * as THREE from 'three';
-import { tr } from '../../i18n';
+import { tr, trn } from '../../i18n';
 import { registerMiniGame } from '../registry';
 import { FLAT, FLAT_DOWN } from '../board';
 import { FLOWER_KINDS, GameClock, SEASON_KINDS, PLINTH, woodMaterial } from '../helpers';
@@ -388,7 +388,7 @@ class DungeonSession implements MiniSession {
       total: 1,
       headline: tr('You escaped!'),
       tally: { label: tr('Health'), text: `${this.hp} / ${this.maxHp}` },
-      notes: [won ? tr('You escaped with {n} health', { n: this.hp }) : tr('Your hero fell in the dungeon'), tr('{n} monsters beaten, {g} gold', { n: this.slain, g: this.gold }), tr('{n} steps', { n: this.steps })],
+      notes: [won ? tr('You escaped with {n} health', { n: this.hp }) : tr('Your hero fell in the dungeon'), trn(this.slain, '{n} monster beaten, {g} gold', '{n} monsters beaten, {g} gold', { g: this.gold }), tr('{n} steps', { n: this.steps })],
     });
   }
   dispose() {

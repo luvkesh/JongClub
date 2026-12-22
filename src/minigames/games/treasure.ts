@@ -5,7 +5,7 @@
 // every treasure before your digs run out.
 
 import * as THREE from 'three';
-import { tr } from '../../i18n';
+import { tr, trn } from '../../i18n';
 import { registerMiniGame } from '../registry';
 import { FLAT, FLAT_DOWN } from '../board';
 import { FLOWER_KINDS, GameClock, SEASON_KINDS } from '../helpers';
@@ -235,7 +235,7 @@ class TreasureSession implements MiniSession {
       total: this.st.treasures,
       headline: tr('Every treasure found'),
       tally: { label: tr('Treasures'), text: `${found} / ${this.st.treasures}` },
-      notes: [tr('{n} of {t} treasures found', { n: found, t: this.st.treasures }), ...(won ? [tr('{n} digs to spare', { n: this.digs })] : [tr('Out of digs')])],
+      notes: [tr('{n} of {t} treasures found', { n: found, t: this.st.treasures }), ...(won ? [trn(this.digs, '{n} dig to spare', '{n} digs to spare')] : [tr('Out of digs')])],
     });
   }
   dispose() {
