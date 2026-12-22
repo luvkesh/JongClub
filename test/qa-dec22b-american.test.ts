@@ -190,3 +190,105 @@ describe('card hand names in other languages', () => {
     }
   });
 });
+
+describe('play on the card', () => {
+  /** A game past the Charleston, East (seat 0) to discard. */
+  const atPlay = (seed = 21) => {
+    const g = new MahjongGame(americanProfile, ['A', 'B', 'C', 'D'], seed);
+    g.startHand(0);
+    for (let st = 0; st < 3; st++) for (let s = 0; s < 4; s++) g.charlestonPass(s, g.players[s].hand.filter((t) => !isJoker(t.kind)).slice(0, 3).map((t) => t.id));
+    for (let s = 0; s < 4; s++) g.charlestonVote(s, false);
+    expect(g.state.phase.kind).toBe('turn');
+    return g;
+  };
+
+  it('a discard win: the discarder pays double, the others single', () => {
+    const g = atPlay();
+    // South waits on the last North of NNNN EEE WWW SSSS (jokerless: 50).
+    g.players[1].hand = tiles('NNN EEE WWW SSSS');
+    const d = g.players[0].hand;
+    d[0] = T(parseKinds('N')[0]);
+    const before = g.players.map((p) => p.score);
+    g.discard(0, d[0].id);
+    expect(g.state.phase.kind).toBe('claims');
+    for (const s of g.pendingClaimSeats()) g.respond(s, s === 1 ? { type: 'win' } : { type: 'pass' });
+    expect(g.state.phase.kind).toBe('handOver');
+    const delta = g.players.map((p, i) => p.score - before[i]);
+    expect(delta).toEqual([-100, 200, -50, -50]);
+  });
+
+  it('a joker swap puts the natural in the exposure and the joker in the hand', () => {
+    const g = atPlay();
+    const meldTiles = [T(parseKinds('5p')[0]), T(parseKinds('5p')[0]), T(JOKER_KIND)];
+    g.players[2].melds = [{ type: 'pung', tiles: meldTiles, concealed: false, from: 1 }];
+    const mine = T(parseKinds('5p')[0]);
+    const pl = g.players[0];
+    pl.hand[1] = mine;
+    const swaps = g.turnOptions(0).jokerSwaps;
+    expect(swaps).toEqual([{ owner: 2, meld: 0, tileId: mine.id }]);
+    // A tile that doesn't match the exposure can't buy its joker.
+    expect(() => g.exchangeJoker(0, { owner: 2, meld: 0, tileId: pl.hand[2].id })).toThrow();
+    g.exchangeJoker(0, swaps[0]);
+    expect(g.players[2].melds[0].tiles.every((t) => !isJoker(t.kind))).toBe(true);
+    expect(pl.hand.filter((t) => isJoker(t.kind)).length).toBeGreaterThan(0);
+    // Not on someone else's turn.
+    expect(g.turnOptions(1).jokerSwaps).toEqual([]);
+  });
+
+  it('a discarded joker is dead: no call, no win on it', () => {
+    const g = atPlay();
+    g.players[1].hand = tiles('NNN EEE WWW SSS N');
+    const d = g.players[0].hand;
+    d[0] = T(JOKER_KIND);
+    g.discard(0, d[0].id);
+    expect(g.state.phase.kind).not.toBe('claims');
+  });
+
+  it('a concealed line can still take a discard for Mah Jongg', () => {
+    const g = atPlay();
+    // NN EE WW SS RR GG 00, one Soap short.
+    g.players[1].hand = tiles('NN EE WW SS Rd Rd Gd Gd Wd');
+    const d = g.players[0].hand;
+    d[0] = T(parseKinds('Wd')[0]);
+    g.discard(0, d[0].id);
+    expect(g.state.phase.kind).toBe('claims');
+    if (g.state.phase.kind === 'claims') expect(g.state.phase.options[1]?.map((o) => o.type)).toEqual(['win']);
+  });
+});
+
+describe('wall game', () => {
+  const toWallGame = (P = americanProfile) => {
+    const g = new MahjongGame(P, ['A', 'B', 'C', 'D'], 31);
+    g.startHand(0);
+    for (let st = 0; st < 3; st++) for (let s = 0; s < 4; s++) g.charlestonPass(s, g.players[s].hand.filter((t) => !isJoker(t.kind)).slice(0, 3).map((t) => t.id));
+    for (let s = 0; s < 4; s++) g.charlestonVote(s, false);
+    g.state.drawnFromFront = g.state.wall.length - g.state.drawnFromBack;
+    const before = g.players.map((p) => p.score);
+    const d = g.players[0].hand.find((t) => !isJoker(t.kind))!;
+    g.discard(0, d.id);
+    for (const s of g.pendingClaimSeats()) g.respond(s, { type: 'pass' });
+    return { g, before };
+  };
+  it('pays nothing, and the deal passes', () => {
+    const { g, before } = toWallGame();
+    expect(g.state.phase.kind).toBe('handOver');
+    expect(g.players.map((p) => p.score)).toEqual(before);
+    const dealer = g.dealer;
+    g.advance();
+    g.startHand(1);
+    expect(g.dealer).not.toBe(dealer);
+    expect(g.state.goulash).toBeUndefined();
+  });
+  it('with the Goulash house rule East stays and jokers may be passed', async () => {
+    const { withHouseRules } = await import('../src/engine/rules');
+    const { g } = toWallGame(withHouseRules(americanProfile, { goulash: 'on' }));
+    const dealer = g.dealer;
+    g.advance();
+    g.startHand(1);
+    expect(g.dealer).toBe(dealer);
+    expect(g.state.goulash).toBe(true);
+    const pl = g.players[0];
+    pl.hand[0] = T(JOKER_KIND);
+    expect(() => g.charlestonPass(0, pl.hand.slice(0, 3).map((t) => t.id))).not.toThrow();
+  });
+});
