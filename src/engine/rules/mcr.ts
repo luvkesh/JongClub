@@ -113,7 +113,8 @@ const EXCLUDES: Record<string, string[]> = {
   'Lesser Honours and Knitted Tiles': ['All Types', 'Concealed Hand', 'Single Wait'],
   'Big Four Winds': ['Big Three Winds', 'All Pungs', 'Seat Wind', 'Prevalent Wind', 'Pung of Terminals or Honours', 'Little Four Winds'],
   'Big Three Dragons': ['Dragon Pung', 'Two Dragon Pungs', 'Little Three Dragons'],
-  'All Green': ['Half Flush', 'Full Flush'],
+  // Without a Green Dragon an All Green hand is one suit only, and Full Flush still scores (official notes).
+  'All Green': ['Half Flush'],
   'Nine Gates': ['Full Flush', 'Concealed Hand', 'Pung of Terminals or Honours', 'No Honours', 'One Voided Suit'],
   'Four Kongs': ['Single Wait', 'Three Kongs', 'Two Melded Kongs', 'Two Concealed Kongs', 'Melded Kong', 'Concealed Kong', 'All Pungs'],
   'Seven Shifted Pairs': ['Full Flush', 'Seven Pairs', 'Concealed Hand', 'Single Wait', 'No Honours', 'One Voided Suit'],
