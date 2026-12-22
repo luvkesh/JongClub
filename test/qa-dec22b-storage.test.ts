@@ -11,6 +11,8 @@ const store = new Map<string, string>();
 const { loadReplays, saveReplay, renameMe } = await import('../src/net/replay');
 const { loadTournament } = await import('../src/ui/compete');
 const { loadLadder, sortLadder, recordLadder, LADDER_KEY } = await import('../src/club/ladder');
+const { clubsBackend } = await import('../src/club/privateClubs');
+const { loadPrefs } = await import('../src/ui/screens/minigames');
 const { loadDrills, recordAnswer, dueItems, accuracy } = await import('../src/learn/drillSchedule');
 
 beforeEach(() => store.clear());
@@ -56,5 +58,24 @@ describe('drill schedule', () => {
     expect(() => recordAnswer(s, { type: 'discard' as never, seed: 2, variation: 'india' }, false, '2026-12-22')).not.toThrow();
     expect(() => dueItems(s, '2026-12-22')).not.toThrow();
     expect(accuracy(s, 'wait' as never)).not.toBeNaN();
+  });
+});
+
+describe('mini-game choices', () => {
+  it('a saved choice without its options (or a damaged save) loads as plain, valid choices', () => {
+    store.set('jongclub.minigames.prefs.v1', JSON.stringify({ solitaire: { level: 'hard' }, pairs: null, x: { level: 3, options: { a: 'b', c: 4 } } }));
+    const p = loadPrefs();
+    expect(p.solitaire.options).toEqual({});
+    expect(p.pairs).toBeUndefined();
+    expect(p.x).toEqual({ level: '', options: { a: 'b' } });
+    for (const raw of ['null', '5', '[1]', '{bad']) store.set('jongclub.minigames.prefs.v1', raw), expect(loadPrefs()).toEqual({});
+  });
+});
+
+describe('private clubs kept on this device', () => {
+  it('a damaged club or result is dropped instead of breaking the clubs list', async () => {
+    store.set('jongclub.clubs.v1', JSON.stringify({ clubs: [null, { id: 'c1', name: 'Old', memberIds: [], created: '2026-01-01' }, { id: 'c2' }], results: { c1: [null, { id: 'guest', week: 'x' }], c2: 5 } }));
+    const list = await clubsBackend().list(new Date('2026-12-22T12:00:00Z'));
+    expect(list.map((c) => c.id)).toEqual(['c1']);
   });
 });
