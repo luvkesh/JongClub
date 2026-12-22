@@ -8,6 +8,9 @@ import {
   clubRegular,
   dailyChallenges,
   dailyKey,
+  fourWinds,
+  todaysHand,
+  variationChallenge,
   dailyRewards,
   pungKindsFromResult,
   scorePerfectDiscard,
@@ -59,10 +62,22 @@ function specConfig(spec: DailyTableSpec, length = spec.length): TableConfig {
 
 // ================================================================ daily
 
+/**
+ * The UTC day the daily game being played began on. A hand started at 23:58 UTC and
+ * finished after midnight belongs to that day's challenge (its deal, its Four Winds goal),
+ * not to the next day's, which the player has not played yet.
+ */
+let dailyDay: string | null = null;
+const playDay = () => dailyDay ?? dailyKey();
+/** Start a daily game of the challenges shown for `day`, remembering which day's they are. */
+export const startDaily = (day: string, run: () => void) => () => {
+  dailyDay = day;
+  run();
+};
+
 /** Record a daily result once (best kept) and pay the reward the first time. */
-function recordDaily(ctx: AppCtx, id: DailyChallengeId, field: 'hand' | 'discard' | 'speed' | 'winds' | 'variation', value: number | boolean, done: boolean): string | null {
+function recordDaily(ctx: AppCtx, id: DailyChallengeId, field: 'hand' | 'discard' | 'speed' | 'winds' | 'variation', value: number | boolean, done: boolean, key = playDay()): string | null {
   const p = ctx.profile;
-  const key = dailyKey();
   const rec = (p.daily[key] ??= {});
   const before = rec[field];
   const firstDone = done && (before === undefined || before === false || (field === 'speed' && before === 0));
@@ -95,7 +110,9 @@ export function resetFourWinds() {
 
 /** Called by the app after each hand of a tagged game. */
 export function dailyOnHand(ctx: AppCtx, tag: string, r: HandResult, g: MahjongGame, me: number) {
-  const d = dailyChallenges();
+  // Only the challenges a hand can count for (the full set also builds the discard puzzle).
+  const day = playDay();
+  const d = { todaysHand: todaysHand(day), fourWinds: fourWinds(day) };
   const won = r.type === 'win' && r.winner === me;
   if (tag === 'daily:todaysHand') {
     const score = scoreTodaysHand(d.todaysHand.variation, r.deltas[me] ?? 0, won);
@@ -120,7 +137,8 @@ export function dailyOnHand(ctx: AppCtx, tag: string, r: HandResult, g: MahjongG
 
 /** Called by the app when a tagged game ends. Returns a line for the results screen. */
 export function dailyOnFinish(ctx: AppCtx, tag: string, m: MatchSummary): string | null {
-  const d = dailyChallenges();
+  const day = playDay();
+  const d = { fourWinds: fourWinds(day), variation: variationChallenge(day) };
   if (tag === 'daily:fourWinds') {
     const s: FourWindsSummary = { won: false, seatWind: 'E', roundWind: 'E', dealerAtWin: false, pungKindsAtWin: [], dealtIn: fwState.dealtIn, length: d.fourWinds.length, matchComplete: true };
     const met = fwState.met || d.fourWinds.check(s);
@@ -134,9 +152,9 @@ export function dailyOnFinish(ctx: AppCtx, tag: string, m: MatchSummary): string
     const note = recordDaily(ctx, 'variation', 'variation', ok, ok);
     return ok ? `${tr('{title} complete.', { title: d.variation.title })} ${note ?? ''}` : `${d.variation.title}: ${d.variation.target}`;
   }
-  if (tag === 'daily:todaysHand') return tr('Today’s Hand recorded: {n} points.', { n: fmt(ctx.profile.daily[dailyKey()]?.hand ?? 0) });
+  if (tag === 'daily:todaysHand') return tr('Today’s Hand recorded: {n} points.', { n: fmt(ctx.profile.daily[day]?.hand ?? 0) });
   if (tag === 'daily:speedJong') {
-    const sp = ctx.profile.daily[dailyKey()]?.speed ?? 0;
+    const sp = ctx.profile.daily[day]?.speed ?? 0;
     return sp ? tr('Speed Jong: {n} points.', { n: fmt(sp) }) : tr('Speed Jong: win the hand to post a time.');
   }
   return null;
@@ -167,8 +185,8 @@ export function dailyScreen(ctx: AppCtx) {
   const streak = clubRegular(shieldedDays(p.daysPlayed));
   const you = p.name;
 
-  const playSpec = (spec: DailyTableSpec, tag: string, maxHands?: number) => () =>
-    ctx.startMatch(specConfig(spec), { seed: spec.seed, seats: seatsFor(you, spec.opponents), mode: 'daily', tag, maxHands });
+  const playSpec = (spec: DailyTableSpec, tag: string, maxHands?: number) =>
+    startDaily(d.key, () => ctx.startMatch(specConfig(spec), { seed: spec.seed, seats: seatsFor(you, spec.opponents), mode: 'daily', tag, maxHands }));
 
   const card = (cls: string, title: string, done: boolean, reward: number, ...body: (Node | string | null)[]) =>
     h(
@@ -195,7 +213,7 @@ export function dailyScreen(ctx: AppCtx) {
       const b = h('button', { class: `pz-tile ${picked === k ? 'picked' : ''} ${(picked !== undefined || rec.discard !== undefined) && puzzle.answers[0].kind === k ? 'best' : ''}`, disabled: picked !== undefined || rec.discard !== undefined, 'aria-label': tr('Discard {tile}', { tile: tileLabel(k) }) }, tileImg(k, '', ctx.labels));
       b.onclick = () => {
         const score = scorePerfectDiscard(puzzle, k);
-        recordDaily(ctx, 'perfectDiscard', 'discard', score, true);
+        recordDaily(ctx, 'perfectDiscard', 'discard', score, true, d.key);
         // Re-render the page so the card shows it is done.
         ctx.go('daily');
       };
@@ -257,7 +275,7 @@ export function dailyScreen(ctx: AppCtx) {
           { class: 'dx-col' },
           h('p', { class: 'dx-lead' }, fw.detail),
           h('p', { class: 'dx-note' }, `${tr(vinfo(fw.variation).name)} · ${tr(GAME_LENGTHS[fw.length].label)}`),
-          go(tr('Take on the winds'), () => ctx.startMatch({ ...ctx.tableFor(fw.variation), length: fw.length }, { mode: 'daily', tag: 'daily:fourWinds' })),
+          go(tr('Take on the winds'), startDaily(d.key, () => ctx.startMatch({ ...ctx.tableFor(fw.variation), length: fw.length }, { mode: 'daily', tag: 'daily:fourWinds' }))),
         ),
       ),
     ),
@@ -274,7 +292,7 @@ export function dailyScreen(ctx: AppCtx) {
           'div',
           { class: 'dx-col' },
           h('p', { class: 'dx-lead' }, vc.target),
-          go(tr('Play {name}', { name: tr(vinfo(vc.variation).short) }), () => ctx.startMatch({ ...ctx.tableFor(vc.variation), length: vc.length }, { mode: 'daily', tag: 'daily:variation' })),
+          go(tr('Play {name}', { name: tr(vinfo(vc.variation).short) }), startDaily(d.key, () => ctx.startMatch({ ...ctx.tableFor(vc.variation), length: vc.length }, { mode: 'daily', tag: 'daily:variation' }))),
         ),
       ),
     ),

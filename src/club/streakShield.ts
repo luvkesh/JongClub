@@ -31,8 +31,11 @@ export const shieldReady = (s: ShieldState, today: string) => !s.used.some((d) =
 export function settleShield(daysPlayed: string[], s: ShieldState, today: Date | string = new Date()): ShieldState | null {
   const t = dayNumber(dailyKey(today));
   const have = new Set([...daysPlayed, ...s.used].map((d) => dayNumber(isoDay(d))));
+  const played = new Set(daysPlayed.map((d) => dayNumber(isoDay(d))));
   const yesterday = t - 1;
-  if (have.has(yesterday) || !have.has(yesterday - 1)) return null;
+  // The day before must have been played, not shielded: a Sunday shield followed by a
+  // missed Monday (a new week, a new shield) would otherwise cover two missed days in a row.
+  if (have.has(yesterday) || !played.has(yesterday - 1)) return null;
   const y = fromDayNumber(yesterday);
   if (!shieldReady(s, y)) return null;
   return { used: [...s.used, y].slice(-20) };
