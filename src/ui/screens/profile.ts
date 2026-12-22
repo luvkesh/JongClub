@@ -99,7 +99,8 @@ export function profileScreen(ctx: AppCtx) {
   nameInput.onclick = () => nameInput.readOnly && startEdit();
   nameInput.onblur = endEdit;
   nameInput.onkeydown = (e) => {
-    if (e.key === 'Enter') endEdit();
+    // Enter that confirms a Chinese or Japanese word (IME) keeps editing.
+    if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) endEdit();
     else if (e.key === 'Escape') ((nameInput.value = shownName(p.name)), endEdit());
   };
   paintPen(false);

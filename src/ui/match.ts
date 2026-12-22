@@ -618,10 +618,12 @@ export class MatchController {
           c.dockBar.remove();
         }
       }
-      restoreCard(e.bot, `bot.${mode}`);
-      if (this.opts.coach) restoreCard(this.opts.coach.el, `coach.${mode}`);
-      if (!first) this.renderHint(this.lastHint);
     }
+    // A moved card is kept in pixels: after any resize (Split View, a turned tablet in the same layout)
+    // place it again from its saved share of the window, so it can't be left off the screen.
+    restoreCard(e.bot, `bot.${mode}`);
+    if (this.opts.coach) restoreCard(this.opts.coach.el, `coach.${mode}`);
+    if (changed && !first) this.renderHint(this.lastHint);
     // The table narrows to make room for the console.
     const body = document.body;
     body.classList.toggle('with-console', mode === 'console');
@@ -1949,7 +1951,7 @@ export class MatchController {
     const tray = clear(this.els.tray);
     this.trayCompact = this.table.tray;
     // Watchers never see a player's concealed tiles.
-    if (!this.table.tray || this.spectator) return;
+    if (!this.table.tray || this.spectator) return void (this.drag = null);
     const g = this.game;
     const ph = g.state.phase;
     const drawnId = ph.kind === 'turn' && ph.drawn && ph.seat === this.me ? ph.drawn.id : -1;
@@ -1991,6 +1993,12 @@ export class MatchController {
     const bonus = performance.now() < this.trayHold ? [] : g.players[this.me].flowers;
     if (bonus.length) extras.append(h('div', { class: 'tray-bonus', title: bonus.map((f) => tileLabel(f.kind)).join(', ') }, h('span', {}, tr('Set aside')), ...bonus.map((f) => tileImg(f.kind, 'mini', this.settings.labels))));
     if (extras.childElementCount) tray.append(extras);
+    // A finger already down on a tile (not yet dragging) follows that tile's new button, or lets go if it left the hand.
+    if (this.drag) {
+      const el = tray.querySelector<HTMLElement>(`.tray-tile[data-id="${this.drag.id}"]`);
+      if (el) this.drag.el = el;
+      else this.drag = null;
+    }
     this.wireTrayDrag(tray);
   }
 
