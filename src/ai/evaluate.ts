@@ -108,8 +108,10 @@ export function evaluateDiscards(game: MahjongGame, seat: number): DiscardEval[]
   const voidKind = voidSuit(game, seat);
   const inexact = approxShapes(rules);
   const big = !!game.profile.big;
+  // Just after a chi or pon, Riichi's swap-calling ban keeps some kinds in hand.
+  const banned = game.discardBans(seat);
   for (let k = 0; k < KIND_COUNT; k++) {
-    if (!counts[k]) continue;
+    if (!counts[k] || banned.includes(k)) continue;
     counts[k]--;
     const s = shanten(counts, melds, rules);
     let uke = 0;

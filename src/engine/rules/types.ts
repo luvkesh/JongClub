@@ -320,6 +320,8 @@ export interface RuleProfile {
   doraFromIndicator?(indicator: number): number;
   /** Riichi declarations. Absent = no riichi. */
   riichi?: { cost: number; minLiveTiles: number };
+  /** No swap-calling (kuikae): after a chi or pon, the called tile (and, for a chi, the tile at the other end of the run) can't be thrown at once. */
+  noKuikae?: boolean;
   /** Can't win on a discard while waiting on a tile you discarded. */
   furiten: boolean;
   /** Riichi abortive draws, each on or off. The hand is replayed with the same

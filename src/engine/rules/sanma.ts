@@ -38,13 +38,13 @@ export function sanmaPayments(split: boolean) {
     const base = s.base ?? 0;
     if (discarder !== null) return [{ from: discarder, to: winner, amount: roundUp100(base * (winner === dealer ? 6 : 4)) + SANMA_HONBA * (players - 1) * honba }];
     const out: Payment[] = [];
+    // What the absent North would have paid, as a four-player table rounds it.
+    const absent = roundUp100(base * (winner === dealer ? 2 : 1));
     for (let p = 0; p < players; p++) {
       if (p === winner) continue;
-      let mult: number;
-      if (!split) mult = winner === dealer || p === dealer ? 2 : 1;
-      else if (winner === dealer) mult = 3;
-      else mult = p === dealer ? 2.5 : 1.5;
-      out.push({ from: p, to: winner, amount: roundUp100(base * mult) + SANMA_HONBA * honba });
+      // Each payer's four-player share, rounded as at a four-player table; on a split, half the North's share on top.
+      const own = roundUp100(base * (winner === dealer || p === dealer ? 2 : 1));
+      out.push({ from: p, to: winner, amount: (split ? roundUp100(own + absent / 2) : own) + SANMA_HONBA * honba });
     }
     return out;
   };
