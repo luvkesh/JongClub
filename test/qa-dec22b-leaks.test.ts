@@ -2,6 +2,7 @@
 // No DOM in vitest here, so a tiny fake document stands in where a screen's element is needed.
 
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 
 // ------------------------------------------------------------ a very small page
 
@@ -45,9 +46,20 @@ class FakeEl {
     this.attrs[k] = v;
   }
   addEventListener() {}
+  classList = { add() {}, remove() {}, toggle() {}, contains: () => false };
+  closest() {
+    return null;
+  }
+  title = '';
+  innerHTML = '';
+  type = '';
+  disabled = false;
 }
 const fakeBody = new FakeEl('body');
 const g = globalThis as unknown as Record<string, unknown>;
+g.localStorage ??= { getItem: () => '1', setItem() {}, removeItem() {} };
+g.requestAnimationFrame ??= () => 0;
+g.window ??= globalThis;
 g.document ??= { createElement: (t: string) => new FakeEl(t), body: fakeBody, documentElement: {} };
 
 // The install row's subscriptions, counted.
@@ -95,5 +107,72 @@ describe('Settings: the Install app row', () => {
     sheet.remove();
     for (const f of [...subs]) f();
     expect(subs.size).toBe(0);
+  });
+});
+
+describe('The table view controls', () => {
+  /** A table that only keeps its listener sets, as TableRenderer does. */
+  const fakeTable = () => {
+    const view = new Set<() => void>();
+    const top = new Set<(t: number | null) => void>();
+    return {
+      view,
+      top,
+      viewChanged: false,
+      tray: false,
+      splitView: false,
+      addViewListener(fn: () => void) {
+        view.add(fn);
+        return () => void view.delete(fn);
+      },
+      addHandTopListener(fn: (t: number | null) => void) {
+        top.add(fn);
+        fn(null);
+        return () => void top.delete(fn);
+      },
+    };
+  };
+
+  it('let go of the table once their game is left, even when the view never moved again', async () => {
+    const { viewControls, dropStaleViewControls } = await import('../src/ui/viewControls');
+    const table = fakeTable();
+    // Fifteen games in a row, each with its HUD's controls and a More menu opened once; none moves the camera.
+    for (let i = 0; i < 15; i++) {
+      const hud = new FakeEl('div');
+      fakeBody.append(hud);
+      hud.append(viewControls(table as never) as unknown as FakeEl);
+      const menu = new FakeEl('div');
+      hud.append(menu);
+      menu.append(viewControls(table as never) as unknown as FakeEl);
+      menu.remove();
+      // The game ends: the HUD is emptied (App.endMatch).
+      hud.remove();
+      dropStaleViewControls();
+    }
+    expect(table.view.size).toBe(0);
+    expect(table.top.size).toBe(0);
+  }, 60_000);
+
+  it('the controls of the table in play keep listening', async () => {
+    const { viewControls, dropStaleViewControls } = await import('../src/ui/viewControls');
+    const table = fakeTable();
+    const hud = new FakeEl('div');
+    fakeBody.append(hud);
+    hud.append(viewControls(table as never) as unknown as FakeEl);
+    // A More menu opened and closed: only its own control lets go.
+    const menu = new FakeEl('div');
+    hud.append(menu);
+    menu.append(viewControls(table as never) as unknown as FakeEl);
+    menu.remove();
+    dropStaleViewControls();
+    expect(table.view.size).toBe(1);
+    expect(table.top.size).toBe(1);
+    hud.remove();
+    dropStaleViewControls();
+  }, 60_000);
+
+  it('App drops them when a table is closed', () => {
+    const src = readFileSync(new URL('../src/ui/app.ts', import.meta.url), 'utf8');
+    expect(src.match(/clear\(this\.hud\);\s*\/\/[^\n]*\n\s*dropStaleViewControls\(\);/g)?.length).toBe(2);
   });
 });
