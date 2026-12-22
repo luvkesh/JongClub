@@ -427,4 +427,15 @@ function consecutiveDays(days: string[]) {
   return n;
 }
 
-export const ordinal = (n: number) => (lang() === 'en' ? `${n}${['st', 'nd', 'rd'][n - 1] ?? 'th'}` : tr('{n}th', { n }));
+/** A place as a word: 1st, 2nd, 21st, 11th in English; the first four places by name where a language words them (Hindi पहला, दूसरा). */
+export function ordinal(n: number): string {
+  if (lang() === 'en') {
+    const t = n % 100;
+    return `${n}${t >= 11 && t <= 13 ? 'th' : ['st', 'nd', 'rd'][(n % 10) - 1] ?? 'th'}`;
+  }
+  if (n === 1) return tr('1st');
+  if (n === 2) return tr('2nd');
+  if (n === 3) return tr('3rd');
+  if (n === 4) return tr('4th');
+  return tr('{n}th', { n });
+}
