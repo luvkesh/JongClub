@@ -2,7 +2,6 @@
 // hidden-tab clocks, finishing at exactly 0 s, late timers after leaving, and the payout cap.
 // Games run through def.start() on the stub board and host of the round-1 tests (tweens finish at once).
 
-import playSrc from '../src/minigames/play.ts?raw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { Rng } from '../src/engine/rng';
