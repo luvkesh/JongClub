@@ -496,11 +496,39 @@ const allTiles = (counts: number[], melds: MeldShape[]) => {
   return all;
 };
 
+/** The kinds a card can use at all (any alternative, any way of giving suits), by kind. */
+const USES = new Map<string, boolean[]>();
+function cardUses(card: SmallCard, seat: number, round: number): boolean[] {
+  const key = `${card.n}|${seat}|${round}`;
+  let u = USES.get(key);
+  if (!u) {
+    u = new Array(34).fill(false);
+    for (const e of envs(card, seat, round)) for (const comps of altsOf(card, e)) for (const comp of comps) for (const o of comp.opts) for (const k of o.tiles) u[k] = true;
+    USES.set(key, u);
+  }
+  return u;
+}
+
 /** Is this a complete hand for the card? */
 export function cardComplete(card: SmallCard, counts: number[], melds: MeldShape[], seat: number, round: number, jokers = 0): boolean {
   if (counts.reduce((a, b) => a + b, 0) + melds.length * 3 + jokers !== 14) return false;
-  // Jokers may be the tile a check asks for (an honour), so a hand with jokers passes it.
-  if (card.check && !jokers && !card.check(allTiles(counts, melds), seat)) return false;
+  if (card.check && !card.check(allTiles(counts, melds), seat)) {
+    // A joker may be the tile the check asks for (an honour, a red or green bamboo for a pair): try
+    // each kind the card uses as a natural in a joker's place (two at most: no check needs more).
+    if (!jokers) return false;
+    const c = counts.slice(0, 34);
+    const tryKinds = (j: number, depth: number): boolean => {
+      for (let k = 0; k < 34; k++) {
+        if (!cardUses(card, seat, round)[k] || c[k] >= 4) continue;
+        c[k]++;
+        const ok = card.check!(allTiles(c, melds), seat) ? cardComplete(card, c, melds, seat, round, j - 1) : depth < 2 && j > 1 && tryKinds(j - 1, depth + 1);
+        c[k]--;
+        if (ok) return true;
+      }
+      return false;
+    };
+    return tryKinds(jokers, 1);
+  }
   const c = counts.slice(0, 34);
   // Jokers fill the tiles a reading is missing (the quick counts first: the full search took up to
   // 2 s a bot turn on A Joker Hand, which tries every card).

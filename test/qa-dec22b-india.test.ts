@@ -131,3 +131,27 @@ describe('Small Card win notes read in the player’s language', () => {
     }
   });
 });
+
+describe('Small Cards with jokers: a card’s own condition still holds (North round)', () => {
+  it('All Pair Hand needs a wind or dragon: a joker pairing a suit tile is not one', () => {
+    const noHonour = [...parseKinds('22p 44p 66p 88p 99p 11p 3p'), J];
+    expect(pay(northSmall('All Pair Hand', noHonour).g, 0, noHonour)).toBeUndefined();
+    // A joker beside a natural honour, or pairing nothing but an honour, is fine.
+    const withHonour = [...parseKinds('22p 44p 66p 88p 99p 11p E'), J];
+    expect(pay(northSmall('All Pair Hand', withHonour).g, 0, withHonour)).toBe(500);
+  });
+
+  it('Ordinary Suit Hand needs a wind or dragon too', () => {
+    const noHonour = [...parseKinds('222p 555p 777p 999p 3p'), J];
+    expect(pay(northSmall('Ordinary Suit Hand', noHonour).g, 0, noHonour)).toBeUndefined();
+    const jokerHonourPung = [...parseKinds('222p 555p 777p EE 33p'), J];
+    expect(pay(northSmall('Ordinary Suit Hand', jokerHonourPung).g, 0, jokerHonourPung)).toBe(1000);
+  });
+
+  it('All Pair Ruby Jade Hand needs a red bamboo pair and a green bamboo pair', () => {
+    const greenOnly = [...parseKinds('RdRd GdGd 22s 33s 44s 66s 8s'), J];
+    expect(pay(northSmall('All Pair Ruby Jade Hand', greenOnly).g, 0, greenOnly)).toBeUndefined();
+    const both = [...parseKinds('RdRd GdGd 22s 33s 44s 66s 5s'), J];
+    expect(pay(northSmall('All Pair Ruby Jade Hand', both).g, 0, both)).toBe(1000);
+  });
+});
