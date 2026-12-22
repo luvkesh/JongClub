@@ -2,6 +2,7 @@
 // No DOM in vitest here, so a tiny fake document stands in where a screen's element is needed.
 
 import { beforeAll, describe, expect, it, vi } from 'vitest';
+// @ts-expect-error node:fs has no type declarations in this project
 import { readFileSync } from 'node:fs';
 
 // ------------------------------------------------------------ a very small page
