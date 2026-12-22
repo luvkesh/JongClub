@@ -68,6 +68,9 @@
     font: 500 12px/1 var(--ui); letter-spacing: 0.08em;
     transition: color 0.15s, background-color 0.15s, border-color 0.15s;
   }
+  /* 34px pills, 40px of touch: the row's own padding has room for the extra 3px above and below. */
+  .subtabs-seg button { position: relative; }
+  .subtabs-seg button::after { content: ''; position: absolute; inset: -4px -1px; }
   .subtabs-seg button.on { color: var(--gold-hi); border-color: rgb(var(--gold-rgb) / 0.4); background: linear-gradient(180deg, rgb(var(--gold-hi-rgb) / 0.2), rgb(var(--gold-rgb) / 0.12)); }
 }
 
@@ -83,12 +86,17 @@
 }
 
 /* Wide enough landscape phones: the sub-tabs ride in the header row, between the wordmark and the buttons,
-   so the page gets that row's height back. */
-@media (max-height: 500px) and (orientation: landscape) and (min-width: 700px) {
+   so the page gets that row's height back. They fill the room between the wordmark (about 145px) and the
+   points pill with four round buttons (about 250px, more as the balance grows) rather than centring on the
+   page, which ran them under the pill and the Labs button. Narrower phones keep them on a row of their own. */
+@media (max-height: 500px) and (orientation: landscape) and (min-width: 840px) {
   #shell .subtabs:not(:empty) {
-    position: absolute; z-index: 2; left: 50%; transform: translateX(-50%);
+    position: absolute; z-index: 2;
+    inset-inline-start: calc(var(--gutter) + 156px);
+    inset-inline-end: calc(var(--gutter) + 300px);
     top: calc(env(safe-area-inset-top, 0px) + 9px);
-    width: min(420px, calc(100vw - 2 * var(--gutter) - 380px)); padding: 0; background: none;
+    padding: 0; background: none;
   }
-  #shell .subtabs-seg { width: 100%; }
+  #shell .subtabs-seg { width: min(420px, 100%); }
+  #shell .subtabs-seg button { padding-inline: 6px; letter-spacing: 0.04em; }
 }

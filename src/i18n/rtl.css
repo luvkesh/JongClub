@@ -28,6 +28,8 @@
 [dir='rtl'] details[open] > summary::before { transform: rotate(45deg) translate(-2px, -2px); }
 [dir='rtl'] .seat.waiting::after { margin-left: 0; margin-right: 4px; }
 [dir='rtl'] .actions .btn.claim .tile2d.mini:last-of-type { margin-right: 0; margin-left: 8px; }
+/* The round buttons sit at the far end of the header, away from the wordmark, as they do left to right. */
+[dir='rtl'] .topbar-tools { margin-left: 0; margin-right: auto; }
 @media (max-width: 720px) {
   [dir='rtl'] .topbar .icon-btn { margin-left: 0; margin-right: auto; }
 }
