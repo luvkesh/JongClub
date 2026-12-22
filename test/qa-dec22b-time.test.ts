@@ -114,3 +114,22 @@ describe('turn clock when the device sleeps', () => {
     expect(cd.step(600_000).done).toBe(true);
   });
 });
+
+describe('mini-game daily cap when the clock was set back', () => {
+  it('keeps a later day’s earnings, so the cap is not handed out again', async () => {
+    store.set('jongclub.minigames.v1', JSON.stringify({ earned: { '2026-12-22': { solitaire: 600 }, '2026-12-01': { solitaire: 50 } } }));
+    vi.useFakeTimers();
+    // Opened once with the clock two days behind.
+    vi.setSystemTime(new Date('2026-12-20T10:00:00Z'));
+    vi.resetModules();
+    const behind = await import('../src/minigames/progress');
+    expect(behind.loadMini().earned['2026-12-22']).toBeDefined();
+    expect(behind.loadMini().earned['2026-12-01']).toBeUndefined();
+    behind.saveMini();
+    // The clock is right again.
+    vi.setSystemTime(new Date('2026-12-22T11:00:00Z'));
+    vi.resetModules();
+    const right = await import('../src/minigames/progress');
+    expect(right.leftToday('solitaire')).toBe(0);
+  });
+});

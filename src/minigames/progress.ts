@@ -63,9 +63,10 @@ export function loadMini(): MiniStore {
     mem!.recordsV = 2;
     saveMini();
   }
-  // Keep a week of daily ledgers.
-  const keep = new Set(Array.from({ length: 8 }, (_, i) => isoDay(new Date(Date.now() - i * 86400e3))));
-  for (const d of Object.keys(mem!.earned)) if (!keep.has(d)) delete mem!.earned[d];
+  // Keep a week of daily ledgers. A day after today stays too: with the clock set back for a
+  // while, dropping it gave that day's capped games a fresh allowance once the clock was right.
+  const oldest = isoDay(new Date(Date.now() - 7 * 86400e3));
+  for (const d of Object.keys(mem!.earned)) if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d < oldest) delete mem!.earned[d];
   return mem!;
 }
 
