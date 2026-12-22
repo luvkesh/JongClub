@@ -18,7 +18,7 @@
 
 import { currentAccount } from '../auth/account';
 import { api, cloudSession, cloudUid, serverUrl } from '../net/api';
-import { loadProfile, profileSaveHooks, saveProfile, type Profile } from './profile';
+import { loadProfile, profileSaveHooks, repairProfile, saveProfile, type Profile } from './profile';
 
 export interface Field {
   v: unknown;
@@ -69,7 +69,9 @@ function readShadow(uid: string): Shadow {
   try {
     const raw = localStorage.getItem(shadowKey(uid));
     const s = raw ? JSON.parse(raw) : null;
-    return s && typeof s.last === 'object' && typeof s.times === 'object' ? s : emptyShadow();
+    // A damaged shadow (null or a list where a record belongs) made every sync throw, so the account never synced again.
+    const rec = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+    return rec(s) && rec(s.last) && rec(s.times) ? (s as unknown as Shadow) : emptyShadow();
   } catch {
     return emptyShadow();
   }
@@ -95,9 +97,10 @@ let inFlight: Promise<void> | null = null;
 export async function syncProfile(p: Profile, opts: { keepalive?: boolean } = {}): Promise<string[]> {
   const uid = syncUid();
   if (!uid) return [];
-  await inFlight;
+  // One sync at a time: two callers waiting on the same one must not then run side by side.
+  while (inFlight) await inFlight;
   let changed: string[] = [];
-  inFlight = (async () => {
+  const mine = (inFlight = (async () => {
     const { send, shadow } = localChanges(p as unknown as Record<string, unknown>, readShadow(uid), Date.now());
     const r = Object.keys(send).length
       ? await api<{ fields: Record<string, Field> }>('/profile', { method: 'PUT', body: { fields: send }, keepalive: opts.keepalive })
@@ -106,16 +109,22 @@ export async function syncProfile(p: Profile, opts: { keepalive?: boolean } = {}
     writeShadow(uid, shadow);
     if (changed.length) {
       // Repair anything odd the server held, the same way a local save is read back.
+      // Repaired in memory, not read back from storage: a save that failed (storage full or blocked)
+      // put the old profile, or a fresh Guest one, in place of the player's.
+      const fixed = repairProfile(JSON.parse(JSON.stringify(p)));
+      if (fixed) {
+        for (const k of Object.keys(p)) if (!(k in fixed)) delete (p as unknown as Record<string, unknown>)[k];
+        Object.assign(p, fixed);
+      }
       saving = true;
       saveProfile(p);
-      Object.assign(p, loadProfile());
       saving = false;
     }
   })().catch(() => {
     /* offline: try again on the next save */
-  });
-  await inFlight;
-  inFlight = null;
+  }));
+  await mine;
+  if (inFlight === mine) inFlight = null;
   return changed;
 }
 
