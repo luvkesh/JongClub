@@ -166,16 +166,19 @@ and ask only when a choice changes the goal or can't be undone. Merging needs th
    `src/render/tableMesh.gen.ts`); all twelve rooms in `scripts/blender/rooms.py` on the kit in `room_kit.py`, baked by
    `room_build.py bake ROOM OUT 4096 40` (11 to 17 minutes a room on 4 CPUs) into `public/rooms/<id>.*`; game loader
    `src/render/bakedRoom.ts` (ids in `BAKED_ROOMS`), painted room as fallback. Deploy folder needs `rooms/`.
-   Left to polish: (a) Tokyo's back wall and alcove bake dark next to the brightly lit floor: raise the room's
-   exposure in `rooms.py` and re-bake; (b) day rooms (Kyoto, Modern Luxury) have a very bright floor: tune
-   `lightMapIntensity` in `Room.setBakedLight`; (c) Al Fahidi Majlis walls are plain: add screens or niches;
-   (d) the in-game set pieces of `venueProps.ts` (birdcages, parlour tables, floor lanterns) are still drawn inside
-   the baked teahouse, janso and majlis: check them for clashes on a real device; (e) frame rate and atlas memory
-   were only checked in software rendering here: confirm on an iPad and a phone (phones and tablets load the 2k
-   atlas); (f) Atelier room pictures could use the Cycles views (`room_build.py view`).
-   **Not yet on the live sites**: beta and prod still need a deploy with `rooms/` (no Cloudflare key was at hand on
-   2026-12-22). The claude.ai preview serves `.bin` files only to signed-in organisation members, so visitors on
-   its public link see the old painted rooms; Cloudflare Pages serves them to everyone.
+   Polish round (2026-12-22): Modern Luxury, Tokyo, Kyoto, Al Fahidi Majlis, HK Teahouse and Tokyo Janso relit and
+   dressed (glowing paper screens and paper lamps, Sadu hangings, carved gypsum lattice, lettered menu slips and a
+   results board), day-room floors toned down (`DAY_FLOOR` in `room.ts`), room meshes shipped as
+   `<id>.mesh.json` instead of `.bin` so visitors on the public claude.ai link get them too, and the Atelier and
+   profile show photographs of the real rooms (`rooms/<id>-view.webp`, taken by `perf/room-view.cjs`, shown by
+   `src/render/roomArt.ts`). Sign and textile pictures are drawn by `scripts/blender/art/make_signs.py` and
+   `make_sadu.py`. **`index.html` and `rooms/` must be deployed together**: an older page looks for `.bin` files.
+   Left: (a) frame rate and atlas memory were only checked in software rendering (draw calls match the painted
+   rooms; phones and tablets load the 2k atlas): confirm on a real iPad and phone; (b) rooms not re-baked in the
+   polish round (Dubai, New York and others) can show tiny dark dots where ceiling beams cross: re-bake with the
+   current kit when convenient.
+   Live sites: beta and prod have the rooms of PR #79 since 2026-12-22 17:07 UTC; the polish round goes out with the
+   next deploy from main.
 3. **Website redeploy**: `main` has all website work (PRs #68-#73). Waiting on the owner's Chacklate project to
    redeploy chacklate.com/jongclub.
 4. **Branch `claude/preview-sfx-sidecar`**: already in main since 2026-12-17; can be deleted with the owner's OK.
