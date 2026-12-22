@@ -76,6 +76,8 @@ export class MeshRoom implements NamedRoom {
     for (const p of this.room?.peers() ?? []) {
       const tab = p.isMe && p.sameTab ? TAB : p.presence?.tab;
       if (typeof tab !== 'string' || !TAB_RE.test(tab)) continue;
+      // Only this tab speaks for this tab: another page claiming our label would replace us in the peers list.
+      if (tab === TAB && !(p.isMe && p.sameTab)) continue;
       const db = out.get(tab);
       // The room is the quicker link, so its copy wins when both have one.
       out.set(tab, { ...p, peer: tab, isMe: p.isMe || !!db?.isMe, sameTab: tab === TAB });
