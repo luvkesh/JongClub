@@ -61,7 +61,10 @@ export class ScoreCalc {
   toggle(force?: boolean) {
     const show = force ?? this.panel.hidden;
     if (show && !this.built) this.build();
+    // Closed from inside (Escape, its Close button): focus goes back to the button that opens it, not the page.
+    const had = !show && this.panel.contains(document.activeElement);
     this.panel.hidden = !show;
+    if (had) this.button.focus({ preventScroll: true });
     this.button.setAttribute('aria-expanded', String(show));
     this.button.classList.toggle('on', show);
     if (show) {
