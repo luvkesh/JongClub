@@ -119,6 +119,8 @@ class SurvivalSession implements MiniSession {
   private bestCombo = 0;
   private shuffles: number;
   private ended = false;
+  /** Set by dispose (a restart or leaving): late timers must not reach the next game's board. */
+  private disposed = false;
   private hintPair: number[] = [];
   private line: THREE.Mesh;
   private lineMat = goldMaterial();
@@ -230,7 +232,7 @@ class SurvivalSession implements MiniSession {
     const cleared = this.g.remove(a, id);
     b.remove(a, { to: mid });
     b.remove(id, { to: mid });
-    window.setTimeout(() => this.host.burst(mid.clone().setY(0.3)), 250);
+    window.setTimeout(() => !this.disposed && this.host.burst(mid.clone().setY(0.3)), 250);
     const t = this.clock.elapsed;
     this.combo = t - this.lastPair <= 3 ? this.combo + 1 : 1;
     this.bestCombo = Math.max(this.bestCombo, this.combo);
@@ -313,11 +315,16 @@ class SurvivalSession implements MiniSession {
     if (!this.clock.paused) this.nextIn -= dt;
     // With nothing to take the player would only wait: the next row comes in now, bringing partners.
     const stuck = this.noMove();
-    if (stuck && this.nextIn > CALL_IN) {
+    // Every row is in and nothing is left to take: nothing can reach the line any more, so the
+    // line is held now (fast play runs through the rows long before the clock ends).
+    if (stuck && !this.queue.length && !this.clock.paused) return this.win();
+    // Not early when that row would cross the line: waiting may still see the clock out first.
+    const callIn = stuck && this.g.rows.length < this.st.max;
+    if (callIn && this.nextIn > CALL_IN) {
       this.nextIn = CALL_IN;
       if (!this.waiting && this.g.count) this.host.toast(tr('No pair to take: the next row comes in now'), 'info');
     }
-    this.waiting = stuck;
+    this.waiting = callIn;
     if (this.combo && this.clock.elapsed - this.lastPair > 3) {
       this.combo = 0;
       this.host.setStat('combo', null);
@@ -325,12 +332,12 @@ class SurvivalSession implements MiniSession {
     // The line glows brighter as the rows near it.
     const near = this.g.rows.length / this.st.max;
     this.lineMat.emissiveIntensity = 0.6 + near * 1.4 + (near > 0.85 ? Math.sin(this.clock.elapsed * 8) * 0.5 : 0);
-    if (this.g.rows.length >= this.st.max && this.nextIn < 4 && !this.warned) {
+    if (this.g.rows.length >= this.st.max && this.queue.length && this.nextIn < 4 && !this.warned) {
       this.warned = true;
       this.host.toast(tr('The rows are at the line! Clear a row now.'), 'bad');
     }
     this.host.setStat('time', this.clock.text(), tr('Left'));
-    this.host.setStat('moves', this.waiting && this.g.count ? tr('Now') : String(Math.max(0, Math.ceil(this.nextIn))), tr('Next row'));
+    this.host.setStat('moves', !this.queue.length ? null : this.waiting && this.g.count ? tr('Now') : String(Math.max(0, Math.ceil(this.nextIn))), tr('Next row'));
     if (this.clock.over) return this.win();
     if (this.nextIn <= 0) {
       this.nextIn = this.st.every;
@@ -354,7 +361,7 @@ class SurvivalSession implements MiniSession {
     this.host.finish({ won: false, score: this.score, seconds: this.clock.elapsed, cleared: Math.round(this.clock.elapsed), total: this.st.secs, tally: { label: tr('Pairs'), text: String(this.pairsTaken) }, notes: [tr('The rows crossed the line after {n} s', { n: Math.round(this.clock.elapsed) }), tr('{n} rows cleared', { n: this.rowsCleared })] });
   }
   dispose() {
-    this.ended = true;
+    this.ended = this.disposed = true;
     this.line.removeFromParent();
     this.line.geometry.dispose();
     this.lineMat.dispose();
