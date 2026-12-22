@@ -9,7 +9,7 @@
 - Flowers and animals are bonus tiles. They are set aside the moment they are drawn or dealt and replaced from the back of the wall.
 
 ## Hands and calls
-- 13 tiles in hand; the dealer starts with 14. A win is four sets and a pair, or thirteen wonders (a limit hand). Seven pairs is not used.
+- 13 tiles in hand; the dealer starts with 14. A win is four sets and a pair, or thirteen wonders (a limit hand). Seven pairs is not used by default (house rule `sevenPairs`).
 - Chi (chow, from the player on your left), Pong, Kong (exposed, concealed or added) and Hu or Zimo (win). Robbing a kong is allowed.
 
 ## Tai (minimum 1 to win, capped at 5)
@@ -44,6 +44,7 @@
 
 ## Other house rules
 - `minValue`: 1 (default), 2 or 3 tai.
+- `sevenPairs`: off (default) or allowed, for 3 tai plus bonus tiles, flush and the way it was won (`sevenPairsTai`).
 - `dealerRetention`: when the dealer wins (default), on a win or a draw, or never.
 
 ## Not implemented (regional options)

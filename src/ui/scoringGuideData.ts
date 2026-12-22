@@ -208,7 +208,10 @@ function classicGuide(p: RuleProfile, unit: string): Guide {
   return {
     unit,
     win: winLines(p, unit),
-    pay: tr('Each faan doubles the payment, up to the limit of {limit} faan. On a discard the discarder pays the most; a self-draw is paid by everyone.', { limit }),
+    // Hong Kong pays on the half-spicy table: doubling only up to four faan, then half steps.
+    pay: hk
+      ? tr('Up to four faan, each faan doubles the payment; after that it rises by half steps, up to the limit of {limit} faan. On a discard the discarder pays the most; a self-draw is paid by everyone.', { limit })
+      : tr('Each faan doubles the payment, up to the limit of {limit} faan. On a discard the discarder pays the most; a self-draw is paid by everyone.', { limit }),
     sections,
   };
 }
