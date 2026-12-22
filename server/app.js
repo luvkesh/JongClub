@@ -13,7 +13,8 @@ const BODY_LIMIT = 300 * 1024;
 const PROFILE_LIMIT = 256 * 1024;
 const FIELD = /^[A-Za-z][A-Za-z0-9_]{0,40}$/;
 const CONTROL = new RegExp('[\\u0000-\\u001f\\u007f-\\u009f\\u200b-\\u200f\\u2028-\\u202e\\u2066-\\u2069]', 'g');
-const cleanName = (s, max = 24) => String(s ?? '').replace(CONTROL, '').trim().slice(0, max);
+/** A name or label from a request: text (or a plain number or yes/no), never an object (no "[object Object]", no throw). */
+const cleanName = (s, max = 24) => (typeof s === 'string' || typeof s === 'number' || typeof s === 'boolean' ? String(s) : '').replace(CONTROL, '').trim().slice(0, max);
 const emailOk = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 const list = (s) => String(s ?? '').split(',').map((x) => x.trim()).filter(Boolean);
 const id = (n = 9) => randomBytes(n).toString('base64url').replace(/[-_]/g, 'x');
@@ -84,10 +85,15 @@ export async function startServer(opts = {}) {
 
   // ---------------------------------------------------------------- helpers
 
+  /** Forget addresses whose minute is over, so the counters can't grow without end. */
+  const prune = (m, now) => {
+    if (m.size > 5000) for (const [k, t] of m) if (t.reset < now) m.delete(k);
+  };
   const tries = new Map();
   /** Sign-in attempts: 20 a minute per address. */
   const throttle = (ip) => {
     const now = Date.now();
+    prune(tries, now);
     const t = tries.get(ip);
     if (!t || t.reset < now) return void tries.set(ip, { n: 1, reset: now + 60_000 });
     if (++t.n > 20) fail(429, 'rate_limited', 'Too many attempts. Wait a minute and try again.');
@@ -97,6 +103,7 @@ export async function startServer(opts = {}) {
   /** Ask Mei: 30 questions a minute per address (a key's quota is shared by every player). */
   const askThrottle = (ip) => {
     const now = Date.now();
+    prune(asks, now);
     const t = asks.get(ip);
     if (!t || t.reset < now) return void asks.set(ip, { n: 1, reset: now + 60_000 });
     if (++t.n > 30) fail(429, 'rate_limited', 'Mei needs a breather. Ask again in a minute.');
@@ -251,7 +258,8 @@ export async function startServer(opts = {}) {
     // players' own clients until the server referees games (see README).
     ['GET', /^\/leaderboard$/, (req, _b, _m, q) => {
       const v = q.get('variation') || 'overall';
-      const limit = Math.min(100, Number(q.get('limit')) || 50);
+      const asked = Math.floor(Number(q.get('limit')));
+      const limit = asked >= 1 ? Math.min(100, asked) : 50;
       const me = userOf(req);
       const rows = [];
       for (const u of store.list('users')) {
@@ -281,7 +289,7 @@ export async function startServer(opts = {}) {
         crest: cleanName(b.crest, 40) || 'jade',
         variation: cleanName(b.variation, 24) || 'classic',
         length: cleanName(b.length, 24) || 'eastRound',
-        houseRules: Object.fromEntries(Object.entries(b.houseRules ?? {}).slice(0, 40).map(([k, v]) => [cleanName(k, 40), cleanName(v, 40)])),
+        houseRules: Object.fromEntries(Object.entries(b.houseRules && typeof b.houseRules === 'object' && !Array.isArray(b.houseRules) ? b.houseRules : {}).slice(0, 40).map(([k, v]) => [cleanName(k, 40), cleanName(v, 40)])),
         owner: u.id,
         invite: id(6).toLowerCase(),
         created: new Date().toISOString(),
@@ -397,8 +405,10 @@ export async function startServer(opts = {}) {
       req.on('data', (c) => {
         size += c.length;
         if (size > BODY_LIMIT) {
+          // Answer 413 and close the connection once it is sent (destroying it at once left the page with a
+          // network error instead of "too large"); the rest of the body is no longer kept.
+          chunks.length = 0;
           reject(new HttpError(413, 'too_large', 'Request too large.'));
-          req.destroy();
         } else chunks.push(c);
       });
       req.on('end', () => {
@@ -415,8 +425,12 @@ export async function startServer(opts = {}) {
   const server = createServer(async (req, res) => {
     cors(req, res);
     const send = (status, body) => {
-      res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+      const head = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
+      if (status === 413) head.connection = 'close';
+      res.writeHead(status, head);
       res.end(JSON.stringify(body));
+      // A body too large is not read to its end: close the connection after the answer.
+      if (status === 413) res.on('finish', () => req.socket.destroySoon?.() ?? req.socket.end());
     };
     if (req.method === 'OPTIONS') return res.writeHead(204).end();
     const url = new URL(req.url ?? '/', 'http://local');

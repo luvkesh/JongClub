@@ -203,3 +203,46 @@ describe('relay client', () => {
     }
   }, 10000);
 });
+
+describe('club server input', () => {
+  it('odd request values are refused or ignored, never a crash or an "[object Object]" name', async () => {
+    const { startServer } = await import('../server/app.js');
+    const s = await startServer({ port: 0, env: { JONGCLUB_STORE: 'memory', SESSION_SECRET: 'qa' } });
+    const call = async (path: string, o: { method?: string; body?: unknown; token?: string } = {}) => {
+      const r = await fetch(s.url + path, {
+        method: o.method ?? (o.body ? 'POST' : 'GET'),
+        headers: { 'content-type': 'application/json', ...(o.token ? { authorization: `Bearer ${o.token}` } : {}) },
+        body: o.body ? JSON.stringify(o.body) : undefined,
+      });
+      return { status: r.status, data: (await r.json()) as Record<string, any> };
+    };
+    try {
+      // A name that is an object made the server throw (500).
+      expect((await call('/auth/register', { body: { name: { toString: 1 }, email: 'odd@x.io', password: 'long enough' } })).status).toBe(400);
+      const toks: string[] = [];
+      for (let i = 0; i < 4; i++) {
+        const r = await call('/auth/register', { body: { name: `P${i}`, email: `p${i}@x.io`, password: 'long enough' } });
+        toks.push(r.data.token);
+        await call('/profile', { method: 'PUT', token: r.data.token, body: { fields: { ratedGames: { v: 2, t: 1 }, rating: { v: 1000 + i, t: 1 } } } });
+      }
+      // A profile name that is not text does not rename the account.
+      await call('/profile', { method: 'PUT', token: toks[0], body: { fields: { name: { v: { a: 1 }, t: 5 } } } });
+      expect((await call('/me', { token: toks[0] })).data.user.name).toBe('P0');
+      const lb = (await call('/leaderboard')).data.rows as { name: string }[];
+      expect(lb.map((r) => r.name)).not.toContain('[object Object]');
+      // A negative limit no longer cuts players off the end of the board.
+      expect((await call('/leaderboard?limit=-2')).data.rows).toHaveLength(4);
+      expect((await call('/leaderboard?limit=2')).data.rows).toHaveLength(2);
+      // House rules that are not an object are dropped (not spelled out letter by letter).
+      const club = (await call('/clubs', { token: toks[1], body: { name: 'Jade', houseRules: 'abc' } })).data.club;
+      expect(club.houseRules).toEqual({});
+      expect((await call('/clubs', { token: toks[1], body: { name: { x: 1 } } })).status).toBe(400);
+      // A body over the limit is answered with 413 (the page can say why), not a dropped connection.
+      const big = await fetch(s.url + '/auth/login', { method: 'POST', body: JSON.stringify({ email: 'x'.repeat(400 * 1024) }) });
+      expect(big.status).toBe(413);
+      expect((await call('/health')).status).toBe(200);
+    } finally {
+      await s.close();
+    }
+  }, 20000);
+});
