@@ -185,3 +185,15 @@ export function dockButton(cls: string, ico: string, title: string, onclick: () 
   const el = h('button', { type: 'button', class: `dock-btn ${cls}`, onclick }, h('span', { class: 'db-ico', html: ico.startsWith('<') ? ico : icon(ico) }), h('span', { class: 'db-text' }, h('span', { class: 'db-title' }, title), sub));
   return { el, sub };
 }
+
+/** What a key press at the table may do, given what is open over it:
+ *  'none' (something else has the keys: a modal, the call warning or the More options grid),
+ *  'keys' (? shows or hides the shortcuts list), 'close' (Escape closes the open card, wherever the focus is),
+ *  'play' (the table's own keys), or 'blocked' (a card or the hand summary is in the way). */
+export type TableKeyGate = 'none' | 'keys' | 'close' | 'play' | 'blocked';
+export function tableKeyGate(key: string, open: { modal: boolean; callWarn: boolean; more: boolean; sheet: boolean; overlay: boolean }): TableKeyGate {
+  if (open.modal || open.callWarn || open.more) return 'none';
+  if (key === '?') return 'keys';
+  if (key === 'Escape' && open.sheet) return 'close';
+  return open.sheet || open.overlay ? 'blocked' : 'play';
+}

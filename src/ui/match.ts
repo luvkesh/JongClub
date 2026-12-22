@@ -70,7 +70,7 @@ import { TeaService } from './tea';
 import { diceForVariation } from '../render/sideTables';
 import { andList, listSep, scoreNote, shownName, tr, trn } from '../i18n';
 import { tileLabel } from '../i18n/tiles';
-import { cardGrip, consoleWidth, dockButton, hudMode, moreSheet, restoreCard, type GridItem, type HudMode } from './matchControls';
+import { cardGrip, consoleWidth, dockButton, hudMode, moreSheet, restoreCard, tableKeyGate, type GridItem, type HudMode } from './matchControls';
 import { applyVolumes, setTableMuted, type MusicSettings } from './musicToggle';
 import { AFTER_DRAW_GUARD_MS, tapGuard } from './tapGuard';
 import { fullscreenLook, fullscreenOffered, toggleFullscreen, fullscreenButton } from './fullscreen';
@@ -881,16 +881,18 @@ export class MatchController {
     const tgt = e.target as HTMLElement | null;
     if (tgt && (tgt.closest('input, select, textarea, [contenteditable]') || (tgt.closest('button') && (e.key === 'Enter' || e.key === ' ')))) return;
     const modal = document.getElementById('modal');
-    if (modal && !modal.hidden) return;
-    if (this.callWarn) return;
     const o = this.els.sheet;
-    if (e.key === '?') {
+    // The More options grid open over the table holds the keys too: no move is played behind it (its clock is stopped).
+    const gate = tableKeyGate(e.key, { modal: !!modal && !modal.hidden, callWarn: !!this.callWarn, more: !!this.root.querySelector('.more-wrap'), sheet: !o.hidden, overlay: !this.els.overlay.hidden });
+    if (gate === 'keys') {
       e.preventDefault();
       if (!o.hidden && o.querySelector('.keys-sheet')) o.hidden = true;
       else if (o.hidden) this.showShortcuts();
       return;
     }
-    if (!o.hidden || !this.els.overlay.hidden) return;
+    // Escape closes the card even when the focus has moved off it (the hand summary takes the focus as it opens).
+    if (gate === 'close') o.hidden = true;
+    if (gate !== 'play') return;
     const k = e.key.toLowerCase();
     // D (or Space) takes your tile from the wall.
     if (this.releaseDraw && (k === 'd' || k === ' ' || k === 'enter')) {
@@ -2908,6 +2910,8 @@ export class MatchController {
     this.drawSpent = limit > 0 ? this.waitSpentMs / 1000 : 0;
     this.releaseDraw = null;
     this.heldDraw = -1;
+    // The wall stops drawing on a click (a table left during the draw kept this handler on the shared table).
+    this.table.onTileClick = undefined;
     clear(this.els.actions);
     this.barGuard.arm(AFTER_DRAW_GUARD_MS);
     if (!this.aborted) sound.play('draw');
