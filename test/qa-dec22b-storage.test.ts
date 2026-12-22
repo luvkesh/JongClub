@@ -13,6 +13,7 @@ const { loadTournament } = await import('../src/ui/compete');
 const { loadLadder, sortLadder, recordLadder, LADDER_KEY } = await import('../src/club/ladder');
 const { clubsBackend } = await import('../src/club/privateClubs');
 const { tabIdentity } = await import('../src/net/cloud');
+const { loadProfile, saveProfile, watchProfile } = await import('../src/progression/profile');
 const { loadPrefs } = await import('../src/ui/screens/minigames');
 const { loadDrills, recordAnswer, dueItems, accuracy } = await import('../src/learn/drillSchedule');
 
@@ -97,5 +98,34 @@ describe("this tab's online identity", () => {
     } finally {
       delete (globalThis as { sessionStorage?: unknown }).sessionStorage;
     }
+  });
+});
+
+describe('two tabs open at once', () => {
+  it("a save in one tab is taken by the other, so the other tab's next save no longer undoes it", () => {
+    const tabB = new EventTarget();
+    const a = loadProfile();
+    const b = loadProfile();
+    let changed = 0;
+    const stop = watchProfile(b, () => changed++, tabB);
+    a.jongPoints += 500;
+    a.owned.push('table-jade');
+    saveProfile(a);
+    // The browser tells every other tab about the save.
+    const ev = Object.assign(new Event('storage'), { key: 'jongclub.profile.v1', newValue: store.get('jongclub.profile.v1') });
+    tabB.dispatchEvent(ev);
+    expect(changed).toBe(1);
+    b.xp += 10;
+    saveProfile(b);
+    const now = loadProfile();
+    expect(now.jongPoints).toBe(a.jongPoints);
+    expect(now.owned).toContain('table-jade');
+    expect(now.xp).toBe(a.xp + 10);
+    // Other keys, a cleared profile and damaged data are ignored.
+    for (const [key, newValue] of [['jongclub.settings.v1', '{}'], ['jongclub.profile.v1', null], ['jongclub.profile.v1', '{bad'], ['jongclub.profile.v1', '[]']])
+      tabB.dispatchEvent(Object.assign(new Event('storage'), { key, newValue }));
+    expect(changed).toBe(1);
+    expect(b.jongPoints).toBe(a.jongPoints);
+    stop();
   });
 });

@@ -8,7 +8,7 @@ import { narrator } from '../audio/voice';
 import { callers } from '../audio/callers';
 import { getProfile } from '../engine/rules';
 import { classicProfile } from '../engine/rules/classic';
-import { forfeitRanked, loadProfile, saveProfile, type Profile } from '../progression/profile';
+import { forfeitRanked, loadProfile, saveProfile, watchProfile, type Profile } from '../progression/profile';
 import { TableRenderer } from '../render/table3d';
 import { LESSONS } from './academy';
 import { TutorialCoach } from './coach';
@@ -202,6 +202,10 @@ export class App {
       saveProfile(this.profile);
       if ((this.screen === 'profile' || this.screen === 'club') && !this.match && this.modal.hidden) this.go(this.screen);
     });
+
+    // Another tab saved the profile: take its copy, or this tab's next save would undo it.
+    // (The screen is not redrawn under the player: the new numbers show on the next screen.)
+    watchProfile(this.profile, () => this.applyLoadout());
 
     // Signing in from a "Save your progress?" offer: load that account's profile in place.
     window.addEventListener(ACCOUNT_EVENT, async () => {
