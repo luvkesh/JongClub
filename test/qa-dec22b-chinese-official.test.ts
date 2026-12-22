@@ -9,7 +9,7 @@ const k = (s: string) => parseKinds(s)[0];
 function win(s: Setup, tile: string, self: boolean) {
   return onTurn(s).evaluateWin(0, k(tile), self, false)?.score ?? null;
 }
-const names = (sc: { items: { name: string }[] } | null) => sc?.items.map((i) => i.name) ?? [];
+const names = (sc: { items: { name: string }[] } | null | undefined) => sc?.items.map((i) => i.name) ?? [];
 const MCR0 = { variation: 'mcr', house: { minFan: '0' } };
 
 describe('MCR: All Green', () => {
