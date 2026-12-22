@@ -578,7 +578,8 @@ export class MahjongGame {
       for (let k = 0; k <= FLOWER_BASE; k++) if ((k < KIND_COUNT || this.profile.big.flowers === 'tile') && this.bigWinsWith(seat, k)) out.push(k);
       return out;
     }
-    if (this.profile.wilds) return wildWaits(this.concealedCounts(seat), this.wildsIn(pl.hand), pl.melds.length, this.shapesFor(seat), this.profile.wilds, this.meldShapes(seat));
+    // A wild can wait on anything: keep the kinds this set has, bonus tiles (Wuhan's Red Dragons) aside.
+    if (this.profile.wilds) return wildWaits(this.concealedCounts(seat), this.wildsIn(pl.hand), pl.melds.length, this.shapesFor(seat), this.profile.wilds, this.meldShapes(seat)).filter((k) => this.profile.tileKinds.includes(k) && !this.isBonus(k));
     return waits(this.concealedCounts(seat), pl.melds.length, this.shapesFor(seat), this.meldShapes(seat));
   }
 

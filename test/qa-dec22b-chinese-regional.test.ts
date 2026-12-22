@@ -7,7 +7,8 @@ import { MahjongGame } from '../src/engine/game';
 import { getProfile, withHouseRules } from '../src/engine/rules';
 import { parseKinds } from '../src/engine/tiles';
 import { rig, total } from './helpers/qaRig';
-import { calculate } from '../src/ai/handScore';
+import { calculate, handNow } from '../src/ai/handScore';
+import { shapeWaits } from '../src/ai/evaluate';
 
 const game = (id: string, house: Record<string, string> = {}, seed = 7) => {
   const g = new MahjongGame(withHouseRules(getProfile(id)!, house), ['A', 'B', 'C', 'D'], seed);
@@ -46,5 +47,20 @@ describe('Wuhan Red Dragons', () => {
     expect(r.ok).toBe(false);
     // The same shape with a real set wins.
     expect(calculate(g, 0, { hand: parseKinds('1m 2m 3m 4m 5m 6m 7p 8p 9p 2s 3s 4s 5s 5s'), melds: [], selfDrawn: true }).ok).toBe(true);
+  });
+});
+
+describe('waits on a wild', () => {
+  it('a lone laizi in Wuhan waits only on tiles the set has: no winds, no dragons, never the Red Dragon', () => {
+    const g = game('wuhan', {}, 3);
+    rig(g, [null, { hand: '1m 1m 1m 5p 5p 5p 7s 7s 7s 3m 3m 3m 9s' }]);
+    g.state.wildKinds = [k('9s')];
+    const ok = (w: number) => w < 27;
+    expect(g.waitsOf(1).every(ok)).toBe(true);
+    expect(shapeWaits(g, 1).every(ok)).toBe(true);
+    const now = handNow(g, 1, false);
+    if (now.state !== 'ready') throw new Error(now.state);
+    expect(now.waits.length).toBeGreaterThan(0);
+    expect(now.waits.every((w) => ok(w.kind))).toBe(true);
   });
 });
