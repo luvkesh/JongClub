@@ -1,4 +1,5 @@
 // QA Dec 22, round 2 (b10): persistence. Damaged, old-shape and blocked saves, and two tabs at once.
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 const store = new Map<string, string>();
@@ -127,5 +128,76 @@ describe('two tabs open at once', () => {
     expect(changed).toBe(1);
     expect(b.jongPoints).toBe(a.jongPoints);
     stop();
+  });
+});
+
+describe('service worker after a deploy', () => {
+  // Runs scripts/pwa/sw.js against small stand-ins for the worker's globals.
+  async function worker(shell: string[], opts: { online: boolean }) {
+    const src = readFileSync(new URL('../scripts/pwa/sw.js', import.meta.url), 'utf8').replace('__VERSION__', '"v2"').replace('__SHELL__', JSON.stringify(shell)).replace('__AUDIO__', '[]');
+    const handlers: Record<string, (e: unknown) => void> = {};
+    const caches = new Map<string, Map<string, Response>>();
+    const added: Request[] = [];
+    const open = async (name: string) => {
+      const c = caches.get(name) ?? new Map<string, Response>();
+      caches.set(name, c);
+      return {
+        match: async (r: Request | string) => c.get(typeof r === 'string' ? r : r.url)?.clone(),
+        put: async (r: Request | string, res: Response) => void c.set(typeof r === 'string' ? r : r.url, res),
+        addAll: async (rs: (Request | string)[]) => {
+          for (const r of rs) {
+            const req = typeof r === 'string' ? new Request(r) : r;
+            added.push(req);
+            c.set(req.url, new Response('fresh ' + req.url));
+          }
+        },
+        keys: async () => [...c.keys()].map((k) => new Request(k)),
+        delete: async (r: Request) => c.delete(r.url),
+      };
+    };
+    const g = {
+      self: { registration: { scope: 'https://club.test/' }, addEventListener: (t: string, f: (e: unknown) => void) => (handlers[t] = f), clients: { claim: async () => {} } },
+      caches: {
+        open,
+        keys: async () => [...caches.keys()],
+        delete: async (k: string) => caches.delete(k),
+        match: async (r: Request | string) => {
+          for (const c of caches.values()) {
+            const hit = c.get(typeof r === 'string' ? r : r.url);
+            if (hit) return hit.clone();
+          }
+          return undefined;
+        },
+      },
+      fetch: async (r: Request) => (opts.online ? new Response('net ' + r.url) : Promise.reject(new TypeError('offline'))),
+      Request,
+      Response,
+      URL,
+    };
+    new Function(...Object.keys(g), src)(...Object.values(g));
+    return { handlers, caches, added, open };
+  }
+  const run = async (h: (e: unknown) => void, e: Record<string, unknown>) => {
+    let p: Promise<unknown> | undefined;
+    h({ ...e, waitUntil: (x: Promise<unknown>) => (p = x), respondWith: (x: Promise<unknown>) => (p = x) });
+    return p;
+  };
+
+  it('installs the new shell past the HTTP cache, so it never keeps an old copy of the page', async () => {
+    const w = await worker(['./', 'assets/index-new.js'], { online: true });
+    await run(w.handlers.install, {});
+    expect(w.added.map((r) => r.cache)).toEqual(['reload', 'reload']);
+  });
+
+  it("offline, the page still finds the next build's files while the old worker is in charge", async () => {
+    // The new worker installed its shell; the old one (another shell list) still answers requests.
+    const next = await worker(['./', 'assets/index-new.js'], { online: true });
+    await run(next.handlers.install, {});
+    const old = await worker(['./', 'assets/index-old.js'], { online: false });
+    for (const [k, v] of next.caches) old.caches.set(k, v);
+    const req = new Request('https://club.test/assets/index-new.js');
+    const res = (await run(old.handlers.fetch, { request: Object.assign(req, {}) })) as Response;
+    expect(res).toBeTruthy();
+    expect(await res.text()).toBe('fresh https://club.test/assets/index-new.js');
   });
 });
