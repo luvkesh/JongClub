@@ -588,7 +588,8 @@ export class MahjongGame {
    */
   callingForMahjong(seat: number): boolean {
     if (!this.isTenpai(seat)) return false;
-    return this.waitsOf(seat).some((k) => !!this.evaluateWin(seat, k, true, false));
+    // The waiting tile is not in the hand yet: evaluate the hand with it added (as a self-draw).
+    return this.waitsOf(seat).some((k) => !!this.evaluateWin(seat, k, true, true));
   }
 
   /** Best scoring reading of a winning hand, or null if not a legal win. */
