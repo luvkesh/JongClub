@@ -2,14 +2,14 @@
 
     python room_build.py view ROOM OUTDIR [samples]      a few Cycles pictures of the room, to judge it
     python room_build.py bake ROOM OUTDIR [size samples]  the game's files:
-        OUTDIR/ROOM.bin        the room shell: vertices, atlas UVs and triangles (see pack())
+        OUTDIR/ROOM.mesh.json        the room shell: vertices, atlas UVs and triangles (see pack())
         OUTDIR/ROOM.webp       its lighting, baked by Cycles into one atlas (and ROOM-2k.webp)
         OUTDIR/ROOM-floor.webp light the room's lamps throw on the floor (a light map)
         OUTDIR/ROOM.json       sizes and the soft halos the game draws over the lamps
 
 Rooms are described in rooms.py with the kit in room_kit.py; the table is table_model.py's.
 """
-import sys, os, math, json, struct
+import base64, sys, os, math, json, struct
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy, bmesh
 import numpy as np
@@ -186,7 +186,7 @@ def save_webp(arr, path, quality=90, size=None):
 
 
 def pack(shell, path):
-    """ROOM.bin: 'JCRM', u32 vertex count, u32 index count, then positions (int16 x 3, 1/1000 unit, game
+    """ROOM.mesh.json: {"data": base64 of} 'JCRM', u32 vertex count, u32 index count, then positions (int16 x 3, 1/1000 unit, game
     axes), atlas UVs (uint16 x 2, 0..65535, v up), and indices (uint32)."""
     me = shell.data
     me.calc_loop_triangles()
@@ -207,13 +207,10 @@ def pack(shell, path):
     p = np.clip(np.round(np.array(P) * 1000), -32767, 32767).astype('<i2')
     t = np.clip(np.round(np.array(Tt) * 65535), 0, 65535).astype('<u2')
     i = np.array(I, dtype='<u4')
-    with open(path, 'wb') as f:
-        f.write(b'JCRM' + struct.pack('<II', len(P), len(I)))
-        f.write(p.tobytes())
-        if (len(P) * 6) % 4:
-            f.write(b'\0' * (4 - (len(P) * 6) % 4))
-        f.write(t.tobytes())
-        f.write(i.tobytes())
+    raw = b'JCRM' + struct.pack('<II', len(P), len(I)) + p.tobytes()
+    raw += b'\0' * (-len(raw) % 4) + t.tobytes() + i.tobytes()
+    with open(path, 'w') as f:
+        json.dump({'data': base64.b64encode(raw).decode()}, f)
     return len(P), len(I) // 3
 
 
@@ -239,7 +236,7 @@ def bake(room_id, out, size=4096, samples=96):
     disp = tonemap(lin, spec['exposure'])
     save_webp(disp, os.path.join(out, f'{room_id}.webp'), 88)
     save_webp(disp, os.path.join(out, f'{room_id}-2k.webp'), 88, size // 2)
-    nv, nt = pack(shell, os.path.join(out, f'{room_id}.bin'))
+    nv, nt = pack(shell, os.path.join(out, f'{room_id}.mesh.json'))
 
     # the floor's share of the room's lamps: everything but the pendant, which the game lights live
     for name in ('pendant', 'pendant_glow'):

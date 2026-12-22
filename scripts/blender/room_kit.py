@@ -70,6 +70,41 @@ def mat_emit(name, color, strength, base='#000000'):
     return m
 
 
+def mat_paper(name, paper, glow, at=(0.5, 0.35), strength=0.5, low=0.45, reach=0.75):
+    """Shoji paper with a light behind it: brightest (and tinted by `glow`) round the point `at` of the
+    panel's 0..1 UV, falling to `low` of that at the edges, so it reads as lit paper and not a flat card."""
+    if name in _mats:
+        return _mats[name]
+    m, nt, b = _new(name)
+    N, L = nt.nodes, nt.links
+    uv = N.new('ShaderNodeUVMap')
+    uv.uv_map = 'grain'
+    dist = N.new('ShaderNodeVectorMath')
+    dist.operation = 'DISTANCE'
+    dist.inputs[1].default_value = (at[0], at[1], 0)
+    L.new(uv.outputs['UV'], dist.inputs[0])
+    fall = N.new('ShaderNodeMapRange')
+    fall.interpolation_type = 'SMOOTHERSTEP'
+    fall.inputs['From Min'].default_value = 0.0
+    fall.inputs['From Max'].default_value = reach
+    fall.inputs['To Min'].default_value = 1.0
+    fall.inputs['To Max'].default_value = 0.0
+    L.new(dist.outputs['Value'], fall.inputs['Value'])
+    tint = N.new('ShaderNodeValToRGB')
+    tint.color_ramp.elements[0].color = (*srgb(paper), 1)
+    tint.color_ramp.elements[1].color = (*srgb(glow), 1)
+    L.new(fall.outputs['Result'], tint.inputs['Fac'])
+    power = N.new('ShaderNodeMapRange')
+    power.inputs['To Min'].default_value = strength * low
+    power.inputs['To Max'].default_value = strength
+    L.new(fall.outputs['Result'], power.inputs['Value'])
+    L.new(tint.outputs['Color'], b.inputs['Emission Color'])
+    L.new(power.outputs['Result'], b.inputs['Emission Strength'])
+    _set(b, color=srgb('#e8e2d8'), rough=0.85)
+    _mats[name] = m
+    return m
+
+
 def mat_wood(name, dark, light, rough=0.36, coat=0.35, scale=1.0, contrast=1.0):
     """Polished timber: long figured grain along the 'grain' UV's u axis, with fine pores."""
     if name in _mats:
@@ -344,6 +379,12 @@ class Builder:
             off = (pts[0].x * 0.37 + pts[0].y * 0.61 + pts[0].z * 0.23)
             uv = [(u + off, v + off * 0.7) for u, v in uv]
         return self.face(mat, pts, uv, minor)
+
+    def picture(self, mat, F, x0, x1, y0, y1, z, u0=0.0, u1=1.0, detail=2.5):
+        """An image (or the slice u0..u1 of a strip of them) flat on the wall, with extra texels for lettering."""
+        f = self.quad(mat, F, (x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z), uv=[(u0, 0), (u1, 0), (u1, 1), (u0, 1)])
+        self.charts[-1] = detail
+        return f
 
     def box(self, mat, F, x0, x1, y0, y1, z0, z1, grain=None, minor=False, skip=''):
         """An axis-aligned block in frame F. `skip` lists faces to leave out: any of 'x-x+y-y+z-z+'
