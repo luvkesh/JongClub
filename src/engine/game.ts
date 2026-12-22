@@ -1228,7 +1228,11 @@ export class MahjongGame {
     this.seatShapeCache = [];
     this.emit({ type: 'cardsPicked' });
     if (this.profile.indiaExchange) this.beginIndiaExchange();
-    else this.beginPlay();
+    // The hand after a wall game at an Asian goulash table: its exchange follows the card choice.
+    else if (s.goulash && this.profile.goulashExchange && !this.profile.card && !this.profile.charleston) {
+      s.phase = { kind: 'charleston', stage: 0, picks: {} };
+      this.emit({ type: 'charleston', stage: 0 });
+    } else this.beginPlay();
   }
 
   private askExchange(step: IndiaExchangeStep) {
