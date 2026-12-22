@@ -6,7 +6,8 @@
 // The pattern list (points):
 //   Trivial      Chicken Hand 1, All Sequences 5, Concealed Hand 5, No Terminals 5
 //   One-suit     Mixed One-Suit 40, Pure One-Suit 80, Nine Gates 480
-//   Honours      Dragon Pung 10 each, Seat Wind 10, Prevailing Wind 10,
+//   Honours      Dragon Pung 10 each, Seat Wind 10 (the prevailing wind is
+//                not recognized in Zung Jung),
 //                Small Three Dragons 40, Big Three Dragons 130,
 //                Small Three Winds 30, Big Three Winds 120,
 //                Small Four Winds 320, Big Four Winds 400, All Honours 320
@@ -23,8 +24,15 @@
 //   Incidental   Final Draw 10, Final Discard 10, Win on Kong 10,
 //                Robbing a Kong 10, Blessing of Heaven 155, Blessing of Earth 155
 //   Irregular    Thirteen Terminals 160, Seven Pairs 30
-// A bigger pattern replaces the smaller one it contains (Big Three Dragons
-// replaces its Dragon Pungs and Small Three Dragons, and so on).
+// Patterns are excluded by series: a bigger pattern replaces a smaller one of
+// the same series (Big Three Dragons replaces Small Three Dragons), but the
+// Value Honour points (10 for each dragon or seat-wind pung) always add, so
+// Big Three Dragons scores at least 130 + 3 x 10 = 160.
+// The limit: patterns that add to 320 or more score 320 (a compound limit
+// hand); a hand holding a pattern listed at 320 or more (All Honours, Small
+// or Big Four Winds, Pure Greater Terminals, Four Kongs, Four Identical
+// Sequences, Nine Gates) scores that single highest pattern only, at its
+// listed value (a listed limit hand: Nine Gates is 480).
 //
 // Settlement (our reading of the published rules): a self-drawn hand is paid
 // its points by each other player; on a discard, the discarder pays for the
@@ -58,16 +66,15 @@ export function zungJungScore(ctx: ScoringContext): HandScore {
     const dragonPair = isDragon(d.pair);
     if (f.dragonPungs.length === 3) add('Big Three Dragons', 130);
     else if (f.dragonPungs.length === 2 && dragonPair) add('Small Three Dragons', 40);
-    else for (const _ of f.dragonPungs) add('Dragon Pung', 10);
+    // Value Honour (3.1) adds for each set, beside the three-dragon patterns.
+    for (const _ of f.dragonPungs) add('Dragon Pung', 10);
     const winds = f.windPungs.length;
     if (winds === 4) add('Big Four Winds', 400);
     else if (winds === 3 && isWind(d.pair)) add('Small Four Winds', 320);
     else if (winds === 3) add('Big Three Winds', 120);
     else if (winds === 2 && isWind(d.pair)) add('Small Three Winds', 30);
-    if (winds < 3) {
-      if (f.windPungs.some((s) => s.kind === windKind(ctx.seatWind))) add('Seat Wind', 10);
-      if (f.windPungs.some((s) => s.kind === windKind(ctx.prevailingWind))) add('Prevailing Wind', 10);
-    }
+    // Value Honour: the seat wind only (Zung Jung does not recognize the prevailing wind).
+    if (f.windPungs.some((s) => s.kind === windKind(ctx.seatWind))) add('Seat Wind', 10);
     // 4. Triplets and kongs
     if (f.pungs.length === 4) add('All Triplets', 30);
     const cp = f.concealedPungs;
@@ -134,6 +141,9 @@ export function zungJungScore(ctx: ScoringContext): HandScore {
   if (ctx.afterKong) add('Win on Kong', 10);
   if (ctx.robbedKong) add('Robbing a Kong', 10);
   if (!items.length) add('Chicken Hand', 1);
+  // A listed limit hand scores its single highest pattern, at its listed value.
+  const listed = items.reduce<ScoreItem | null>((a, b) => (b.value >= ZJ_LIMIT && (!a || b.value > a.value) ? b : a), null);
+  if (listed) return { value: listed.value, unit: 'points', items: [listed], points: listed.value, limit: true };
   const raw = items.reduce((a, b) => a + b.value, 0);
   const value = Math.min(raw, ZJ_LIMIT);
   return { value, unit: 'points', items, points: value, limit: raw >= ZJ_LIMIT };
@@ -192,11 +202,11 @@ export const zungJungProfile: RuleProfile = {
     },
   ],
   guide: {
-    win: ['Any complete hand wins: four sets and a pair, seven pairs or thirteen terminals.', 'Points add up (they never double) and stop at 320. A bigger pattern replaces a smaller one it contains.'],
+    win: ['Any complete hand wins: four sets and a pair, seven pairs or thirteen terminals.', 'Points add up (they never double) and stop at 320; a pattern listed at 320 or more scores alone, at its own value. A bigger pattern replaces a smaller one of its kind, but each dragon or seat-wind pung always adds 10.'],
     pay: 'A self-drawn hand is paid its points by each other player. On a discard, the discarder pays for the whole table: three times the points.',
     sections: [
       { title: 'Trivial patterns', lines: [L('Chicken Hand', 1, 'A complete hand with no other pattern'), L('All Sequences', 5, 'Four chows and a pair'), L('Concealed Hand', 5, 'No sets claimed; the winning tile may be a discard'), L('No Terminals', 5, 'No ones, nines or honours')] },
-      { title: 'One suit and honours', lines: [L('Mixed One-Suit', 40, 'One suit plus honours'), L('Pure One-Suit', 80, 'One suit only'), L('Dragon Pung', 10, 'Each pung or kong of dragons'), L('Seat Wind', 10, 'A pung of your own wind'), L('Prevailing Wind', 10, 'A pung of the round’s wind'), L('Small Three Dragons', 40, 'Two dragon pungs and a dragon pair'), L('Big Three Dragons', 130, 'Pungs of all three dragons'), L('Small Three Winds', 30, 'Two wind pungs and a wind pair'), L('Big Three Winds', 120, 'Three wind pungs'), L('Small Four Winds', 320, 'Three wind pungs and a wind pair'), L('Big Four Winds', 400, 'Four wind pungs'), L('All Honours', 320, 'Only winds and dragons')] },
+      { title: 'One suit and honours', lines: [L('Mixed One-Suit', 40, 'One suit plus honours'), L('Pure One-Suit', 80, 'One suit only'), L('Dragon Pung', 10, 'Each pung or kong of dragons'), L('Seat Wind', 10, 'A pung of your own wind'), L('Small Three Dragons', 40, 'Two dragon pungs and a dragon pair'), L('Big Three Dragons', 130, 'Pungs of all three dragons'), L('Small Three Winds', 30, 'Two wind pungs and a wind pair'), L('Big Three Winds', 120, 'Three wind pungs'), L('Small Four Winds', 320, 'Three wind pungs and a wind pair'), L('Big Four Winds', 400, 'Four wind pungs'), L('All Honours', 320, 'Only winds and dragons')] },
       { title: 'Triplets and kongs', lines: [L('All Triplets', 30, 'Four pungs or kongs'), L('Two Concealed Triplets', 5, 'Two pungs from your own draws, none finished on a discard'), L('Three Concealed Triplets', 30, 'Three pungs from your own draws, none finished on a discard'), L('Four Concealed Triplets', 125, 'Four pungs from your own draws, none finished on a discard'), L('One Kong', 5, 'A kong'), L('Two Kongs', 20, 'Two kongs'), L('Three Kongs', 120, 'Three kongs'), L('Four Kongs', 480, 'Four kongs')] },
       { title: 'Identical, similar and consecutive', closed: true, lines: [L('Two Identical Sequences', 10, 'The same run twice in one suit'), L('Two Identical Sequences Twice', 60, 'Two runs, each twice'), L('Three Identical Sequences', 120, 'The same run three times'), L('Three Similar Sequences', 35, 'The same run in all three suits'), L('Small Three Similar Triplets', 30, 'Pungs of one number in two suits, and its pair in the third'), L('Three Similar Triplets', 120, 'Pungs of one number in all three suits'), L('Nine-Tile Straight', 40, '1 to 9 of one suit as three runs'), L('Three Consecutive Triplets', 100, 'Pungs of three numbers in a row in one suit'), L('Four Consecutive Triplets', 200, 'Pungs of four numbers in a row in one suit')] },
       { title: 'Terminals', closed: true, lines: [L('Mixed Lesser Terminals', 40, 'Every set and the pair hold a one, nine or honour'), L('Pure Lesser Terminals', 50, 'Every set and the pair hold a one or a nine'), L('Mixed Greater Terminals', 100, 'Only ones, nines and honours'), L('Pure Greater Terminals', 400, 'Only ones and nines')] },
