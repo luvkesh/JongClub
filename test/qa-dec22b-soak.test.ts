@@ -185,8 +185,42 @@ function illegalActions(g: MahjongGame, rng: Rng): Action[] {
     const notMine = g.players[other].hand[0];
     if (notMine) out.push({ t: 'd', s: ph.seat, id: notMine.id });
     out.push({ t: 'c', s: other, r: { type: 'pass' } });
-    if (!g.turnOptions(ph.seat).canWin) out.push({ t: 'w', s: ph.seat });
+    const o = g.turnOptions(ph.seat);
+    if (!o.canWin) out.push({ t: 'w', s: ph.seat });
+    if (!o.nineTerminals) out.push({ t: 'a', s: ph.seat });
+    if (!o.kita) out.push({ t: 'n', s: ph.seat });
+    const mine = g.players[ph.seat].hand;
+    // A kong of a kind not on offer, riichi on a tile that may not declare it.
+    const noKong = [0, 9, 18, 27, 31].find((k) => !o.kongs.includes(k) && !mine.some((t) => t.kind === k));
+    if (noKong !== undefined) out.push({ t: 'k', s: ph.seat, k: noKong });
+    const noRiichi = mine.find((t) => !o.riichiDiscards.includes(t.id));
+    if (noRiichi && o.discards.some((t) => t.id === noRiichi.id)) out.push({ t: 'd', s: ph.seat, id: noRiichi.id, r: 1 });
+    out.push({ t: 'd', s: ph.seat, id: 9999 });
+    out.push({ t: 'cp', s: ph.seat, ids: mine.slice(0, 3).map((t) => t.id) });
+  } else if (ph.kind === 'charleston' || ph.kind === 'wallExchange' || ph.kind === 'ticTacToe') {
+    const t = ph.kind === 'charleston' ? 'cp' : ph.kind === 'wallExchange' ? 'wx' : 'tt';
+    const s = [...Array(n).keys()].find((s) => !(s in ph.picks));
+    if (s !== undefined) {
+      const hand = g.players[s].hand;
+      const other = g.players[(s + 1) % n].hand;
+      if (hand[0]) out.push({ t, s, ids: [hand[0].id, hand[0].id, hand[0].id] } as Action);
+      if (hand[1]) out.push({ t, s, ids: [hand[0].id, hand[1].id] } as Action);
+      if (other[2]) out.push({ t, s, ids: other.slice(0, 3).map((x) => x.id) } as Action);
+      out.push({ t: 'd', s, id: hand[0]?.id ?? 0 });
+    }
+  } else if (ph.kind === 'cardPick') {
+    const s = [...Array(n).keys()].find((s) => !(s in ph.picks));
+    if (s !== undefined) out.push({ t: 'sc', s, c: 987 });
+  } else if (ph.kind === 'roundChoice') {
+    out.push({ t: 'rc', s: (ph.seat + 1) % n, c: g.profile.roundChoices![0].code }, { t: 'rc', s: ph.seat, c: -5 });
+  } else if (ph.kind === 'exchangeChoice') {
+    out.push({ t: 'gx', s: (ph.seat + 1) % n, p: 3, w: 1 }, { t: 'gx', s: ph.seat, p: 2 as 3, w: 2 as 3 });
   } else if (ph.kind === 'claims') {
+    for (const s of Object.keys(ph.options).map(Number)) {
+      const chow = ph.options[s].find((o) => o.type === 'chow');
+      if (chow) out.push({ t: 'c', s, r: { type: 'chow', using: [9998, 9999] } as ClaimResponse });
+      if (!ph.options[s].some((o) => o.type === 'kong')) out.push({ t: 'c', s, r: { type: 'kong' } });
+    }
     const idle = [...Array(n).keys()].filter((s) => !ph.options[s]);
     for (const s of idle) out.push({ t: 'c', s, r: { type: 'pass' } }, { t: 'c', s, r: { type: 'win' } });
     out.push({ t: 'd', s: ph.discarder, id: someoneHolding(ph.discarder) });
@@ -240,7 +274,7 @@ export function soakMatch(variation: string, seed: number, opt: { length?: GameL
         expect(copy, `${where(h)}: JSON round trip`).toEqual(g.state);
         g.state = copy;
       }
-      if (opt.illegal && rng.next() < 0.15) {
+      if (opt.illegal && rng.next() < (g.state.phase.kind === 'turn' || g.state.phase.kind === 'claims' ? 0.15 : 0.6)) {
         for (const bad of illegalActions(g, rng)) {
           const before = structuredClone(g.state);
           let accepted = false;
@@ -317,7 +351,7 @@ describe('soak: random house rules and table options together, every format', ()
   for (const v of VARS) {
     it(`${v.id}`, () => {
       for (let i = 0; i < N; i++) {
-        const seed = 9001 + i * 6151;
+        const seed = Number(process.env.SOAK_SEED ?? 9001) + i * 6151;
         // Quick by default (single hands); SOAK_N plays any format.
         const length: GameLength | undefined = N === 1 ? 'oneHand' : undefined;
         const m = soakMatch(v.id, seed, { length, illegal: true, json: true });
@@ -329,7 +363,7 @@ describe('soak: random house rules and table options together, every format', ()
 
 describe('soak: the same seed and choices replay the same match', () => {
   it('two runs of a match agree hand for hand', () => {
-    for (const [id, length] of [['india', 'oneHand'], ['sanma', 'oneHand']] as const) {
+    for (const [id, length] of [['sanma', 'oneHand'], ['hongkong', 'oneHand']] as const) {
       const a = soakMatch(id, 4711, { length });
       const b = soakMatch(id, 4711, { length });
       expect(b.hands).toEqual(a.hands);
