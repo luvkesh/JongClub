@@ -392,7 +392,15 @@ const T_KEY = () => accountKey('jongclub.tournament.v1');
 export function loadTournament(): TournamentState | null {
   try {
     const raw = localStorage.getItem(T_KEY());
-    return raw ? (JSON.parse(raw) as TournamentState) : null;
+    const t = raw ? (JSON.parse(raw) as TournamentState) : null;
+    // A tournament from an older build (a format that has gone) or a damaged save is not loaded:
+    // it broke the Tournaments, Play and Seasons screens.
+    const arr = (x: unknown) => Array.isArray(x);
+    const ok =
+      !!t && typeof t === 'object' && typeof t.id === 'string' && typeof t.name === 'string' && typeof t.variation === 'string' && Object.prototype.hasOwnProperty.call(FORMATS, t.formatId) && Object.prototype.hasOwnProperty.call(GAME_LENGTHS, t.length) &&
+      arr(t.entrants) && t.entrants.length > 0 && t.entrants.every((e) => !!e && typeof e === 'object' && typeof e.name === 'string' && typeof e.points === 'number' && arr(e.placements)) &&
+      typeof t.swissRounds === 'number' && typeof t.roundsPlayed === 'number' && (t.current === null || arr(t.current)) && arr(t.pending) && arr(t.history);
+    return ok ? t : null;
   } catch {
     return null;
   }

@@ -61,7 +61,14 @@ export function loadDrills(): DrillState {
   const base = emptyState();
   if (!s || typeof s !== 'object') return base;
   const obj = (x: unknown) => !!x && typeof x === 'object' && !Array.isArray(x);
-  return { items: obj(s.items) ? s.items! : base.items, skills: obj(s.skills) ? s.skills! : base.skills, days: obj(s.days) ? s.days! : base.days };
+  // Entries of the wrong shape are dropped: a skill without its answer list threw on the next answer.
+  const num = (x: unknown) => typeof x === 'number' && Number.isFinite(x);
+  const keep = <T>(rec: unknown, ok: (x: Record<string, unknown>) => boolean) => (obj(rec) ? Object.fromEntries(Object.entries(rec as object).filter(([, v]) => obj(v) && ok(v))) : {}) as Record<string, T>;
+  return {
+    items: keep<ScheduledDrill>(s.items, (x) => typeof x.type === 'string' && typeof x.variation === 'string' && num(x.seed) && num(x.box) && typeof x.due === 'string'),
+    skills: keep<SkillRecord>(s.skills, (x) => num(x.right) && num(x.total) && Array.isArray(x.recent)),
+    days: keep<DayRecord>(s.days, (x) => num(x.sets) && num(x.right) && num(x.total) && num(x.points)),
+  };
 }
 
 export function saveDrills(s: DrillState) {

@@ -1,0 +1,60 @@
+// QA Dec 22, round 2 (b10): persistence. Damaged, old-shape and blocked saves, and two tabs at once.
+import { beforeEach, describe, expect, it } from 'vitest';
+
+const store = new Map<string, string>();
+(globalThis as { localStorage?: unknown }).localStorage = {
+  getItem: (k: string) => store.get(k) ?? null,
+  setItem: (k: string, v: string) => void store.set(k, String(v)),
+  removeItem: (k: string) => void store.delete(k),
+};
+
+const { loadReplays, saveReplay, renameMe } = await import('../src/net/replay');
+const { loadTournament } = await import('../src/ui/compete');
+const { loadLadder, sortLadder, recordLadder, LADDER_KEY } = await import('../src/club/ladder');
+const { loadDrills, recordAnswer, dueItems, accuracy } = await import('../src/learn/drillSchedule');
+
+beforeEach(() => store.clear());
+
+const replay = (id: string) => ({ id, date: '2026-12-01T00:00:00Z', config: { variation: 'india', name: 'T' }, names: ['Me', 'A', 'B', 'C'], me: 0, matchSeed: 1, hands: [[]], finalScores: [0, 0, 0, 0], placement: 1, mode: 'ai' });
+
+describe('saved replays', () => {
+  it('a damaged entry is dropped instead of breaking the Profile screen, new saves and sign-in', () => {
+    store.set('jongclub.replays.v1', JSON.stringify([null, 5, { id: 'old' }, { id: 'x', config: null }, replay('ok')]));
+    const all = loadReplays();
+    expect(all.map((r) => r.id)).toEqual(['ok']);
+    expect(() => renameMe('Me', 'Kim')).not.toThrow();
+    expect(() => saveReplay(replay('new') as never)).not.toThrow();
+    expect(loadReplays().map((r) => r.id)).toEqual(['new', 'ok']);
+  });
+});
+
+describe('a saved tournament', () => {
+  it('from an older build (unknown format) or damaged is not loaded', () => {
+    for (const bad of [{ id: 't', formatId: 'gone', entrants: [] }, { id: 't', formatId: 'quick' }, 5, [], 'x'])
+      store.set('jongclub.tournament.v1', JSON.stringify(bad)), expect(loadTournament()).toBeNull();
+  });
+});
+
+describe('cumulative leaderboard', () => {
+  it('damaged rows are dropped, so the Club screen and the next match still work', () => {
+    store.set(LADDER_KEY, JSON.stringify([null, { name: 5 }, { points: 3 }, { name: 'Ann', points: 'x', matches: 1, wins: 0, byVariation: null, last: '' }, { name: 'Bo', points: 10, matches: 1, wins: 1, byVariation: {}, last: '' }]));
+    const rows = loadLadder();
+    expect(() => sortLadder(rows)).not.toThrow();
+    expect(rows.map((r) => r.name)).toEqual(['Ann', 'Bo']);
+    expect(rows[0].points).toBe(0);
+    const out = recordLadder({ variation: 'india', seats: [{ name: 'Ann', score: 30 }, { name: 'Bo', score: 20 }], startingScore: 25 }, 'Ann');
+    expect(out.points).toBe(5);
+    expect(Number.isFinite(out.rows[1].points)).toBe(true);
+  });
+});
+
+describe('drill schedule', () => {
+  it('damaged skills and items are dropped instead of throwing on the next answer', () => {
+    store.set('jongclub.drills.v1', JSON.stringify({ items: { a: null, b: { type: 'x', due: 5 }, c: { type: 'wait', seed: 1, variation: 'india', box: 1, due: '2026-12-01' } }, skills: { wait: { right: 1, total: 2 }, discard: 7 }, days: { d: null } }));
+    const s = loadDrills();
+    expect(() => recordAnswer(s, { type: 'wait' as never, seed: 1, variation: 'india' }, true, '2026-12-22')).not.toThrow();
+    expect(() => recordAnswer(s, { type: 'discard' as never, seed: 2, variation: 'india' }, false, '2026-12-22')).not.toThrow();
+    expect(() => dueItems(s, '2026-12-22')).not.toThrow();
+    expect(accuracy(s, 'wait' as never)).not.toBeNaN();
+  });
+});
