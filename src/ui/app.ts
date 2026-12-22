@@ -120,7 +120,7 @@ export class App {
     this.wireModal();
 
     try {
-      this.table = new TableRenderer(stage);
+      this.table = new TableRenderer(stage, this.settings.labels);
     } catch (e) {
       // No WebGL (switched off, or a blocked graphics driver): say so instead of a blank page.
       root.append(h('div', { class: 'card no-webgl', role: 'alert', style: { margin: '20vh auto', position: 'relative', zIndex: '99' } }, h('h3', {}, tr('The 3D table needs WebGL')), h('p', { class: 'muted' }, tr('Your browser has 3D graphics switched off or blocked. Turn on WebGL or hardware acceleration in its settings, or try another browser, then reload.'))));

@@ -127,6 +127,13 @@ function finishTexture(part: 'back' | 'body', setId: string) {
   const key = `${setId}:${part}`;
   let t = texCache.get(key);
   if (!t) {
+    // Only the equipped set's finishes are kept: another set's stay on the GPU otherwise, two more
+    // textures for every set tried on. (A material still showing one simply uploads it again.)
+    for (const [k, old] of texCache)
+      if (!k.startsWith(setId + ':')) {
+        old.dispose();
+        texCache.delete(k);
+      }
     t = new THREE.CanvasTexture(tileFinishCanvas(part));
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
