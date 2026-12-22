@@ -367,6 +367,13 @@ export function applyMatch(p: Profile, m: MatchSummary): Rewards {
     p.streak++;
     p.longestStreak = Math.max(p.longestStreak, p.streak);
   } else p.streak = 0;
+  // A practice table (hands open) pays no Jong Points, so it must not move the weekly challenges
+  // (play 5, win 3, win 10 hands) that pay them either: its counts are added to the week's start.
+  if (m.practice) {
+    const base = econOf(p).week.base;
+    const add = { games: 1, wins: m.placement === 1 ? 1 : 0, hands: m.handsWon };
+    for (const [k, n] of Object.entries(add)) if (typeof base[k] === 'number') base[k] += n;
+  }
   if (m.bestHand && (!p.bestHand || m.bestHand.points > p.bestHand.points)) p.bestHand = m.bestHand;
   const vs = (p.varStats[m.variation] ??= emptyVarStats());
   vs.games++;
