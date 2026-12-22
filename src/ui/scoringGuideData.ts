@@ -202,7 +202,15 @@ function classicGuide(p: RuleProfile, unit: string): Guide {
       L(hk ? 'Great Three Dragons' : 'Big Three Dragons', hk ? 8 : tr('Limit'), tr('Pungs of all three dragons')),
       L(hk ? 'Great Four Winds' : 'Big Four Winds', tr('Limit'), tr('Pungs of all four winds')),
       L('Four Concealed Pungs', tr('Limit'), tr('Four pungs from your own draws, none finished on a discard')),
-      ...(hk ? [L('All Terminals', tr('Limit'), tr('Only ones and nines')), L('Four Kongs', tr('Limit'), tr('Four kongs')), L('Nine Gates', tr('Limit'), tr('1-1-1-2-3-4-5-6-7-8-9-9-9 of one suit, nothing claimed, plus any tile of that suit, even a discard'))] : []),
+      ...(hk
+        ? [
+            L('All Terminals', tr('Limit'), tr('Only ones and nines')),
+            L('Four Kongs', tr('Limit'), tr('Four kongs')),
+            L('Nine Gates', tr('Limit'), tr('1-1-1-2-3-4-5-6-7-8-9-9-9 of one suit, nothing claimed, plus any tile of that suit, even a discard')),
+            L('Blessing of Heaven', tr('Limit'), tr('The dealer wins on the deal')),
+            L('Blessing of Earth', tr('Limit'), tr('Won on the dealer’s first discard')),
+          ]
+        : []),
     ],
   });
   return {
@@ -296,6 +304,8 @@ function taiwaneseGuide(p: RuleProfile, unit: string): Guide {
         L('Last tile self-draw', 1, tr('Won on the very last tile')),
         L('Win on replacement', 1, tr('Won on the replacement tile after a kong or flower')),
         L('Robbing the kong', 1, tr('Won on a tile another player added to a pung')),
+        L('Blessing of Heaven', 24, tr('The dealer wins on the deal')),
+        L('Blessing of Earth', 16, tr('Self-drawn on your first draw, before anyone calls')),
       ],
     },
     {

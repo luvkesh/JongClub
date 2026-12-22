@@ -51,6 +51,9 @@ export interface WinContext {
   winTileId?: number;
   /** Seat that threw (or was adding) the winning tile. */
   discarder?: number;
+  /** A win on a later tile, not one on the table now (the hand-score card's waits after a discard):
+   *  first-turn wins (heavenly, earthly, first draw) cannot apply, and the tile is one more taken. */
+  future?: boolean;
 }
 
 export interface WinEvaluation {
@@ -666,10 +669,10 @@ export class MahjongGame {
         wildsHeld: wilds.length,
         discarderIsDealer: win.discarder !== undefined && win.discarder === this.dealer,
         afterFlower: selfDrawn && !!this.state.afterFlower,
-        tilesTaken: (pl.tilesTaken ?? 0) + (selfDrawn ? 0 : 1),
-        heavenly: selfDrawn && seat === this.dealer && this.state.turnCount === 0 && this.state.callsMade === 0,
-        earthly: !selfDrawn && win.discarder === this.dealer && this.state.turnCount === 1 && this.state.callsMade === 0,
-        firstDraw: selfDrawn && seat !== this.dealer && pl.discards.length === 0 && this.state.callsMade === 0,
+        tilesTaken: (pl.tilesTaken ?? 0) + (selfDrawn && !win.future ? 0 : 1),
+        heavenly: !win.future && selfDrawn && seat === this.dealer && this.state.turnCount === 0 && this.state.callsMade === 0,
+        earthly: !win.future && !selfDrawn && win.discarder === this.dealer && this.state.turnCount === 1 && this.state.callsMade === 0,
+        firstDraw: !win.future && selfDrawn && seat !== this.dealer && pl.discards.length === 0 && this.state.callsMade === 0,
         dice: this.state.dice,
         card: this.state.cards?.[seat],
       });

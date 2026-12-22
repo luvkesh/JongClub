@@ -118,11 +118,12 @@ function discardWinAllowed(game: MahjongGame, seat: number, kind: number): boole
 }
 
 /** Scores of each tile a 13-tile hand waits on (the seat's hand as it is now). */
-export function waitScores(game: MahjongGame, seat: number, unseen = unseenCounts(game, seat)): WaitScore[] {
+export function waitScores(game: MahjongGame, seat: number, unseen = unseenCounts(game, seat), future = false): WaitScore[] {
   const out: WaitScore[] = [];
+  const ctx = { future };
   for (const k of shapeWaits(game, seat)) {
-    const ron = discardWinAllowed(game, seat, k) ? value(game, seat, game.evaluateWin(seat, k, false, true)?.score, false) : null;
-    const tsumo = value(game, seat, game.evaluateWin(seat, k, true, true)?.score, true);
+    const ron = discardWinAllowed(game, seat, k) ? value(game, seat, game.evaluateWin(seat, k, false, true, false, ctx)?.score, false) : null;
+    const tsumo = value(game, seat, game.evaluateWin(seat, k, true, true, false, ctx)?.score, true);
     if (ron || tsumo) out.push({ kind: k, ron, tsumo, left: k < KIND_COUNT ? (unseen[k] ?? 0) : 0 });
   }
   return out;
@@ -171,7 +172,8 @@ export function handNow(game: MahjongGame, seat: number, deep = true): HandNow {
       if (seen.has(t.kind)) return;
       seen.add(t.kind);
       const rest = pl.hand.filter((_, j) => j !== i);
-      const waits = withHand(game, seat, rest, () => waitScores(game, seat, unseen));
+      // The waits come after this discard: no first-turn win (heavenly hand) can follow it.
+      const waits = withHand(game, seat, rest, () => waitScores(game, seat, unseen, true));
       if (waits.length) options.push({ discard: t.kind, waits, best: bestOf(waits) });
     });
     if (options.length) return { state: 'discard', options: options.sort((a, b) => (b.best?.score.points ?? 0) - (a.best?.score.points ?? 0)) };
@@ -199,7 +201,7 @@ function reachOneSwap(game: MahjongGame, seat: number): { discard: number; draw:
       withHand(game, seat, hand, () => {
         if (!game.isTenpai(seat)) return;
         for (const w of shapeWaits(game, seat)) {
-          const v = (discardWinAllowed(game, seat, w) ? value(game, seat, game.evaluateWin(seat, w, false, true)?.score, false) : null) ?? value(game, seat, game.evaluateWin(seat, w, true, true)?.score, true);
+          const v = (discardWinAllowed(game, seat, w) ? value(game, seat, game.evaluateWin(seat, w, false, true, false, { future: true })?.score, false) : null) ?? value(game, seat, game.evaluateWin(seat, w, true, true, false, { future: true })?.score, true);
           if (v && (!best || v.score.points > best.value.score.points)) best = { discard: t.kind, draw: k, wait: w, value: v };
         }
       });

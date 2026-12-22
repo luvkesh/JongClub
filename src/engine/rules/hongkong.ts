@@ -41,6 +41,9 @@ export function hongKongScore(ctx: ScoringContext): HandScore {
   const items: ScoreItem[] = [];
   const add = (name: string, value: number, note?: string) => items.push({ name, value, note });
   const d = ctx.decomposition;
+  // Heavenly hand (dealer wins on the deal) and earthly hand (won on the dealer's first discard) are limits.
+  if (ctx.heavenly) return limit('Blessing of Heaven', ctx);
+  if (ctx.earthly) return limit('Blessing of Earth', ctx);
   if (d.shape === 'thirteenOrphans') return limit('Thirteen Orphans', ctx);
 
   type S = { type: 'pung' | 'chow' | 'kong'; kind: number; concealed: boolean };
