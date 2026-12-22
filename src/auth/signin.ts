@@ -153,6 +153,25 @@ export function signInScreen(opts: Opts): HTMLElement {
 }
 
 /**
+ * Hold the keyboard in a sign-in screen just added to the page: everything else
+ * on the page is inert (Tab can't reach the dialog behind), focus moves into the
+ * screen, and the returned function gives the page and focus back.
+ */
+export function holdFocus(screen: HTMLElement): () => void {
+  const back = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const held = [...document.body.children].filter((el): el is HTMLElement => el !== screen && el instanceof HTMLElement && !el.inert);
+  for (const el of held) el.inert = true;
+  screen.querySelector<HTMLElement>('button:not(:disabled), input, select, [tabindex]')?.focus({ preventScroll: true });
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    for (const el of held) el.inert = false;
+    if (back?.isConnected && !back.closest('[inert], [hidden]')) back.focus({ preventScroll: true });
+  };
+}
+
+/**
  * Before the club opens: use the saved account, or let a first visit in as a
  * guest. Newcomers play first; sign-in is offered later (prompt.ts) once
  * there is something worth keeping, and is always in Settings.
@@ -176,11 +195,14 @@ export function accountField(): HTMLElement {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || !screen.isConnected) return;
       e.preventDefault();
+      // Only this screen closes: Settings' own Escape listener must not hear it once the screen is gone.
+      e.stopPropagation();
       close();
     };
     const close = () => {
       document.removeEventListener('keydown', onKey, true);
       screen.remove();
+      release();
     };
     const screen = signInScreen({
       onCancel: close,
@@ -191,6 +213,7 @@ export function accountField(): HTMLElement {
       },
     });
     document.body.append(screen);
+    const release = holdFocus(screen);
     document.addEventListener('keydown', onKey, true);
   };
   return h(
