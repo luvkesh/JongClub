@@ -49,6 +49,19 @@ const [url, variation = 'india'] = process.argv.slice(2);
   };
 
   // 1. keys behind More options
+  if (process.env.ONLY4) {
+    await start();
+    await until((s) => s.summary, 'summary', 3000);
+    await page.keyboard.press('?');
+    await page.waitForTimeout(500);
+    console.log('open?', await page.evaluate(() => [!!document.querySelector('.overlay.table-sheet:not([hidden]) .keys-sheet'), document.activeElement?.className]));
+    await page.evaluate(() => { document.activeElement?.blur(); document.querySelector('.hand-result .btn.primary')?.focus(); });
+    console.log('focus', await page.evaluate(() => [document.activeElement?.className, document.activeElement?.textContent]));
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+    console.log('4. after Esc open?', await page.evaluate(() => !!document.querySelector('.overlay.table-sheet:not([hidden]) .keys-sheet')));
+    return browser.close();
+  }
   await start();
   let s = await until((s) => s.mine && /Draw a tile/.test(s.acts), 'draw');
   await page.evaluate(() => document.querySelector('[aria-label="More options"]').click());
