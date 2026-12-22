@@ -789,7 +789,8 @@ export class MahjongGame {
         }
         seen.add(t.kind);
         c[t.kind]--;
-        if (shanten(c, pl.melds.length, this.shapesFor(seat)) === 0) out.riichiDiscards.push(t.id);
+        // Ready, with a tile left to wait on (not only the fifth copy of a kind held four times).
+        if (shanten(c, pl.melds.length, this.shapesFor(seat)) === 0 && waits(c, pl.melds.length, this.shapesFor(seat), this.meldShapes(seat)).length) out.riichiDiscards.push(t.id);
         c[t.kind]++;
       }
     }
@@ -1824,12 +1825,20 @@ export class MahjongGame {
     this.matchOver = over;
     // Money still waiting at the end (riichi sticks, a goulash pot, a club-card bank, India buy money)
     // goes to the leader, before any placement bonus is paid.
-    if (over) this.payLeftoverPot();
-    if (over && this.profile.matchEnd) {
+    if (over) this.settleMatchEnd();
+    return over;
+  }
+
+  /**
+   * The match is over (at its natural end, or early by the clock or a hand limit): money still in the
+   * bank goes to first place, then the rule set's placement bonus (Riichi tournament uma) is paid.
+   */
+  settleMatchEnd() {
+    this.payLeftoverPot();
+    if (this.profile.matchEnd) {
       const uma = this.profile.matchEnd(this.players.map((p) => p.score));
       this.players.forEach((p, i) => (p.score += uma[i] ?? 0));
     }
-    return over;
   }
 }
 

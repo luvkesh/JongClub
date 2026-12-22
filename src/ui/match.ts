@@ -2516,8 +2516,9 @@ export class MatchController {
       await this.showHandResult(ph.result, over, label);
       if (this.aborted) return;
       this.game.advance();
-      // A match ended by the clock or a hand limit: money still in the bank goes to first place too.
-      if (over && !this.game.matchOver) this.game.payLeftoverPot();
+      // A match ended by the clock or a hand limit: money still in the bank goes to first place too,
+      // and a placement bonus (Riichi tournament uma) is paid as at a natural end.
+      if (over && !this.game.matchOver) this.game.settleMatchEnd();
       if (over) break;
     }
     if (!this.aborted) this.finish();
