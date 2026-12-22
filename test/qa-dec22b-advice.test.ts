@@ -7,11 +7,15 @@ import { buildProfile } from '../src/club/sim';
 import { evaluateDiscards, handWilds, shantenWith, unseenCounts } from '../src/ai/evaluate';
 import { dangerMap, safetySentence } from '../src/ai/danger';
 import { targetReads } from '../src/ai/targets';
+import { pairsRoute } from '../src/ai/jongbot';
 import { shanten, waits, wildDecompositions, wildShanten, type ShapeRules, type WildShape } from '../src/engine/hand';
 import { fastShanten } from '../src/ai/fastShanten';
 import { DRAGON_JOKER, JOKER_KIND, KIND_COUNT, NUMBER_JOKER, WIND_JOKER, parseKinds, wildCovers } from '../src/engine/tiles';
 import { Rng } from '../src/engine/rng';
 import { setLang } from '../src/i18n';
+import { recordMatch } from './helpers/recordMatch';
+import { keyMoments } from '../src/ai/keyMoments';
+import { replayHand } from '../src/net/replay';
 
 /** Brute-force tile acceptance after discarding one `kind`: every kind, every copy unseen, full shanten. */
 function bruteUkeire(g: MahjongGame, seat: number, kind: number) {
@@ -230,5 +234,43 @@ describe('safety reads say who let the tile go (QA Dec 22b)', () => {
     const r = onTurn({ variation: 'riichi', hand: '1m 2m 3m 4p 5p 6p 7s 8s 9s Ew Ew Rd Rd Gd' });
     r.players[1].riichi = true;
     expect(targetReads(r, 0).find((x) => x.seat === 1)?.line).toMatch(/Tiles they discarded are safe/);
+  });
+});
+
+describe('key moments: a deal-in card only points at safe tiles you held (QA Dec 22b)', () => {
+  /** Did seat 0 hold (besides the tile thrown) a kind the winner had discarded, as the tile went out? */
+  const heldGenbutsu = (rec: ReturnType<typeof recordMatch>, hand: number, step: number, winner: number) => {
+    const st = replayHand(rec, hand).steps[step];
+    const a = st.action as { t: string; id?: number };
+    const before = st.before!;
+    const mine = before.players[0].hand.filter((t) => t.id !== a.id).map((t) => t.kind);
+    return mine.some((k) => before.players[winner].discardKinds.includes(k));
+  };
+  it('Riichi: no "a tile they had thrown would have been safer" when you held none', () => {
+    setLang('en');
+    for (const seed of [1, 10]) {
+      const rec = recordMatch('riichi', seed, 'eastRound', 'beginner');
+      const m = keyMoments(rec)!.find((x) => x.kind === 'dealIn')!;
+      expect(m).toBeTruthy();
+      const winner = rec.names.findIndex((n) => m.line.startsWith(n + ' won'));
+      const held = heldGenbutsu(rec, m.hand, m.step, winner);
+      expect(m.line.includes('A tile they had already thrown would have been safer.'), `seed ${seed}: ${m.line}`).toBe(held);
+      expect(m.verdict).toBe(held ? 'mistake' : 'inaccuracy');
+      if (seed === 10) expect(held).toBe(false);
+    }
+  });
+});
+
+describe('JongBot names seven pairs as the table plays it (QA Dec 22b)', () => {
+  it('a no-chow (goulash) round: six pairs are a short road to seven pairs, not to sets', () => {
+    const g = onTurn({ variation: 'classic', hand: '1m 1m 2m 2m 3m 3m 5p 5p 6p 6p 7p 7p 9s Ew' });
+    const ew = parseKinds('Ew')[0];
+    // With chows the pairs make four runs: no need to name seven pairs.
+    expect(pairsRoute(g, 0, ew)).toBeNull();
+    // A goulash round reads no chows at all: only seven pairs is close.
+    const goulash: ShapeRules = { sevenPairs: true, thirteenOrphans: false, chows: false };
+    g.shapesFor = () => goulash;
+    expect(g.shapesFor(0).chows).toBe(false);
+    expect(pairsRoute(g, 0, ew)).toBe('seven pairs');
   });
 });
