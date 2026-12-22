@@ -524,7 +524,9 @@ function tableReads(game: MahjongGame, seat: number): TargetRead[] {
       continue;
     }
     if (r.riichi) {
-      out.push({ seat: r.seat, name: riichiName, kinds: [], line: tr('{who} has declared {riichi}. Tiles they discarded are safe against them.', { who, riichi: callWord(riichiName) }) });
+      // Their own discards are only sure-safe where furiten applies (not in Korean, say).
+      const line = game.profile.furiten ? tr('{who} has declared {riichi}. Tiles they discarded are safe against them.', { who, riichi: callWord(riichiName) }) : tr('{who} has declared {riichi}.', { who, riichi: callWord(riichiName) });
+      out.push({ seat: r.seat, name: riichiName, kinds: [], line });
       continue;
     }
     if (r.pungHand && r.openMelds >= 3) out.push({ seat: r.seat, name: 'All Pungs', kinds: [], line: tr('{who} has only pungs showing: likely All Pungs. A pair you break up is safer than a single honour.', { who }) });

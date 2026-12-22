@@ -102,9 +102,11 @@ export function pairsRoute(game: MahjongGame, seat: number, kind: number): strin
   const c = game.naturalCounts(pl.hand);
   if (!c[kind]) return null;
   c[kind]--;
-  let best = standardShanten(c, 0, rules.sets ?? 4);
+  // As the table plays it: no chows in a goulash round, four of a kind as two pairs where allowed.
+  let best = rules.standard === false ? 99 : standardShanten(c, 0, rules.sets ?? 4, rules.chows !== false);
   let name: string | null = null;
-  if (rules.sevenPairs && sevenPairsShanten(c) < best) (best = sevenPairsShanten(c)), (name = 'seven pairs');
+  const sp7 = sevenPairsShanten(c, rules.sevenPairsQuads);
+  if (rules.sevenPairs && sp7 < best) (best = sp7), (name = 'seven pairs');
   for (const sp of rules.special ?? [])
     if (sp.pairs) {
       const s = sp.shanten(c, 0);

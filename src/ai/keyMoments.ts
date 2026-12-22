@@ -58,6 +58,12 @@ function threatsNow(g: MahjongGame, me: number): string[] {
   });
 }
 
+/** For each opponent: did you hold a tile they had thrown themselves (other than `gone`, the one going out)? */
+function heldTheirs(g: MahjongGame, me: number, gone: number): boolean[] {
+  const hand = g.players[me].hand.filter((t) => t.id !== gone).map((t) => t.kind);
+  return g.players.map((p, s) => s !== me && hand.some((k) => p.discardKinds.includes(k)));
+}
+
 /** A review's words for a card: without its opening word of praise, and short. */
 function cardLine(r: DecisionReview): string {
   const text = r.opener && r.explanation.startsWith(r.opener) ? r.explanation.slice(r.opener.length).trim() : r.explanation;
@@ -74,9 +80,9 @@ export function* keyMomentScan(rec: ReplayRecord): Generator<void, KeyMoment[] |
   if (me < 0 || !rec.hands.length) return null;
   const discards: Seen[] = [];
   const claims: Seen[] = [];
-  const dealIns: { hand: number; step: number; tile: number; winner: number; points: number; threat: string }[] = [];
+  const dealIns: { hand: number; step: number; tile: number; winner: number; points: number; threat: string; safe: boolean }[] = [];
   /** Your latest discard this hand, with how each opponent looked when it went out. */
-  let lastMine: { step: number; tile: number; threats: string[] } | null = null;
+  let lastMine: { step: number; tile: number; threats: string[]; safe: boolean[] } | null = null;
   let reviewed = 0;
   let failed = 0;
   for (const ev of walkMatch(rec)) {
@@ -90,12 +96,12 @@ export function* keyMomentScan(rec: ReplayRecord): Generator<void, KeyMoment[] |
           const tile = g.players[me].hand.find((t) => t.id === a.id)?.kind;
           const copy = snapshot(g);
           discards.push({ hand: ev.hand, step, review: reviewDiscard(copy, me, a.id), tile });
-          if (tile !== undefined) lastMine = { step, tile, threats: threatsNow(g, me) };
+          if (tile !== undefined) lastMine = { step, tile, threats: threatsNow(g, me), safe: heldTheirs(g, me, a.id) };
           reviewed++;
         } else if (a.t === 'k' || a.t === 'n') {
           // An added kong can be robbed, and a North set aside won on, like a discard: the deal-in card
           // then points at this step, not at the discard before it.
-          lastMine = { step, tile: a.t === 'k' ? a.k : (g.profile.nukiDora ?? -1), threats: threatsNow(g, me) };
+          lastMine = { step, tile: a.t === 'k' ? a.k : (g.profile.nukiDora ?? -1), threats: threatsNow(g, me), safe: heldTheirs(g, me, -1) };
         } else if (a.t === 'c' && g.state.phase.kind === 'claims') {
           const opts = g.state.phase.options[me] ?? [];
           if (opts.length) {
@@ -109,7 +115,7 @@ export function* keyMomentScan(rec: ReplayRecord): Generator<void, KeyMoment[] |
       yield;
     }
     if (ev.type === 'end' && ev.result?.type === 'win' && ev.result.discarder === me && ev.result.winner !== undefined && ev.result.winner !== me && lastMine) {
-      dealIns.push({ hand: ev.hand, step: lastMine.step, tile: ev.result.winTile?.kind ?? lastMine.tile, winner: ev.result.winner, points: ev.result.score?.points ?? 0, threat: lastMine.threats[ev.result.winner] ?? '' });
+      dealIns.push({ hand: ev.hand, step: lastMine.step, tile: ev.result.winTile?.kind ?? lastMine.tile, winner: ev.result.winner, points: ev.result.score?.points ?? 0, threat: lastMine.threats[ev.result.winner] ?? '', safe: !!lastMine.safe[ev.result.winner] });
     }
   }
   if (!reviewed || failed > reviewed) return null;
@@ -129,8 +135,9 @@ export function* keyMomentScan(rec: ReplayRecord): Generator<void, KeyMoment[] |
     out.push({ kind: 'missedWin', title: tr('A win you let pass'), line: cardLine(missedWin.review), verdict: 'blunder', hand: missedWin.hand, step: missedWin.step, tile: missedWin.tile });
   } else if (dealIn) {
     const who = rec.names[dealIn.winner] ?? tr('An opponent');
-    const why = dealIn.threat ? sentences(dealIn.threat, tr('A tile they had already thrown would have been safer.')) : tr('{name} didn’t look close yet, so that one was hard to see coming.', { name: who });
-    out.push({ kind: 'dealIn', title: dealIn.threat ? tr('A dangerous deal-in') : tr('The tile that was won on'), line: sentences(tr('{name} won on your {tile}.', { name: who, tile: tileLabel(dealIn.tile) }), why), verdict: dealIn.threat ? 'mistake' : 'inaccuracy', hand: dealIn.hand, step: dealIn.step, tile: dealIn.tile });
+    // "A tile they had thrown would have been safer" only when you held one: otherwise there was no such tile.
+    const why = dealIn.threat ? sentences(dealIn.threat, dealIn.safe ? tr('A tile they had already thrown would have been safer.') : '') : tr('{name} didn’t look close yet, so that one was hard to see coming.', { name: who });
+    out.push({ kind: 'dealIn', title: dealIn.threat ? tr('A dangerous deal-in') : tr('The tile that was won on'), line: sentences(tr('{name} won on your {tile}.', { name: who, tile: tileLabel(dealIn.tile) }), why), verdict: dealIn.threat && dealIn.safe ? 'mistake' : 'inaccuracy', hand: dealIn.hand, step: dealIn.step, tile: dealIn.tile });
   } else if (missedClaim) {
     out.push({ kind: 'missedClaim', title: tr('A call you missed'), line: cardLine(missedClaim.review), verdict: missedClaim.review.verdict, hand: missedClaim.hand, step: missedClaim.step, tile: missedClaim.tile });
   }
