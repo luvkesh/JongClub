@@ -9,6 +9,10 @@ import { tr } from '../i18n';
 
 const KEY = 'jongclub.lastTable.v1';
 
+/** An ordinary AI table, the kind Quick Start replays and the Play set-up opens on: not a daily, lesson,
+ *  guided, tournament, ranked or live game. */
+export const isOrdinaryAiTable = (opts: { tag?: string; link?: unknown; mode?: string }) => !opts.tag && !opts.link && (!opts.mode || opts.mode === 'ai' || opts.mode === 'casual');
+
 export function rememberTable(cfg: TableConfig) {
   try {
     localStorage.setItem(KEY, JSON.stringify(cfg));
