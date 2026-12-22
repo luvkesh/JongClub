@@ -117,6 +117,10 @@ export class MahjongGame {
   }
 
   private emit(e: GameEvent) {
+    // A call's meld can still grow (an added kong) or give up a joker, so the log keeps
+    // a copy as it was called: history must not change under it (a saved or sent table
+    // would disagree with the live one).
+    if (e.type === 'call') e = { ...e, meld: structuredClone(e.meld) };
     this.state.log.push(e);
     for (const fn of this.listeners) fn(e, this.state);
   }
