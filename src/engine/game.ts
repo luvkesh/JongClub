@@ -521,7 +521,8 @@ export class MahjongGame {
     if (this.profile.card) return this.profile.card.distance(pl.hand, pl.melds) === 1;
     if (this.profile.big) return bigDistance(this.profile.big, pl.hand.map((t) => t.kind), this.bigMelds(seat), this.bigCtx(seat)) === 1;
     if (this.profile.wilds) return wildShanten(this.concealedCounts(seat), this.wildsIn(pl.hand), pl.melds.length, this.shapesFor(seat)) === 0;
-    return shanten(this.concealedCounts(seat), pl.melds.length, this.shapesFor(seat)) === 0;
+    // A hand whose only wait is a tile it already holds all four of can never win: not ready.
+    return shanten(this.concealedCounts(seat), pl.melds.length, this.shapesFor(seat)) === 0 && this.waitsOf(seat).length > 0;
   }
 
   /** Wild kinds among these tiles (empty unless the profile plays Asian jokers). */
@@ -787,7 +788,8 @@ export class MahjongGame {
         }
         seen.add(t.kind);
         c[t.kind]--;
-        if (shanten(c, pl.melds.length, this.shapesFor(seat)) === 0) out.riichiDiscards.push(t.id);
+        // Ready, with a tile left to wait on (not only the fifth copy of a kind held four times).
+        if (shanten(c, pl.melds.length, this.shapesFor(seat)) === 0 && waits(c, pl.melds.length, this.shapesFor(seat), this.meldShapes(seat)).length) out.riichiDiscards.push(t.id);
         c[t.kind]++;
       }
     }
@@ -1819,12 +1821,20 @@ export class MahjongGame {
     this.matchOver = over;
     // Money still waiting at the end (riichi sticks, a goulash pot, a club-card bank, India buy money)
     // goes to the leader, before any placement bonus is paid.
-    if (over) this.payLeftoverPot();
-    if (over && this.profile.matchEnd) {
+    if (over) this.settleMatchEnd();
+    return over;
+  }
+
+  /**
+   * The match is over (at its natural end, or early by the clock or a hand limit): money still in the
+   * bank goes to first place, then the rule set's placement bonus (Riichi tournament uma) is paid.
+   */
+  settleMatchEnd() {
+    this.payLeftoverPot();
+    if (this.profile.matchEnd) {
       const uma = this.profile.matchEnd(this.players.map((p) => p.score));
       this.players.forEach((p, i) => (p.score += uma[i] ?? 0));
     }
-    return over;
   }
 }
 
