@@ -14,7 +14,7 @@ import type { RuleProfile } from '../engine/rules/types';
 import { parseKinds, toCounts } from '../engine/tiles';
 import { scoreLine, tr, trn } from '../i18n';
 import { clear, h, tileImg } from './dom';
-import { anatomy, guideFor, pictureFor, specialShapes, type GuideLine } from './scoringGuideData';
+import { anatomy, guideFor, guideMarks, pictureFor, specialShapes, type GuideLine } from './scoringGuideData';
 import './scoringGuide.css';
 
 /** The rule book icon on the HUD button: an open book with ruled pages. */
@@ -96,7 +96,7 @@ export class ScoringGuide {
     if (!this.open) return;
     this.place();
     const s = this.state();
-    const marks = new Set(s.scored.map((n) => n.replace(/ × \d+$/, '')));
+    const marks = guideMarks(s.scored);
     for (const el of this.panel.querySelectorAll<HTMLElement>('[data-line]')) el.classList.toggle('hit', marks.has(el.dataset.line!));
     clear(this.live);
     if (!s.hand || s.profile.card) return;
