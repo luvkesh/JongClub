@@ -79,11 +79,11 @@ export const TABLE_OPTIONS: Row[] = [
   ['Matches', '场次', '場次', '対局数', 'المباريات', 'मुकाबले'],
   [
     'You are {rank} of {n}. Points are each match’s result over the starting score, added up; a first place counts as a win.',
-    '你排在 {n} 人中的第 {rank} 位。分数是每局高于起始分的结果累加；第一名算一胜。',
-    '你排在 {n} 人中的第 {rank} 位。分數是每局高於起始分的結果累加；第一名算一勝。',
-    '{n}人中{rank}位です。点は各対局の持ち点増減の合計、1位は勝利として数えます。',
-    'أنت في المرتبة {rank} من {n}. النقاط هي مجموع نتيجة كل مباراة فوق نقاط البداية، والمركز الأول يُحسب فوزًا.',
-    'आप {n} में से {rank} स्थान पर हैं। अंक हर मुकाबले के शुरुआती अंकों से ऊपर के परिणाम का योग हैं; पहला स्थान एक जीत गिना जाता है।',
+    '你在 {n} 人中排{rank}。分数是每局高于起始分的结果累加；第一名算一胜。',
+    '你在 {n} 人中排{rank}。分數是每局高於起始分的結果累加；第一名算一勝。',
+    '{n}人中{rank}です。点は各対局の持ち点増減の合計、1位は勝利として数えます。',
+    'أنت في {rank} من {n}. النقاط هي مجموع نتيجة كل مباراة فوق نقاط البداية، والمركز الأول يُحسب فوزًا.',
+    '{n} में से आपका स्थान: {rank}। अंक हर मुकाबले के शुरुआती अंकों से ऊपर के परिणाम का योग हैं; पहला स्थान एक जीत गिना जाता है।',
   ],
   [
     'Points are each match’s result over the starting score, added up; a first place counts as a win.',
@@ -95,11 +95,11 @@ export const TABLE_OPTIONS: Row[] = [
   ],
   [
     'Cumulative leaderboard: you are {rank} of {n} with {points} points over all your matches.',
-    '累计排行榜：你在 {n} 人中排第 {rank}，所有场次共 {points} 分。',
-    '累計排行榜：你在 {n} 人中排第 {rank}，所有場次共 {points} 分。',
-    '累計ランキング：全対局の合計{points}点で{n}人中{rank}位です。',
-    'لوحة الصدارة التراكمية: أنت في المرتبة {rank} من {n} بمجموع {points} نقطة عبر كل مبارياتك.',
-    'संचयी श्रेणी-तालिका: आप अपने सभी मुकाबलों के कुल {points} अंकों के साथ {n} में से {rank} स्थान पर हैं।',
+    '累计排行榜：你在 {n} 人中排{rank}，所有场次共 {points} 分。',
+    '累計排行榜：你在 {n} 人中排{rank}，所有場次共 {points} 分。',
+    '累計ランキング：全対局の合計{points}点で{n}人中{rank}です。',
+    'لوحة الصدارة التراكمية: أنت في {rank} من {n} بمجموع {points} نقطة عبر كل مبارياتك.',
+    'कुल लीडरबोर्ड: अपने सभी मुकाबलों के कुल {points} अंकों के साथ {n} में से आपका स्थान: {rank}।',
   ],
   // Results
   ['Team play: you and {partner} win, {mine} to {theirs}.', '组队：你和{partner}以 {mine} 比 {theirs} 获胜。', '組隊：你和{partner}以 {mine} 比 {theirs} 獲勝。', 'チーム戦：あなたと{partner}の勝ち、{mine}対{theirs}。', 'لعب جماعي: فزت أنت و{partner}، {mine} مقابل {theirs}.', 'टीम खेल: आप और {partner} {mine} बनाम {theirs} से जीते।'],
