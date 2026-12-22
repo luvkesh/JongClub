@@ -183,7 +183,10 @@ export class CastFigure {
       const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       const bent = list.map((mm) => {
         const std = mm as THREE.MeshStandardMaterial;
-        if (std.isMeshStandardMaterial) {
+        // The loaded model's materials are shared by every figure of this regular: tune them once
+        // (a second pass would see hair cards already made opaque and roughen them like skin).
+        if (std.isMeshStandardMaterial && !std.userData.castTuned) {
+          std.userData.castTuned = true;
           if (std.map) std.map.anisotropy = 8;
           const lens = std.transparent && !std.map?.name && std.opacity < 0.5;
           if (std.transparent && std.map && !/glass/i.test(std.name)) {

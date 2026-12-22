@@ -475,7 +475,13 @@ export class TableRenderer {
   onTileClick?: (id: number) => void;
   onHover?: (id: number | null) => void;
 
-  constructor(private container: HTMLElement) {
+  /**
+   * `labels`: the player's beginner-labels setting. The tiles' faces are drawn while the table is built,
+   * so it is needed before then: built with the wrong one, every face is drawn twice on startup and the
+   * faces kept on the device under the player's setting are dropped for the other one (faceStore.ts).
+   */
+  constructor(private container: HTMLElement, labels = true) {
+    this.labels = labels;
     // The regulars' sculpted models, where they exist: seats already showing a regular switch to theirs.
     void castModels().then((m) => {
       if (!Object.keys(m).length) return;
@@ -585,6 +591,11 @@ export class TableRenderer {
       }
     });
     this.renderer.domElement.addEventListener('webglcontextrestored', () => {
+      // The room's reflections live only on the GPU (a PMREM render target): three.js restores it
+      // empty, which leaves every polished tile, brass and lacquer surface black. Draw it again.
+      const env = this.scene.environment;
+      this.scene.environment = clubEnvironment(this.renderer);
+      env?.dispose();
       this.trimHandFaces(new Set(), faceDetail(), 0);
       this.resize();
       this.wake(500);
