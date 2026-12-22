@@ -6,7 +6,7 @@
 import { fmt, h } from '../ui/dom';
 import { activate, currentAccount, type Account } from './account';
 import { markAsked, markDeclined, loadNudge, nudgeAllowed } from './nudge';
-import { signInScreen } from './signin';
+import { holdFocus, signInScreen } from './signin';
 import './auth.css';
 import { tr } from '../i18n';
 
@@ -39,14 +39,15 @@ const COPY: Record<SignInReason, (pts?: number) => [string, string]> = {
 export function openSignIn(): Promise<boolean> {
   return new Promise((resolve) => {
     // Escape closes it like the other dialogs, and the page behind can't be tabbed into meanwhile.
-    const shell = document.getElementById('shell');
     const done = () => {
       document.removeEventListener('keydown', onKey, true);
-      if (shell) shell.inert = false;
+      release();
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || !screen.isConnected) return;
       e.preventDefault();
+      // A dialog behind (the results card) must not take this Escape as its own.
+      e.stopPropagation();
       done();
       screen.remove();
       resolve(false);
@@ -67,8 +68,8 @@ export function openSignIn(): Promise<boolean> {
       },
     });
     document.body.append(screen);
+    const release = holdFocus(screen);
     document.addEventListener('keydown', onKey, true);
-    if (shell) shell.inert = true;
   });
 }
 

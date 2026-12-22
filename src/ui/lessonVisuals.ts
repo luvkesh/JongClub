@@ -10,6 +10,7 @@ import { cardByName } from '../engine/rules/indiaCards';
 import { parseKinds } from '../engine/tiles';
 import { lt } from '../i18n/lessons';
 import { h, tileImg } from './dom';
+import { reduceMotionSetting } from '../render/tileAccess';
 import type { CardPic, Cell, DemoKind, HandPic, ListItem, TablePic } from './lessonKit';
 
 const tiles = (spec: string, labels: boolean, cls = '') => parseKinds(spec).map((k) => tileImg(k, cls, labels));
@@ -143,7 +144,8 @@ const SLOTS: Record<string, Pos[]> = {
   N: [[14, 64], [14, 72], [14, 80]],
 };
 const xy = ([x, y]: Pos): Keyframe => ({ left: `${x}%`, top: `${y}%` });
-const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Reduce motion in Settings counts as much as the device's own setting (CSS rules can't stop these script animations).
+const reduced = () => reduceMotionSetting() || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 /** One looping timeline: each element gets keyframes at times in seconds within a loop of `L` seconds. */
 function timeline(stage: HTMLElement, L: number) {
   const jobs: [Element, At[]][] = [];

@@ -15,7 +15,12 @@ function loadScript(src: string): Promise<void> {
       s.src = src;
       s.async = true;
       s.onload = () => resolve();
-      s.onerror = () => reject(new Error(tr('The sign-in service could not be reached. Check your connection and try again.')));
+      s.onerror = () => {
+        // Forget the failure, so "try again" really loads the script again.
+        loaded.delete(src);
+        s.remove();
+        reject(new Error(tr('The sign-in service could not be reached. Check your connection and try again.')));
+      };
       document.head.append(s);
     });
     loaded.set(src, p);

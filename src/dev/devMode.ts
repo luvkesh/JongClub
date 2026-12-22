@@ -21,7 +21,7 @@ export interface DevState {
 }
 
 const KEY = 'jongclub.dev.v1';
-const DEFAULTS: DevState = { enabled: LABS_PREVIEW, showHands: false, aiSpeed: 1, animSpeed: 1 };
+const DEFAULTS: DevState = { enabled: LABS_PREVIEW, showHands: false, aiSpeed: 1, animSpeed: 1, fps: false };
 
 function load(): DevState {
   try {

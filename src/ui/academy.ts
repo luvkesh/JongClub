@@ -10,6 +10,7 @@ import { versionLines } from './versions';
 import { matchLines } from './matchLines';
 import { placementLines } from '../progression/placement';
 import { clear, h, tileImg } from './dom';
+import { reduceMotionSetting } from '../render/tileAccess';
 import './lesson.css';
 
 import { S, Q, type Lesson, type LessonId, type Visual } from './lessonKit';
@@ -602,7 +603,7 @@ export function lessonPlayer(lesson: Lesson, opts: LessonPlayerOptions): HTMLEle
       const headBottom = head && /fixed|sticky/.test(getComputedStyle(head).position) ? head.getBoundingClientRect().bottom : 0;
       const top = Math.max(sc ? sc.getBoundingClientRect().top : 0, headBottom);
       const target = scroller.scrollTop + root.getBoundingClientRect().top - top - 12;
-      if (Math.abs(target - scroller.scrollTop) > 4) scroller.scrollTo({ top: Math.max(0, target), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      if (Math.abs(target - scroller.scrollTop) > 4) scroller.scrollTo({ top: Math.max(0, target), behavior: reduceMotionSetting() || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     });
   };
 
