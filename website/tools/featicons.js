@@ -10,13 +10,27 @@ const S = 300;
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, premultipliedAlpha: false });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.1;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.VSMShadowMap;
 const pmrem = new THREE.PMREMGenerator(renderer);
-const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+// A jeweller's window, not a bright room: a dark studio with a few hard, warm lamps, so polished gold shows deep
+// shadows beside bright highlights (an even room light is what made the gold look flat and pale).
+function studio() {
+  const sc = new THREE.Scene();
+  sc.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.MeshBasicMaterial({ color: '#4a4334', side: THREE.BackSide })));
+  const panel = (w, h, c, k, pos) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(...pos); m.lookAt(0, 0, 0); sc.add(m); };
+  panel(12, 9, '#fff1d6', 7, [-6, 9, 6]);      // the key soft box, high on the left
+  panel(1.2, 12, '#ffe2b0', 14, [9, 3, 2]);   // a tall amber strip on the right: the long streak down every curve
+  panel(1, 9, '#ffd9a0', 8, [-9, 2, -3]);     // a thin back strip for the rim
+  panel(3, 3, '#ffffff', 16, [2, 10, -6]);    // a hot top light for pin highlights
+  panel(16, 6, '#d8b070', 2.0, [0, -6, 6]);   // warm bounce from the wood below
+  return sc;
+}
+const env = pmrem.fromScene(studio(), 0.015).texture;
 
-const gold = (rough = 0.2, color = '#e0b45e') => new THREE.MeshPhysicalMaterial({ color, metalness: 1, roughness: rough, clearcoat: 0.4, clearcoatRoughness: 0.1, envMapIntensity: 1.3 });
+// deep, warm gold with a wet clearcoat: the lamps read as hard, bright highlights instead of a pale wash
+const gold = (rough = 0.2, color = '#f3c056') => new THREE.MeshPhysicalMaterial({ color, metalness: 1, roughness: rough * 0.75, clearcoat: 0.6, clearcoatRoughness: 0.05, envMapIntensity: 1.6 });
 const jade = () => new THREE.MeshPhysicalMaterial({ color: '#2c8a62', roughness: 0.15, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, transmission: 0.1, thickness: 0.4, envMapIntensity: 1.1, sheen: 0.3, sheenColor: new THREE.Color('#bfe8d2') });
 const lacquer = (c, r = 0.25) => new THREE.MeshPhysicalMaterial({ color: c, roughness: r, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08 });
 
@@ -24,12 +38,12 @@ function canvas(w, h) { const c = document.createElement('canvas'); c.width = w;
 function tex(c) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; return t; }
 
 function lights(scene) {
-  const key = new THREE.SpotLight('#fff0d8', 36, 0, 0.6, 0.9, 1.4);
+  const key = new THREE.SpotLight('#fff0d8', 30, 0, 0.6, 0.9, 1.4);
   key.position.set(-1.8, 3.2, 3.2); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 6; key.shadow.bias = -0.0004;
   scene.add(key, key.target);
   for (const sx of [-1, 1]) { const rim = new THREE.SpotLight('#ffc674', 22, 0, 0.6, 0.9, 1.4); rim.position.set(sx * 2.4, 1.8, -1.4); scene.add(rim, rim.target); }
-  const fill = new THREE.DirectionalLight('#ffe2bf', 0.8); fill.position.set(2.2, 0.6, 3); scene.add(fill);
-  scene.add(new THREE.HemisphereLight('#ffe9cc', '#0d1a12', 0.45));
+  const fill = new THREE.DirectionalLight('#ffe2bf', 0.5); fill.position.set(2.2, 0.6, 3); scene.add(fill);
+  scene.add(new THREE.HemisphereLight('#ffe9cc', '#0d1a12', 0.3));
 }
 
 /** The round stand every object sits on: a dark green top in a polished gold rim. */
@@ -38,7 +52,7 @@ function stand(root) {
   g.scale.set(0.86, 1, 0.86);
   const rim = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.06, 0.12, 96), gold(0.14));
   rim.position.y = -0.06;
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.02, 96), new THREE.MeshStandardMaterial({ color: '#06170f', roughness: 0.85, metalness: 0, envMapIntensity: 0.25 }));
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.02, 96), new THREE.MeshPhysicalMaterial({ color: '#082a1d', roughness: 1, metalness: 0, specularIntensity: 0, envMapIntensity: 0 }));
   top.position.y = 0.005;
   const lip = new THREE.Mesh(new THREE.TorusGeometry(0.975, 0.022, 16, 128), gold(0.12));
   lip.rotation.x = Math.PI / 2; lip.position.y = 0.012;

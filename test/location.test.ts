@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { applyLocation, nearestPlace, PLACES, placeOf, regionOfCountry } from '../src/club/location';
+import { applyLocation, countryFromTrace, fromIp, nearestPlace, PLACES, placeOf, regionOfCountry } from '../src/club/location';
 import { ROSTER } from '../src/club/roster';
+import locationSrc from '../src/club/location.ts?raw';
 
 describe('player location', () => {
   it('knows the country of every club member’s city', () => {
@@ -22,5 +23,17 @@ describe('player location', () => {
   it('lists each city once', () => {
     const seen = new Set(PLACES.map((p) => p[0]));
     expect(seen.size).toBe(PLACES.length);
+  });
+  it('reads the country from the host’s own trace, and nothing else', () => {
+    expect(countryFromTrace('fl=1\nh=jongclub.chacklate.com\nip=203.0.113.9\nloc=IN\ntls=TLSv1.3\n')).toBe('IN');
+    expect(countryFromTrace('loc=XX\n')).toBeNull();
+    expect(countryFromTrace('loc=T1\n')).toBeNull();
+    expect(countryFromTrace('h=example\n')).toBeNull();
+  });
+  it('asks no lookup service off the game’s own addresses', async () => {
+    expect(await fromIp()).toBeNull();
+  });
+  it('sends nobody’s address to a third-party lookup service', () => {
+    expect(locationSrc).not.toMatch(/ipapi\.co|ipwho\.is|ipinfo|geoip|ip-api/i);
   });
 });

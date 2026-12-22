@@ -101,9 +101,10 @@ function showHintOnce(root: HTMLElement) {
     let shown = 0;
     const wait = () => {
       if (!hint.isConnected || hint.classList.contains('gone')) return;
-      const opening = !!document.querySelector('.opening');
-      hint.style.display = opening ? 'none' : '';
-      if (!opening) shown += 500;
+      // Nor over a call or round toast (on a sideways phone it hid "Play begins" and the Charleston's instructions).
+      const busy = !!document.querySelector('.opening, .hud .toast.show');
+      hint.style.display = busy ? 'none' : '';
+      if (!busy) shown += 500;
       if (shown >= 6500) done();
       else window.setTimeout(wait, 500);
     };

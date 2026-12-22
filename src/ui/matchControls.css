@@ -166,13 +166,16 @@ body.with-console #hud { right: var(--console-w, 0px); }
   /* Under 430 px the emblem gives its 40 px to the round's name, so "East Round" and the wall count read in full
      beside the four round buttons. */
   @media (max-width: 430px) { .hud.mode-phone .round-badge .round-emblem { display: none; } }
+  /* Under 430 px the full screen button takes the music button's place, so the header keeps the same number of
+     buttons and "East Round" still reads in full (Music stays in More). */
+  @media (max-width: 430px) { .hud.mode-phone .hud-tools:has(> .fs-btn) > .music-btn { display: none !important; } }
   /* At 360 px that is still short ("85 tiles lef"): the music button leaves the header (Music stays in More). */
   @media (max-width: 380px) { .hud.mode-phone .hud-tools > .music-btn { display: none !important; } }
   /* The round pill ("East round: Passport") wraps rather than ending in "…"; it must not clip either, or its
      touch ring (::after, below) is cut back to the 18 px pill. */
   .hud.mode-phone .round-extra > .round-pill { white-space: normal; text-overflow: clip; overflow: visible; overflow-wrap: anywhere; line-height: 1.25; }
   .hud.mode-phone .hud-tools { flex: none; gap: 5px; }
-  .hud.mode-phone .hud-tools > :not(.guide-btn):not(.music-btn):not(.more-btn):not(:last-child) { display: none !important; }
+  .hud.mode-phone .hud-tools > :not(.guide-btn):not(.music-btn):not(.fs-btn):not(.more-btn):not(:last-child) { display: none !important; }
   .hud.mode-phone .hud-tools .icon-btn { width: 34px; height: 34px; border-color: var(--line-strong); }
   .hud.mode-phone .hud-tools .icon-btn svg { width: 19px; height: 19px; }
   /* Plates and the last-discard chip start under the header plate (placeDock sets --head-b). */

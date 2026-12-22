@@ -341,9 +341,9 @@ function sparkline(values: number[]) {
 // ================================================================ location
 
 /**
- * Country and city for the leaderboards: found from the IP address (or the
- * time zone when that's blocked), made precise with the device's location
- * on request, or picked by hand.
+ * Country and city for the leaderboards: guessed from the time zone and the
+ * country the game's own host sees the connection come from (no third-party
+ * lookup), made precise with the device's location on request, or picked by hand.
  */
 function locationPicker(ctx: AppCtx) {
   const p = ctx.profile;

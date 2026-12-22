@@ -1,7 +1,8 @@
-// Where the player is, for city and country leaderboards. The IP address
-// gives a first guess, the device's location (GPS) a precise one when the
-// player allows it, and the time zone is the fallback when neither is
-// reachable. Nothing leaves the device but the IP lookup itself.
+// Where the player is, for city and country leaderboards. The time zone gives
+// a first guess, the game's own host (Cloudflare, which already serves the
+// page) names the country the connection comes from, and the device's location
+// (GPS) gives a precise one when the player allows it. No third-party lookup
+// service is asked, and the GPS position never leaves the device.
 
 import type { Region } from './roster';
 
@@ -113,32 +114,35 @@ export function fromTimeZone(): Located | null {
 
 const withTimeout = <T>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
 
-/** City and country from the IP address. Null when the lookup is blocked or fails. */
+/** The game's own addresses, served by Cloudflare, whose /cdn-cgi/trace names the visitor's country. */
+const OWN_HOSTS = /(^|\.)chacklate\.com$|(^|\.)jongclub(-beta)?\.pages\.dev$/;
+
+/** The two-letter country in a /cdn-cgi/trace answer; null for none, Tor (T1) or unknown (XX). */
+export function countryFromTrace(text: string): string | null {
+  const cc = /^loc=([A-Za-z]{2})$/m.exec(text)?.[1]?.toUpperCase();
+  return cc && cc !== 'XX' && cc !== 'T1' ? cc : null;
+}
+
+/**
+ * The country the connection comes from, as the game's own host sees it (no third-party service:
+ * Cloudflare already has the address because it serves the game). The city comes from the time
+ * zone when it lies in that country, else the country's first listed city. Null anywhere else
+ * (local builds, the claude.ai copy) or when the answer is blocked.
+ */
 export async function fromIp(): Promise<Located | null> {
-  const tries: [string, (j: Record<string, unknown>) => [string, string, number, number] | null][] = [
-    ['https://ipapi.co/json/', (j) => (typeof j.country_code === 'string' ? [j.country_code, String(j.city ?? ''), Number(j.latitude), Number(j.longitude)] : null)],
-    ['https://ipwho.is/', (j) => (typeof j.country_code === 'string' ? [j.country_code, String(j.city ?? ''), Number(j.latitude), Number(j.longitude)] : null)],
-  ];
-  for (const [url, read] of tries) {
-    try {
-      const res = await withTimeout(fetch(url, { cache: 'no-store' }), 4000);
-      if (!res.ok) continue;
-      const got = read((await res.json()) as Record<string, unknown>);
-      if (!got) continue;
-      const [cc, city, lat, lon] = got;
-      const known = PLACES.find((p) => p[1] === cc.toUpperCase() && p[0].toLowerCase() === city.toLowerCase());
-      if (known) return { city: known[0], country: known[1], source: 'ip' };
-      if (Number.isFinite(lat) && Number.isFinite(lon)) {
-        const near = nearestPlace(lat, lon, cc.toUpperCase());
-        // Far from any city we list: keep the city the lookup named.
-        return { city: near.km < 120 || !city ? near.city : city, country: cc.toUpperCase(), source: 'ip' };
-      }
-      return { city: city || citiesIn(cc.toUpperCase())[0] || '', country: cc.toUpperCase(), source: 'ip' };
-    } catch {
-      /* blocked or offline: try the next */
-    }
+  const host = typeof location !== 'undefined' ? location.hostname : '';
+  if (!OWN_HOSTS.test(host)) return null;
+  try {
+    const res = await withTimeout(fetch('/cdn-cgi/trace', { cache: 'no-store' }), 4000);
+    if (!res.ok) return null;
+    const cc = countryFromTrace(await res.text());
+    if (!cc) return null;
+    const tz = fromTimeZone();
+    if (tz && tz.country === cc) return { city: tz.city, country: cc, source: 'ip' };
+    return { city: citiesIn(cc)[0] ?? '', country: cc, source: 'ip' };
+  } catch {
+    return null; /* blocked or offline */
   }
-  return null;
 }
 
 /** Precise location from the device. Asks the player's permission; null when refused or unavailable. */

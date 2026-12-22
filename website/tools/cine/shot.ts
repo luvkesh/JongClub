@@ -42,20 +42,24 @@ function glow(r: any, k: number, s: Record<string, any>) {
 const shuffle = (r: any) => r.ambientShuffle();
 
 const SHOTS: Record<string, Shot> = {
-  // The hero: low behind the empty seat as it slides back for you, the lamp comes up, the camera rises
-  // over the felt while the table washes its tiles and builds the walls, then settles back down.
+  // The hero: behind the empty seat as it slides back for you, under a lamp that is already warm and bright. The camera
+  // drifts on three unequal swells (side, height, distance), so it never retraces a move inside the loop, while the table
+  // washes its tiles and builds the walls.
   hero: {
-    dur: 14, fov: 36, seats: [null, 'Rex', 'Mei', 'Hiro'],
+    dur: 26, fov: 36, seats: [null, 'Rex', 'Mei', 'Hiro'],
     cam(u) {
-      const c = Math.cos(u * TAU), a = Math.sin(u * TAU) * 0.2 + 0.06, d = 14.6 - (1 - c) * 0.9;
-      return { pos: V(Math.sin(a) * d, 2.95 - c * 1.05, Math.cos(a) * d), look: V(0, 2.05 - (1 - c) * 0.3, 0) };
+      const th = u * TAU;
+      const a = 0.05 + 0.15 * Math.sin(th) + 0.045 * Math.sin(2 * th + 1.3) + 0.018 * Math.sin(3 * th + 0.4);
+      const d = 13.9 - 0.55 * Math.cos(th + 0.9) + 0.22 * Math.sin(2 * th + 2.1);
+      const y = 2.85 - 0.62 * Math.cos(th + 0.5) + 0.1 * Math.sin(3 * th + 1.1);
+      return { pos: V(Math.sin(a) * d, y, Math.cos(a) * d), look: V(0.22 * Math.sin(2 * th + 0.7), 1.9 + 0.14 * Math.cos(th + 0.5), 0) };
     },
     act(r, t, u, s) {
-      const T = 14, tt = t % T;
-      if (!s.sh && t >= 4.6) { s.sh = 1; shuffle(r); }
-      if (s.sh === 1 && t >= T + 4.6) { s.sh = 2; shuffle(r); }
-      chair(r, 0, sm(0.6, 3.2, tt) - sm(11.4, 13.8, tt));
-      glow(r, sm(0.4, 4.6, tt) - sm(10.6, 14, tt) + 0.035 * Math.sin(t * 5.1) * Math.sin(t * 1.7), s);
+      const T = 26, tt = t % T;
+      if (!s.sh && t >= 9) { s.sh = 1; shuffle(r); }
+      if (s.sh === 1 && t >= T + 9) { s.sh = 2; shuffle(r); }
+      chair(r, 0, sm(1.5, 6.5, tt) - sm(20, 25, tt));
+      glow(r, 1.08 + 0.14 * Math.sin(u * TAU - 0.6) + 0.02 * Math.sin(t * 3.1) * Math.sin(t * 1.3), s);
     },
   },
   // The prologue: close on the felt, hands at the rim, tea going round, a candle and the lantern breathing.
@@ -121,8 +125,13 @@ let variant = 0;
     r.camera.position.copy(c.pos);
     r.camera.lookAt(c.look);
   };
+  // A film frame is drawn on every tick at the full picture size: the game's frame pacing and its
+  // small-picture mode for slow devices (the software renderer here looks like one) are for play, not filming.
+  r.noteGap = () => {};
+  r.pixelRatioFor = () => 1;
+  r.resize();
   const frame0 = r.frame.bind(r);
-  r.frame = () => { r.scatterTimer = -1e9; frame0(); };
+  r.frame = () => { r.scatterTimer = -1e9; r.lastRender = -1e9; r.crawl.on = false; frame0(); };
   r.renderer.setAnimationLoop(() => r.frame());
   return shot.dur;
 };

@@ -4,7 +4,7 @@
 // shuffles, draws or discards sound the same. Chimes stay synthesised.
 // Three independent buses: effects, music, ambient.
 
-import { SFX } from './sfx.gen';
+import { sfxBytes } from './audioPack';
 import { ZenMusic } from './zen';
 
 export type Sfx = 'click' | 'slide' | 'shuffle' | 'draw' | 'discard' | 'pung' | 'kong' | 'chow' | 'mahjong' | 'score' | 'button' | 'turn' | 'react' | 'riichi' | 'dice';
@@ -119,22 +119,28 @@ class Sound {
 
   private loadSamples() {
     const c = this.ctx!;
-    const jobs = (Object.keys(SFX) as Pool[]).map(async (pool) => {
-      const bufs = await Promise.all(
-        SFX[pool].map(async (url) => {
-          try {
-            const b64 = url.slice(url.indexOf(',') + 1);
-            const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
-            // The callback form: older Safari has no promise form of decodeAudioData.
-            return trimLead(c, await new Promise<AudioBuffer>((res, rej) => c.decodeAudioData(bytes.buffer, res, rej)));
-          } catch {
-            return undefined;
-          }
-        }),
+    this.ready = sfxBytes()
+      .then((all) =>
+        Promise.all(
+          (Object.keys(all) as Pool[]).map(async (pool) => {
+            const bufs = await Promise.all(
+              all[pool].map(async (bytes) => {
+                try {
+                  // The callback form: older Safari has no promise form of decodeAudioData.
+                  return trimLead(c, await new Promise<AudioBuffer>((res, rej) => c.decodeAudioData(bytes.slice(0), res, rej)));
+                } catch {
+                  return undefined;
+                }
+              }),
+            );
+            this.samples[pool] = bufs.filter((b): b is AudioBuffer => !!b);
+          }),
+        ),
+      )
+      .then(
+        () => undefined,
+        () => undefined,
       );
-      this.samples[pool] = bufs.filter((b): b is AudioBuffer => !!b);
-    });
-    this.ready = Promise.all(jobs).then(() => undefined);
   }
 
   setVolumes(v: Partial<Volumes>) {
