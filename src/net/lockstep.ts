@@ -245,6 +245,21 @@ export function isAiAt(takeovers: readonly { s: number; h: number; i: number }[]
   return !backs.some((b) => b.s === seat && b.h > take!.h && b.h <= hand);
 }
 
+/**
+ * The host's takeovers and returns as guests need them from hand `lo` on: every entry from `lo`, and per seat
+ * only the latest one before it (that one decides who plays the seat when `lo` starts). Keeps presence small over
+ * a long game without dropping a return the guests still need (which would split the table).
+ */
+export function compactSeatLog<T extends { s: number; h: number; i?: number }>(list: readonly T[], lo: number): T[] {
+  const latest = new Map<number, T>();
+  for (const e of list) {
+    if (e.h >= lo) continue;
+    const cur = latest.get(e.s);
+    if (!cur || e.h > cur.h || (e.h === cur.h && (e.i ?? 0) >= (cur.i ?? 0))) latest.set(e.s, e);
+  }
+  return list.filter((e) => e.h >= lo || latest.get(e.s) === e);
+}
+
 /** Bytes of `play` presence we allow ourselves (who + table use the rest of the 4 KiB). */
 const PLAY_BUDGET = 2600;
 
@@ -316,6 +331,12 @@ export class RoomLink implements LockstepLink {
   private push() {
     if (this.closed) return;
     const p: PlayPresence = { ...this.mine };
+    if (this.iAmHost) {
+      // Only what guests at the current or previous hand still need (see compactSeatLog).
+      const lo = (this.mine.h ?? this.curHand) - 1;
+      if (this.takeovers.length) p.to = compactSeatLog(this.takeovers, lo);
+      if (this.backs.length) p.back = compactSeatLog(this.backs, lo);
+    }
     if (this.iAmHost && this.mirror.size) {
       // Hosts publish everyone's decisions for the current and previous hand:
       // guests and spectators only ever take a decision from the host, so a
