@@ -15,6 +15,7 @@ const { loadLadder, sortLadder, recordLadder, LADDER_KEY } = await import('../sr
 const { clubsBackend } = await import('../src/club/privateClubs');
 const { tabIdentity } = await import('../src/net/cloud');
 const { loadProfile, saveProfile, watchProfile } = await import('../src/progression/profile');
+const { loadSettings } = await import('../src/ui/screens/settings');
 const { loadPrefs } = await import('../src/ui/screens/minigames');
 const { loadDrills, recordAnswer, dueItems, accuracy } = await import('../src/learn/drillSchedule');
 
@@ -199,5 +200,15 @@ describe('service worker after a deploy', () => {
     const res = (await run(old.handlers.fetch, { request: Object.assign(req, {}) })) as Response;
     expect(res).toBeTruthy();
     expect(await res.text()).toBe('fresh https://club.test/assets/index-new.js');
+  });
+});
+
+describe('saved settings', () => {
+  it('a choice the game no longer has falls back to the default (no NaN pauses or animations)', () => {
+    store.set('jongclub.settings.v1', JSON.stringify({ speed: 'turbo', hintDepth: 'expert', sort: 'colour', discardLayout: 'spiral', labels: false }));
+    const s = loadSettings();
+    expect([s.speed, s.hintDepth, s.sort, s.discardLayout, s.labels]).toEqual(['classic', 'beginner', 'suit', undefined, false]);
+    store.set('jongclub.settings.v1', JSON.stringify({ speed: 'cinematic', discardLayout: 'pond' }));
+    expect([loadSettings().speed, loadSettings().discardLayout]).toEqual(['cinematic', 'pond']);
   });
 });
