@@ -113,10 +113,15 @@ function num(v: string | number) {
   return typeof v === 'number' && Number.isInteger(v) && Math.abs(v) >= 1000 ? v.toLocaleString('en-US') : String(v);
 }
 
+/** A signed figure ("+1,200", "−300") keeps its sign in front inside right-to-left text (an LTR isolate). */
+function signed(v: string) {
+  return RTL.includes(current) && /^[+−-]\d/.test(v) ? `\u2066${v}\u2069` : v;
+}
+
 function fill(s: string, params?: Record<string, string | number>) {
   if (!params) return s;
   // A player still called by the default name "Guest" reads it in their own language.
-  return s.replace(/\{(\w+)\}/g, (m, k: string) => (k in params ? (k === 'name' && params[k] === 'Guest' ? shownName('Guest') : num(params[k])) : m));
+  return s.replace(/\{(\w+)\}/g, (m, k: string) => (k in params ? (k === 'name' && params[k] === 'Guest' ? shownName('Guest') : signed(num(params[k]))) : m));
 }
 
 /** A display name as shown: the default "Guest" in the player's language, anything else as typed. */

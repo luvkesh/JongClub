@@ -1961,7 +1961,7 @@ export class MatchController {
       if (slot.set >= 0) b.classList.add('in-set');
       if (t.id === drawnId) {
         b.classList.add('drawn');
-        b.append(h('span', { class: 'new-mark', 'aria-hidden': 'true' }, 'new'));
+        b.append(h('span', { class: 'new-mark', 'aria-hidden': 'true' }, tr('new')));
       }
       if (t.id === this.table.selectedId || this.table.selectedIds.has(t.id)) b.classList.add('selected');
       if (this.table.hintKind === t.kind) b.classList.add('hint');

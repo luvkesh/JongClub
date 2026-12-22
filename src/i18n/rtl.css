@@ -49,6 +49,9 @@
    Dimensions' Turn left / Turn right are real directions on screen and are not marked. */
 [dir='rtl'] .ico-dir { transform: scaleX(-1); }
 
+/* A signed figure on its own (+1,200, −300, +5) keeps its sign in front: with no Arabic letter in it, it reads left to right. */
+[dir='rtl'] :is(.num, .cs-pts, .sg-val b) { unicode-bidi: plaintext; }
+
 /* Tiles and score readouts in a hand read in table order. */
 [dir='rtl'] .tray,
 [dir='rtl'] .rp-marks { direction: ltr; }

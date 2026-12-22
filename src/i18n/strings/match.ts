@@ -300,6 +300,8 @@ export const MATCH: Row[] = [
   ['Charleston complete', '换牌完成', '換牌完成', 'チャールストン終了', 'اكتمل التشارلستون', 'चार्ल्सटन पूरा'],
   ['Someone stopped the second Charleston', '有人停止了第二轮换牌', '有人停止了第二輪換牌', '誰かが二回目のチャールストンを止めました', 'أوقف أحدهم التشارلستون الثاني', 'किसी ने दूसरा चार्ल्सटन रोक दिया'],
   ['Pass', '过', '過', 'パス', 'مرّر', 'छोड़ें'],
+  // The badge on the tile you just drew.
+  ['new', '新', '新', '新', 'جديدة', 'नई'],
   ['your', '你', '你', 'あなた', 'الخاصة بك', 'आप'],
   ['{name}’s', '{name}', '{name}', '{name}', 'من {name}', '{name}'],
   ['by robbing {whose} kong', '抢{whose}的杠', '搶{whose}的槓', '槍槓（{whose}のカン）', 'بسرقة الكونغ {whose}', '{whose} का कॉन्ग लूटकर'],

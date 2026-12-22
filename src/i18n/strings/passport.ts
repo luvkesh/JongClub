@@ -14,7 +14,7 @@ export const PASSPORT: Row[] = [
   ['{n} sets', '{n} 组', '{n} 組', '{n}面子', '{n} مجموعات', '{n} सेट'],
   ['with {sets}', '另加{sets}', '另加{sets}', '{sets}つき', 'مع {sets}', '{sets} के साथ'],
   ['You went for {passport} and completed it.', '你选择了{passport}，并且完成了它。', '你選擇了{passport}，並且完成了它。', '{passport}を狙い、完成させました。', 'سعيت إلى {passport} وأكملته.', 'आपने {passport} चुना और उसे पूरा किया।'],
-  ['You came closest to {passport}{with}: {state} after discard {n}.', '你最接近的是{passport}{with}：第 {n} 次打牌后{state}。', '你最接近的是{passport}{with}：第 {n} 次打牌後{state}。', '最も近づいたのは{passport}{with}：{n}回目の捨て牌のあと{state}。', 'كنت الأقرب إلى {passport}{with}: {state} بعد الرمية {n}.', 'आप {passport}{with} के सबसे पास थे: {n}वीं फेंक के बाद {state}।'],
+  ['You came closest to {passport}{with}: {state} after discard {n}.', '你最接近的是{passport}{with}：第 {n} 次打牌后{state}。', '你最接近的是{passport}{with}：第 {n} 次打牌後{state}。', '最も近づいたのは{passport}{with}：{n}回目の捨て牌のあと{state}。', 'كنت الأقرب إلى {passport}{with}: {state} بعد الرمية {n}.', 'आप {passport}{with} के सबसे पास थे: फेंक {n} के बाद {state}।'],
   ['Tiles from ready after each discard', '每次打牌后距离听牌的张数', '每次打牌後距離聽牌的張數', '各捨て牌のあとのテンパイまでの枚数', 'البلاطات المتبقية عن الاستعداد بعد كل رمية', 'हर फेंक के बाद तैयार होने से दूरी'],
   ['Discard {n}', '第 {n} 次打牌', '第 {n} 次打牌', '捨て牌 {n}', 'الرمية {n}', 'फेंक {n}'],
   ['Left behind', '错失', '錯失', '取り逃がし', 'فات', 'छूट गया'],
