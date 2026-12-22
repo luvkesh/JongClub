@@ -80,3 +80,18 @@ describe('Riichi: no swap-calling (kuikae) straight after a chi or pon', () => {
     expect(g.turnOptions(0).discards.map((t) => t.kind)).not.toContain(k('5p'));
   });
 });
+
+describe('sanma point split rounds from the four-player payments', () => {
+  it('30 fu 1 han non-dealer self-draw: 300/500 plus half the absent 300 each = 500 and 700', async () => {
+    const { sanmaPayments } = await import('../src/engine/rules/sanma');
+    const pay = sanmaPayments(true);
+    const s = { value: 1, unit: 'han', items: [], points: 1000, base: 240 } as never;
+    expect(pay(1, null, s, 0, 3, 0).map((p) => [p.from, p.amount])).toEqual([[0, 700], [2, 500]]);
+    // Mangan: 4,000/2,000 plus 1,000 each.
+    const m = { value: 5, unit: 'han', items: [], points: 8000, base: 2000 } as never;
+    expect(pay(1, null, m, 0, 3, 0).map((p) => p.amount)).toEqual([5000, 3000]);
+    expect(pay(0, null, m, 0, 3, 1).map((p) => p.amount)).toEqual([6100, 6100]);
+    // Tsumo loss is unchanged: 300/500.
+    expect(sanmaPayments(false)(1, null, s, 0, 3, 0).map((p) => p.amount)).toEqual([500, 300]);
+  });
+});
