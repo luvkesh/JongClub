@@ -21,8 +21,12 @@ import { isTableSignal } from './etiquette';
 export interface LockstepLink {
   /** Share one of your own seat's decisions. */
   publish(hand: number, index: number, a: Action): void;
-  /** The decision `seat` made at (hand, index), or 'ai' once that seat was handed to an AI. */
-  next(seat: number, hand: number, index: number): Promise<Action | 'ai'>;
+  /**
+   * The decision `seat` made at (hand, index), or 'ai' once that seat was handed to an AI.
+   * `accept`: the host's check that the decision can be played here; one that can't (a buggy or
+   * tampered page) hands the seat to an AI at that point, on every client, instead of breaking the table.
+   */
+  next(seat: number, hand: number, index: number, accept?: (a: Action) => boolean): Promise<Action | 'ai'>;
   react(emoji: string): void;
   /** The table has already moved past (hand, index): play AI moves without pauses to catch up. */
   behind(hand: number, index: number): boolean;
@@ -248,7 +252,7 @@ const PLAY_BUDGET = 2600;
 export class RoomLink implements LockstepLink {
   private mine: PlayPresence = {};
   private mirror = new Map<string, string>();
-  private waiters: { seat: number; hand: number; index: number; since: number; resolve: (a: Action | 'ai') => void }[] = [];
+  private waiters: { seat: number; hand: number; index: number; since: number; accept?: (a: Action) => boolean; resolve: (a: Action | 'ai') => void }[] = [];
   /**
    * Host: hand a seat to an AI when its player is still at the table but has not decided for this long
    * (their tab froze or slept, so their own clock never ran out). 0 = never.
@@ -347,9 +351,9 @@ export class RoomLink implements LockstepLink {
     this.push();
   }
 
-  next(seat: number, hand: number, index: number): Promise<Action | 'ai'> {
+  next(seat: number, hand: number, index: number, accept?: (a: Action) => boolean): Promise<Action | 'ai'> {
     return new Promise((resolve) => {
-      this.waiters.push({ seat, hand, index, since: Date.now(), resolve });
+      this.waiters.push({ seat, hand, index, since: Date.now(), accept, resolve });
       this.check();
     });
   }
@@ -579,6 +583,8 @@ export class RoomLink implements LockstepLink {
     let bestSeat = this.iAmHost ? this.seatOfLabel(this.myLabel(peers)) : this.seatOfLabel(this.hostPeer);
     for (const p of peers) {
       if (p.peer === this.hostPeer || (p.isMe && p.sameTab) || p.presence?.role !== 'host') continue;
+      // Hosting only ever moves to a player seated at this table: a watcher saying it hosts is ignored.
+      if (!this.seatPeers.includes(p.peer) && !this.backs.some((b) => b.p === p.peer)) continue;
       const he = Number(p.presence?.he) || 0;
       const seat = this.seatOfLabel(p.peer);
       if (he > bestHe || (he === bestHe && he > 0 && seat >= 0 && (bestSeat < 0 || seat < bestSeat))) {
@@ -659,6 +665,22 @@ export class RoomLink implements LockstepLink {
         if (e) {
           found = e.action;
           break;
+        }
+      }
+      if (found && this.iAmHost && w.accept) {
+        let ok = false;
+        try {
+          ok = w.accept(found);
+        } catch {
+          ok = false;
+        }
+        if (!ok) {
+          // Not playable here: the seat goes to an AI from this point, the same way on every client.
+          this.takeovers.push({ s: w.seat, h: w.hand, i: w.index });
+          this.mine.to = this.takeovers;
+          this.push();
+          this.resolve(w, 'ai');
+          continue;
         }
       }
       if (found) {

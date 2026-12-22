@@ -122,7 +122,15 @@ export class CloudSocket {
       this.heardAt = Date.now();
       this.onMessage(String(e.data));
     };
-    ws.onclose = () => this.lost(ws);
+    ws.onclose = (e) => {
+      // 4000: another tab connected under this tab's label (a duplicated tab copies sessionStorage).
+      // Taking it back would knock that tab off in turn, every reconnect: this socket takes a new label.
+      if (e?.code === 4000 && this.ws === ws) {
+        this.peer = rand(14);
+        this.key = rand(24);
+      }
+      this.lost(ws);
+    };
   }
 
   /** When the server last said anything (a lost network can leave a socket looking open for minutes). */
@@ -367,7 +375,9 @@ export function cloudLobby(base = relayUrl()): Promise<LobbyRoom | null> {
   return base ? connectCloud(base, token).catch(() => null) : Promise.resolve(null);
 }
 
-/** Who you are to the server: your account id when signed in, else this tab's label. */
+/** Who you are to the server: your account id when signed in to the club server, else no id (empty). */
 export function cloudUser(): UserApi {
-  return { id: async () => cloudSession()?.user.id ?? tabIdentity().peer, isOwner: () => false };
+  // Only a signed-in server account is a user id. On the relay there is none: an id made up per tab
+  // would tell the same player in a new tab apart from their seat (samePlayer: two user ids never match).
+  return { id: async () => (serverUrl() ? (cloudSession()?.user.id ?? '') : ''), isOwner: () => false };
 }

@@ -41,7 +41,7 @@ import { castPortrait } from '../cosmetics/castArt';
 import type { MatchSummary } from '../progression/profile';
 import type { TableRenderer } from '../render/table3d';
 import type { AvatarSpec } from '../cosmetics/catalog';
-import { applyAction, decisionAction, handSeed, type Action } from '../net/actions';
+import { applyAction, decisionAction, handSeed, isLegalAction, type Action } from '../net/actions';
 import { ABORTIVE_NAMES, drawnHandNote } from './drawnHand';
 import type { LockstepLink } from '../net/lockstep';
 import type { ReplayRecord } from '../net/replay';
@@ -2575,7 +2575,8 @@ export class MatchController {
       this.limits.turn > 0
         ? 0
         : window.setTimeout(() => this.toast(tr('WAITING'), tr('{name} seems to be away. Their move is made for them in {n}s.', { name: this.game.players[seat].name, n: AWAY_WARN_S })), (AWAY_S - AWAY_WARN_S) * 1000);
-    const got = await link.next(seat, this.handNo, index);
+    // The host plays only a decision the engine accepts here (a tampered or broken page can't stop the table).
+    const got = await link.next(seat, this.handNo, index, (a) => isLegalAction(this.game, a));
     window.clearTimeout(hint);
     if (this.aborted) return null;
     if (got === 'ai') {
