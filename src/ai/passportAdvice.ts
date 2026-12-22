@@ -161,7 +161,7 @@ const namesPhrase = (names: string[]) => names.filter((n, i) => names.indexOf(n)
 
 /**
  * The practice table (hands open): the passport each other player is nearest to, read from their
- * actual tiles, for the plate under their name. 13 tiles with `missing` to go are missing - 1 from ready.
+ * actual tiles, for the plate under their name. A hand with `missing` to go is missing - 1 from ready.
  */
 export function aimingReads(game: MahjongGame, seat: number): Map<number, { name: string; line: string; tag: string }> {
   const out = new Map<number, { name: string; line: string; tag: string }>();
@@ -169,9 +169,9 @@ export function aimingReads(game: MahjongGame, seat: number): Map<number, { name
     if (o === seat) continue;
     const plan = planPassports(game, o, undefined, 1)[0];
     if (!plan) continue;
-    const held = game.players[o].hand.length;
-    // 14 tiles (their turn, before the discard) count one tile further than 13.
-    const n = Math.max(0, plan.missing - (held >= 14 ? 2 : 1));
+    // On their turn (a tile more, before the discard) the count is the same: the tile they throw
+    // fills nothing, so the extra tile never brings them nearer by itself.
+    const n = Math.max(0, plan.missing - 1);
     const state = n <= 0 ? tr('ready') : n === 1 ? tr('1 from ready') : tr('{n} from ready', { n });
     const name = namesPhrase(plan.names);
     out.set(o, { name, tag: tr('Aiming for'), line: tr('{name} is {state}: {passport}', { name: seatLabel(game, o), state, passport: name }) });
