@@ -64,7 +64,7 @@ import { showCheatSheet, usesDubaiCard } from './cheatSheet';
 import { ScoringGuide } from './scoringGuide';
 import { CALC_ICON, ScoreCalc } from './scoreCalc';
 import { handNow, onShow } from '../ai/handScore';
-import { handNowView, lineName, onShowView } from './handScoreView';
+import { endLines, handNowView, lineName, onShowView } from './handScoreView';
 import { fillEtiquetteBar, showSignal } from './etiquette';
 import { TeaService } from './tea';
 import { diceForVariation } from '../render/sideTables';
@@ -3715,9 +3715,9 @@ export class MatchController {
     const lines = instantLines(g, r);
     const nameOf = (s: number) => (s === this.me ? tr('You') : g.players[s].name);
     const signed = (d: number) => (d > 0 ? `+${fmt(d)}` : d < 0 ? `−${fmt(-d)}` : '0');
-    if (lines.length) {
+    const payList = (rows: InstantLine[]) => {
       const list = h('ul', { class: 'instant-items' });
-      for (const l of lines) {
+      for (const l of rows) {
         const total = l.pays.reduce((a, p) => a + p.amount, 0);
         const payers = [...new Set(l.pays.map((p) => p.from))];
         const each = l.pays.every((p) => p.amount === l.pays[0].amount) ? l.pays[0].amount : 0;
@@ -3731,8 +3731,13 @@ export class MatchController {
           ),
         );
       }
-      card.append(h('h4', { class: 'instant-head' }, tr('Paid on the spot')), list);
-    }
+      return list;
+    };
+    if (lines.length) card.append(h('h4', { class: 'instant-head' }, tr('Paid on the spot')), payList(lines));
+    // India Rules: what the end of the hand pays besides the win (flowers and seasons, the West round's
+    // penalty and the losers' counts), each with its reason; otherwise only the totals below show it.
+    const ends = endLines(r);
+    if (ends.length) card.append(h('h4', { class: 'instant-head' }, tr('Paid at the end of the hand')), payList(ends));
     const deltas = h('div', { class: 'deltas' });
     // The dealer often pays more than the others (Taiwanese dealer tai, East pays double): name that part,
     // measured against what another player who neither won nor discarded paid the same winner.

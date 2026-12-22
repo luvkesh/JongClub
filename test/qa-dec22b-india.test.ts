@@ -59,3 +59,55 @@ describe('Small Cards "own wind" values with a joker (North round, flowers as jo
     }
   });
 });
+
+describe('Hand result: payments at the end of the hand are named (flowers, West penalty and counts)', () => {
+  it('the West penalty and the losers’ counts each get a line, in the player’s language', async () => {
+    const { rig } = await import('./helpers/qaRig');
+    const { endLines } = await import('../src/ui/handScoreView');
+    const { useLang } = await import('../src/i18n');
+    const g = new MahjongGame(withHouseRules(indiaProfile, { indiaRounds: 'W' }), ['A', 'B', 'C', 'D'], 21);
+    g.startHand(21);
+    rig(
+      g,
+      [
+        // A dirty hand (two suits and a pair of winds): not calling, so it pays the penalty.
+        { hand: '1m 2m 4p 5p 7s 8s 9s 1p 3p 5m 6m E E 5s' },
+        { hand: 'RdRdRd 5s', melds: [{ spec: '2s 2s 2s', type: 'pung', from: 0 }, { spec: 'S S S', type: 'pung', from: 2 }, { spec: 'W W W', type: 'pung', from: 3 }] },
+      ],
+      { turn: 0 },
+    );
+    g.discard(0, g.players[0].hand.find((t) => t.kind === parseKinds('5s')[0])!.id);
+    for (const s of g.pendingClaimSeats()) g.respond(s, { type: s === 1 ? 'win' : 'pass' });
+    const end = g.state.phase;
+    if (end.kind !== 'handOver' || end.result.type !== 'win') throw new Error('no win');
+    const lines = endLines(end.result);
+    const pen = lines.find((l) => l.why === 'Penalty: pays for the table');
+    expect(pen?.seat).toBe(1);
+    expect(pen?.pays.map((p) => p.from)).toEqual([0]);
+    expect(pen?.pays[0].amount).toBe(end.result.score!.points * 4);
+    useLang('hi');
+    try {
+      expect(endLines(end.result).find((l) => l.seat === 1)?.why).toBe('जुर्माना: पूरी टेबल की ओर से देता है');
+      expect(endLines({ payments: [{ from: 0, to: 2, amount: 64, reason: 'Count: Clean suit' }] })[0].why).toBe('गिनती: साफ़ एक सूट');
+    } finally {
+      useLang('en');
+    }
+  });
+
+  it('one line per collector and reason: everyone pays a flower pair, East the same as the others', () => {
+    // Seat 2's own flower and season, paid by the three others (East pays the same, not double).
+    const pays = [0, 1, 3].map((from) => ({ from, to: 2, amount: 500, reason: 'Own flower and season' }));
+    return import('../src/ui/handScoreView').then(({ endLines }) => {
+      const lines = endLines({ payments: [{ from: 1, to: 0, amount: 1000 }, ...pays] });
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toMatchObject({ seat: 2, why: 'Own flower and season' });
+      expect(lines[0].pays.map((p) => p.amount)).toEqual([500, 500, 500]);
+    });
+  });
+
+  it('the West clean-hand kinds read in every language', async () => {
+    const { dictionary } = await import('../src/i18n');
+    for (const lang of ['zh-Hans', 'zh-Hant', 'ja', 'ar', 'hi'] as const)
+      for (const name of ['Clean suit', 'Terminal hand', 'Major hand', 'Paid at the end of the hand', 'Count: {hand}', 'Penalty: pays for the table']) expect(dictionary(lang).has(name), `${lang} ${name}`).toBe(true);
+  });
+});

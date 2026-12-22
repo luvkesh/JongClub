@@ -3,6 +3,10 @@ import type { Row } from './types';
 
 export const MATCH: Row[] = [
   ['Paid on the spot', '当场结算', '當場結算', 'その場で精算', 'تُدفع فورًا', 'तुरंत भुगतान'],
+  // India Rules: payments at the end of a hand, with their reasons (flowers, the West round's penalty and counts).
+  ['Paid at the end of the hand', '本局结束时支付', '本局結束時支付', '局の終わりに精算', 'تُدفع في نهاية اليد', 'हाथ के अंत में भुगतान'],
+  ['Penalty: pays for the table', '罚分：替全桌支付', '罰分：替全桌支付', 'ペナルティ：卓全員分を払う', 'غرامة: يدفع عن الطاولة', 'जुर्माना: पूरी टेबल की ओर से देता है'],
+  ['Count: {hand}', '计分：{hand}', '計分：{hand}', 'カウント：{hand}', 'العدّ: {hand}', 'गिनती: {hand}'],
   ['Kong money', '杠钱', '槓錢', 'カン料', 'مكافأة الكونغ', 'कॉन्ग का भुगतान'],
   ['East round', '东风圈', '東風圈', '東風戦', 'دورة الشرق', 'पूर्व राउंड'],
   ['East + South', '东风 + 南风', '東風 + 南風', '東南戦', 'الشرق + الجنوب', 'पूर्व + दक्षिण'],
