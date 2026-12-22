@@ -172,3 +172,21 @@ describe('Charleston', () => {
   });
 });
 
+
+describe('card hand names in other languages', () => {
+  it('the score line and JongBot target name translate the section, keeping the pattern', async () => {
+    const { useLang, scoreLine } = await import('../src/i18n');
+    const { describeTarget } = await import('../src/ai/american');
+    const s = evaluateCard(tiles('NNNN EEE WWW SSSS'), [], false)!;
+    useLang('ja');
+    try {
+      expect(scoreLine(s.items[0].name)).toBe('風牌と三元牌: NNNN EEE WWW SSSS');
+      const p = progress(tiles('NNNN EEE WWW SSS'), [], 1)[0];
+      expect(describeTarget(p).startsWith('風牌と三元牌 · ')).toBe(true);
+      // Untouched: a line whose prefix isn't a card section.
+      expect(scoreLine('Passport: Rd')).toContain(':');
+    } finally {
+      useLang('en');
+    }
+  });
+});

@@ -174,6 +174,9 @@ export function scoreLine(name: string): string {
   // India West: the base points and what the doubles multiply them by.
   const px = /^(\d+) points x (\d+)$/.exec(name);
   if (px) return tr('{n} points x {m}', { n: px[1], m: px[2] });
+  // An American card line: "Winds & Dragons: NNNN EEE WWW SSSS" (the pattern reads the same in every language).
+  const card = /^([^:]+): ([0-9A-Za-z ]+)$/.exec(name);
+  if (card && !dict.has(name) && dict.has(card[1])) return `${tr(card[1])}: ${card[2]}`;
   const x = /^(.+) × (\d+)$/.exec(name);
   if (x && !dict.has(name)) return `${tr(x[1])} × ${x[2]}`;
   return tr(name);
