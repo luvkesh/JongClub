@@ -13,7 +13,7 @@
 - House rule `jokers=off` removes the Khung and leaves 144 tiles.
 
 ## Hands and calls
-- 13 tiles in hand; the dealer starts with 14. A win is four sets and a pair. Seven pairs and thirteen orphans are not used.
+- 13 tiles in hand; the dealer starts with 14. A win is four sets and a pair. Thirteen orphans is not used. Seven pairs is off by default (house rule `sevenPairs` allows it for 3 phán, natural tiles only).
 - Calls are Ăn (chow, from the player on your left only), Phỗng (pung), Chiếu (kong: exposed, concealed or added) and Ù (win). Robbing a kong is allowed.
 - Jokers in the concealed hand can complete a pung, a chow (Number Joker only, because of what it stands for) or the pair, including a pair made of two jokers.
 - A called pung may use one natural tile plus one joker (house rule `jokerCalls`, on by default). Chows can only be called with natural tiles.
