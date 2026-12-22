@@ -2781,7 +2781,8 @@ export class MatchController {
       setup(done);
       if (!this.catchingUp()) haptic(kind);
       if (limit > 0 && !this.catchingUp()) {
-        cd = new Countdown(limit * 1000, performance.now());
+        // Solo tables: one step counts at most a second (a device asleep with the page shown).
+        cd = new Countdown(limit * 1000, performance.now(), this.opts.link ? Infinity : 1000);
         ring.hidden = idle && limit > AWAY_WARN_S;
         ring.dataset.kind = kind;
         const n = Math.ceil(limit);

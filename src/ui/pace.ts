@@ -96,9 +96,15 @@ export class Countdown {
   private last: number;
   private prevLeft: number;
 
+  /**
+   * `maxStepMs`: the most one step may count. A solo table caps it, so a page frozen
+   * while the device slept (no visibility change on some systems) does not spend the
+   * whole turn in one jump; live tables leave it uncapped (everyone else waited too).
+   */
   constructor(
     readonly totalMs: number,
     now: number,
+    private readonly maxStepMs = Infinity,
   ) {
     this.last = now;
     this.prevLeft = Math.ceil(totalMs / 1000);
@@ -111,7 +117,7 @@ export class Countdown {
 
   /** Advance to `now`; returns the state and whether a tick is due. */
   step(now: number, paused = false): CountdownState & { tick: boolean } {
-    const dt = Math.max(0, now - this.last);
+    const dt = Math.min(this.maxStepMs, Math.max(0, now - this.last));
     this.last = now;
     if (!paused) this.elapsed += dt;
     const st = countdownAt(this.totalMs, this.elapsed);

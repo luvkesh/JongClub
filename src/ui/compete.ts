@@ -597,7 +597,7 @@ export function tournamentsScreen(ctx: AppCtx): HTMLElement {
       h(
         'article',
         { class: `t-card ${gate.locked ? 'locked' : ''}` },
-        h('div', { class: 't-head' }, h('h3', {}, f.name), h('span', { class: 'chip sm' }, id === 'quick' ? tr('Now') : when.toLocaleString(lang(), { weekday: 'short', hour: '2-digit', minute: '2-digit' }))),
+        h('div', { class: 't-head' }, h('h3', {}, f.name), h('span', { class: 'chip sm' }, id === 'quick' ? tr('Now') : when.toLocaleString(lang(), { weekday: 'short', hour: '2-digit', minute: '2-digit', ...(when.getTime() - Date.now() > 6 * 86_400_000 ? { day: 'numeric', month: 'short' } : {}) }))),
         h('dl', { class: 't-facts' }, h('dt', {}, tr('Entry')), h('dd', {}, f.entry ? tr('{n} JP', { n: fmt(f.entry) }) : tr('Free')), h('dt', {}, tr('Players')), h('dd', {}, String(f.maxPlayers)), h('dt', {}, tr('Game')), h('dd', {}, `${v.flag} ${tr(v.short)}`), h('dt', {}, tr('Prize')), h('dd', {}, prizeText)),
         h('p', { class: 'muted small' }, f.formatText),
         h('details', {}, h('summary', {}, tr('Rules')), h('p', { class: 'small' }, f.rulesText)),
