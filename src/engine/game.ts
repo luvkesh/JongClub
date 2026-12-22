@@ -1532,6 +1532,8 @@ export class MahjongGame {
     const ph = this.state.phase;
     const pl = this.players[seat];
     const drawn = ph.kind === 'turn' && ph.drawn?.kind === k ? ph.drawn : null;
+    // After riichi, setting aside a North that would have won passes up the win: furiten for the hand.
+    if (pl.riichi && drawn && this.profile.furiten && ph.kind === 'turn' && this.evaluateWin(seat, k, true, false, ph.afterKong)) pl.furitenLocked = true;
     const i = drawn ? pl.hand.findIndex((t) => t.id === drawn.id) : pl.hand.findIndex((t) => t.kind === k);
     const [tile] = pl.hand.splice(i, 1);
     // Others may win on the North as on a discard (not robbing a kong: no chankan).
