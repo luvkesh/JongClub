@@ -35,3 +35,48 @@ describe('sanma: a riichi hand that sets aside a winning North is furiten', () =
     expect(g.isFuriten(0)).toBe(false);
   });
 });
+
+describe('Riichi: no swap-calling (kuikae) straight after a chi or pon', () => {
+  function chiGame(hand: string) {
+    const g = new MahjongGame(getProfile('riichi')!, ['A', 'B', 'C', 'D'], 7);
+    g.startHand(7);
+    // Seat 3 throws a 2m; seat 0 (next in turn) holds 3m 4m.
+    rig(g, [{ hand }, null, null, { hand: '2m 1p 1p 1p 9p 9p 9p 1s 1s 1s 9s 9s 9s E' }], { turn: 3 });
+    g.discard(3, g.players[3].hand.find((t) => t.kind === k('2m'))!.id);
+    return g;
+  }
+  it('chi 2m with 3m-4m: neither 2m nor 5m may be thrown next', () => {
+    const g = chiGame('3m 4m 2m 5m 7p 8p 9p 2s 3s 4s 6s 7s 8s');
+    const ph = g.state.phase;
+    expect(ph.kind).toBe('claims');
+    const chi = g.state.phase.kind === 'claims' ? g.state.phase.options[0].find((o) => o.type === 'chow' && o.using!.join() === [k('3m'), k('4m')].join()) : undefined;
+    expect(chi).toBeTruthy();
+    for (const s of g.pendingClaimSeats()) g.respond(s, s === 0 ? chi! : { type: 'pass' });
+    const kinds = g.turnOptions(0).discards.map((t) => t.kind);
+    expect(kinds).not.toContain(k('2m'));
+    expect(kinds).not.toContain(k('5m'));
+    expect(kinds).toContain(k('7p'));
+    expect(() => g.discard(0, g.players[0].hand.find((t) => t.kind === k('5m'))!.id)).toThrow();
+    g.discard(0, g.players[0].hand.find((t) => t.kind === k('7p'))!.id);
+  });
+  it('a chi that would leave only banned tiles is not offered', () => {
+    const g = new MahjongGame(getProfile('riichi')!, ['A', 'B', 'C', 'D'], 7);
+    g.startHand(7);
+    rig(g, [{ hand: '3m 4m 5m 5m', melds: [{ spec: '7p 7p 7p', type: 'pung' }, { spec: '2s 2s 2s', type: 'pung' }, { spec: 'Wd Wd Wd', type: 'pung' }] }, null, null, { hand: '2m 1p 1p 1p 9p 9p 9p 1s 1s 1s 9s 9s 9s E' }], { turn: 3 });
+    g.discard(3, g.players[3].hand.find((t) => t.kind === k('2m'))!.id);
+    const ph = g.state.phase;
+    const opts = ph.kind === 'claims' ? (ph.options[0] ?? []) : [];
+    expect(opts.some((o) => o.type === 'chow')).toBe(false);
+  });
+  it('the AI respects the ban too, and sanma (pon only) bans the ponned kind', () => {
+    const g = new MahjongGame(getProfile('sanma')!, ['A', 'B', 'C'], 9);
+    g.startHand(9);
+    rig(g, [{ hand: '5p 5p 5p 7p 8p 9p 2s 3s 4s 6s 7s 8s 9s' }, null, { hand: '5p 1p 1p 1p 9p 9p 9p 1s 1s 1s 9s 9s 9s E' }], { turn: 2 });
+    g.discard(2, g.players[2].hand.find((t) => t.kind === k('5p'))!.id);
+    const ph = g.state.phase;
+    const pon = ph.kind === 'claims' ? ph.options[0]?.find((o) => o.type === 'pung') : undefined;
+    expect(pon).toBeTruthy();
+    for (const s of g.pendingClaimSeats()) g.respond(s, s === 0 ? pon! : { type: 'pass' });
+    expect(g.turnOptions(0).discards.map((t) => t.kind)).not.toContain(k('5p'));
+  });
+});

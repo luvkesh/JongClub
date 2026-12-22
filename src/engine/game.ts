@@ -767,6 +767,8 @@ export class MahjongGame {
     }
     if (this.canDeclareNineTerminals(seat)) out.nineTerminals = true;
     if (this.canKita(seat)) out.kita = true;
+    const banned = this.discardBans(seat);
+    if (banned.length) out.discards = out.discards.filter((t) => !banned.includes(t.kind));
     // After riichi the hand is locked: only the drawn tile may go.
     if (pl.riichi) {
       out.discards = ph.drawn ? [ph.drawn] : pl.hand.slice(-1);
@@ -849,6 +851,25 @@ export class MahjongGame {
     return discarder !== seat && this.discardWins() && !this.sameTeam(discarder, seat);
   }
 
+  /** Kinds `seat` may not throw right now: the swap-calling ban just after a chi or pon. */
+  discardBans(seat: number): number[] {
+    const ph = this.state.phase;
+    if (ph.kind !== 'turn' || ph.seat !== seat || !ph.kuikae?.length) return [];
+    const banned = ph.kuikae;
+    // Never leave a hand with nothing to throw (the call is refused beforehand, so this is only a safeguard).
+    return this.players[seat].hand.some((t) => !banned.includes(t.kind)) ? banned : [];
+  }
+
+  /** Would this chi or pon leave a tile the swap-calling rule lets the caller throw? */
+  private leavesDiscard(seat: number, kind: number, o: ClaimOption): boolean {
+    const using = o.using ?? (o.type === 'pung' ? [kind, kind] : []);
+    const left = this.players[seat].hand.map((t) => t.kind);
+    for (const u of using) left.splice(left.indexOf(u), 1);
+    const run = o.type === 'chow' ? [...using, kind] : [kind, kind, kind];
+    const banned = kuikaeKinds(kind, { type: o.type === 'chow' ? 'chow' : 'pung', tiles: run.map((k) => ({ id: -1, kind: k })), concealed: false });
+    return left.some((k) => !banned.includes(k));
+  }
+
   private claimOptionsFor(seat: number, discarder: number, tile: Tile): ClaimOption[] {
     // A call is followed by a discard, so it must leave a tile in hand to throw: a card game
     // (American) or Big Card hand with every other tile exposed may only call the tile for Mahjong.
@@ -856,7 +877,9 @@ export class MahjongGame {
     const held = this.players[seat].hand.length;
     const p = this.profile;
     const kongDraws = !p.card && (p.big ? p.big.extras.kong : 1) > 0;
-    const out = this.claimOptionsRaw(seat, discarder, tile).filter((o) => o.type === 'win' || o.type === 'buy' || (o.type === 'kong' ? kongDraws || held > 3 : held > 2));
+    let out = this.claimOptionsRaw(seat, discarder, tile).filter((o) => o.type === 'win' || o.type === 'buy' || (o.type === 'kong' ? kongDraws || held > 3 : held > 2));
+    // No swap-calling: a chi or pon must leave a tile that may be thrown straight after it.
+    if (p.noKuikae) out = out.filter((o) => (o.type !== 'chow' && o.type !== 'pung') || this.leavesDiscard(seat, tile.kind, o));
     return this.winFrom(seat, discarder) ? out : out.filter((o) => o.type !== 'win');
   }
 
@@ -1110,6 +1133,7 @@ export class MahjongGame {
       this.flowerWinCheck();
     } else {
       this.state.phase = { kind: 'turn', seat, drawn: null, afterKong: false, mustDiscardOnly: true };
+      if (this.profile.noKuikae) this.state.phase.kuikae = kuikaeKinds(ph.tile.kind, meld);
     }
   }
 
@@ -1859,4 +1883,19 @@ export function nextKind(k: number): number {
   if (k < 27) return k - (k % 9) + (((k % 9) + 1) % 9);
   if (k <= 30) return 27 + ((k - 27 + 1) % 4);
   return 31 + ((k - 31 + 1) % 3);
+}
+
+/**
+ * Swap-calling (kuikae) ban after a call: the called tile itself, and for a chi made with the
+ * called tile at one end of the run, the tile just beyond the other end (called 2 with 3-4: no 2 or 5).
+ */
+export function kuikaeKinds(called: number, meld: Meld): number[] {
+  if (meld.type === 'pung') return [called];
+  if (meld.type !== 'chow') return [];
+  const low = Math.min(...meld.tiles.map((t) => t.kind));
+  const out = [called];
+  const suit = Math.floor(called / 9);
+  const beyond = called === low ? low + 3 : called === low + 2 ? low - 1 : -1;
+  if (beyond >= 0 && beyond < 27 && Math.floor(beyond / 9) === suit) out.push(beyond);
+  return out;
 }
