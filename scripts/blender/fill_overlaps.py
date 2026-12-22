@@ -52,76 +52,112 @@ def area(poly):
 
 
 def overlaps(p, uv, tris):
-    """For every triangle that shares ground with another in its own plane: the shared polygons, in atlas UVs."""
+    """Every pair of triangles that share ground in one plane: [(triangle, the shared polygon in its atlas UVs), ...].
+    Vertices are rounded to a millimetre, so a thin bar on a diagonal wall is a few degrees off its neighbour:
+    faces are matched by where they are, not by an exact plane."""
     P = p[tris]
     n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0])
     size = np.linalg.norm(n, axis=1)
-    ok = size > 1e-6
-    n = np.where(ok[:, None], n / np.maximum(size, 1e-9)[:, None], 0)
-    d = np.einsum('ij,ij->i', n, P[:, 0])
-    planes = defaultdict(list)
-    for i in np.flatnonzero(ok):
-        nk = tuple(np.round(n[i] * 100).astype(int))
-        k = round(d[i] / 0.004)
-        planes[nk + (k,)].append(i)
-        planes[nk + (k + 1,)].append(i)  # neighbours in depth share one of two buckets
-    found, seen = [], set()
-    for ids in planes.values():
-        if len(ids) < 2:
+    keep = np.flatnonzero(size > 1e-6)
+    keep = keep[np.argsort(P[keep, :, 0].min(axis=1))]
+    P, n = P[keep], n[keep] / size[keep][:, None]
+    mid = P.mean(axis=1)
+    lo, hi = P.min(axis=1) - 0.0015, P.max(axis=1) + 0.0015
+    found = []
+    ends = np.searchsorted(lo[:, 0], hi[:, 0])
+    for a in range(len(P)):
+        c = slice(a + 1, ends[a])
+        near = (lo[c, 1:] < hi[a, 1:]).all(axis=1) & (hi[c, 1:] > lo[a, 1:]).all(axis=1) & (n[c] @ n[a] > 0.99)
+        near = np.flatnonzero(near) + a + 1
+        if not near.size:
             continue
-        N = n[ids[0]]
+        # How far each lies off the other's plane, at its middle.
+        off = np.minimum(np.abs((mid[near] - P[a, 0]) @ n[a]), np.abs(np.einsum('ij,ij->i', mid[a] - P[near, 0], n[near])))
+        near = near[off < 0.0025]
+        if not near.size:
+            continue
+        N = n[a]
         u = np.cross(N, [0, 1, 0] if abs(N[1]) < 0.9 else [1, 0, 0])
         u /= np.linalg.norm(u)
-        flat = np.stack([P[ids] @ u, P[ids] @ np.cross(N, u)], axis=2)
-        lo, hi = flat.min(axis=1), flat.max(axis=1)
-        for a in range(len(ids)):
-            near = np.flatnonzero((lo[a + 1:] < hi[a] - 0.003).all(axis=1) & (hi[a + 1:] > lo[a] + 0.003).all(axis=1)) + a + 1
-            for b in near:
-                pair = (ids[a], ids[b])
-                if pair in seen or abs(d[ids[a]] - d[ids[b]]) > 0.0025:
-                    continue
-                seen.add(pair)
-                shared = clip(list(flat[a]), flat[b])
-                if len(shared) < 3 or area(shared) < 2e-5:
-                    continue
-                for t, f in ((ids[a], flat[a]), (ids[b], flat[b])):
-                    m = np.linalg.inv(np.column_stack([f[1] - f[0], f[2] - f[0]]))
-                    w = (np.array(shared) - f[0]) @ m.T
-                    q = uv[tris[t]]
-                    found.append((t, q[0] + w[:, :1] * (q[1] - q[0]) + w[:, 1:] * (q[2] - q[0])))
+        v = np.cross(N, u)
+        fa = np.stack([P[a] @ u, P[a] @ v], axis=1)
+        for b in near:
+            fb = np.stack([P[b] @ u, P[b] @ v], axis=1)
+            shared = clip(list(fa), fb)
+            if len(shared) < 3 or area(shared) < 2e-5:
+                continue
+            pair = []
+            for t, f in ((keep[a], fa), (keep[b], fb)):
+                m = np.linalg.inv(np.column_stack([f[1] - f[0], f[2] - f[0]]))
+                w = (np.array(shared) - f[0]) @ m.T
+                q = uv[tris[t]]
+                pair.append((t, q[0] + w[:, :1] * (q[1] - q[0]) + w[:, 1:] * (q[2] - q[0])))
+            found.append(pair)
     return found
 
 
 def mend(img, uv, tris, found):
-    """Refill the dark texels of each overlap from the lit ones round it, within the face's own piece of the atlas."""
+    """Refill each black overlap from the lit texels round it, within the face's own piece of the atlas; a face that is
+    all overlap takes the colour of the one it lies on."""
     H, W = img.shape[:2]
-    faces = defaultdict(list)
-    for t, poly in found:
+
+    def box(t):
         q = uv[tris[t]]
-        x0, x1 = q[:, 0].min() * W, q[:, 0].max() * W
-        y0, y1 = (1 - q[:, 1].max()) * H, (1 - q[:, 1].min()) * H
-        faces[(round(x0), round(y0), round(x1), round(y1))].append(poly)
+        x0, x1 = round(q[:, 0].min() * W), round(q[:, 0].max() * W)
+        y0, y1 = round((1 - q[:, 1].max()) * H), round((1 - q[:, 1].min()) * H)
+        return x0, y0, max(x1, x0 + 1), max(y1, y0 + 1)
+
+    def shape(bx, poly, edge):
+        x0, y0, x1, y1 = bx
+        m = Image.new('L', (x1 - x0, y1 - y0))
+        pen = ImageDraw.Draw(m)
+        pts = [(u * W - x0 - 0.5, (1 - v) * H - y0 - 0.5) for u, v in poly]
+        pen.polygon(pts, fill=255)
+        if edge:
+            pen.line(pts + pts[:1], fill=255, width=edge)
+        return np.asarray(m) > 0
+
+    # The pieces that came out black, face by face, with the faces they lie on.
+    black = defaultdict(lambda: [None, set()])
+    for pair in found:
+        for (t, poly), (other, _) in (pair, pair[::-1]):
+            bx = box(t)
+            x0, y0, x1, y1 = bx
+            lum = img[y0:y1, x0:x1].max(axis=2)
+            core = shape(bx, poly, 0)
+            if not core.any() or np.median(lum[core]) >= DARK:
+                continue
+            face = black[bx]
+            wide = shape(bx, poly, 5)
+            face[0] = wide if face[0] is None else face[0] | wide
+            face[1].add(box(other))
+
+    def tone(bx):
+        """The usual colour of a face outside its black pieces (None when nothing is left of it)."""
+        x0, y0, x1, y1 = bx
+        part = img[y0:y1, x0:x1].reshape(-1, 3)
+        if bx in black:
+            part = part[~black[bx][0].ravel()]
+        return np.median(part, axis=0) if len(part) else None
+
+    tones = {bx: tone(bx) for bx in set(black) | {o for f in black.values() for o in f[1]}}
     spots = texels = 0
-    for (x0, y0, x1, y1), polys in faces.items():
-        x1, y1 = max(x1, x0 + 1), max(y1, y0 + 1)
+    for bx, (inside, others) in black.items():
+        own = tones[bx]
+        near = [tones[o] for o in others if tones[o] is not None]
+        ref = own if own is not None and own.max() >= 1.5 * DARK else max(near, key=lambda c: c.max(), default=None)
+        if ref is None or ref.max() < 1.5 * DARK or (own is not None and own.max() < 1.5 * DARK):
+            continue  # a face that is dark all over is meant to be
+        x0, y0, x1, y1 = bx
         part = img[y0:y1, x0:x1].astype(np.float32)
-        mask = Image.new('L', (x1 - x0, y1 - y0))
-        pen = ImageDraw.Draw(mask)
-        for poly in polys:
-            pts = [(u * W - x0 - 0.5, (1 - v) * H - y0 - 0.5) for u, v in poly]
-            pen.polygon(pts, fill=255)
-            pen.line(pts + pts[:1], fill=255, width=5)
-        inside = np.asarray(mask) > 0
-        lum = part.max(axis=2)
-        lit = lum[~inside]
-        if not lit.size or np.median(lit) < 1.5 * DARK:
-            continue
-        # A blurred step runs round each black patch: take the whole overlap when its middle is black.
-        bad = inside & (lum < 0.6 * np.median(lit)) if (lum[inside] < DARK).mean() > 0.15 else np.zeros_like(inside)
-        if not bad.any() or bad.all():
+        bad = inside & (part.max(axis=2) < 0.6 * ref.max())
+        if not bad.any():
             continue
         spots += 1
         texels += int(bad.sum())
+        if bad.all():
+            img[y0:y1, x0:x1] = ref
+            continue
         good = (~bad).astype(np.float32)
         part[bad] = 0
         while (good == 0).any():
@@ -146,7 +182,7 @@ if __name__ == '__main__':
         path = os.path.join(ROOMS, f'{room}.webp')
         img = np.array(Image.open(path).convert('RGB'))
         spots, texels = mend(img, uv, tris, found)
-        print(f'{room}: {len(found)} shared pieces, {spots} faces mended, {texels} texels', flush=True)
+        print(f'{room}: {len(found)} shared pieces, {spots} faces mended ({texels} texels)', flush=True)
         if spots:
             im = Image.fromarray(img)
             im.save(path, quality=90, method=6)

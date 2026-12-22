@@ -940,8 +940,9 @@ def brick_wall(B, F, brick, mortar, x0, x1, y0, y1, z=0.0, bw=1.05, bh=0.34, rnd
 
 
 def tile_wall(B, F, mats, grout, x0, x1, y0, y1, z=0.0, size=0.5, pattern='checker'):
-    """Glazed wall tiles standing a hair proud of their grout."""
-    B.quad(grout, F, (x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z))
+    """Glazed wall tiles standing a hair proud of their grout, and the grout off the wall behind it (two faces in one
+    plane bake black)."""
+    B.quad(grout, F, (x0, y0, z + 0.008), (x1, y0, z + 0.008), (x1, y1, z + 0.008), (x0, y1, z + 0.008))
     nx, ny = max(1, round((x1 - x0) / size)), max(1, round((y1 - y0) / size))
     sx, sy = (x1 - x0) / nx, (y1 - y0) / ny
     c = B.new_chart()

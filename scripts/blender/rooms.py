@@ -109,17 +109,18 @@ def display_niche(B, F, x0, x1, y0, y1, depth, wood, back, shelf, metal, led, sh
                  profile=[(0.0, 0.0), (0.08, 0.0), (0.14, 0.06), (0.14, 0.16), (0.09, 0.22), (0.09, 0.3), (0.05, 0.35)])
 
 
-def wainscot_wall(B, F, wood, field, metal, panels=5, y_rail=1.4, y_frieze=9.7, y_top=CEIL, upper=None, upper_mat=None, cut=None):
+def wainscot_wall(B, F, wood, field, metal, panels=5, y_rail=1.4, y_frieze=9.7, y_top=CEIL, upper=None, upper_mat=None, cut=None, door=None):
     """The dressing every club wall shares: skirting, a wainscot of fielded panels, a dado rail, the
     upper wall (plain or panelled, optionally with a hole `cut` = (x0, x1, y0, y1) left for a niche),
-    a frieze with a brass line and the cornice."""
+    a frieze with a brass line and the cornice. The wainscot stops at x = -door and door for a doorway."""
     upper_mat = upper_mat or wood
     x0, x1 = -HW, HW
     zf = 0.07
-    baseboard(B, F, wood, x0, x1)
-    B.quad(wood, F, (x0, FLOOR_Y, 0), (x1, FLOOR_Y, 0), (x1, FLOOR_Y + 0.6, 0), (x0, FLOOR_Y + 0.6, 0))
-    panelling(B, F, wood, x0, x1, FLOOR_Y + 0.55, y_rail - 0.1, zf, panels, field, inlay=metal)
-    rail(B, F, wood, x0, x1, y_rail)
+    for a, b in ((x0, -door), (door, x1)) if door else ((x0, x1),):
+        baseboard(B, F, wood, a, b)
+        B.quad(wood, F, (a, FLOOR_Y, 0), (b, FLOOR_Y, 0), (b, FLOOR_Y + 0.6, 0), (a, FLOOR_Y + 0.6, 0))
+        panelling(B, F, wood, a, b, FLOOR_Y + 0.55, y_rail - 0.1, zf, 2 if door else panels, field, inlay=metal)
+        rail(B, F, wood, a, b, y_rail)
     # the upper wall as up to four quads round the cut
     ya, yb = y_rail + 0.12, y_frieze
     if cut:
@@ -236,12 +237,19 @@ class Kit:
     def bay_door(self, F, dx=2.1, dy=7.4, leaf=None):
         B = self.B
         leaf = leaf or self.dark
-        self.dress(F, upper_mat=self.wall, cut=(-dx, dx, 1.0, dy))
+        self.dress(F, upper_mat=self.wall, cut=(-dx, dx, 1.0, dy), door=dx + 0.48)
+        B.quad(self.dark, F, (-0.2, FLOOR_Y, -0.2), (0.2, FLOOR_Y, -0.2), (0.2, dy, -0.2), (-0.2, dy, -0.2))  # the dark between the leaves
         for s in (-1, 1):
             a, b = (0.03, dx) if s > 0 else (-dx, -0.03)
-            B.quad(leaf, F, (a, FLOOR_Y, -0.12), (b, FLOOR_Y, -0.12), (b, dy, -0.12), (a, dy, -0.12), grain='y')
-            for (ya, yb) in ((FLOOR_Y + 0.5, 1.6), (2.0, dy - 0.5)):
-                raised_panel(B, F, leaf, a + 0.35, b - 0.35, ya, yb, -0.12, self.field, depth=0.07, inlay=self.metal)
+            # The leaf's stiles and rails, with a low and a tall fielded panel sunk between them.
+            pa, pb, z = a + 0.35, b - 0.35, -0.12
+            low, tall = (FLOOR_Y + 0.5, 1.4), (1.8, dy - 0.5)
+            for xa, xb in ((a, pa), (pb, b)):
+                B.quad(leaf, F, (xa, FLOOR_Y, z), (xb, FLOOR_Y, z), (xb, dy, z), (xa, dy, z), grain='y')
+            for ya, yb in ((FLOOR_Y, low[0]), (low[1], tall[0]), (tall[1], dy)):
+                B.quad(leaf, F, (pa, ya, z), (pb, ya, z), (pb, yb, z), (pa, yb, z))
+            for ya, yb in (low, tall):
+                raised_panel(B, F, leaf, pa, pb, ya, yb, z, depth=0.07, inlay=self.metal, inlay_gap=0.12)
             B.tube(self.metal, F, [(s * 0.3, 1.7, -0.12), (s * 0.3, 1.75, 0.08), (s * 0.3, 3.0, 0.08), (s * 0.3, 3.05, -0.12)], 0.045, 8)
         B.frame_rect(self.wood, F, -dx - 0.5, dx + 0.5, FLOOR_Y - 0.5, dy + 0.5, 0.5, -0.12, 0.2,
                      profile=[(0.0, 0.0), (0.12, 0.0), (0.2, 0.08), (0.2, 0.22), (0.12, 0.3), (0.12, 0.42), (-0.12, 0.5)])
