@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { COLUMNS, tr, useLang } from '../src/i18n';
 import { TROPHIES, trophyName } from '../src/club/tournament';
+import { VARIATIONS } from '../src/engine/rules';
+import { sampleHand } from '../src/ui/variationCard';
 
 afterEach(() => useLang('en'));
 const read = (p: string) => readFileSync(new URL(`../src/${p}`, import.meta.url), 'utf8') as string;
@@ -89,5 +91,20 @@ describe('settings tips', () => {
       expect(tip, l).toContain('GREEN');
       expect(tip, l).not.toContain('R G W');
     }
+  });
+});
+
+describe('variation card', () => {
+  it('names the sets of its winning hand in the player’s language (India showed Chow, Pung)', () => {
+    const india = VARIATIONS.find((v) => v.id === 'india')!.profile!;
+    useLang('ar');
+    const labels = sampleHand('india', india).map((g) => g.label);
+    expect(labels).not.toContain('Chow');
+    expect(labels).not.toContain('Pung');
+    expect(read('ui/variationCard.ts')).toContain('const n = callWords(p);');
+  });
+
+  it('the Big Card pill’s tip is translated like the Small Card’s', () => {
+    expect(read('ui/match.ts')).toContain("card-pill', title: tr(big.how)");
   });
 });

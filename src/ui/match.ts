@@ -1442,7 +1442,7 @@ export class MatchController {
     if (card) extra.append(h('button', { class: 'goulash-pill round-pill card-pill', title: tr(card.how), onclick: () => this.showSmallCard(card) }, tr('Your card: {name}', { name: tr(card.name) })));
     // India Rules North round: the Big Card East chose for everyone.
     const big = g.profile.big;
-    if (big) extra.append(h('button', { class: 'goulash-pill round-pill card-pill', title: big.how, onclick: () => this.showBigCard(big) }, tr('Big Card: {name}', { name: tr(big.name) })));
+    if (big) extra.append(h('button', { class: 'goulash-pill round-pill card-pill', title: tr(big.how), onclick: () => this.showBigCard(big) }, tr('Big Card: {name}', { name: tr(big.name) })));
     if (g.state.instant?.length && !this.spectator) {
       const net = netOf(g.state.instant, this.me);
       extra.append(h('span', { class: 'instant-pill', title: tr('Paid on the spot this hand (animal bites, kong money). Settled with the hand.') }, tr('On the spot {n}', { n: `${net > 0 ? '+' : net < 0 ? '−' : ''}${fmt(Math.abs(net))}` })));

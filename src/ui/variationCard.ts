@@ -42,9 +42,12 @@ function section(cls: string, ico: string, title: string, ...body: (Node | null)
   return h('section', { class: `vc-sec ${cls}` }, h('h4', { class: 'vc-h' }, h('span', { class: 'vc-h-ico', html: icon(ico) }), h('span', {}, title)), h('span', { class: 'vc-rule', 'aria-hidden': 'true' }), ...body);
 }
 
+/** The table's call words in the language on screen (the profiles name them in English). */
+const callWords = (p: RuleProfile): RuleProfile['callNames'] => Object.fromEntries(Object.entries(p.callNames).map(([k, v]) => [k, v && tr(v)])) as RuleProfile['callNames'];
+
 /** A believable winning hand for this table, built from the tiles its set really has. */
 export function sampleHand(id: string, p: RuleProfile): Group[] {
-  const names = p.callNames;
+  const names = callWords(p);
   const has = new Set(p.tileKinds);
   const full = (b: number) => [0, 1, 2, 3, 4, 5, 6, 7, 8].every((r) => has.has(b + r));
   let suits = [9, 18, 0].filter(full);
@@ -129,7 +132,7 @@ const STICK = '<svg class="vc-stick" viewBox="0 0 14 60" aria-hidden="true"><def
 
 /** The call words, each with the tiles it makes. A call this table forbids is shown struck out. */
 function callChips(p: RuleProfile): HTMLElement {
-  const n = p.callNames;
+  const n = callWords(p);
   const has = new Set(p.tileKinds);
   const pick = (...ks: number[]) => ks.find((k) => has.has(k)) ?? p.tileKinds[0];
   const runBase = [18, 9, 0].find((b) => [2, 3, 4].every((r) => has.has(b + r))) ?? 9;
