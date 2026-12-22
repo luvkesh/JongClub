@@ -74,6 +74,7 @@ import { cardGrip, consoleWidth, dockButton, hudMode, moreSheet, restoreCard, ta
 import { applyVolumes, setTableMuted, type MusicSettings } from './musicToggle';
 import { AFTER_DRAW_GUARD_MS, tapGuard } from './tapGuard';
 import { fullscreenLook, fullscreenOffered, toggleFullscreen, fullscreenButton } from './fullscreen';
+import { wireSheetFocus } from './sheetFocus';
 import './matchControls.css';
 
 /** A seat plate's portrait: the 3D figure's head and shoulders, or the flat bust where WebGL is unavailable. */
@@ -253,6 +254,7 @@ export class MatchController {
     last: HTMLElement;
     waits: HTMLElement;
     win: HTMLElement;
+    say: HTMLElement;
   };
   /** The containers the controls move between as the screen changes shape (arrange()). */
   private ctl!: {
@@ -442,6 +444,8 @@ export class MatchController {
       last: h('div', { class: 'last-discard', hidden: true, 'aria-live': 'polite' }),
       waits: h('div', { class: 'waits', hidden: true }),
       win: h('div', { class: 'win-banner', hidden: true, 'aria-live': 'polite' }),
+      // Screen readers: your turn, a claim to answer, the tile you picked (the same lines Mei's prompts use).
+      say: h('div', { class: 'sr-say', role: 'status', 'aria-live': 'polite' }),
     };
     this.els = els;
     this.pushLayout();
@@ -486,6 +490,8 @@ export class MatchController {
     this.calc.onOpen = () => (this.guide.toggle(false), requestAnimationFrame(() => this.fitPanels()));
     // Escape closes the card and the leave question (never a hand result, which moves the game on).
     els.sheet.addEventListener('keydown', (e) => e.key === 'Escape' && (els.sheet.hidden = true));
+    // Keyboard: focus moves into a sheet when it opens, Tab stays in it, and goes back when it closes.
+    wireSheetFocus(els.sheet, () => this.ctl?.more ?? null);
     const reactBar = h('div', { class: 'reactions', hidden: true });
     // Reactions plus preset table phrases (src/ui/etiquette.ts); never free text.
     fillEtiquetteBar(reactBar, (code) => (this.sendReaction(code), (reactBar.hidden = true)));
@@ -543,6 +549,7 @@ export class MatchController {
       // JongBot lives in the bottom stack so on phones it sits above your tiles, never over the table.
       bottom,
       els.toast,
+      els.say,
       els.win,
       els.overlay,
       els.sheet,
@@ -565,6 +572,17 @@ export class MatchController {
         if ((e.target as HTMLElement).closest('.bubble, .float-emoji')) return;
         if (el.querySelector('.seat-river.with-score')) el.querySelector('.seat-river')!.remove();
         else this.showRiver(seat, el, true);
+      });
+      // Keyboard: Tab to a plate shows the discards as hover does; Enter or Space adds the score, like a tap.
+      el.tabIndex = 0;
+      el.setAttribute('role', 'button');
+      el.addEventListener('focus', () => !el.querySelector('.seat-river') && this.showRiver(seat, el));
+      el.addEventListener('blur', () => el.querySelector('.seat-river')?.remove());
+      el.addEventListener('keydown', (e) => {
+        if (e.target !== el || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        el.click();
       });
     });
     // Hovering a tile on the table names it; add how many are still unseen and whose discard it is.
@@ -719,8 +737,11 @@ export class MatchController {
       return;
     }
     const close = () => {
+      // Closed from the keyboard (Escape, its Close button): focus goes back to the More button, not the page.
+      const had = wrap.contains(document.activeElement);
       wrap.remove();
       btn.setAttribute('aria-expanded', 'false');
+      if (had && btn.isConnected) btn.focus({ preventScroll: true });
     };
     const touch = matchMedia('(pointer: coarse)').matches;
     const kit = this.kit();
@@ -881,7 +902,8 @@ export class MatchController {
     if (this.aborted) return window.removeEventListener('keydown', this.onKey);
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const tgt = e.target as HTMLElement | null;
-    if (tgt && (tgt.closest('input, select, textarea, [contenteditable]') || (tgt.closest('button') && (e.key === 'Enter' || e.key === ' ')))) return;
+    if (e.defaultPrevented) return;
+    if (tgt && (tgt.closest('input, select, textarea, [contenteditable]') || (tgt.closest('button, [role="button"]') && (e.key === 'Enter' || e.key === ' ')))) return;
     const modal = document.getElementById('modal');
     const o = this.els.sheet;
     // The More options grid open over the table holds the keys too: no move is played behind it (its clock is stopped).
@@ -1134,6 +1156,7 @@ export class MatchController {
    */
   private speak(line: Spoken) {
     const text = line.text;
+    if (!this.spectator) this.announce(text);
     if (!narrator.speakAll || this.spectator || !text) return;
     const now = Date.now();
     if (text === this.spoken.text && now - this.spoken.at < 4000) return;
@@ -1142,6 +1165,15 @@ export class MatchController {
     window.clearTimeout(this.spoken.timer);
     // Mei's own recorded pieces (tile names, short lines), never a stand-in voice.
     this.spoken.timer = window.setTimeout(() => !this.aborted && narrator.autoParts(line.parts, text), 650);
+  }
+
+  /** Put a line in the screen-reader status region (read out politely; nothing shows). */
+  private announce(text: string) {
+    const el = this.els?.say;
+    if (!el || !text) return;
+    // The same line twice in a row (two turns running) must still be read: clear, then set on the next frame.
+    el.textContent = '';
+    requestAnimationFrame(() => (el.textContent = text));
   }
 
   /** A prompt with JongBot's advice added when hints are on. */
@@ -1948,6 +1980,8 @@ export class MatchController {
       // Never pull the tiles out from under a drag; it redraws when it ends.
       return;
     }
+    // A tile picked from the keyboard keeps focus through the redraw (else the next Tab starts over at the page top).
+    const had = this.els.tray.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.id : undefined;
     const tray = clear(this.els.tray);
     this.trayCompact = this.table.tray;
     // Watchers never see a player's concealed tiles.
@@ -1999,6 +2033,7 @@ export class MatchController {
       if (el) this.drag.el = el;
       else this.drag = null;
     }
+    if (had !== undefined) tray.querySelector<HTMLElement>(`.tray-tile[data-id="${had}"]`)?.focus({ preventScroll: true });
     this.wireTrayDrag(tray);
   }
 
@@ -2905,6 +2940,7 @@ export class MatchController {
         this.releaseDraw = () => done();
         const bar = clear(this.els.actions);
         this.coach?.drawPrompt();
+        if (!this.spectator) this.announce(`${tr('Your turn')} · ${tr('Draw a tile')} (D)`);
         bar.append(h('button', { class: 'btn primary glow draw-btn', 'aria-keyshortcuts': 'D', title: tr('Take the next tile from the wall (D)'), onclick: () => done(), html: icon('draw') }, tr('Draw a tile')));
         // Clicking the wall draws too.
         this.table.onTileClick = () => done();
@@ -3014,6 +3050,7 @@ export class MatchController {
           discardBtn.disabled = false;
           discardBtn.className = 'btn';
           clear(discardBtn).append(riichiMode ? tr('{call}: discard {tile}', { call: tr(names.riichi ?? 'Riichi'), tile: tileLabel(tile.kind) }) : tr('Discard {tile}', { tile: tileLabel(tile.kind) }));
+          this.announce(discardBtn.textContent ?? '');
           discardBtn.onclick = () => done({ kind: 'discard', id, riichi: riichiMode });
           this.resync();
         };

@@ -79,3 +79,40 @@ export async function copyWithNote(btn: HTMLButtonElement | null, text: string, 
   setTimeout(() => ((btn.textContent = label), btn.classList.remove('done')), 2000);
   return ok;
 }
+
+/**
+ * Where an arrow key moves in a row of radio buttons or tabs: the next or previous one (wrapping),
+ * Home and End to the ends. Right-to-left pages swap the side arrows. -1 for any other key.
+ */
+export function groupStep(count: number, index: number, key: string, rtl = false): number {
+  if (count <= 0 || index < 0) return -1;
+  const fwd = rtl ? 'ArrowLeft' : 'ArrowRight';
+  const back = rtl ? 'ArrowRight' : 'ArrowLeft';
+  if (key === 'Home') return 0;
+  if (key === 'End') return count - 1;
+  if (key === fwd || key === 'ArrowDown') return (index + 1) % count;
+  if (key === back || key === 'ArrowUp') return (index + count - 1) % count;
+  return -1;
+}
+
+/**
+ * Arrow keys in every radio group and tab list (Settings choices, filters, tabs): focus moves to the
+ * next choice, and Space or Enter picks it, so nothing is changed or redrawn by an arrow alone.
+ * Groups with their own arrow handling (they call preventDefault) are left to it.
+ */
+export function wireGroupArrows(doc: Document = document) {
+  doc.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (!/^(Arrow(Left|Right|Up|Down)|Home|End)$/.test(e.key)) return;
+    const cur = (e.target as Element | null)?.closest?.<HTMLElement>('[role="radio"], [role="tab"]');
+    const group = cur?.closest('[role="radiogroup"], [role="tablist"]');
+    if (!cur || !group) return;
+    const role = cur.getAttribute('role');
+    const items = [...group.querySelectorAll<HTMLElement>(`[role="${role}"]`)].filter((el) => el.closest('[role="radiogroup"], [role="tablist"]') === group && !(el as HTMLButtonElement).disabled && el.getClientRects().length > 0);
+    const next = groupStep(items.length, items.indexOf(cur), e.key, doc.dir === 'rtl');
+    if (next < 0 || items[next] === cur) return;
+    e.preventDefault();
+    e.stopPropagation();
+    items[next].focus();
+  });
+}

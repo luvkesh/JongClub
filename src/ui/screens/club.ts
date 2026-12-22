@@ -20,6 +20,7 @@ import { luxCard, luxRow } from '../luxCard';
 import { seasonClubMode } from '../seasons';
 import { lang, tr, trn } from '../../i18n';
 import './club.css';
+import { scrollMotion } from '../../render/tileAccess';
 
 const vshort = (id: string) => tr((VARIATIONS.find((v) => v.id === id) ?? VARIATIONS[0]).short);
 
@@ -121,7 +122,7 @@ export function clubScreen(ctx: AppCtx) {
     { class: 'cl-scopes', role: 'radiogroup', 'aria-label': tr('Ranking') },
     ...scopes.map(([id, label]) => h('button', { class: id === boardScope ? 'on' : '', role: 'radio', 'aria-checked': String(id === boardScope), onclick: () => ((boardScope = id), ctx.go('club')) }, label)),
   );
-  const scroller = h('div', { class: 'cl-scope-wrap' }, scopeStrip, h('button', { class: 'cl-scope-more', 'aria-label': tr('More'), html: glyph('chevron'), onclick: () => scopeStrip.scrollBy({ left: scopeStrip.clientWidth * 0.7 * (document.dir === 'rtl' ? -1 : 1), behavior: 'smooth' }) }));
+  const scroller = h('div', { class: 'cl-scope-wrap' }, scopeStrip, h('button', { class: 'cl-scope-more', 'aria-label': tr('More'), html: glyph('chevron'), onclick: () => scopeStrip.scrollBy({ left: scopeStrip.clientWidth * 0.7 * (document.dir === 'rtl' ? -1 : 1), behavior: scrollMotion() }) }));
   const filters = h(
     'div',
     { class: 'cl-filters', role: 'radiogroup', 'aria-label': tr('Who') },

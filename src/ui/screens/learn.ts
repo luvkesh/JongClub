@@ -25,6 +25,7 @@ import { canOpen, isFree, lessonPrice } from '../../economy/economy';
 import { allLessons, lockedLesson, unlockLesson } from '../economySheets';
 import { fmt } from '../dom';
 import { askMeiSection } from '../askMei';
+import { scrollMotion } from '../../render/tileAccess';
 
 /** Set when the player picks a lesson from the list, so it begins at once; opening Learn shows a start card instead. */
 let autostartNext = false;
@@ -347,7 +348,7 @@ function learnChoices(app: App, levels: Level[], open: (l: Lesson) => () => void
       line: `${tr('Levels {n}', { n: c.range ?? '' })} · ${tr('{done} of {total} done', { done, total: mine.length })}`,
       run: () => {
         pickCat(c.id);
-        document.querySelector('.lx-path')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document.querySelector('.lx-path')?.scrollIntoView({ behavior: scrollMotion(), block: 'start' });
       },
     });
   });
