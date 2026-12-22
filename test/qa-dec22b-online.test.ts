@@ -265,7 +265,8 @@ describe('hostile presence cannot break other players’ pages', () => {
       peer('good', { who: { name: 'Mei' }, table: { code: 'fghij', title: 'Tea', variation: 'classic', length: 'eastRound', seated: 2 } }),
     ];
     const lobby = { peers: () => peers, onPeers: () => () => {}, presence: async () => {}, connected: () => true, leave: async () => {}, join: async () => null, name: 'lobby' };
-    const club = new (Club as unknown as new (l: unknown, db: unknown, uid: unknown) => InstanceType<typeof Club>)(lobby, null, null);
+    type ClubApi = { online(): { who: { name: string } }[]; tables(): { code: string; seated: number }[] };
+    const club = new (Club as unknown as new (l: unknown, db: unknown, uid: unknown) => ClubApi)(lobby, null, null);
     expect(() => whoOf(peers[0])).not.toThrow();
     expect(whoOf(peers[0]).name).toBe('Guest');
     expect(club.online().map((p) => p.who.name)).toEqual(['Guest', 'Mei']);
