@@ -134,7 +134,8 @@ export class RoomHub {
       if (!conn.reported.has(once) && conn.reported.size < 20) {
         conn.reported.add(once);
         const reason = REPORT_REASONS.includes(m.reason) ? m.reason : 'other';
-        const who = (e) => String(e?.presence?.who?.name ?? '').slice(0, 40);
+        // Only a text name: an object such as {"toString":1} would throw and lose the report.
+        const who = (e) => (typeof e?.presence?.who?.name === 'string' ? e.presence.who.name.slice(0, 40) : '');
         try {
           this.onReport?.({ at: Date.now(), room, from: conn.peer, peer: m.peer, reason, who: who(them), fromWho: who(r.get(conn.peer)), by: them.conn.by });
         } catch {

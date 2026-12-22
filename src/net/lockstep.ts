@@ -185,6 +185,8 @@ export interface SeatKey {
 }
 
 const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
+/** A number from another page's presence: NaN for anything but a number (an object like {"toString":1} would throw). */
+const num = (v: unknown) => (typeof v === 'number' ? v : NaN);
 
 /** A peer's identity: the platform's user id (`by`) when it vouches for one, else what the page says. */
 export function keyOfPeer(p: Pick<RoomPeer, 'by' | 'presence'>): SeatKey {
@@ -491,7 +493,7 @@ export class RoomLink implements LockstepLink {
     if (this.iAmHost) return;
     const host = this.room.peers().find((p) => p.peer === this.hostPeer);
     const hostPlay = (host?.presence?.play ?? {}) as PlayPresence;
-    if (Array.isArray(hostPlay.to)) this.takeovers = hostPlay.to.filter((t) => t && typeof t.s === 'number');
+    if (Array.isArray(hostPlay.to)) this.takeovers = hostPlay.to.filter((t) => t && typeof t.s === 'number' && typeof t.h === 'number' && typeof t.i === 'number');
     if (Array.isArray(hostPlay.back)) this.backs = hostPlay.back.filter((b) => b && typeof b.s === 'number' && typeof b.h === 'number' && typeof b.p === 'string');
     if (host && typeof hostPlay.h === 'number') this.lastHost = hostPlay;
   }
@@ -515,7 +517,7 @@ export class RoomLink implements LockstepLink {
       const cur = this.labelOf(s);
       if (!cur || cur === me || this.backs.some((b) => b.s === s && b.p === p.peer && b.h === next)) continue;
       // A claim counts from when this host first saw it (one clock for every claim).
-      const ck = `${p.peer}:${Number(play.at) || 0}`;
+      const ck = `${p.peer}:${num(play.at) || 0}`;
       const at = this.claimSeen.get(ck) ?? Date.now();
       this.claimSeen.set(ck, at);
       if (cur === p.peer) {
@@ -606,7 +608,7 @@ export class RoomLink implements LockstepLink {
       if (p.peer === this.hostPeer || (p.isMe && p.sameTab) || p.presence?.role !== 'host') continue;
       // Hosting only ever moves to a player seated at this table: a watcher saying it hosts is ignored.
       if (!this.seatPeers.includes(p.peer) && !this.backs.some((b) => b.p === p.peer)) continue;
-      const he = Number(p.presence?.he) || 0;
+      const he = num(p.presence?.he) || 0;
       const seat = this.seatOfLabel(p.peer);
       if (he > bestHe || (he === bestHe && he > 0 && seat >= 0 && (bestSeat < 0 || seat < bestSeat))) {
         best = p;
@@ -630,7 +632,7 @@ export class RoomLink implements LockstepLink {
         return;
       }
       this.hostPeer = newer.peer;
-      this.epoch = Number(newer.presence?.he) || 0;
+      this.epoch = num(newer.presence?.he) || 0;
       this.goneSince.delete(-1);
     }
     const host = peers.find((p) => p.peer === this.hostPeer);
@@ -664,7 +666,7 @@ export class RoomLink implements LockstepLink {
       if (!re || p?.isMe) return;
       const last = this.seenReact.get(label) ?? 0;
       // Only the preset reactions and phrases (src/net/etiquette.ts): never free text.
-      if (re.n > last && isTableSignal(re.e)) {
+      if (typeof re.n === 'number' && re.n > last && isTableSignal(re.e)) {
         this.seenReact.set(label, re.n);
         if (last > 0 || re.n === 1) for (const fn of this.reactFns) fn(seat, re.e);
       }

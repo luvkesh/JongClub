@@ -246,3 +246,71 @@ describe('club server input', () => {
     }
   }, 20000);
 });
+
+// JSON can carry {"toString": 1}: String() and Number() of that throw, and so do < and >.
+const POISON = JSON.parse('{"toString":1}');
+
+describe('hostile presence cannot break other players’ pages', () => {
+  const links: RoomLink[] = [];
+  afterEach(() => {
+    for (const l of links.splice(0)) l.close();
+    vi.useRealTimers();
+  });
+
+  it('the lobby lists people and tables even when one advert is made of poison values', async () => {
+    const { Club, whoOf } = await import('../src/net/session');
+    const peer = (label: string, presence: Record<string, unknown>) => ({ peer: label, presence, by: null, isMe: false, sameTab: false, kind: 'viewer', guest: true, updatedAt: 0 }) as RoomPeer;
+    const peers = [
+      peer('evil', { who: { name: POISON }, table: { code: 'abcde', title: POISON, variation: POISON, length: POISON, seated: POISON, timer: POISON, since: POISON } }),
+      peer('good', { who: { name: 'Mei' }, table: { code: 'fghij', title: 'Tea', variation: 'classic', length: 'eastRound', seated: 2 } }),
+    ];
+    const lobby = { peers: () => peers, onPeers: () => () => {}, presence: async () => {}, connected: () => true, leave: async () => {}, join: async () => null, name: 'lobby' };
+    const club = new (Club as unknown as new (l: unknown, db: unknown, uid: unknown) => InstanceType<typeof Club>)(lobby, null, null);
+    expect(() => whoOf(peers[0])).not.toThrow();
+    expect(whoOf(peers[0]).name).toBe('Guest');
+    expect(club.online().map((p) => p.who.name)).toEqual(['Guest', 'Mei']);
+    const tables = club.tables();
+    expect(tables.map((t) => t.code).sort()).toEqual(['abcde', 'fghij']);
+    expect(tables.find((t) => t.code === 'abcde')!.seated).toBe(1);
+  }, 30000);
+
+  it('a seated player publishing poison reactions or a poison host epoch does not stop the table', async () => {
+    const hub = new FakeHub();
+    const seats = ['h', 'g', 'm', null];
+    const host = new RoomLink(hub.join('h'), seats, 'h', true);
+    const guest = new RoomLink(hub.join('g'), seats, 'h', false);
+    const evil = hub.join('m');
+    links.push(host, guest);
+    for (const l of [host, guest]) l.handStarted(0, fakeGame);
+    await evil.presence({ role: 'host', he: POISON, play: { re: { e: 'thumbsUp', n: POISON } } });
+    await new Promise((r) => setTimeout(r, 0));
+    // The table still moves: a guest's discard reaches the host and comes back to the other guest.
+    const g2 = new RoomLink(hub.join('g2'), ['h', 'g', 'g2', null], 'h', false);
+    links.push(g2);
+    guest.publish(0, 1, { t: 'd', s: 1, id: 5 });
+    expect(await host.next(1, 0, 1)).toEqual({ t: 'd', s: 1, id: 5 });
+    expect(await g2.next(1, 0, 1)).toEqual({ t: 'd', s: 1, id: 5 });
+  });
+});
+
+describe('relay reports', () => {
+  it('a player whose name is a poison object can still be reported', async () => {
+    const hubPath = '../server/rooms.js';
+    const { RoomHub } = (await import(/* @vite-ignore */ hubPath)) as unknown as {
+      RoomHub: new () => { attach(ws: unknown, ask: unknown, user: unknown): { peer: string }; onMessage(c: unknown, t: string): void; onReport: ((r: { who: string; reason: string }) => void) | null };
+    };
+    const hub = new RoomHub();
+    const reports: { who: string; reason: string }[] = [];
+    hub.onReport = (r) => reports.push(r);
+    const sock = () => ({ sent: [] as string[], send(t: string) { this.sent.push(t); }, close() {}, on() {} });
+    const a = hub.attach(sock(), { peer: '', key: 'a'.repeat(20) }, null);
+    const b = hub.attach(sock(), { peer: '', key: 'b'.repeat(20) }, null);
+    hub.onMessage(a, JSON.stringify({ t: 'join', room: 'jc-abcde', id: 1 }));
+    hub.onMessage(b, JSON.stringify({ t: 'join', room: 'jc-abcde', id: 1 }));
+    hub.onMessage(b, JSON.stringify({ t: 'presence', room: 'jc-abcde', patch: { who: { name: { toString: 1 } } }, id: 2 }));
+    hub.onMessage(a, JSON.stringify({ t: 'report', room: 'jc-abcde', peer: b.peer, reason: 'cheating', id: 3 }));
+    expect(reports).toHaveLength(1);
+    expect(reports[0].reason).toBe('cheating');
+    expect(reports[0].who).toBe('');
+  });
+});
