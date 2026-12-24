@@ -9,6 +9,8 @@ import { mix } from './tileFaces';
 import type { QualitySpec } from './quality';
 import { ChairSet } from './chairs';
 import type { BakedRoom } from './bakedRoom';
+import type { LitRoom } from './litRoom';
+import { knotted, parquet, plain } from './surfaces';
 import { SideTables } from './sideTables';
 import { VenueProps, buildVenueLamp, paintSaduRug, paintVenueFloor } from './venueProps';
 
@@ -1118,6 +1120,48 @@ export class Room {
       }
       m.needsUpdate = true;
     }
+  }
+
+  /**
+   * A lit room (litRoom.ts) lends the floor and rug the light of its lamps and the flicker of its fire, and they
+   * are woven and laid board by board in the shader (surfaces.ts). `null` hands both back to the painted ways.
+   */
+  setLit(room: LitRoom | null) {
+    this.hanging.visible = !room;
+    const { floorMat } = this;
+    const wool = this.rug.material;
+    for (const m of [floorMat, wool]) {
+      m.lightMap?.dispose();
+      m.lightMap = null;
+      m.fog = !room;
+      if (!room) plain(m);
+    }
+    if (!room) return;
+    wool.map?.dispose();
+    for (const m of [floorMat, wool]) {
+      m.map = null;
+      m.color.set('#ffffff');
+    }
+    floorMat.roughness = 1;
+    floorMat.envMapIntensity = 1;
+    parquet(floorMat, room.scans.get('walnut')!, room);
+    wool.envMapIntensity = 0.15;
+    knotted(wool, room.rug, room, 7.5);
+    this.rug.visible = true;
+  }
+
+  /** The pendant and the floor as shapes that shine, for a room to be mirrored with (LitRoom.reflect). */
+  lampLight(): THREE.Object3D[] {
+    const em = (color: THREE.ColorRepresentation, k: number, side: THREE.Side = THREE.DoubleSide) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), side, toneMapped: false });
+    const under = new THREE.Mesh(new THREE.CircleGeometry(2.1, 48), em(this.lampGlow.material.color, 9));
+    under.rotation.x = Math.PI / 2;
+    under.position.y = LAMP_Y - 0.3;
+    const shade = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 0.9, 48, 1, true), em(this.lampGlow.material.color, 1.6));
+    shade.position.y = LAMP_Y + 0.2;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), em('#3a2416', 0.35));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = FLOOR_Y;
+    return [under, shade, floor];
   }
 
   private placeDust(now: number) {

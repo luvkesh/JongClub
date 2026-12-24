@@ -9,7 +9,8 @@ import { CarvedMaps, CarvedTiles, carvedGeometry, carvedMaterial } from './carve
 import type { GameState } from '../engine/state';
 import { TILE_ID_COUNT, kindOfTileId, WINDS, compareTiles, type HandSort, type Tile, type Wind } from '../engine/tiles';
 import { feltMotif, feltWeave } from './feltPattern';
-import { finishRim, paintFelt } from './tableLook';
+import { finishRim, hasTimber, paintFelt, timberRim } from './tableLook';
+import { releaseScan, useScan } from './scans';
 import { buildTableModel, shadedCopy } from './tableModel';
 import { TILE_SET, carvedLook, drawFace, dropFace, faceDetail, faceUrl, mix, setFaceDetail, setTileSet as setFaceSet, warmFaceUrls } from './tileFaces';
 import { handTileScale, reduceMotionSetting } from './tileAccess';
@@ -17,6 +18,7 @@ import { environmentStyle, tableStyle, type AvatarSpec, type EnvironmentStyle } 
 import { SeatFigure } from './avatar3d';
 import { castModels, seatFigure, type CastFigure, type CastModelEntry } from './castModel';
 import { Backdrop } from './backdrop';
+import type { LitRoom } from './litRoom';
 import { applyTileFinish, clearFaceSurfaces, dressFace, dropFaceSurface, setTileLight } from './tileMaterials';
 import { Effects } from './fx';
 import { Room, clubEnvironment } from './room';
@@ -532,6 +534,8 @@ export class TableRenderer {
     this.fx = new Effects(this.scene);
     this.backdrop = new Backdrop(this.q.paint, this.q, this.renderer.capabilities.getMaxAnisotropy());
     this.backdrop.onBaked = (room) => this.room.setBakedLight(room);
+    this.backdrop.env = this.scene.environment;
+    this.backdrop.onLit = (room) => this.setLitRoom(room);
     this.room = new Room(this.q);
     this.scene.add(this.room.group);
     this.buildLights();
@@ -1066,6 +1070,21 @@ export class TableRenderer {
     finishRim(this.rimMat, this.trimMat, t);
     this.tableWood.sync();
     this.tableTrim.sync();
+    if (!hasTimber(t.id)) return;
+    const half = this.halfPictures;
+    void useScan('walnut', half, this.renderer.capabilities.getMaxAnisotropy()).then(
+      (walnut) => {
+        // The table changed while the timber was on its way.
+        if (this.tableId === t.id) timberRim(t.id, walnut, this.tableWood.material, this.rimMat);
+        releaseScan('walnut', half);
+      },
+      () => {},
+    );
+  }
+
+  /** Phones and tablets hold the big pictures at half size (litRoom.ts does the same). */
+  private get halfPictures() {
+    return this.q.tier !== 'high' || navigator.maxTouchPoints > 0;
   }
 
   /** The equipped table id ('' until setTableStyle is called). */
@@ -1096,6 +1115,19 @@ export class TableRenderer {
     setTileLight(light);
     this.room.setEnvironment(e, RUG[e.id] ?? '#3a1a18');
     this.backdrop.set(e);
+  }
+
+  /** A lit room (litRoom.ts) gives the floor its light, and everything polished on the table its reflections. */
+  private setLitRoom(room: LitRoom | null): Promise<void> | void {
+    this.room.setLit(room);
+    if (!room) {
+      this.scene.environment = this.backdrop.env;
+      return;
+    }
+    const lamp = this.room.lampLight();
+    this.scene.environment = room.reflect(this.renderer, lamp, new THREE.Vector3(0, 1.2, 0)).texture;
+    for (const o of lamp) (o as THREE.Mesh).geometry.dispose();
+    return this.renderer.compileAsync(room.group, this.camera, this.scene).then(() => this.wake(2000));
   }
 
   /** Table ambience (fx-none, fx-candle, fx-mist, fx-fireflies). */
@@ -3824,7 +3856,7 @@ export class TableRenderer {
 
     if (this.marker.visible) this.marker.position.y += Math.sin(now * 4) * 0.0015;
     this.room.update(now, dt, this.camera, this.view === 'orbit', calmFx, this.seatChairs());
-    this.backdrop.update(dt);
+    this.backdrop.update(dt, now);
     const size = this.renderer.getDrawingBufferSize(TableRenderer.v2);
     this.pointScale = size.y * 0.5 * this.camera.projectionMatrix.elements[5];
     this.fx.update(now, dt, this.pointScale, calmFx);
