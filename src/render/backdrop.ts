@@ -343,7 +343,13 @@ function paintDaySea(g: CanvasRenderingContext2D, e: EnvironmentStyle, r: () => 
   for (let i = 0; i < 26; i++) {
     const cx = r() * W,
       cy = row(5 + r() * 7);
-    for (let k = 0; k < 6; k++) glow(g, cx + (r() - 0.5) * 120, cy + (r() - 0.5) * 18, 30 + r() * 40, '#ffffff', 0.35);
+    for (let k = 0; k < 6; k++) {
+      const x = cx + (r() - 0.5) * 120,
+        y = cy + (r() - 0.5) * 18,
+        rad = 30 + r() * 40;
+      // The band closes on itself straight ahead: a cloud over one edge carries on past the other.
+      for (const w of [-W, 0, W]) if (x + w > -rad && x + w < W + rad) glow(g, x + w, y, rad, '#ffffff', 0.35);
+    }
   }
   // Distant islands and a far skyline, blue in the haze.
   for (const [base, col, amp] of [

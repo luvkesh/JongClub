@@ -350,10 +350,12 @@ function parlourTable(): THREE.Group {
   const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 1.32, 0.4, 4, 1, true), new THREE.MeshStandardMaterial({ color: '#2f4a3e', roughness: 0.35, side: THREE.DoubleSide }));
   shade.rotation.y = Math.PI / 4;
   shade.position.y = 4.62;
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 7.6, 6), wood);
+  stem.position.y = 4.8 + 3.8; // up to the ceiling
   const pool = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), new THREE.MeshBasicMaterial({ map: glowTexture(), color: '#dfe8ff', transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }));
   pool.rotation.x = -Math.PI / 2;
   pool.position.y = -0.12;
-  g.add(panel, shade, pool);
+  g.add(panel, stem, shade, pool);
   return g;
 }
 

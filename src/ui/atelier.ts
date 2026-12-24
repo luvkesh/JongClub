@@ -4,7 +4,7 @@
 
 import { avatarSvg } from '../cosmetics/avatar';
 import { showTileSetArt } from '../render/tileRenders';
-import { environmentPreview } from '../render/backdrop';
+import { roomArt } from '../render/roomArt';
 import { rackPreview } from '../render/rackPreview';
 import { tablePreview } from '../render/tablePreview';
 import { avatarPortraitUrl } from '../render/avatar3d';
@@ -112,9 +112,12 @@ export function preview(ctx: AppCtx, c: Cosmetic): HTMLElement {
     case 'table':
       // The real table in miniature, laid for a game with your tiles.
       return picture('table-prev', () => tablePreview(c.id), `radial-gradient(60% 50% at 50% 55%, color-mix(in srgb, ${a} 80%, black), #0a0d0b)`);
-    case 'environment':
-      // The real room: its view, walls, floor, rug and lamp.
-      return h('div', { class: 'item-prev env real-prev', style: { height: 'auto', aspectRatio: '480 / 264', background: `#0b0f0d url(${environmentPreview(c.id, 960, 528)}) center / cover no-repeat` } });
+    case 'environment': {
+      // The real room, photographed in the game.
+      const el = h('div', { class: 'item-prev env real-prev', style: { height: 'auto', aspectRatio: '480 / 264', background: '#0b0f0d center / cover no-repeat' } });
+      roomArt(c.id, 960, 528, (url) => (el.style.backgroundImage = `url(${url})`));
+      return el;
+    }
     case 'avatar':
     case 'accessory':
     case 'frame': {

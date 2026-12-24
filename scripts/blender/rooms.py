@@ -58,7 +58,8 @@ def coffered_ceiling(B, beam, field, metal, y=CEIL, a=A, drop=0.7, cells=3, rose
         # beams run the full width; the corners are hidden behind the cornice and columns
         ext = a - 0.2
         B.box(beam, IDENT, -ext, ext, y - drop, y, c - bw / 2, c + bw / 2, grain='x', skip='y+', minor=True)
-        B.box(beam, IDENT, c - bw / 2, c + bw / 2, y - drop, y, -ext, ext, grain='z', skip='y+', minor=True)
+        # the cross beams hang a hair higher: two faces in one plane would bake black where they meet
+        B.box(beam, IDENT, c - bw / 2, c + bw / 2, y - drop + 0.012, y, -ext, ext, grain='z', skip='y+', minor=True)
         for j in range(1, cells if bosses else 0):
             cz = -a + j * step
             B.lathe(metal, IDENT, [(0, 0), (0.2, 0.02), (0.26, 0.08), (0.2, 0.12), (0, 0.12)], c, y - drop - 0.12, cz, 12, minor=True)
@@ -108,17 +109,18 @@ def display_niche(B, F, x0, x1, y0, y1, depth, wood, back, shelf, metal, led, sh
                  profile=[(0.0, 0.0), (0.08, 0.0), (0.14, 0.06), (0.14, 0.16), (0.09, 0.22), (0.09, 0.3), (0.05, 0.35)])
 
 
-def wainscot_wall(B, F, wood, field, metal, panels=5, y_rail=1.4, y_frieze=9.7, y_top=CEIL, upper=None, upper_mat=None, cut=None):
+def wainscot_wall(B, F, wood, field, metal, panels=5, y_rail=1.4, y_frieze=9.7, y_top=CEIL, upper=None, upper_mat=None, cut=None, door=None):
     """The dressing every club wall shares: skirting, a wainscot of fielded panels, a dado rail, the
     upper wall (plain or panelled, optionally with a hole `cut` = (x0, x1, y0, y1) left for a niche),
-    a frieze with a brass line and the cornice."""
+    a frieze with a brass line and the cornice. The wainscot stops at x = -door and door for a doorway."""
     upper_mat = upper_mat or wood
     x0, x1 = -HW, HW
     zf = 0.07
-    baseboard(B, F, wood, x0, x1)
-    B.quad(wood, F, (x0, FLOOR_Y, 0), (x1, FLOOR_Y, 0), (x1, FLOOR_Y + 0.6, 0), (x0, FLOOR_Y + 0.6, 0))
-    panelling(B, F, wood, x0, x1, FLOOR_Y + 0.55, y_rail - 0.1, zf, panels, field, inlay=metal)
-    rail(B, F, wood, x0, x1, y_rail)
+    for a, b in ((x0, -door), (door, x1)) if door else ((x0, x1),):
+        baseboard(B, F, wood, a, b)
+        B.quad(wood, F, (a, FLOOR_Y, 0), (b, FLOOR_Y, 0), (b, FLOOR_Y + 0.6, 0), (a, FLOOR_Y + 0.6, 0))
+        panelling(B, F, wood, a, b, FLOOR_Y + 0.55, y_rail - 0.1, zf, 2 if door else panels, field, inlay=metal)
+        rail(B, F, wood, a, b, y_rail)
     # the upper wall as up to four quads round the cut
     ya, yb = y_rail + 0.12, y_frieze
     if cut:
@@ -235,12 +237,19 @@ class Kit:
     def bay_door(self, F, dx=2.1, dy=7.4, leaf=None):
         B = self.B
         leaf = leaf or self.dark
-        self.dress(F, upper_mat=self.wall, cut=(-dx, dx, 1.0, dy))
+        self.dress(F, upper_mat=self.wall, cut=(-dx, dx, 1.0, dy), door=dx + 0.48)
+        B.quad(self.dark, F, (-0.2, FLOOR_Y, -0.2), (0.2, FLOOR_Y, -0.2), (0.2, dy, -0.2), (-0.2, dy, -0.2))  # the dark between the leaves
         for s in (-1, 1):
             a, b = (0.03, dx) if s > 0 else (-dx, -0.03)
-            B.quad(leaf, F, (a, FLOOR_Y, -0.12), (b, FLOOR_Y, -0.12), (b, dy, -0.12), (a, dy, -0.12), grain='y')
-            for (ya, yb) in ((FLOOR_Y + 0.5, 1.6), (2.0, dy - 0.5)):
-                raised_panel(B, F, leaf, a + 0.35, b - 0.35, ya, yb, -0.12, self.field, depth=0.07, inlay=self.metal)
+            # The leaf's stiles and rails, with a low and a tall fielded panel sunk between them.
+            pa, pb, z = a + 0.35, b - 0.35, -0.12
+            low, tall = (FLOOR_Y + 0.5, 1.4), (1.8, dy - 0.5)
+            for xa, xb in ((a, pa), (pb, b)):
+                B.quad(leaf, F, (xa, FLOOR_Y, z), (xb, FLOOR_Y, z), (xb, dy, z), (xa, dy, z), grain='y')
+            for ya, yb in ((FLOOR_Y, low[0]), (low[1], tall[0]), (tall[1], dy)):
+                B.quad(leaf, F, (pa, ya, z), (pb, ya, z), (pb, yb, z), (pa, yb, z))
+            for ya, yb in (low, tall):
+                raised_panel(B, F, leaf, pa, pb, ya, yb, z, depth=0.07, inlay=self.metal, inlay_gap=0.12)
             B.tube(self.metal, F, [(s * 0.3, 1.7, -0.12), (s * 0.3, 1.75, 0.08), (s * 0.3, 3.0, 0.08), (s * 0.3, 3.05, -0.12)], 0.045, 8)
         B.frame_rect(self.wood, F, -dx - 0.5, dx + 0.5, FLOOR_Y - 0.5, dy + 0.5, 0.5, -0.12, 0.2,
                      profile=[(0.0, 0.0), (0.12, 0.0), (0.2, 0.08), (0.2, 0.22), (0.12, 0.3), (0.12, 0.42), (-0.12, 0.5)])
@@ -315,7 +324,9 @@ class Kit:
             if 0 < i < panels and (i in open_panels or i - 1 in open_panels) and not (i in open_panels and i - 1 in open_panels):
                 B.box(post, F, x - 0.16, x + 0.16, FLOOR_Y, y1, 0, 0.32, grain='y', skip='z-y-y+')
         # the wall above: plaster, with a pierced transom
-        B.quad(plaster, F, (-HW, y1 + 0.42, 0.05), (HW, y1 + 0.42, 0.05), (HW, CEIL, 0.05), (-HW, CEIL, 0.05))
+        # (it runs on a little past each corner, so no sky shows between it and a wall set further back)
+        e = HW + 0.08
+        B.quad(plaster, F, (-e, y1 + 0.42, 0.05), (e, y1 + 0.42, 0.05), (e, CEIL, 0.05), (-e, CEIL, 0.05))
         if ranma:
             for sx in (-HW / 2, HW / 2):
                 x0, x1, ya, yb = sx - 2.6, sx + 2.6, y1 + 1.0, y1 + 2.6
@@ -327,7 +338,7 @@ class Kit:
             col, power = light
             B.area(F, (0, 3.0, 0.5), (0, 2.5, 6), col, power, HW * 1.6, 6.0)
 
-    def bay_tokonoma(self, F, post, plaster, scroll_img, name, tatami):
+    def bay_tokonoma(self, F, post, plaster, scroll_img, name, tatami, spot=60, shelf_light=0, warm='#ffe2b8'):
         """The alcove of honour: a raised floor, a hanging scroll, a flower vessel and staggered shelves."""
         B = self.B
         ax0, ax1, dp, ytop = -5.2, 0.8, 1.5, 8.0
@@ -349,10 +360,13 @@ class Kit:
         B.tube(post, F, [(sx - 1.0, 1.55, -dp + 0.07), (sx + 1.0, 1.55, -dp + 0.07)], 0.05, 8)
         B.tube(post, F, [(sx - 1.0, 7.05, -dp + 0.07), (sx + 1.0, 7.05, -dp + 0.07)], 0.035, 8)
         self.pot(F, ax1 - 1.4, FLOOR_Y + 0.46, -dp * 0.5, 1.5, 'bottle')
-        B.light(F, (sx, ytop - 0.5, -0.3), '#ffe2b8', 60, 0.2, kind='SPOT', spot=(math.radians(100), 0.7), target=(sx, 3.0, -dp))
+        B.light(F, (sx, ytop - 0.5, -0.3), warm, spot, 0.2, kind='SPOT', spot=(math.radians(100), 0.7), target=(sx, 3.0, -dp))
         # staggered shelves beside the alcove
         for (x0, x1, y) in ((1.6, 5.0, 4.6), (3.4, HW - 0.4, 3.2)):
             B.box(post, F, x0, x1, y - 0.1, y, 0, 0.9, grain='x', skip='z-')
+            if shelf_light:
+                B.box(self.led, F, x0 + 0.1, x1 - 0.1, y - 0.13, y - 0.1, 0.06, 0.12, skip='z-y+')
+                B.area(F, ((x0 + x1) / 2, y - 0.16, 0.16), ((x0 + x1) / 2, y - 2.5, 0.0), warm, shelf_light, x1 - x0, 0.1)
         self.pot(F, 2.6, 4.6, 0.45, 1.2)
         vase(B, F, 'bowl', self.glazes[0], 5.4, 3.2, 0.45, 0.7)
         B.box(post, F, 1.4, HW, FLOOR_Y, 1.0, 0, 1.0, grain='x', skip='z-y-')          # a low cupboard
@@ -360,6 +374,24 @@ class Kit:
             a = 1.5 + k * (HW - 1.5) / 3
             B.quad(self.field, F, (a + 0.08, FLOOR_Y + 0.2, 1.005), (a + (HW - 1.5) / 3 - 0.08, FLOOR_Y + 0.2, 1.005), (a + (HW - 1.5) / 3 - 0.08, 0.8, 1.005), (a + 0.08, 0.8, 1.005))
         B.box(post, F, -HW, HW, CEIL - 0.5, CEIL, 0, 0.36, grain='x', skip='z-y+', minor=True)
+
+    def andon(self, F, x, z, frame, paper, h=2.6, w=0.95, power=60, color='#ffd9a0', halo='#ffc890'):
+        """A standing paper lamp: four papered sides in a slim timber frame, open at the top."""
+        B = self.B
+        y0, y1, r = FLOOR_Y + 0.3, FLOOR_Y + h, w / 2
+        for (ax, az, bx, bz) in ((-r, r, r, r), (r, r, r, -r), (r, -r, -r, -r), (-r, -r, -r, r)):
+            B.quad(paper, F, (x + ax * 0.96, y0, z + az * 0.96), (x + bx * 0.96, y0, z + bz * 0.96), (x + bx * 0.96, y1, z + bz * 0.96), (x + ax * 0.96, y1, z + az * 0.96),
+                   uv=[(0, 0), (1, 0), (1, 1), (0, 1)])
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                B.box(frame, F, x + sx * r - 0.045, x + sx * r + 0.045, FLOOR_Y, y1 + 0.08, z + sz * r - 0.045, z + sz * r + 0.045, grain='y', skip='y-', minor=True)
+        for y in (y0, (y0 + y1) / 2, y1):
+            for s in (-1, 1):
+                B.box(frame, F, x - r, x + r, y - 0.03, y + 0.03, z + s * r - 0.03, z + s * r + 0.03, grain='x', minor=True)
+                B.box(frame, F, x + s * r - 0.03, x + s * r + 0.03, y - 0.03, y + 0.03, z - r, z + r, minor=True)
+        B.light(F, (x, y1 + 0.25, z), color, power, 0.3)
+        p = F((x, (y0 + y1) / 2, z + r))
+        self.glows.append((p[0], p[1], p[2], 3.4, halo))
 
     def lanterns(self, frame, shade, n=8, r=11.5, y=7.4, h=1.5, rad=0.55, power=22, color='#ff8a4a', sides=8, halo='#ff7a3a'):
         for i in range(n):
@@ -572,21 +604,34 @@ def porcelain():
 def tokyo(seed=11):
     """Tokyo by night: a tatami room of cedar and paper. The screens glow with the city's neon behind
     them; two stand open to the street; an alcove holds a scroll and a single vessel."""
-    cedar = mat_wood('cedar', '#1a120d', '#3d2a1c', rough=0.5, coat=0.1)
-    plaster = mat_plain('juraku', '#3b3a44', 0.95)
-    papers = [mat_emit('paper_a', '#ffb8d4', 0.42, base='#e8e2d8'), mat_emit('paper_b', '#b4e0ff', 0.4, base='#e8e2d8'), mat_emit('paper_c', '#f2e6d0', 0.4, base='#e8e2d8')]
-    K = Kit(seed, wood=cedar, field=mat_wood('cedar_field', '#241a12', '#4a3524', rough=0.5, coat=0.1), dark=cedar, metal=mat_metal('iron', '#6a6258', 0.45),
-            wall=plaster, back=plaster, led=mat_emit('led', '#e8ecff', 16), shade=mat_emit('shade', '#f4f0ff', 7, base='#e8e2d8'),
-            screen=papers[0], glazes=porcelain(), books=[])
+    cedar = mat_wood('cedar', '#24170f', '#5a3d27', rough=0.45, coat=0.15)
+    plaster = mat_plain('juraku', '#9a8e78', 0.95)
+    # white paper with the street's signs glowing through it, each panel lit from a different spot
+    pink = mat_paper('paper_pink', '#d8d0e0', '#ff86bc', at=(0.35, 0.42), strength=0.62)
+    cyan = mat_paper('paper_cyan', '#ccd4e4', '#8fdcff', at=(0.7, 0.3), strength=0.62)
+    white = mat_paper('paper_white', '#d6d2dc', '#fff0d8', at=(0.5, 0.55), strength=0.56)
+    violet = mat_paper('paper_violet', '#d0cce4', '#c6a4ff', at=(0.25, 0.6), strength=0.56)
+    lamp = mat_paper('andon', '#ffcf96', '#ffe6bc', at=(0.5, 0.4), strength=1.7, low=0.5)
+    K = Kit(seed, wood=cedar, field=mat_wood('cedar_field', '#2e1f14', '#6b4a30', rough=0.45, coat=0.15), dark=cedar, metal=mat_metal('iron', '#8a7a62', 0.4),
+            wall=plaster, back=plaster, led=mat_emit('led', '#ffd8a0', 10), shade=mat_emit('shade', '#f4f0ff', 7, base='#e8e2d8'),
+            screen=white, glazes=porcelain(), books=[])
     B = K.B
-    K.bay_tokonoma(wall(0), cedar, plaster, scroll_art(), 'scroll', mat_plain('tatami', '#7a7a4a', 0.9))
-    for k, col in ((1, '#ff4fa0'), (7, '#38d6ff'), (3, '#9b6bff'), (5, '#ff4fa0')):
-        K.bay_shoji(wall(k), cedar, papers[k % 3:] + papers[:k % 3], light=(col, 130))
-    for k, col in ((2, '#38d6ff'), (6, '#ff4fa0')):
-        K.bay_shoji(wall(k), cedar, papers, open_panels=(1, 2), light=(col, 260))
-    K.bay_shoji(wall(4), cedar, [mat_plain('fusuma', '#2c2a33', 0.8), mat_plain('fusuma2', '#34313c', 0.8)], grid=(1, 1), ranma=False)
+    K.bay_tokonoma(wall(0), cedar, plaster, scroll_art(), 'scroll', mat_plain('tatami', '#8a8a56', 0.9), spot=300, shelf_light=26, warm='#ffdcae')
+    K.wash(wall(0), '#ffd2a0', 190, y=CEIL - 0.9, z=2.4, aim_y=5.0)
+    K.andon(wall(0), -6.4, 1.5, cedar, lamp)
+    sets = {1: [white, pink, white, cyan], 7: [cyan, white, violet, white], 3: [violet, white, cyan, white], 5: [white, pink, white, violet]}
+    for k, col in ((1, '#ff9cc8'), (7, '#9adfff'), (3, '#b898ff'), (5, '#ff9cc8')):
+        K.bay_shoji(wall(k), cedar, sets[k], light=(col, 110))
+        K.wash(wall(k), '#ffd2a0', 90, y=CEIL - 0.9, z=2.4, aim_y=8.5)
+    for k, col in ((2, '#7ad8ff'), (6, '#ff7ab8')):
+        K.bay_shoji(wall(k), cedar, [white, white, white, white], open_panels=(1, 2), light=(col, 240))
+        K.wash(wall(k), '#ffd2a0', 90, y=CEIL - 0.9, z=2.4, aim_y=8.5)
+    K.andon(wall(3), 6.2, 1.5, cedar, lamp)
+    K.andon(wall(5), -6.2, 1.5, cedar, lamp)
+    K.bay_shoji(wall(4), cedar, [mat_plain('fusuma', '#5a5460', 0.8), mat_plain('fusuma2', '#645e6a', 0.8)], grid=(1, 1), ranma=False)
+    K.wash(wall(4), '#ffd2a0', 120, y=CEIL - 0.9, z=2.4, aim_y=5.0)
     corner_columns(B, cedar, K.metal, r=0.3)
-    coffered_ceiling(B, cedar, mat_wood('ceiling_board', '#2a1e15', '#4a3626', rough=0.6, coat=0.0), K.metal, cells=7, bw=0.22, drop=0.3, rose=False, bosses=False)
+    coffered_ceiling(B, cedar, mat_wood('ceiling_board', '#3a2a1c', '#6b4e36', rough=0.6, coat=0.0), K.metal, cells=7, bw=0.22, drop=0.3, rose=False, bosses=False)
     return finish(K, ('#6a6a44', None, 0), ('#f4f0ff', 1700))
 
 
@@ -594,13 +639,14 @@ def kyoto(seed=12):
     """Kyoto by day: an open pavilion of pale cypress. The screens stand open to the garden and the
     sun lies across the mats; the alcove holds a scroll."""
     hinoki = mat_wood('hinoki', '#8a6a44', '#c9a878', rough=0.55, coat=0.05, contrast=0.6)
-    plaster = mat_plain('sand_wall', '#cdbf9e', 0.95)
-    paper = [mat_emit('paper', '#fff6e0', 0.35, base='#f2ecdc')]
+    plaster = mat_plain('sand_wall', '#e2d6b8', 0.95)
+    paper = [mat_paper('paper', '#f4ecd8', '#fffaf0', at=(0.5, 0.6), strength=0.62, low=0.72, reach=0.9)]
     K = Kit(seed, wood=hinoki, field=mat_wood('hinoki_field', '#9a7a50', '#d6b888', rough=0.55, coat=0.05, contrast=0.5), dark=mat_wood('keyaki', '#3a2616', '#6a4526', rough=0.4, coat=0.2),
             metal=mat_metal('bronze', '#8a6a3a', 0.4), wall=plaster, back=plaster, led=mat_emit('led', '#fff2d6', 8), shade=mat_emit('shade', '#fff2d6', 4, base='#f2ecdc'),
             screen=paper[0], glazes=porcelain(), books=[])
     B = K.B
-    K.bay_tokonoma(wall(0), K.dark, plaster, scroll_art(), 'scroll', mat_plain('tatami', '#a8a86a', 0.9))
+    K.bay_tokonoma(wall(0), K.dark, plaster, scroll_art(), 'scroll', mat_plain('tatami', '#a8a86a', 0.9), spot=160)
+    K.wash(wall(0), '#fff0d8', 260, y=CEIL - 0.9, z=3.0, aim_y=4.0)
     for k in (1, 7):
         K.bay_shoji(wall(k), hinoki, paper, open_panels=(1, 2), plaster=plaster)
     for k in (2, 6):
@@ -610,7 +656,7 @@ def kyoto(seed=12):
     K.bay_shoji(wall(4), hinoki, [mat_plain('fusuma', '#d8cfb4', 0.85), mat_plain('fusuma2', '#cfc5a6', 0.85)], grid=(1, 1), ranma=False, plaster=plaster)
     corner_columns(B, hinoki, K.metal, r=0.3)
     coffered_ceiling(B, hinoki, mat_wood('ceiling_board', '#a88a5c', '#d0b484', rough=0.6, coat=0.0, contrast=0.5), K.metal, cells=7, bw=0.22, drop=0.3, rose=False, bosses=False)
-    return finish(K, ('#a8a86a', None, 0), ('#fff2d6', 250), exposure=-0.3, world=('#dfeaf2', 2.2), sun=((14, 9, -8), '#fff0d0', 4.0))
+    return finish(K, ('#a8a86a', None, 0), ('#fff2d6', 250), exposure=0.0, world=('#dfeaf2', 2.2), sun=((14, 9, -8), '#fff0d0', 4.0))
 
 
 def taipei(seed=13):
@@ -700,7 +746,8 @@ def dubai(seed=15):
 def majlis(seed=16):
     """The Al Fahidi majlis: coral-stone and gypsum, low cushioned seating round the walls with red
     bolsters, arched niches for coffee pots and lamps, a studded teak door and a pole ceiling."""
-    gypsum = mat_plain('gypsum', '#cdb892', 0.92)
+    gypsum = mat_plain('gypsum', '#dcc8a2', 0.92)
+    sadu = mat_image('sadu', os.path.join(ART, 'sadu.png'), rough=0.95)
     teak = mat_wood('teak', '#2a170b', '#63381a', rough=0.45, coat=0.15)
     brass = mat_metal('brass', '#d8a850', 0.3)
     red = mat_fabric('sadu_red', '#7a1414', '#8e2018', scale=1.6)
@@ -713,18 +760,36 @@ def majlis(seed=16):
         lattice_grid(B, F, gypsum, x0, x1, y0, y1, z, 7, 9, bar=0.12, depth=0.12)
     K.bay_window(wall(0), gypsum, gypsum, ox=2.8, oy0=2.6, spring=6.0, kind='pointed', grille=grille, crown=False, base=False, light=('#ffa060', 220))
     K.banquette(wall(0), teak, cream, red)
+    # woven Sadu hangings either side of the window, each lit from above
+    F0 = wall(0)
+    for x in (-5.3, 5.3):
+        B.quad(sadu, F0, (x - 1.0, 1.7, 0.09), (x + 1.0, 1.7, 0.09), (x + 1.0, 6.4, 0.09), (x - 1.0, 6.4, 0.09), uv=[(0, 0), (1, 0), (1, 1), (0, 1)])
+        B.tube(teak, F0, [(x - 1.2, 6.45, 0.12), (x + 1.2, 6.45, 0.12)], 0.06, 8)
+        for i in range(17):          # the fringe
+            fx = x - 0.96 + i * 0.12
+            B.box(cream, F0, fx - 0.02, fx + 0.02, 1.35, 1.7, 0.06, 0.09, minor=True, skip='z-y+')
+        B.light(F0, (x, 8.2, 1.3), '#ffe4c0', 130, 0.15, kind='SPOT', spot=(math.radians(62), 0.6), target=(x, 4.0, 0))
+    for k in range(8):               # the glow of lamps standing on the wall-head
+        K.wash(wall(k), '#ffe2bc', 150, y=CEIL - 0.9, z=2.0, aim_y=6.0)
+    def carved(F, x0, x1, y0, y1):   # a panel of pierced gypsum over a warm recess
+        B.quad(K.back, F, (x0, y0, 0.02), (x1, y0, 0.02), (x1, y1, 0.02), (x0, y1, 0.02))
+        lattice_fret(B, F, gypsum, x0, x1, y0, y1, 0.03, cell=0.42, bar=0.09, depth=0.07)
+        B.frame_rect(gypsum, F, x0 - 0.16, x1 + 0.16, y0 - 0.16, y1 + 0.16, 0.16, 0.02, 0.14)
     for k in (1, 7, 2, 6, 3, 5):
         F = wall(k)
         put = lambda x, y, z, F=F: K.pot(F, x, y, z, 1.3, K.rnd.choice(['bottle', 'jar', 'gu']))
         K.wall_with_niches(F, gypsum, K.back, [(-4.4, 2.0, 3.2, 5.2, 'pointed', put), (0, 2.0, 3.2, 5.2, 'pointed', put), (4.4, 2.0, 3.2, 5.2, 'pointed', put)], base=False)
         K.banquette(F, teak, cream, red)
-        # a carved band above the niches
+        for x in (-2.2, 2.2):
+            carved(F, x - 0.8, x + 0.8, 3.0, 6.6)
+        carved(F, -HW + 0.9, HW - 0.9, 9.1, 10.2)
+        # a teak band above the niches
         B.box(teak, F, -HW, HW, 8.3, 8.75, 0, 0.1, grain='x', skip='z-', minor=True)
     K.plain_door(wall(4), gypsum, teak, kind='flat', dy=7.0)
     corner_columns(B, gypsum, brass, r=0.45)
     coffered_ceiling(B, teak, mat_plain('palm_mat', '#8a6a40', 0.9), brass, cells=9, bw=0.3, drop=0.35, rose=False, bosses=False)
-    K.lanterns(brass, mat_emit('lantern_glass', '#ffb050', 6, base='#c98a3a'), n=6, r=11, y=7.2, h=1.5, rad=0.5, sides=6, power=30, color='#ffc070', halo='#ffc06a')
-    return finish(K, ('#8a7a5c', '#7a1414', 7.5), ('#ffc888', 1300), world=('#ff9a60', 0.1))
+    K.lanterns(brass, mat_emit('lantern_glass', '#ffb050', 6, base='#c98a3a'), n=6, r=11, y=7.2, h=1.5, rad=0.5, sides=6, power=60, color='#ffd9a4', halo='#ffc06a')
+    return finish(K, ('#8a7a5c', '#7a1414', 7.5), ('#ffc888', 1300), world=('#ffb890', 0.1), exposure=0.15)
 
 
 def new_york(seed=17):
@@ -820,7 +885,7 @@ def shanghai(seed=18):
 def modern(seed=19):
     """Modern luxury by the sea, in daylight: white marble, floor-to-ceiling glass on five sides, slim
     bronze lines, lit niches for a few perfect pieces and a floating plaster ceiling."""
-    marble = mat_stone('white_marble', '#e9e6e0', '#b9b5ad', rough=0.15, scale=0.22)
+    marble = mat_stone('white_marble', '#efece6', '#d2cec6', rough=0.15, scale=0.16)
     bronze = mat_metal('bronze', '#a8895a', 0.3)
     oak = mat_wood('pale_oak', '#b8a078', '#d8c4a0', rough=0.5, coat=0.1, contrast=0.5)
     K = Kit(seed, wood=marble, field=marble, dark=oak, metal=bronze, wall=marble, back=mat_plain('niche', '#cfc8ba', 0.8), led=mat_emit('led', '#fff4e0', 14),
@@ -837,7 +902,7 @@ def modern(seed=19):
         console_table(B, F, 0, 7.0, oak, bronze, y_top=0.6, d=1.3, z=0.2)
     K.plain_door(wall(4), marble, mat_plain('bronze_door', '#5a4a34', 0.35, metal=0.8), dy=8.0, studs=False, frame=bronze)
     coffered_ceiling(B, mat_plain('plaster', '#f0ede6', 0.9), mat_plain('plaster_field', '#e6e2da', 0.9), bronze, cells=3, bw=1.2, drop=0.5, rose=False, bosses=False)
-    return finish(K, ('#d8d4cc', '#d9d4cc', 7.5), ('#ffffff', 200), exposure=-0.9, world=('#d0e4f4', 2.6), sun=((-12, 10, -9), '#fff4e0', 4.5))
+    return finish(K, ('#d8d4cc', '#d9d4cc', 7.5), ('#ffffff', 200), exposure=-0.55, world=('#d0e4f4', 2.6), sun=((-12, 10, -9), '#fff4e0', 4.5))
 
 
 def teahouse(seed=20):
@@ -854,6 +919,7 @@ def teahouse(seed=20):
     K = Kit(seed, wood=teak, field=teak, dark=teak, metal=mat_metal('brass', '#c8a050', 0.3), wall=cream, back=cream, led=mat_emit('led', '#fff0d0', 16),
             shade=opal, screen=opal, glazes=porcelain(), books=[])
     B = K.B
+    menu = mat_image('menu', os.path.join(ART, 'menu.png'), rough=0.8)
     for k in (0, 2, 6):
         F = wall(k)
         K.bay_window(F, cream, teak, ox=3.6, oy0=2.6, spring=6.2, kind='flat', grid=(4, 2), crown=True, base=False, sill=teak, light=('#ff8a6a' if k else '#6ae0ff', 200))
@@ -873,26 +939,28 @@ def teahouse(seed=20):
         B.quad(mirror, F, (-4.6, 3.0, 0.03), (4.6, 3.0, 0.03), (4.6, 6.6, 0.03), (-4.6, 6.6, 0.03))
         B.frame_rect(teak, F, -4.8, 4.8, 2.8, 6.8, 0.2, 0.0, 0.12)
         K.banquette(F, teak, green, green, x0=-5.4, x1=5.4, depth=1.5, n=3)
-        # menu tags above the mirror
+        # the menu, a slip for each dish, above the mirror
         for i in range(7):
-            a = -4.4 + i * 1.3
-            B.box(mat_plain('menu_tag', '#7a1c14' if i % 2 else '#e8dcb8', 0.7), F, a, a + 0.9, 7.3, 9.0, 0.0, 0.04, grain='y', skip='z-')
+            a, n = -4.4 + i * 1.3, (i + (7 if k in (3, 7) else 0)) % 14
+            B.box(teak, F, a - 0.03, a + 0.93, 7.27, 9.03, 0.0, 0.03, grain='y', skip='z-')
+            B.picture(menu, F, a, a + 0.9, 7.3, 9.0, 0.034, n / 14, (n + 1) / 14)
         K.globe(F, 0.0, 9.6, 0.0, opal, power=50)
     K.plain_door(wall(4), cream, teak, dy=7.2, studs=False)
     K.tile_dado(wall(4), tiles, grout, [(-HW, -2.0), (2.0, HW)], y1=2.4, size=0.5, cap=teak)
     corner_columns(B, teak, K.metal, r=0.32)
     coffered_ceiling(B, teak, mat_plain('ceiling', '#cfc19a', 0.9), K.metal, cells=4, bw=0.3, drop=0.3, rose=False, bosses=False)
-    return finish(K, ('#6a6a5a', None, 0), ('#ffe2b4', 1300))
+    return finish(K, ('#6a6a5a', None, 0), ('#ffe2b4', 1300), exposure=0.35)
 
 
 def janso(seed=21):
     """A Tokyo mahjong parlour: pale veneer, a strip-lit ceiling, blinds half-drawn on the neon street,
     a rules board and league plaques, shelves of manga and a curtain over the door."""
     veneer = mat_wood('veneer', '#8a6a48', '#b89468', rough=0.45, coat=0.2, contrast=0.5)
-    grey = mat_plain('office_wall', '#b8b8b0', 0.9)
+    grey = mat_plain('office_wall', '#c9c4b4', 0.9)
     alu = mat_plain('aluminium', '#9a9ca0', 0.35, metal=0.9)
     tube = mat_emit('fluoro', '#f2f5ff', 14)
-    board = mat_plain('board', '#1c2a24', 0.8)
+    board = mat_image('board', os.path.join(ART, 'scoreboard.png'), rough=0.8)
+    plaques = mat_image('plaques', os.path.join(ART, 'plaques.png'), rough=0.5)
     K = Kit(seed, wood=veneer, field=mat_wood('veneer_field', '#9a7a54', '#c4a070', rough=0.45, coat=0.2, contrast=0.4), dark=mat_plain('black', '#1a1a1c', 0.5), metal=alu,
             wall=grey, back=grey, led=mat_emit('led', '#f2f5ff', 14), shade=tube, screen=tube, glazes=[mat_metal('trophy_gold', '#d8b050', 0.25), mat_metal('trophy_silver', '#c8ccd0', 0.25)],
             books=[mat_plain('manga%d' % i, c, 0.6) for i, c in enumerate(('#c8402a', '#2a5ac8', '#e8c030', '#f0f0f0', '#2a2a30', '#3aa060'))])
@@ -905,13 +973,15 @@ def janso(seed=21):
     for k in (1, 7):
         F = wall(k)
         K.dress(F, upper_mat=grey)
-        B.quad(board, F, (-4.2, 3.0, 0.04), (0.8, 3.0, 0.04), (0.8, 7.4, 0.04), (-4.2, 7.4, 0.04))
+        # today's results in chalk, and the plaques hung for great hands
+        B.picture(board, F, -4.2, 0.8, 3.0, 7.4, 0.04, detail=2.0)
         B.frame_rect(veneer, F, -4.4, 1.0, 2.8, 7.6, 0.2, 0.0, 0.1)
-        for j in range(7):
-            B.box(mat_plain('chalk', '#d8dcd0', 0.9), F, -3.8, -3.8 + 2.2 + (j * 37 % 20) / 10, 6.7 - j * 0.5, 6.78 - j * 0.5, 0.04, 0.046, grain='x', skip='z-')
+        B.box(veneer, F, -4.4, 1.0, 2.72, 2.8, 0.0, 0.3, grain='x', skip='z-')
         for j in range(4):
             for i in range(2):
-                B.box(K.glazes[(i + j) % 2], F, 2.2 + i * 1.7, 3.6 + i * 1.7, 6.2 - j * 1.0, 6.9 - j * 1.0, 0.0, 0.05, grain='x', skip='z-')
+                n, a, y = j * 2 + i, 1.9 + i * 2.1, 6.2 - j * 1.12
+                B.box(K.dark, F, a - 0.04, a + 1.84, y - 0.04, y + 0.94, 0.0, 0.05, grain='x', skip='z-')
+                B.picture(plaques, F, a, a + 1.8, y, y + 0.9, 0.054, n / 8, (n + 1) / 8)
     for k in (3, 5):
         K.bay_library(wall(k))
     F = wall(4)

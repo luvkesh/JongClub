@@ -3,7 +3,8 @@
 // texture, so it draws as a single unlit mesh: one draw call, no lights, and it looks path-traced
 // on a phone. The files sit beside the page:
 //
-//   rooms/<id>.bin         the shell (positions, atlas UVs, triangles)
+//   rooms/<id>.mesh.json   the shell (positions, atlas UVs, triangles), packed and base64 in JSON:
+//                          some hosts serve a bare .bin only as a download, or not at all
 //   rooms/<id>.webp        the baked atlas (and <id>-2k.webp for phones and tablets)
 //   rooms/<id>-floor.webp  the light the room's lamps throw on the floor (a light map)
 //   rooms/<id>.json        sizes, and the halos drawn over the lamps
@@ -51,6 +52,13 @@ function loadTexture(file: string): Promise<THREE.Texture> {
   return new Promise((resolve, reject) => new THREE.TextureLoader().load(url(file), resolve, undefined, () => reject(new Error(file))));
 }
 
+function bytes(b64: string): ArrayBuffer {
+  const s = atob(b64);
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out.buffer;
+}
+
 function unpack(buf: ArrayBuffer) {
   const head = new DataView(buf);
   if (head.getUint32(0, true) !== 0x4d52434a) throw new Error('not a room file'); // 'JCRM'
@@ -78,18 +86,18 @@ export async function loadBakedRoom(id: string, q: QualitySpec, glowMap: THREE.T
   // The full atlas is 4096 square (85 MB on the GPU with its mips): desktops only.
   const touch = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0;
   const big = q.tier === 'high' && !touch;
-  const [metaRes, binRes] = await Promise.all([fetch(url(`${id}.json`)), fetch(url(`${id}.bin`))]);
-  if (!metaRes.ok || !binRes.ok) throw new Error(`room ${id} missing`);
-  const [meta, buf, atlas, floorLight] = await Promise.all([
+  const [metaRes, meshRes] = await Promise.all([fetch(url(`${id}.json`)), fetch(url(`${id}.mesh.json`))]);
+  if (!metaRes.ok || !meshRes.ok) throw new Error(`room ${id} missing`);
+  const [meta, mesh, atlas, floorLight] = await Promise.all([
     metaRes.json() as Promise<BakedRoomMeta>,
-    binRes.arrayBuffer(),
+    meshRes.json() as Promise<{ data: string }>,
     loadTexture(big ? `${id}.webp` : `${id}-2k.webp`),
     loadTexture(`${id}-floor.webp`),
   ]);
   atlas.colorSpace = THREE.SRGBColorSpace;
   atlas.anisotropy = Math.min(8, anisotropy);
   floorLight.colorSpace = THREE.SRGBColorSpace;
-  const geo = unpack(buf);
+  const geo = unpack(bytes(mesh.data));
   // Baked for the screen already, so it bypasses the tone mapper and the fog.
   const mat = new THREE.MeshBasicMaterial({ map: atlas, fog: false, toneMapped: false });
   const group = new THREE.Group();

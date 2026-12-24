@@ -12,7 +12,7 @@ import { VARIATIONS } from '../../engine/rules';
 import { loadReplays } from '../../net/replay';
 import { ACHIEVEMENTS, levelOf, ordinal, saveProfile } from '../../progression/profile';
 import { avatarPortraitUrl } from '../../render/avatar3d';
-import { environmentPreview } from '../../render/backdrop';
+import { roomArt } from '../../render/roomArt';
 import { owns as ownsItem } from '../atelier';
 import type { AppCtx } from '../ctx';
 import { clear, fmt, h } from '../dom';
@@ -106,15 +106,9 @@ export function profileScreen(ctx: AppCtx) {
   };
   paintPen(false);
   const where = locationPicker(ctx);
-  let roomArt = '';
-  try {
-    roomArt = environmentPreview(p.loadout.environment, 960, 360);
-  } catch {
-    roomArt = '';
-  }
   const hero = h(
     'header',
-    { class: 'pf-hero', style: roomArt ? { backgroundImage: `linear-gradient(${isRtl() ? 270 : 90}deg, rgba(9,13,11,.94) 0%, rgba(9,13,11,.7) 42%, rgba(9,13,11,.25) 75%, rgba(9,13,11,.5) 100%), linear-gradient(0deg, rgba(9,13,11,.95), transparent 45%), url(${roomArt})` } : undefined },
+    { class: 'pf-hero' },
     h(
       'div',
       { class: 'pf-avatar' },
@@ -130,6 +124,13 @@ export function profileScreen(ctx: AppCtx) {
       where,
     ),
   );
+  try {
+    roomArt(p.loadout.environment, 960, 360, (url) => {
+      hero.style.backgroundImage = `linear-gradient(${isRtl() ? 270 : 90}deg, rgba(9,13,11,.94) 0%, rgba(9,13,11,.7) 42%, rgba(9,13,11,.25) 75%, rgba(9,13,11,.5) 100%), linear-gradient(0deg, rgba(9,13,11,.95), transparent 45%), url(${url})`;
+    });
+  } catch {
+    /* no picture: the plain panel stays */
+  }
 
   // ------------------------------------------------ numbers
   const favId = Object.entries(p.variationGames).sort((a, b) => b[1] - a[1])[0]?.[0];

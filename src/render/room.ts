@@ -903,6 +903,9 @@ function buildLamp(kind: EnvironmentStyle['lamp'], warm: string, lacquer: THREE.
 
 // ------------------------------------------------------------ the room
 
+/** How much of its own colour a sky-lit floor keeps under a baked light map. */
+const DAY_FLOOR = 0.6;
+
 export class Room {
   readonly group = new THREE.Group();
   private lamp = new THREE.Group();
@@ -927,6 +930,9 @@ export class Room {
   /** Corner side tables: tea service, each seat's gold, the dice (sideTables.ts). */
   readonly sides: SideTables;
   readonly floorMat: THREE.MeshStandardMaterial;
+  /** The floor's own tint, and whether the room is lit by the sky (setBakedLight dims it for both). */
+  private floorBase = '#c4a488';
+  private day = false;
   readonly lacquer: THREE.MeshPhysicalMaterial;
   readonly brass: THREE.MeshStandardMaterial;
 
@@ -1066,7 +1072,9 @@ export class Room {
     this.dust.material.color.set(mix('#ffe2b0', e.bokeh[0], 0.25));
     this.dust.material.opacity = day ? 0.2 : 0.55;
     this.floorMat.map = floorTexture(e.floor);
-    this.floorMat.color.set(e.floor === 'parquet' ? '#c4a488' : '#ffffff');
+    this.day = day;
+    this.floorBase = e.floor === 'parquet' ? '#c4a488' : '#ffffff';
+    this.floorMat.color.set(this.floorBase);
     this.floorMat.roughness = e.floor === 'whitemarble' || e.floor === 'checker' || e.floor === 'goldbrick' ? 0.25 : e.floor === 'tatami' ? 0.9 : 0.6;
     if (e.floor === 'carpet') this.floorMat.roughness = 0.95;
     else if (e.floor === 'mosaic') this.floorMat.roughness = 0.35;
@@ -1096,6 +1104,9 @@ export class Room {
       m.lightMap?.dispose();
       m.lightMap = null;
       m.fog = !room;
+      // By day the light map already holds the sky's light, which the live lights would add again.
+      const base = m === this.floorMat ? this.floorBase : '#ffffff';
+      m.color.set(base).multiplyScalar(room && this.day ? DAY_FLOOR : 1);
       if (room) {
         const t = room.floorLight.clone();
         const k = plane / room.meta.floorHalf;
