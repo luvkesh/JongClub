@@ -19,3 +19,13 @@
 /* The top bar's Labs and Settings pair (app.ts). */
 .topbar-tools { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: none; }
 .topbar .topbar-tools .icon-btn { margin-left: 0; }
+/* The speed test (dev/speedTest.ts): a card in the middle, then a slim strip at the top while it measures. */
+.speed-test { position: fixed; z-index: 2147482000; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, calc(100vw - 32px)); padding: 22px 24px; }
+.speed-test h3 { margin: 0 0 8px; }
+.speed-test p { margin: 0 0 14px; }
+.speed-test.running { top: calc(env(safe-area-inset-top, 0px) + 12px); transform: translate(-50%, 0); padding: 12px 18px; }
+.speed-test.running h3 { display: none; }
+.speed-test.running p { margin: 0 0 8px; font-size: 14px; }
+.speed-bar { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.speed-bar i { display: block; height: 100%; width: 0; background: var(--gold-hi); transition: width 0.4s; }
+.speed-row { gap: 10px; }

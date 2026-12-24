@@ -28,6 +28,8 @@ export interface DevHost {
   relayout(): void;
   /** Start a one-hand game against instant AI (not offered at a table). */
   quickGame?(): void;
+  /** Measure what this device can draw (dev/speedTest.ts; not offered at a table). */
+  speedTest?(): void;
 }
 
 const VERSION = '0.1.0';
@@ -270,7 +272,7 @@ export function devPanel(host: DevHost) {
       seg('Frame rate meter', [['off', 'Off'], ['on', 'On']], () => (dev.fps ? 'on' : 'off'), (v) => ((dev.fps = v === 'on'), saveDev(), fpsMeter(dev.fps)), 'A small meter in the corner showing frames per second.'),
       seg('Render quality (reloads)', [['auto', 'Auto'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], () => forcedQuality(), (v) => setForcedQuality(v), 'How detailed the 3D table is drawn. Auto picks for this device; Low is lighter on older phones and tablets. The page reloads to apply it.'),
       host.quickGame
-        ? h('div', { class: 'dev-row' }, h('button', { type: 'button', class: 'btn sm', onclick: () => ((o.hidden = true), host.quickGame!()) }, 'Quick test hand (instant AI, hands shown)'))
+        ? h('div', { class: 'dev-row' }, h('button', { type: 'button', class: 'btn sm', onclick: () => ((o.hidden = true), host.quickGame!()) }, 'Quick test hand (instant AI, hands shown)'), host.speedTest ? h('button', { type: 'button', class: 'btn sm', onclick: () => ((o.hidden = true), host.speedTest!()) }, 'Speed test') : '')
         : '',
       h('h4', { class: 'dev-h' }, 'Start again'),
       h(
