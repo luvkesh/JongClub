@@ -26,5 +26,7 @@
 /* Walking in: out of the dark at the door, and the table's signs only once you are seated (match.ts comeIn). */
 .hud.walking-in > :not(.walk-veil, .skip) { opacity: 0 !important; pointer-events: none !important; }
 .hud.seated > :not(.walk-veil, .skip) { transition: opacity 0.6s ease; }
+body.with-console.room-wide #stage { right: 0; }
+.hud.walking-in > .skip { right: calc(var(--gutter) - var(--console-w, 0px)); }
 .walk-veil { position: fixed; inset: 0; background: #050403; animation: walk-veil 0.9s ease-out both; pointer-events: none; z-index: 1; }
 @keyframes walk-veil { from { opacity: 1; } 25% { opacity: 1; } to { opacity: 0; } }

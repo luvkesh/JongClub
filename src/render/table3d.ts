@@ -1637,15 +1637,23 @@ export class TableRenderer {
 
   // ------------------------------------------------------------ camera
 
-  resize() {
+  /**
+   * `aside`: how much of the picture's right edge belongs to the side console, though the room still fills it
+   * (walking in, and stepping back from the table). The table keeps clear of it, and the next camera move
+   * brings the middle of the picture across.
+   */
+  resize(aside = 0) {
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
+    this.aside = aside;
+    this.asideK = this.asideFrom = 1;
     this.canvasRect = null;
     // A pixel budget: a Retina laptop at 2x draws 6 to 8 million pixels a frame, which keeps its GPU
     // flat out and makes the whole page stutter. Never below 1x, and phones stay well inside it.
     this.renderer.setPixelRatio(this.pixelRatioFor(w, h));
     this.renderer.setSize(w, h);
-    this.camera.aspect = w / h;
+    this.lastRender = 0;
+    this.camera.aspect = (w - aside) / h;
     this.compact = w / h < 0.85;
     this.short = !this.compact && h <= 500;
     this.camera.fov = this.compact ? 50 : 38;
@@ -1713,8 +1721,31 @@ export class TableRenderer {
     if (this.compact && this.view !== 'orbit') this.camera.setViewOffset(w, h, 0, Math.round(h * 0.14), w, h);
     // Landscape phones: the tray takes the bottom of the screen, so lift the table into the space above it.
     else if (this.short && this.view !== 'orbit') this.camera.setViewOffset(w, h, 0, Math.round(h * 0.15), w, h);
+    else if (this.aside) this.camera.setViewOffset(w - this.aside, h, (this.asideK - 1) * this.aside * 0.5, 0, w, h);
     else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
+  }
+
+  /** See resize(): the console's share of the picture, and whether its middle is clear of it (1) or the whole window's (0). */
+  private aside = 0;
+  private asideK = 0;
+  private asideFrom = 0;
+  /** The table's own width on screen. */
+  private get paneW() {
+    return (this.container.clientWidth || window.innerWidth) - this.aside;
+  }
+
+  /** `k` of the way through a camera move: at the table the picture's middle is clear of the console, away from it not. */
+  private slideAside(k: number) {
+    if (!this.aside) return;
+    const to = this.view === 'orbit' ? 0 : 1;
+    this.asideK = this.asideFrom + (to - this.asideFrom) * k;
+    if (k >= 1 && !to) {
+      // All the way across is the plain picture of the whole window.
+      this.aside = 0;
+      this.camera.aspect = this.paneW / (this.container.clientHeight || window.innerHeight);
+    }
+    this.applyViewShift();
   }
 
   /** The room the table stands in (cosmetics/catalog.ts). */
@@ -1727,8 +1758,10 @@ export class TableRenderer {
     return !!this.backdrop.lit && !this.reducedMotion && this.speed !== 'minimal' && !this.crawl.on;
   }
 
-  /** Come in by the door and sit down. Resolves in your seat; `endWalk` gets you there at once. */
-  walkIn(dur = 3.4): Promise<void> {
+  /** Come in by the door and sit down. Resolves in your seat; `endWalk` gets you there at once. `aside`: see resize(). */
+  walkIn(aside = 0, dur = 3.4): Promise<void> {
+    if (aside) this.resize(aside);
+    this.asideK = 0;
     this.setView('seat', 0.01);
     return new Promise((done) => {
       this.walk = { path: new WalkIn(this.camTo.pos, this.camTo.look, dur), done };
@@ -1739,10 +1772,7 @@ export class TableRenderer {
 
   /** Straight to your seat from wherever the walk has got to. */
   endWalk() {
-    const { walk } = this;
-    if (!walk) return;
-    this.setView('seat', 0.7);
-    walk.done();
+    if (this.walk) this.setView('seat', 0.7);
   }
 
   /** After the last hand: step back from the table, and let the room turn slowly behind the results. */
@@ -1763,9 +1793,11 @@ export class TableRenderer {
     this.camT = 0;
     this.camStart = this.clock.getElapsedTime();
     this.camDur = dur;
+    this.asideFrom = this.asideK;
   }
 
   setView(view: 'orbit' | 'seat' | 'focus', dur = 1.4, focus?: THREE.Vector3) {
+    this.walk?.done();
     this.walk = null;
     this.resting = false;
     // A new framing takes the camera back from the player, gliding from wherever they left it.
@@ -1816,6 +1848,7 @@ export class TableRenderer {
     this.camT = 0;
     this.camStart = this.clock.getElapsedTime();
     this.camDur = Math.max(0.01, dur);
+    this.asideFrom = this.asideK;
   }
 
   // ------------------------------------------------------------ player view (zoom, tilt, yaw)
@@ -1925,7 +1958,7 @@ export class TableRenderer {
       // Where that leaves your tiles small (tablets, wide windows), split: the board above, your hand close up below.
       let fit = this.fitBoard(s.phi, s.theta, look, false);
       // While the player roams with the free camera after a hand, the strip would only repeat your rack: it steps aside.
-      const split = !this.splitPaused && !this.freeCur && (this.splitPref === 'on' || (this.splitPref === 'auto' && fit.tilePx < SPLIT_BELOW_PX));
+      const split = !this.splitPaused && !this.freeCur && !this.walk && (this.splitPref === 'on' || (this.splitPref === 'auto' && fit.tilePx < SPLIT_BELOW_PX));
       if (split !== this.splitOn && !this.shot) this.setSplitOn(split);
       if (split) fit = this.fitBoard(s.phi, s.theta, look, true);
       s.radius += (fit.radius - s.radius) * w;
@@ -2006,7 +2039,7 @@ export class TableRenderer {
   }
 
   /** The hand strip in canvas px: from `top` down to `bottom`, the full width. Above the bottom bar. */
-  private stripRect(W = this.container.clientWidth || window.innerWidth, H = this.container.clientHeight || window.innerHeight) {
+  private stripRect(W = this.paneW, H = this.container.clientHeight || window.innerHeight) {
     // At least 66px: the action row's call buttons (about 46px plus their margin) sit below the strip, not across its edge.
     const bottom = H - Math.min(72, Math.max(66, H * 0.085));
     // Sets or flowers on your ledge make the strip taller (LEDGE_STRIP), so your hand tiles keep their size.
@@ -2048,7 +2081,7 @@ export class TableRenderer {
     const R = this.renderer;
     const W = this.container.clientWidth || window.innerWidth;
     const H = this.container.clientHeight || window.innerHeight;
-    const r = this.stripRect(W, H);
+    const r = this.stripRect(this.paneW, H);
     this.aimHandCam();
     // Under the win shot the strip slides down off the screen.
     const drop = Math.round(this.stripDrop * (H - r.top));
@@ -2090,7 +2123,7 @@ export class TableRenderer {
    * at this elevation and screen shape. Cached until any of those change.
    */
   private fitBoard(phi: number, theta: number, look: THREE.Vector3, split: boolean) {
-    const W = Math.max(200, this.container.clientWidth || window.innerWidth);
+    const W = Math.max(200, this.paneW);
     const H = Math.max(200, this.container.clientHeight || window.innerHeight);
     // Half the hand's width: at least a full fourteen tiles, in coarse steps so the view doesn't breathe with every draw.
     const xs = this.handXs;
@@ -3906,10 +3939,12 @@ export class TableRenderer {
         const e = glide(this.camT);
         this.camBase.lerpVectors(this.camFrom.pos, this.camBase, e);
         this.camLook.lerpVectors(this.camFrom.look, this.camLook, e);
+        this.slideAside(e);
       }
     } else if (this.walk) {
       this.camT = 1;
       this.viewW = this.walk.path.update(now, this.camBase, this.camLook);
+      this.slideAside(this.viewW);
       if (this.viewW >= 1) {
         const { done } = this.walk;
         this.walk = null;
@@ -3920,6 +3955,7 @@ export class TableRenderer {
       const e = this.camSoft ? glide(this.camT) : ease(this.camT);
       this.camBase.lerpVectors(this.camFrom.pos, this.camTo.pos, e);
       this.camLook.lerpVectors(this.camFrom.look, this.camTo.look, e);
+      this.slideAside(e);
     }
     // The signature moment bends the camera for this frame only; the view underneath carries on.
     const cine = this.cine ? [this.camBase.clone(), this.camLook.clone()] : null;
@@ -4082,6 +4118,7 @@ export class TableRenderer {
     }
     // From the results the room is already turning; from the table, step back into it.
     if (!this.resting) this.fromHere(this.reducedMotion ? 0.01 : 2.4);
+    this.walk?.done();
     this.walk = null;
     this.resting = false;
     this.view = 'orbit';
