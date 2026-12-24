@@ -761,9 +761,18 @@ function buildLamp(kind: EnvironmentStyle['lamp'], warm: string, lacquer: THREE.
         m.position.y = y;
         parts.push(m);
       }
-      const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.32, 12), new THREE.MeshStandardMaterial({ color: '#8a1f16', roughness: 0.7 }));
-      tassel.position.y = -Hs / 2 - 0.2;
-      parts.push(shell, leaf, disc, top, tassel);
+      // A silk tassel under a gilt bead: the head bound in gold, the fringe falling straight.
+      const turned = (pts: [number, number][], mat: THREE.Material) => {
+        const m = new THREE.Mesh(new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 20), mat);
+        m.position.y = -Hs / 2;
+        parts.push(m);
+      };
+      turned([[0.004, 0.12], [0.004, 0.035], [0.02, 0.025], [0.032, 0], [0.02, -0.025], [0.008, -0.032], [0.02, -0.036], [0.03, -0.05], [0.024, -0.07]], brass);
+      const silk = new THREE.MeshStandardMaterial({ color: '#7c1d18', roughness: 0.62 });
+      turned([[0.022, -0.066], [0.04, -0.085], [0.041, -0.108], [0.03, -0.122]], silk);
+      turned([[0.03, -0.12], [0.034, -0.126], [0.03, -0.134]], brass);
+      turned([[0.03, -0.132], [0.041, -0.15], [0.046, -0.24], [0.05, -0.36], [0.044, -0.366], [0, -0.362]], silk);
+      parts.push(shell, leaf, disc, top);
       rod(9, Hs / 2);
       break;
     }
@@ -1130,8 +1139,8 @@ export class Room {
     this.hanging.visible = !room;
     // Its glow is a flat card: in a room seen from every side it must not cut a line across the shade.
     this.lampGlow.material.depthTest = !room;
-    this.chairSet.wear(room?.chair ?? null);
-    this.sides.wear(room?.side ?? null);
+    this.chairSet.wear(room?.set?.chair ?? null);
+    this.sides.wear(room?.set ?? null);
     const { floorMat } = this;
     const wool = this.rug.material;
     for (const m of [floorMat, wool]) {

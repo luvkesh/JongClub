@@ -266,12 +266,82 @@ def chair():
     return B
 
 
+CHAIR_R, CHAIR_SCALE, SIDE_D = 5.74, 0.8, 5.95     # as in chairs.ts and sideTables.ts
+GOLD = M('plain', '#d9b260', 0.32, 1.0)
+WINE = dyed('leather', '#571c1d', 0.9)
+SIDE_T = 1.18                                      # the side table's top above the floor
+# Where things stand on it, as in sideTables.ts: from its middle, -x toward its player.
+AT = dict(purse=(-0.46, 0.4), service=(0.42, 0.1), dice=(0.49, 0.2))
+
+
+def tray(B, F, w, d, h, hide):
+    """A walnut tray lined in hide: sides that lean out under a brass bead, and a brass handle at each end."""
+    a, b = w / 2 - 0.022, d / 2 - 0.022
+    sq = [(-a, b), (a, b), (a, -b), (-a, -b)]
+    B.run(FRAME2, F, [(-0.01, 0.0), (0.0, 0.004), (0.0, 0.016), (0.004, 0.02), (0.016, h - 0.012)], sq, closed=True)
+    B.run(BRASS, F, round_(0.008, h - 0.008, 0.0095, -30, 210, 7), sq, closed=True)
+    B.run(FRAME2, F, [(0.0, h - 0.012), (-0.012, 0.016)], sq, closed=True)
+    up = F.at(0, 0.016, 0, pitch=-math.pi / 2)
+    a, b = a - 0.011, b - 0.011
+    for i in range(4):
+        for j in range(3):
+            q = lambda u, v: (-a + 2 * a * u / 4, -b + 2 * b * v / 3, 0)
+            P = [q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1)]
+            B.poly(hide, up, P, (0, 0, 1), [(p[0] + 1.3, p[1] + 0.6) for p in P])
+    B.frame(GOLD, F.at(0, 0.0172, 0, pitch=-math.pi / 2), -a, a, -b, b, [(0.028, 0.0), (0.034, 0.0)])
+    for s in (-1, 1):
+        x = s * (w / 2 + 0.002)
+        B.tube(BRASS, F, [(x - s * 0.006, h - 0.018, -0.085), (x + s * 0.012, h - 0.004, -0.083), (x + s * 0.02, h + 0.022, -0.066), (x + s * 0.022, h + 0.032, -0.03), (x + s * 0.022, h + 0.033, 0.03), (x + s * 0.02, h + 0.022, 0.066), (x + s * 0.012, h - 0.004, 0.083), (x - s * 0.006, h - 0.018, 0.085)], 0.0072, 6)
+
+
+def ware():
+    """What the tea things and the dice stand on, each on its own corner's table: a slatted tea boat, a turned dish lined
+    in hide, and a stand for the spare cups. Placed from the middle of the room."""
+    B = Build('corner', 9)
+    for q in range(4):
+        a = q * math.pi / 2
+        c = (math.sin(a) + math.cos(a)) * SIDE_D, (math.cos(a) - math.sin(a)) * SIDE_D
+        F = X().at(c[0], FLOOR_Y + SIDE_T, c[1], yaw=a)
+        if q == 1:
+            V = F.at(AT['service'][0] + 0.02, 0, AT['service'][1])
+            w, d = 0.45, 0.35
+            sq = [(-w, d), (w, d), (w, -d), (-w, -d)]
+            B.run(FRAME, V, [(-0.012, 0.0), (0.0, 0.004), (0.0, 0.034)] + round_(-0.012, 0.046, 0.012, 0, 90, 4) + [(-0.05, 0.058), (-0.055, 0.053), (-0.055, 0.012)], sq, closed=True)
+            B.quad(FRAME2.stain(0.35), V, (-w + 0.05, 0.012, d - 0.05), (w - 0.05, 0.012, d - 0.05), (w - 0.05, 0.012, -d + 0.05), (-w + 0.05, 0.012, -d + 0.05), 'x', (0, 1, 0))
+            n = 10
+            for k in range(n):
+                z = (-0.5 + (k + 0.5) / n) * 2 * (d - 0.055)
+                B.block(FRAME.stain(1.0 if k % 2 else 0.88), V, -w + 0.05, w - 0.05, 0.03, 0.05, z - 0.0245, z + 0.0245, 0.007, 'x', 'x-x+y-')
+            for sx in (-1, 1):
+                for sz in (-1, 1):
+                    nail(B, V, (sx * (w - 0.025), 0.058, sz * (d - 0.025)), (0, 1, 0), 0.011)
+        elif q == 2:
+            V = F.at(AT['dice'][0], 0, AT['dice'][1])
+            k = 1.45
+            B.lathe(FRAME, V, [(0.27 * k, 0.0), (0.29 * k, 0.004), (0.3 * k, 0.012), (0.322 * k, 0.034), (0.336 * k, 0.062)], seg=48)
+            B.lathe(BRASS, V, round_(0.331 * k, 0.07, 0.011, -40, 200, 7), seg=48)
+            B.lathe(FRAME, V, [(0.322 * k, 0.066), (0.3 * k, 0.024), (0.296 * k, 0.016)], seg=48)
+            n = 36
+            for (r0, r1) in ((0, 0.15 * k), (0.15 * k, 0.297 * k)):
+                for i in range(n):
+                    e0, e1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+                    P = [(r1 * math.cos(e0), r1 * math.sin(e0), 0), (r1 * math.cos(e1), r1 * math.sin(e1), 0)] + ([(r0 * math.cos(e1), r0 * math.sin(e1), 0), (r0 * math.cos(e0), r0 * math.sin(e0), 0)] if r0 else [(0, 0, 0)])
+                    B.poly(WINE, V.at(0, 0.0155, 0, pitch=-math.pi / 2), P, (0, 0, 1), [(p[0] + 0.7, p[1] + 2.2) for p in P])
+            B.lathe(GOLD, V, [(0.272 * k, 0.0168), (0.266 * k, 0.0168)], seg=48)
+        else:
+            V = F.at(AT['service'][0], 0, AT['service'][1])
+            B.lathe(FRAME, V, [(0.262, 0.0), (0.284, 0.004)] + round_(0.279, 0.02, 0.012, -60, 60, 6) + [(0.276, 0.036)], seg=36)
+            B.lathe(BRASS, V, [(0.276, 0.036), (0.274, 0.041), (0.258, 0.041), (0.256, 0.0395)], seg=36)
+            B.lathe(FRAME2, V, [(0.256, 0.0395), (0.0, 0.0395)], seg=36)
+    return B
+
+
 def side_table():
     """The table at each player's elbow: walnut with a green hide top tooled in gold, on turned legs."""
     B = Build('corner', 33)
     rnd = random.Random(5)
     F = X()
-    T, H = 1.18, 1.0
+    T, H = SIDE_T, 1.0
     up = lambda y: F.at(0, y, 0, pitch=-math.pi / 2)        # its x and y lie on a level y, its z points up
     sq = lambda h: [(-h, h), (h, h), (h, -h), (-h, -h)]
     edge = [(-0.09, T - 0.1), (-0.035, T - 0.1)] + cyma(-0.035, T - 0.095, 0.03, 0.035, 5) + round_(-0.02, T - 0.03, 0.03, -60, 90, 6)
@@ -283,7 +353,6 @@ def side_table():
             q = lambda a, b: (-0.81 + 1.62 * a / n, -0.81 + 1.62 * b / n, 0)
             P = [q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1)]
             B.poly(HIDE, up(T - 0.005), P, (0, 0, 1), [(p[0] + 3.1, p[1] + 1.7) for p in P])
-    GOLD = M('plain', '#d9b260', 0.32, 1.0)
     for a, b in ((0.235, 0.249), (0.262, 0.267)):
         B.frame(GOLD, up(T - 0.0035), -H, H, -H, H, [(a, 0.0), (b, 0.0)])
     # A key at each corner, inside the lines.
@@ -339,11 +408,12 @@ def side_table():
             B.block(GOLD, V, -w_ / 2 - 0.0145, -w_ / 2 + 0.01, 0.006, t_ - 0.006, zz * d_ - 0.006, zz * d_ + 0.006, 0.002, 'y')
         B.frame(GOLD, V.at(0, t_ + 0.0012, 0, pitch=-math.pi / 2), -w_ / 2, w_ / 2, -d_ / 2, d_ / 2, [(0.05, 0.0), (0.057, 0.0)])
         y += t_
+    # The tray for the player's gold.
+    tray(B, F.at(AT['purse'][0] - 0.01, T, AT['purse'][1]), 0.84, 0.72, 0.072, WINE)
     return B
 
 
-SETS = {'private-club': dict(chair=chair, side=side_table)}
-CHAIR_R, CHAIR_SCALE, SIDE_D = 5.74, 0.8, 5.95     # as in chairs.ts and sideTables.ts
+SETS = {'private-club': dict(chair=chair, side=side_table, ware=ware)}
 
 
 class Piece:
@@ -353,10 +423,12 @@ class Piece:
         self.S, self.P = Build('map'), B
 
 
-def standing(room_id, mats, info):
+def standing(room_id, mats, info, only=('chair', 'side')):
     """Every piece where it stands in the room, for the shade it leaves on the floor."""
     out = []
     for name, make in SETS.get(room_id, {}).items():
+        if name not in only:
+            continue
         B = make()
         for s in set(B.slot) - set(mats):
             mats[s] = L.material(s, info['tex'], info)
@@ -385,6 +457,7 @@ def sky(sc, v):
 def scene(B, tex):
     sc = L.reset()
     info = json.load(open(os.path.join(tex, 'scans.json')))
+    info['tex'] = tex
     mats = {s: L.material(s, tex, info) for s in set(B.slot)}
     L.mesh('piece', B, lambda s: True, mats, info)
     return sc, info
@@ -396,6 +469,8 @@ def make(room_id, out, tex, samples=192):
         B = fn()
         sc, info = scene(B, tex)
         sky(sc, 1.0)
+        if name == 'ware':
+            standing(room_id, {}, info, ('side',))
         specks, count, rows = L.probes(B)
         sc.cycles.max_bounces = sc.cycles.diffuse_bounces = 1
         a = L.even(B, L.bake(sc, specks, samples, L.WIDE, rows)[::-1].reshape(-1, 3)[:count])
@@ -419,16 +494,19 @@ def view(room_id, out, tex, samples, only=None):
             continue
         sc, info = scene(fn(), tex)
         sky(sc, 0.12)
+        if name == 'ware':
+            standing(room_id, {}, info, ('side',))
         from room_build import plane
         import room_kit as OLD
-        plane('floor', 20, 0.0, OLD.mat_plain('floor', '#3a2418', 0.4))
+        plane('floor', 20, FLOOR_Y if name == 'ware' else 0.0, OLD.mat_plain('floor', '#3a2418', 0.4))
         L.lamp(sc, dict(kind='AREA', at=Vector((-2.5, 5, -2.5)), to=Vector((0, 1, 0)), x=Vector((1, 0, 0)), color='#ffe0b4', power=420, size=(1.6, 1.6)))
         L.lamp(sc, dict(kind='AREA', at=Vector((4, 3, 3.5)), to=Vector((0, 1, 0)), x=Vector((1, 0, 0)), color='#ffd9b0', power=160, size=(2, 2)))
         sc.cycles.samples = samples
         sc.render.resolution_x = sc.render.resolution_y = int(os.environ.get('VIEW_SIZE', 700))
         sc.render.image_settings.file_format = 'JPEG'
         sc.view_settings.view_transform = 'Standard'
-        shots = {'chair': [((2.4, 2.6, 3.6), (0, 1.25, 0)), ((-2.0, 2.4, -3.4), (0, 1.25, 0))], 'side': [((2.6, 3.2, 3.4), (0, 0.8, 0)), ((0.9, 2.6, 2.0), (0.3, 1.0, 0.4))]}[name]
+        shots = {'chair': [((2.4, 2.6, 3.6), (0, 1.25, 0)), ((-2.0, 2.4, -3.4), (0, 1.25, 0))], 'side': [((2.6, 3.2, 3.4), (0, 0.8, 0)), ((-1.5, 2.6, 1.9), (-0.4, 1.15, 0.35))],
+                 'ware': [((6.4, 1.6, -4.0), (6.3, -0.42, -5.9)), ((-5.8, 1.6, -4.0), (-6.1, -0.42, -6.2)), ((-5.6, 1.4, 4.2), (-6.1, -0.42, 5.8))]}[name]
         for i, (p, to) in enumerate(shots):
             cam = L.look(sc, p, to, 38)
             sc.render.filepath = os.path.join(out, f'set-{name}{i}.jpg')

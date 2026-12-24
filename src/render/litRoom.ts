@@ -8,7 +8,7 @@
 //   rooms/<id>-floor.webp        the same two for the floor (<id>-floor-fire.webp)
 //   rooms/<id>-rug.webp          the rug, one flat colour a knot (surfaces.ts)
 //   rooms/<id>-art.webp ...      paintings, book spines, and what is outside the windows
-//   rooms/<id>.set.json          its chair and side table (furniture.ts)
+//   rooms/<id>.set.json          its chair, its side table and what stands on that (furniture.ts)
 
 import * as THREE from 'three';
 import { Piece, type PieceFile } from './furniture';
@@ -50,6 +50,8 @@ interface RoomFile {
   data: string;
 }
 
+export type RoomSet = Record<'chair' | 'side' | 'ware', Piece>;
+
 export interface LitRoom {
   id: string;
   group: THREE.Group;
@@ -61,13 +63,12 @@ export interface LitRoom {
   eye: { value: THREE.Vector3 };
   scans: Map<string, Scan>;
   rug: THREE.Texture;
-  /** The room's own furniture, if it has any. */
-  chair?: Piece;
-  side?: Piece;
+  /** Its own chair, side table, and the trays and stands on the side tables. */
+  set?: RoomSet;
   /** The room as polished things in it see it, drawn from `eye`. Also gives the room its own reflections. */
   reflect(renderer: THREE.WebGLRenderer, extras: THREE.Object3D[], eye: THREE.Vector3): THREE.WebGLRenderTarget;
   /** 0 with the lights out, 1 in full light. */
-  setLevel(v: number): void;
+  level: { value: number };
   update(now: number): void;
   dispose(): void;
 }
@@ -147,6 +148,7 @@ varying vec4 vLamp;
 #endif
 uniform vec3 uFireColor;
 uniform float uFire;
+uniform float uGain;
 uniform vec3 uLamp;
 #ifdef UNLIT
 varying float vGlow;
@@ -203,7 +205,7 @@ void main() {
 #ifdef LIT_CORNER
   light = vLamp.rgb + uFireColor * (vLamp.a * uFire);
 #endif
-  light *= bend;
+  light *= bend * uGain;
   vec3 f0 = mix(vec3(0.04), color, metal);
   color *= light * (1.0 - metal);
 #ifdef USE_ENVMAP
@@ -214,7 +216,8 @@ void main() {
   float side = (-b + sqrt(max(b * b - a * (dot(vPos.xz, vPos.xz) - uShell.x * uShell.x), 0.0))) / a;
   float ends = ((r.y > 0.0 ? uShell.z : uShell.y) - vPos.y) / (abs(r.y) < 1e-4 ? 1e-4 : r.y);
   vec3 hit = vPos + r * max(min(side, ends), 0.0) - uEye;
-  vec3 seen = textureCubeUV(envMap, normalize(hit), rough).rgb;
+  // An upright face has a shelf or a cornice between it and the ceiling.
+  vec3 seen = textureCubeUV(envMap, normalize(hit), rough).rgb * mix(1.0, 0.2, clamp(r.y * 3.5, 0.0, 1.0) * (1.0 - abs(N.y)));
   float nv = clamp(dot(n, V), 0.0, 1.0);
   vec4 k = rough * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04);
   float g = min(k.x * k.x, exp2(-9.28 * nv)) * k.x + k.y;
@@ -356,7 +359,8 @@ function fireTexture(d: ImageData) {
   return out;
 }
 
-const DETAIL: Partial<Record<Slot, { bump: number }>> = { walnut: { bump: 0.7 }, marble: { bump: 0.15 }, leather: { bump: 1 }, cloth: { bump: 1 }, silk: { bump: 0.35 } };
+/** How deep each scan's relief is; and book spines a little lighter than the lamps leave them, so they can be told apart from across the room. */
+const DETAIL: Partial<Record<Slot, { bump?: number; gain?: number }>> = { walnut: { bump: 0.7 }, marble: { bump: 0.15 }, silk: { bump: 0.35 }, books: { gain: 1.6 } };
 
 /** `env` is what its polish mirrors until `reflect` has drawn the room itself. */
 export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number, env: THREE.Texture | null): Promise<LitRoom> {
@@ -379,7 +383,7 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
   const [spec, set] = await Promise.all([
     file(),
     // Without it the room keeps the plain chairs and tables.
-    fetch(asset('rooms', `${id}.set.json`)).then((r) => (r.ok ? (r.json() as Promise<{ chair: PieceFile; side: PieceFile }>) : null)).catch(() => null),
+    fetch(asset('rooms', `${id}.set.json`)).then((r) => (r.ok ? (r.json() as Promise<Record<keyof RoomSet, PieceFile>>) : null)).catch(() => null),
   ]);
   const slots = new Set(spec.groups.map((g) => g.slot));
   const k = half ? 0.5 : 1;
@@ -405,7 +409,7 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
     uFireColor: { value: new THREE.Color(spec.fireColor) },
     uFire: { value: 1 },
     uLamp: { value: new THREE.Vector3(0, 9, 0) },
-    uLevel: { value: 1 },
+    uLevel: { value: 0 },
     uLift: { value: 1 },
     envMap: { value: env },
     uShell: { value: new THREE.Vector3(18.6, -4.5, 13) },
@@ -431,7 +435,7 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
       vertexShader: VERT,
       fragmentShader: FRAG,
       defines,
-      uniforms: { ...shared, uTile: { value: 1 / g.uv }, uTurn: { value: g.uv }, uColor: { value: picture }, uLean: { value: s?.lean ?? null }, uBump: { value: DETAIL[g.slot]?.bump ?? 1 } },
+      uniforms: { ...shared, uTile: { value: 1 / g.uv }, uTurn: { value: g.uv }, uColor: { value: picture }, uLean: { value: s?.lean ?? null }, uBump: { value: DETAIL[g.slot]?.bump ?? 1 }, uGain: { value: DETAIL[g.slot]?.gain ?? 1 } },
       side: g.slot === 'leaf' ? THREE.DoubleSide : THREE.FrontSide,
     });
     materials.push(m);
@@ -460,15 +464,14 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
     for (const m of materials) if (!('UNLIT' in m.defines)) (m as THREE.ShaderMaterial & { envMap: THREE.Texture | null }).envMap = map;
   };
   wear(env);
-  const chair = set ? new Piece(set.chair, scan, bytes) : undefined;
-  const side = set ? new Piece(set.side, scan, bytes) : undefined;
+  const own = set ? { chair: new Piece(set.chair, scan, bytes), side: new Piece(set.side, scan, bytes), ware: new Piece(set.ware, scan, bytes, 1) } : undefined;
   return {
     id,
     group,
-    chair,
-    side,
+    set: own,
     floor: { light: floorLight, fire: floorFire, half: spec.floorHalf, top: spec.floor, fireTop: spec.fire, fireColor: shared.uFireColor.value },
     fire: shared.uFire,
+    level: shared.uLevel,
     shell: shared.uShell,
     eye: shared.uEye,
     scans: scan,
@@ -506,16 +509,12 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
       wear(mirror.texture);
       return mirror;
     },
-    setLevel(v) {
-      shared.uLevel.value = v;
-    },
     update(now) {
       shared.uTime.value = now;
       shared.uFire.value = 1 + 0.1 * Math.sin(now * 5.3) * Math.sin(now * 3.1 + 1.3) + 0.06 * Math.sin(now * 11.7 + 0.4) * Math.sin(now * 2.3) + 0.03 * Math.sin(now * 19.1);
     },
     dispose() {
-      chair?.dispose();
-      side?.dispose();
+      for (const p of Object.values(own ?? {})) p.dispose();
       for (const o of group.children) (o as THREE.Mesh).geometry.dispose();
       for (const m of materials) m.dispose();
       for (const a of airs) (a.material as THREE.Material).dispose();

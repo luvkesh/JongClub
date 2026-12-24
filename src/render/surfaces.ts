@@ -18,6 +18,7 @@ function shared(shader: Shader, room: LitRoom) {
     uFloorFire: { value: room.floor.fire },
     uFireColor: { value: room.floor.fireColor },
     uFire: room.fire,
+    uLevel: room.level,
     uFloor: { value: new THREE.Vector3(0.5 / room.floor.half, room.floor.top, room.floor.fireTop) },
     uShell: room.shell,
     uEye: room.eye,
@@ -34,6 +35,7 @@ uniform sampler2D uFloorLight;
 uniform sampler2D uFloorFire;
 uniform vec3 uFireColor;
 uniform float uFire;
+uniform float uLevel;
 uniform vec3 uFloor;
 uniform vec3 uShell;
 uniform vec3 uEye;
@@ -52,7 +54,7 @@ vec2 hash2(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
     .replace(
       '#include <lights_fragment_maps>',
       /* glsl */ `vec2 spot = vec2(0.5) + vAt.xz * uFloor.x;
-irradiance += (texture2D(uFloorLight, spot).rgb * uFloor.y + uFireColor * (texture2D(uFloorFire, spot).r * uFloor.z * uFire)) * PI;`,
+irradiance += (texture2D(uFloorLight, spot).rgb * uFloor.y + uFireColor * (texture2D(uFloorFire, spot).r * uFloor.z * uFire)) * (PI * uLevel);`,
     );
 }
 

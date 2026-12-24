@@ -539,6 +539,8 @@ export class Backdrop {
   private baked?: BakedRoom;
   /** The same at the new standard: real surfaces under a light map (litRoom.ts). */
   lit?: LitRoom;
+  /** How far its lamps have come up since it arrived. */
+  private rise = 1;
   /** Counts environment changes, so a room that finishes loading late is dropped. */
   private epoch = 0;
   /** Told when a baked room arrives or leaves, so the floor can take its light. */
@@ -576,6 +578,7 @@ export class Backdrop {
           if (epoch !== this.epoch) return room.dispose();
           this.lit = room;
           this.band.visible = false;
+          this.rise = 0;
           this.group.add(room.group);
         },
         () => {
@@ -699,8 +702,12 @@ export class Backdrop {
   }
 
   update(dt: number, now: number) {
-    this.lit?.update(now);
     if (this.bokeh) this.bokeh.rotation.y += dt * 0.004;
+    if (!this.lit) return;
+    this.lit.update(now);
+    if (this.rise >= 1) return;
+    this.rise = Math.min(1, this.rise + dt / 1.6);
+    this.lit.level.value = this.rise * this.rise * (3 - 2 * this.rise);
   }
 }
 

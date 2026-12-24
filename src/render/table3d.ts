@@ -619,9 +619,10 @@ export class TableRenderer {
     this.renderer.domElement.addEventListener('webglcontextrestored', () => {
       // The room's reflections live only on the GPU (a PMREM render target): three.js restores it
       // empty, which leaves every polished tile, brass and lacquer surface black. Draw it again.
-      const env = this.scene.environment;
-      this.scene.environment = clubEnvironment(this.renderer);
+      const { env, lit } = this.backdrop;
+      this.scene.environment = this.backdrop.env = clubEnvironment(this.renderer);
       env?.dispose();
+      if (lit) this.mirrorRoom(lit);
       if (this.carved) this.carved.maps.lay();
       else this.trimHandFaces(new Set(), faceDetail(), 0);
       this.resize();
@@ -1152,10 +1153,15 @@ export class TableRenderer {
       this.scene.environment = this.backdrop.env;
       return;
     }
+    this.mirrorRoom(room);
+    return this.renderer.compileAsync(room.group, this.camera, this.scene).then(() => this.wake(2000));
+  }
+
+  /** Everything polished on the table and in the room mirrors that room, under the table's own lamp. */
+  private mirrorRoom(room: LitRoom) {
     const lamp = this.room.lampLight();
     this.scene.environment = room.reflect(this.renderer, lamp, new THREE.Vector3(0, 1.2, 0)).texture;
     for (const o of lamp) (o as THREE.Mesh).geometry.dispose();
-    return this.renderer.compileAsync(room.group, this.camera, this.scene).then(() => this.wake(2000));
   }
 
   /** Table ambience (fx-none, fx-candle, fx-mist, fx-fireflies). */
