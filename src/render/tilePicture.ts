@@ -5,7 +5,9 @@
 // whose painted portrait stays as the fallback.
 
 import * as THREE from 'three';
-import { currentTileSet, drawBackOnce, drawBodyOnce, drawFaceOnce, mix, setTilePicture3d, withTileSet } from './tileFaces';
+import { isCarved } from './carvedFaces';
+import { CarvedPieces } from './carvedTiles';
+import { carvedLook, currentTileSet, drawBackOnce, drawBodyOnce, drawFaceOnce, mix, setTilePicture3d, withTileSet } from './tileFaces';
 import { BUMP, FINISH, apply, faceCoat, faceCoatRough, shadeBody } from './tileMaterials';
 import { previewRenderer } from './rackPreview';
 import { TD, TH, tileGeometry } from './tileShape';
@@ -121,6 +123,15 @@ export function jewelTiles(opts: { seg?: number; faceScale?: number; anisotropy?
   const seg = opts.seg ?? 4,
     faceScale = opts.faceScale ?? 2;
   const st = currentTileSet();
+  if (isCarved(st.id)) {
+    const pieces = new CarvedPieces(carvedLook(), { anisotropy: opts.anisotropy, seg: seg + 1 });
+    const tile = (kind: number | null) => {
+      const g = new THREE.Group();
+      g.add(pieces.tile(kind));
+      return g;
+    };
+    return { tile, dispose: () => pieces.dispose(), set: st };
+  }
   const textures: THREE.Texture[] = [];
   const tex = (c: HTMLCanvasElement, color = true) => {
     const t = new THREE.CanvasTexture(c);

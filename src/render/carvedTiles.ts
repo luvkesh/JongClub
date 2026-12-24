@@ -3,7 +3,7 @@
 // as the screen can show, and a small far tile reads from a heavier cut that is filtered to its size.
 
 import * as THREE from 'three';
-import { BACK_LAYER, CARVED_LAYERS, CARVE_H, CARVE_W, CUT_H, CUT_MIN, CUT_SPAN, CUT_W, FAR_H, FAR_W, GROOVE, layAllFaces } from './carvedFaces';
+import { CARVE_H, CARVE_W, CUT_H, CUT_MIN, CUT_SPAN, CUT_W, FAR_H, FAR_W, GROOVE, TABLE_FACES, layFaces } from './carvedFaces';
 import type { QualityTier } from './quality';
 import { TILE_FLOOR, TILE_WB } from './tileMaterials';
 import { TD, TH, TW } from './tileShape';
@@ -70,7 +70,7 @@ export function carvedGeometry(m = 3) {
 
 // ------------------------------------------------------------ the maps on the graphics card
 
-/** The laid-out faces as textures: one layer a face. */
+/** Laid-out faces as textures, one layer a face. The last face is the tile's back. */
 export class CarvedMaps {
   readonly cut: THREE.DataArrayTexture;
   readonly ink: THREE.DataArrayTexture;
@@ -79,9 +79,10 @@ export class CarvedMaps {
   constructor(
     private labels: boolean,
     anisotropy: number,
+    private faces = TABLE_FACES,
   ) {
     const make = (w: number, h: number, format: THREE.PixelFormat, mips: boolean) => {
-      const t = new THREE.DataArrayTexture(null, w, h, CARVED_LAYERS);
+      const t = new THREE.DataArrayTexture(null, w, h, faces.length);
       t.format = format;
       t.type = THREE.UnsignedByteType;
       t.colorSpace = THREE.NoColorSpace;
@@ -98,10 +99,14 @@ export class CarvedMaps {
     this.lay();
   }
 
+  get backLayer() {
+    return this.faces.length - 1;
+  }
+
   /** Lays the faces out again: the label options changed, or the graphics card lost its copy. */
   lay(labels = this.labels) {
     this.labels = labels;
-    const maps = layAllFaces(labels);
+    const maps = layFaces(this.faces, labels);
     for (const k of ['cut', 'ink', 'far'] as const) {
       const t = this[k];
       (t.image as { data: Uint8Array | null }).data = maps[k];
@@ -113,9 +118,6 @@ export class CarvedMaps {
       };
     }
   }
-
-  /** Bytes the maps take on the graphics card. */
-  static readonly BYTES = CARVED_LAYERS * ((CUT_W * CUT_H * 4) / 3 + FAR_W * FAR_H + (FAR_W * FAR_H * 4 * 4) / 3);
 
   dispose() {
     this.cut.dispose();
@@ -180,6 +182,7 @@ uniform vec3 uBody;
 uniform vec3 uBack;
 uniform vec3 uSeam;
 uniform vec3 uLift;
+uniform float uBackLayer;
 uniform float uPx;
 uniform float uTileFloor;
 float cutAt(vec3 at, vec2 gx, vec2 gy) {
@@ -208,7 +211,7 @@ crown *= (1.0 - pow(abs(crown), vec2(6.0))) * 0.055 * step(${f(TD / 2 - R * 0.6)
   float side = isBack ? -1.0 : 1.0;
   vec2 uv = vec2(vTileP.x / ${f(CARVE_W)} + 0.5, 0.5 - vTileP.y / ${f(CARVE_H)});
   if (vTileP.z * side > ${f(TD / 2 - R * 0.35)} && e.z * side > 0.02 && uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) {
-    vec3 at = vec3(uv, isBack ? ${f(BACK_LAYER)} : vFace.x);
+    vec3 at = vec3(uv, isBack ? uBackLayer : vFace.x);
     vec3 pen[4];
     for (int i = 0; i < 4; i++) pen[i] = isBack ? (i == 1 ? uSeam : uBack * 0.5) : uInk[i];
     // One pixel's reach on the face: round when seen square on, stretched away from the eye at a slant.
@@ -265,7 +268,8 @@ crown *= (1.0 - pow(abs(crown), vec2(6.0))) * 0.055 * step(${f(TD / 2 - R * 0.6)
     if (isBack) {
       backC = mix(uBack * (1.0 - lip), ink, cover);
       backGilt = gilt * cover;
-      wall *= 0.7;
+      // The fine trellis would glitter once its lines are thinner than a pixel.
+      wall *= 0.7 * mix(1.0 - smoothstep(0.55, 1.5, foot), 1.0, gilt);
     } else {
       tileC = mix(uBody * (1.0 - lip), ink, cover);
       tileInk = cover;
@@ -286,27 +290,50 @@ crown *= (1.0 - pow(abs(crown), vec2(6.0))) * 0.055 * step(${f(TD / 2 - R * 0.6)
 }
 diffuseColor.rgb = tileC * mix(vec3(1.0), diffuseColor.rgb, white_());`;
 
-/**
- * The shared material. `contact`: the last few millimetres above the felt darken, as light cannot reach in under
- * a block (the table's tiles; TILE_FLOOR is the felt's height).
- */
-export function carvedMaterial(maps: CarvedMaps, tier: QualityTier, look: CarvedLook, contact = true): THREE.MeshPhysicalMaterial {
+export interface CarvedMaterialOptions {
+  /**
+   * On the table: the last few millimetres above the felt darken, as light cannot reach in under a block
+   * (TILE_FLOOR is the felt's height).
+   */
+  contact?: boolean;
+  /** Light from within the white, so ink stays crisp in a dim room. Studio pictures need far less. */
+  lift?: number;
+  /** Lit by the room, so it takes the table's white balance; studio light is neutral already. */
+  room?: boolean;
+}
+
+const vp = new THREE.Vector4();
+
+/** The material every carved tile shares. `maps` may be a function: it is then asked for them when first drawn. */
+export function carvedMaterial(maps: CarvedMaps | (() => CarvedMaps), tier: QualityTier, look: CarvedLook, { contact = false, lift = 0.5, room = true }: CarvedMaterialOptions = {}): THREE.MeshPhysicalMaterial {
   const m = new THREE.MeshPhysicalMaterial({ roughness: 0.34, metalness: 0, clearcoat: tier === 'low' ? 0 : 0.7, clearcoatRoughness: 0.09, envMapIntensity: 0.8 });
   // The white balance every tile shares (setTileLight); the back and the seam keep the room's own light.
-  m.color = TILE_WB;
+  if (room) m.color = TILE_WB;
   const u = {
-    uCut: { value: maps.cut },
-    uInkId: { value: maps.ink },
-    uFar: { value: maps.far },
+    uCut: { value: null as THREE.Texture | null },
+    uInkId: { value: null as THREE.Texture | null },
+    uFar: { value: null as THREE.Texture | null },
+    uBackLayer: { value: 0 },
     uInk: { value: look.inks.map((c) => new THREE.Color(c)) },
     uBody: { value: new THREE.Color(look.body) },
     uBack: { value: new THREE.Color(look.back) },
     uSeam: { value: new THREE.Color(look.seam) },
-    uLift: { value: new THREE.Color('#f6f7f8').multiplyScalar(0.5) },
+    uLift: { value: new THREE.Color('#f6f7f8').multiplyScalar(lift) },
     uPx: { value: 0.001 },
     uTileFloor: TILE_FLOOR,
   };
-  m.userData.carved = u;
+  const wear = (x: CarvedMaps) => {
+    u.uCut.value = x.cut;
+    u.uInkId.value = x.ink;
+    u.uFar.value = x.far;
+    u.uBackLayer.value = x.backLayer;
+  };
+  if (typeof maps !== 'function') wear(maps);
+  m.onBeforeRender = (r, _scene, cam) => {
+    if (!u.uCut.value && typeof maps === 'function') wear(maps());
+    // The size of a pixel one unit from the camera, for the picture being drawn.
+    u.uPx.value = 2 / Math.max(1, cam.projectionMatrix.elements[5] * r.getCurrentViewport(vp).w);
+  };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD).replace('#include <begin_vertex>', '#include <begin_vertex>' + VERT_BODY);
@@ -324,12 +351,14 @@ export function carvedMaterial(maps: CarvedMaps, tier: QualityTier, look: Carved
           // A marked tile keeps a white face with a breath of the mark's colour; its sides carry the colour.
           float front = smoothstep(${f(TD / 2 - R)}, ${f(TD / 2 - R * 0.25)}, vTileP.z);
           vec3 tint = mix(vec3(1.0), 0.5 + 0.5 * vGlow, min(1.0, vFace.y * mix(1.5, 0.75, front)));
+          // A mini-game's look: the whole block in one shade, the face in as much of it as asked.
+          if (vFace.w > 0.5) tint = mix(vec3(1.0), vGlow, mix(1.0, vFace.w - 1.0, front));
           diffuseColor.rgb *= mix(vec3(1.0), tint, lit);
           totalEmissiveRadiance = tileC * uLift * tint * (1.0 + vFace.z) * lit + vGlow * vFace.y * mix(0.2, 0.07, front) * (1.0 - tileInk * lit * 0.8);
         }`,
       );
     // Paint in a cut is duller than the polished block round it.
-    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= tileCoat;\n#endif');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= tileCoat;\n#endif\nmaterial.specularColor *= mix(1.0, 0.45, tileInk * step(0.0, vTileP.z));');
     if (contact)
       sh.fragmentShader = sh.fragmentShader.replace(
         '#include <aomap_fragment>',
@@ -337,13 +366,11 @@ export function carvedMaterial(maps: CarvedMaps, tier: QualityTier, look: Carved
         { float near = smoothstep(0.0, 0.07, vTileH - uTileFloor); float k = mix(0.45, 1.0, near * near * (3.0 - 2.0 * near)); reflectedLight.indirectDiffuse *= k; reflectedLight.directDiffuse *= mix(0.7, 1.0, near); reflectedLight.indirectSpecular *= k; totalEmissiveRadiance *= mix(0.55, 1.0, near); }`,
       );
   };
-  m.customProgramCacheKey = () => `carved4:${contact}`;
+  m.customProgramCacheKey = () => `carved6:${contact}`;
   return m;
 }
 
 // ------------------------------------------------------------ every tile in one draw
-
-const vp = new THREE.Vector4();
 
 /** Up to `max` carved tiles drawn together. Fill it each frame: begin(), add() per tile, end(). */
 export class CarvedTiles {
@@ -366,18 +393,18 @@ export class CarvedTiles {
     this.mesh.frustumCulled = false;
     this.mesh.count = 0;
     this.mesh.raycast = () => {};
-    this.mesh.onBeforeRender = (r, _s, cam) => {
-      const u = material.userData.carved as { uPx: { value: number } };
-      u.uPx.value = 2 / Math.max(1, cam.projectionMatrix.elements[5] * r.getCurrentViewport(vp).w);
-    };
   }
 
   begin() {
     this.n = 0;
   }
 
-  /** One tile: where it stands, which face it shows (carvedLayer), its glow (colour, 0..1) and a little extra light on the face. */
-  add(at: THREE.Matrix4, layer: number, glow?: THREE.Color, strength = 0, lift = 0) {
+  /**
+   * One tile: where it stands, which face it shows (carvedLayer), its glow (colour, 0..1) and a little extra
+   * light on the face. With `faceShare` (0..1) the colour is a plain shade instead: all of it on the block,
+   * that much of it on the face.
+   */
+  add(at: THREE.Matrix4, layer: number, glow?: THREE.Color, strength = 0, lift = 0, faceShare = -1) {
     const i = this.n++;
     const a = this.mesh.instanceMatrix.array as Float32Array,
       e = at.elements;
@@ -389,6 +416,7 @@ export class CarvedTiles {
     this.put(this.face, i * 4, layer);
     this.put(this.face, i * 4 + 1, strength);
     this.put(this.face, i * 4 + 2, lift);
+    this.put(this.face, i * 4 + 3, faceShare < 0 ? 0 : 1 + faceShare);
     this.put(this.glow, i * 3, glow?.r ?? 1);
     this.put(this.glow, i * 3 + 1, glow?.g ?? 1);
     this.put(this.glow, i * 3 + 2, glow?.b ?? 1);
@@ -413,5 +441,52 @@ export class CarvedTiles {
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();
     this.mesh.dispose();
+  }
+}
+
+// ------------------------------------------------------------ single tiles for pictures
+
+/**
+ * A few carved tiles for a picture drawn in a studio of its own (portraits, rack and table pictures, icons).
+ * `tile(kind)` builds one, standing like the table's; null is a tile whose face nobody sees. Make every tile
+ * before the first picture is taken: the maps hold just their faces, and are laid out then.
+ */
+export class CarvedPieces {
+  private faces: { kind: number }[] = [];
+  private meshes: THREE.InstancedMesh[] = [];
+  private maps: CarvedMaps | null = null;
+  private material: THREE.MeshPhysicalMaterial;
+  private block: THREE.BufferGeometry;
+
+  constructor(look: CarvedLook, opts: { labels?: boolean; anisotropy?: number; seg?: number; lift?: number } = {}) {
+    this.block = carvedGeometry(opts.seg ?? 5);
+    this.material = carvedMaterial(() => (this.maps = new CarvedMaps(opts.labels ?? false, opts.anisotropy ?? 8, [...this.faces, { kind: -1 }])), 'high', look, { lift: opts.lift ?? 0.05, room: false });
+  }
+
+  tile(kind: number | null): THREE.InstancedMesh {
+    const k = kind ?? 0;
+    let layer = this.faces.findIndex((x) => x.kind === k);
+    if (layer < 0) layer = this.faces.push({ kind: k }) - 1;
+    const g = new THREE.BufferGeometry();
+    g.setIndex(this.block.index);
+    for (const key of ['position', 'normal']) g.setAttribute(key, this.block.getAttribute(key));
+    g.setAttribute('aFace', new THREE.InstancedBufferAttribute(new Float32Array([layer, 0, 0, 0]), 4));
+    g.setAttribute('aGlow', new THREE.InstancedBufferAttribute(new Float32Array([1, 1, 1]), 3));
+    const m = new THREE.InstancedMesh(g, this.material, 1);
+    m.setMatrixAt(0, new THREE.Matrix4());
+    m.castShadow = m.receiveShadow = true;
+    m.frustumCulled = false;
+    this.meshes.push(m);
+    return m;
+  }
+
+  dispose() {
+    this.maps?.dispose();
+    this.material.dispose();
+    this.block.dispose();
+    for (const m of this.meshes) {
+      m.geometry.dispose();
+      m.dispose();
+    }
   }
 }

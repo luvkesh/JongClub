@@ -253,7 +253,7 @@ export function layFace(kind: number, o: FaceOptions, cut: Uint8Array, ink: Uint
 const RED_KINDS = [4, 13, 22];
 /** The layer that holds the tile's back: its 'ink' is a tone-on-tone cut, its 'red' is laid gold. */
 export const BACK_LAYER = TILE_KIND_COUNT + RED_KINDS.length;
-/** The back's own cell in the maps (masters.py BACK_CELL). */
+/** The back's own cell in the sheets (masters.py BACK_CELL). */
 const BACK_CELL = 60;
 /** Faces in the table's maps, and the back. */
 export const CARVED_LAYERS = BACK_LAYER + 1;
@@ -263,16 +263,16 @@ export const carvedLayer = (kind: number, red = false) => {
   return r < 0 ? kind : TILE_KIND_COUNT + r;
 };
 
-/** Every face laid out for the table: see layFace. */
-export function layAllFaces(labels: boolean) {
-  const cut = new Uint8Array(CUT_W * CUT_H * CARVED_LAYERS),
-    ink = new Uint8Array(FAR_W * FAR_H * CARVED_LAYERS),
-    far = new Uint8Array(FAR_W * FAR_H * 4 * CARVED_LAYERS);
-  for (let i = 0; i < BACK_LAYER; i++) {
-    const red = i >= TILE_KIND_COUNT;
-    layFace(red ? RED_KINDS[i - TILE_KIND_COUNT] : i, { labels, red }, cut, ink, far, i);
-  }
-  layFace(-1, { labels }, cut, ink, far, BACK_LAYER);
+/** The table's layers, in order: each is a face of layFace. */
+export const TABLE_FACES: readonly { kind: number; red?: boolean }[] = [...Array.from({ length: TILE_KIND_COUNT }, (_, kind) => ({ kind })), ...RED_KINDS.map((kind) => ({ kind, red: true })), { kind: -1 }];
+
+/** Faces laid out one under the other, a layer each: see layFace. */
+export function layFaces(faces: readonly { kind: number; red?: boolean }[], labels: boolean) {
+  const n = faces.length;
+  const cut = new Uint8Array(CUT_W * CUT_H * n),
+    ink = new Uint8Array(FAR_W * FAR_H * n),
+    far = new Uint8Array(FAR_W * FAR_H * 4 * n);
+  faces.forEach((f, i) => layFace(f.kind, { labels, red: f.red }, cut, ink, far, i));
   return { cut, ink, far };
 }
 

@@ -132,6 +132,8 @@ export class MiniPlay {
       renderer: t.renderer,
       onSharpen: () => this.stage.wake(200),
       dynamic: !!def.dynamicKinds,
+      carved: t.carvedMaps,
+      tier: t.quality,
     });
     this.board.root.add(this.sparkle.points);
     this.cam.limits = def.shape === 'cube' ? CUBE_LIMITS : FLAT_LIMITS;

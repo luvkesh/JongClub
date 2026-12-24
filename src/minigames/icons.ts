@@ -9,7 +9,9 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { TD, TH, TW } from '../render/table3d';
-import { currentTileSet, drawFace } from '../render/tileFaces';
+import { isCarved } from '../render/carvedFaces';
+import { CarvedPieces } from '../render/carvedTiles';
+import { carvedLook, currentTileSet, drawFace } from '../render/tileFaces';
 import { applyTileFinish } from '../render/tileMaterials';
 import { tileGeometry } from '../render/tileShape';
 import type { MiniGameDef } from './types';
@@ -209,6 +211,8 @@ function render(def: MiniGameDef): string {
     return m;
   };
   const { body, back, face } = tileGeometry(3);
+  // A carved set (Classic Ivory) shows the table's own carved tiles.
+  const pieces = isCarved(currentTileSet().id) ? new CarvedPieces(carvedLook(), { seg: 3 }) : null;
   const C = TW * 1.1;
   const cubeBody = new RoundedBoxGeometry(C, C, C, 3, C * 0.12);
   const cubeFace = new THREE.PlaneGeometry(C * 0.66, C * 0.86);
@@ -220,7 +224,8 @@ function render(def: MiniGameDef): string {
   scene.add(model);
   const tile = (k: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => {
     const g = new THREE.Group();
-    g.add(new THREE.Mesh(body, bodyMat), new THREE.Mesh(back, backMat), new THREE.Mesh(face, faceMat(k)));
+    if (pieces) g.add(pieces.tile(k));
+    else g.add(new THREE.Mesh(body, bodyMat), new THREE.Mesh(back, backMat), new THREE.Mesh(face, faceMat(k)));
     g.position.set(x, y, z);
     g.rotation.set(rx, ry, rz, 'YXZ');
     model.add(g);
@@ -445,6 +450,7 @@ function render(def: MiniGameDef): string {
     r.render(scene, cam);
     g2.drawImage(r.domElement, f * F, 0, F, F);
   }
+  pieces?.dispose();
   for (const g of geos) g.dispose();
   for (const t of texes) t.dispose();
   for (const m of [bodyMat, backMat, ...faceMats.values(), ...mats]) m.dispose();

@@ -844,7 +844,7 @@ export class TableRenderer {
     if (on) {
       const old = this.carved;
       const maps = old?.maps ?? new CarvedMaps(this.labels, Math.min(this.q.anisotropy, this.renderer.capabilities.getMaxAnisotropy()));
-      const tiles = new CarvedTiles(TILE_ID_COUNT, carvedMaterial(maps, this.q.tier, carvedLook()), carvedGeometry({ low: 3, medium: 4, high: 5 }[this.q.tier]));
+      const tiles = new CarvedTiles(TILE_ID_COUNT, carvedMaterial(maps, this.q.tier, carvedLook(), { contact: true }), carvedGeometry({ low: 3, medium: 4, high: 5 }[this.q.tier]));
       if (old) this.scene.remove(old.tiles.mesh);
       old?.tiles.dispose();
       this.scene.add(tiles.mesh);
@@ -865,12 +865,19 @@ export class TableRenderer {
     if (this.painted) for (const t of this.tiles.values()) for (const m of t.group.children) if (!m.userData.hit) m.visible = !on;
   }
 
+  /** The faces of a carved set, for a mini-game's own tiles on the same table; null for a painted set. */
+  get carvedMaps(): CarvedMaps | null {
+    return this.carved?.maps ?? null;
+  }
+  /** A mini-game has the table: the match's tiles are not drawn. */
+  tilesAway = false;
+
   /** Copies every visible tile's place, face and glow into the carved batch. */
   private fillCarved() {
     const c = this.carved?.tiles;
     if (!c) return;
     c.begin();
-    for (const t of this.tiles.values()) {
+    if (!this.tilesAway) for (const t of this.tiles.values()) {
       const g = t.group;
       if (!g.visible || g.scale.x < 0.01) continue;
       g.updateWorldMatrix(false, false);
@@ -3431,6 +3438,10 @@ export class TableRenderer {
     const on = this.view === 'seat' && !this.cine && this.viewW > 0.98 && !this.carved;
     if (!on) {
       if (!box.hidden) box.hidden = true;
+      if (this.carved && this.river2dImgs.size) {
+        box.textContent = '';
+        this.river2dImgs.clear();
+      }
       return;
     }
     box.hidden = false;
