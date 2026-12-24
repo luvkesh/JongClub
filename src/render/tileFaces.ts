@@ -8,6 +8,7 @@
 import { ANIMAL_BASE, FLOWER_BASE, FLOWER_JOKER, KIND_COUNT, WINDS, flowerNumber, isAnimal, isFlower, isJoker, isTypedJoker, rankOf, suitOf } from '../engine/tiles';
 import { TILE_SETS, tileSetStyle, type TileFinish, type TileFoil, type TileSetStyle } from '../cosmetics/catalog';
 import { FACE_STORE_VERSION, blobCanvas, encodePng, loadFaces, saveFace } from './faceStore';
+import { drawCarvedFace, isCarved, loadCarved, wantsCarved } from './carvedFaces';
 import { FACE_ACCESS, accessibleStyle, DRAGON_INDEX, tileIndex, type FaceAccess, type SuitMark } from './tileAccess';
 
 export const FACE_W = 192;
@@ -211,11 +212,32 @@ export function hasFace(kind: number, labels: boolean, red = false, scale = deta
   return cache.has(`${TILE_SET.id}:${kind}:${labels}:${red && kind < 27 ? 'r' : ''}:${scale}`);
 }
 
+/** The carved look of a set: true white blocks, brush inks deep enough to read across the table, a fine gold seam. */
+const CARVED_LOOKS: Record<string, { inks: [string, string, string, string]; body: string; back: string; seam: string }> = {
+  'classic-ivory': { inks: ['#122242', '#b0161a', '#0a623c', '#183e84'], body: '#fbf9f6', back: '#0d5039', seam: '#e0b45c' },
+};
+
+/** Colours for the equipped carved set, with the player's accessibility inks where those are on. */
+export function carvedLook() {
+  const look = CARVED_LOOKS[TILE_SET.id] ?? CARVED_LOOKS['classic-ivory'];
+  if (!FACE_ACCESS.colourSafe && !FACE_ACCESS.highContrast) return look;
+  return { ...look, inks: [FACE_ACCESS.highContrast ? TILE_SET.ink : look.inks[0], TILE_SET.red, TILE_SET.green, TILE_SET.blue] as typeof look.inks };
+}
+
 export function drawFace(kind: number, labels: boolean, red = false, scale = detail): HTMLCanvasElement {
   red = red && kind < 27;
   const key = `${TILE_SET.id}:${kind}:${labels}:${red ? 'r' : ''}:${scale}`;
   const hit = cache.get(key);
   if (hit) return hit;
+  if (isCarved(TILE_SET.id)) {
+    const c = document.createElement('canvas');
+    c.width = Math.round(FACE_W * scale);
+    c.height = Math.round(FACE_H * scale);
+    const look = carvedLook();
+    drawCarvedFace(c, kind, { labels, red }, look.inks, ['#ffffff', '#f7f6f3'], FACE_ACCESS.highContrast);
+    cache.set(key, c);
+    return c;
+  }
   const prev = FACE_SCALE;
   FACE_SCALE = scale;
   try {
@@ -269,6 +291,8 @@ function queueSave(prefix: string, rest: string, face: HTMLCanvasElement, foil: 
  * not found is drawn when first needed.
  */
 export async function primeFaces(labels: boolean, timeoutMs = 2500): Promise<number> {
+  // A carved set needs its cut maps instead (carvedFaces.ts); without them it falls back to painted faces.
+  if (wantsCarved(TILE_SET.id) && (await loadCarved())) return 0;
   const scale = detail,
     setId = TILE_SET.id,
     prefix = storePrefix(scale, labels);

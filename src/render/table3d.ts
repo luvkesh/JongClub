@@ -4,12 +4,14 @@
 
 import * as THREE from 'three';
 import { tileGeometry } from './tileShape';
+import { carvedLayer, isCarved } from './carvedFaces';
+import { CarvedMaps, CarvedTiles, carvedGeometry, carvedMaterial } from './carvedTiles';
 import type { GameState } from '../engine/state';
 import { TILE_ID_COUNT, kindOfTileId, WINDS, compareTiles, type HandSort, type Tile, type Wind } from '../engine/tiles';
 import { feltMotif, feltWeave } from './feltPattern';
 import { finishRim, paintFelt } from './tableLook';
 import { buildTableModel, shadedCopy } from './tableModel';
-import { TILE_SET, drawFace, dropFace, faceDetail, faceUrl, mix, setFaceDetail, setTileSet as setFaceSet, warmFaceUrls } from './tileFaces';
+import { TILE_SET, carvedLook, drawFace, dropFace, faceDetail, faceUrl, mix, setFaceDetail, setTileSet as setFaceSet, warmFaceUrls } from './tileFaces';
 import { handTileScale, reduceMotionSetting } from './tileAccess';
 import { environmentStyle, tableStyle, type AvatarSpec, type EnvironmentStyle } from '../cosmetics/catalog';
 import { SeatFigure } from './avatar3d';
@@ -601,7 +603,8 @@ export class TableRenderer {
       const env = this.scene.environment;
       this.scene.environment = clubEnvironment(this.renderer);
       env?.dispose();
-      this.trimHandFaces(new Set(), faceDetail(), 0);
+      if (this.carved) this.carved.maps.lay();
+      else this.trimHandFaces(new Set(), faceDetail(), 0);
       this.resize();
       this.wake(500);
     });
@@ -786,25 +789,40 @@ export class TableRenderer {
   }
 
   private buildTiles() {
-    // The shared tile shape (tileShape.ts): the Atelier, the mini-games and the website show the same tile.
-    const { body: ivory, back: jade, face } = tileGeometry(3);
     const jadeMat = new THREE.MeshPhysicalMaterial({ color: TILE_SET.back, roughness: 0.25, metalness: 0.05, clearcoatRoughness: 0.1 });
     this.backMat = jadeMat;
     // Tiles on the felt get contact shading (tileMaterials.ts).
     jadeMat.userData.contact = true;
+    // Never drawn: what the pointer hits, and the size of a tile for anything that measures one.
+    const block = new THREE.BoxGeometry(TW, TH, TD);
+    const unseen = new THREE.MeshBasicMaterial();
     // 136 standard tiles plus the eight flowers (ids 136..143) for flower games.
     // ...and eight American jokers (ids 144..151).
     for (let id = 0; id < TILE_ID_COUNT; id++) {
       const kind = kindOfTileId(id);
-      const faceTex = this.faceTexture(kind);
-      // The face texture doubles as a faint emissive so engraved ink stays crisp and the ground stays bright in low light.
-      const faceMat = new THREE.MeshPhysicalMaterial({ map: faceTex, emissiveMap: faceTex, emissive: '#ffffff', emissiveIntensity: FACE_GLOW, roughness: 0.32, metalness: 0 });
+      const faceMat = new THREE.MeshPhysicalMaterial({ emissive: '#ffffff', emissiveIntensity: FACE_GLOW, roughness: 0.32, metalness: 0 });
       const bodyMat = new THREE.MeshPhysicalMaterial({ color: TILE_SET.face, roughness: 0.3, metalness: 0 });
       bodyMat.userData.contact = true;
       const g = new THREE.Group();
-      const a = new THREE.Mesh(ivory, bodyMat);
-      const b = new THREE.Mesh(jade, jadeMat);
-      const c = new THREE.Mesh(face, faceMat);
+      const hit = new THREE.Mesh(block, unseen);
+      hit.visible = false;
+      hit.userData = { tileId: id, hit: true };
+      g.add(hit);
+      this.scene.add(g);
+      this.tiles.set(id, { id, kind, group: g, faceMat, bodyMat, red: false, loc: 'hidden', tipOk: false });
+    }
+  }
+
+  /** The painted tiles' own meshes, made the first time a set with painted faces is equipped. */
+  private buildPainted() {
+    if (this.painted) return;
+    this.painted = true;
+    // The shared tile shape (tileShape.ts): the Atelier, the mini-games and the website show the same tile.
+    const { body: ivory, back: jade, face } = tileGeometry(3);
+    for (const t of this.tiles.values()) {
+      const a = new THREE.Mesh(ivory, t.bodyMat);
+      const b = new THREE.Mesh(jade, this.backMat);
+      const c = new THREE.Mesh(face, t.faceMat);
       for (const m of [a, b]) {
         m.castShadow = true;
         m.receiveShadow = true;
@@ -812,11 +830,53 @@ export class TableRenderer {
       // The ivory body alone throws nearly the same shadow; below the high tier the jade back skips the
       // shadow pass, which saves ~150 draws every time shadows are redrawn.
       if (this.q.tier !== 'high') b.castShadow = false;
-      for (const m of [a, b, c]) m.userData.tileId = id;
-      g.add(a, b, c);
-      this.scene.add(g);
-      this.tiles.set(id, { id, kind, group: g, faceMat, bodyMat, red: false, loc: 'hidden', tipOk: false });
+      for (const m of [a, b, c]) m.userData.tileId = t.id;
+      t.group.add(a, b, c);
     }
+  }
+
+  private painted = false;
+  /** The carved tiles (carvedTiles.ts), all drawn in one batch; null while a painted set is equipped. */
+  private carved: { tiles: CarvedTiles; maps: CarvedMaps } | null = null;
+
+  /** Switches between the carved batch and the painted tiles' own meshes, whichever the equipped set needs. */
+  private setCarved(on: boolean) {
+    if (on) {
+      const old = this.carved;
+      const maps = old?.maps ?? new CarvedMaps(this.labels, Math.min(this.q.anisotropy, this.renderer.capabilities.getMaxAnisotropy()));
+      const tiles = new CarvedTiles(TILE_ID_COUNT, carvedMaterial(maps, this.q.tier, carvedLook()), carvedGeometry({ low: 3, medium: 4, high: 5 }[this.q.tier]));
+      if (old) this.scene.remove(old.tiles.mesh);
+      old?.tiles.dispose();
+      this.scene.add(tiles.mesh);
+      this.carved = { tiles, maps };
+      // The painted faces' textures are not needed any more.
+      for (const tex of this.faceTex.values()) tex.dispose();
+      this.faceTex.clear();
+      clearFaceSurfaces();
+    } else {
+      this.buildPainted();
+      if (this.carved) {
+        this.scene.remove(this.carved.tiles.mesh);
+        this.carved.tiles.dispose();
+        this.carved.maps.dispose();
+        this.carved = null;
+      }
+    }
+    if (this.painted) for (const t of this.tiles.values()) for (const m of t.group.children) if (!m.userData.hit) m.visible = !on;
+  }
+
+  /** Copies every visible tile's place, face and glow into the carved batch. */
+  private fillCarved() {
+    const c = this.carved?.tiles;
+    if (!c) return;
+    c.begin();
+    for (const t of this.tiles.values()) {
+      const g = t.group;
+      if (!g.visible || g.scale.x < 0.01) continue;
+      g.updateWorldMatrix(false, false);
+      c.add(g.matrixWorld, carvedLayer(t.kind, t.red), t.bodyMat.emissive, t.bodyMat.emissiveIntensity, t.loc === 'discard' ? DISCARD_FACE_LIFT : 0);
+    }
+    c.end();
   }
 
   /**
@@ -909,7 +969,7 @@ export class TableRenderer {
 
   /** Ask for hand-detail faces for the kinds now in the player's hand (after each layout). */
   private queueHandFaces() {
-    if (this.memTight) return;
+    if (this.memTight || this.carved) return;
     const want = Math.max(faceDetail(), HAND_DETAIL[this.q.tier]);
     for (const key of this.handFaceKeys()) if ((this.faceTex.get(key)?.userData.scale ?? want) < want) this.queueFaceUpgrade(key);
   }
@@ -957,6 +1017,11 @@ export class TableRenderer {
     for (const tex of this.faceTex.values()) tex.dispose();
     this.faceTex.clear();
     clearFaceSurfaces();
+    this.faceUpgrades.length = 0;
+    if (this.carved) {
+      this.carved.maps.lay(this.labels);
+      return;
+    }
     for (const t of this.tiles.values()) {
       const tex = this.faceTexture(t.kind, t.red);
       t.faceMat.map = t.faceMat.emissiveMap = tex;
@@ -970,6 +1035,12 @@ export class TableRenderer {
   /** Equip a tile set (catalog TILE_SETS id): faces, body and back colour, gloss and translucency. Purely visual. */
   setTileSet(id: string) {
     setFaceSet(id);
+    const had = !!this.carved;
+    this.setCarved(isCarved(TILE_SET.id));
+    if (this.carved) {
+      if (had) this.refreshFaces();
+      return;
+    }
     // Body, back and face finishes come from the set (render/tileMaterials.ts).
     applyTileFinish([...this.tiles.values()].map((t) => t.bodyMat), this.backMat, [...this.tiles.values()].map((t) => t.faceMat), this.q.tier === 'low');
     this.refreshFaces();
@@ -3312,6 +3383,7 @@ export class TableRenderer {
       const want = red.has(t.id);
       if (want !== t.red) {
         t.red = want;
+        if (this.carved) continue;
         const tex = this.faceTexture(t.kind, want);
         t.faceMat.map = t.faceMat.emissiveMap = tex;
         dressFace(t.faceMat, t.kind, this.labels, want, this.faceAniso(tex.userData.scale), tex.userData.scale);
@@ -3355,7 +3427,8 @@ export class TableRenderer {
   private static rv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   private updateRiver2d() {
     const box = this.river2d;
-    const on = this.view === 'seat' && !this.cine && this.viewW > 0.98;
+    // Carved tiles are read from the cut itself, so they need no flat copy over them.
+    const on = this.view === 'seat' && !this.cine && this.viewW > 0.98 && !this.carved;
     if (!on) {
       if (!box.hidden) box.hidden = true;
       return;
@@ -3650,6 +3723,7 @@ export class TableRenderer {
     });
     try {
       for (const tex of this.faceTex.values()) this.renderer.initTexture(tex);
+      if (this.carved) for (const tex of [this.carved.maps.cut, this.carved.maps.ink, this.carved.maps.far]) this.renderer.initTexture(tex);
       // compile() does its work synchronously (linking finishes in parallel where the driver can), so
       // the hidden pieces can go back right away. Not compileAsync: its readiness poll runs in a timer
       // and throws an uncaught error when a material is swapped or disposed before it links.
@@ -3756,6 +3830,7 @@ export class TableRenderer {
         this.onAmbient?.('build');
       }
     }
+    this.fillCarved();
     this.renderer.render(this.scene, this.camera);
     if (this.splitOn) this.renderHandStrip();
     if (moving) this.governor.tick(performance.now());
