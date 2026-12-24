@@ -12,6 +12,7 @@
 
 import * as THREE from 'three';
 import { Piece, type PieceFile } from './furniture';
+import { bytes, octets, shorts, triangles } from './packed';
 import type { QualitySpec } from './quality';
 import { SCANS, asset, dataTexture, pixels, releaseScan, useScan, type Scan, type ScanId } from './scans';
 
@@ -61,6 +62,8 @@ export interface LitRoom {
   /** The room's radius, floor and ceiling, and the point its reflections were drawn from. */
   shell: { value: THREE.Vector3 };
   eye: { value: THREE.Vector3 };
+  /** Where its lamps are: x, y, z. */
+  lamps: number[][];
   scans: Map<string, Scan>;
   rug: THREE.Texture;
   /** Its own chair, side table, and the trays and stands on the side tables. */
@@ -309,24 +312,17 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-function bytes(b64: string): ArrayBuffer {
-  const s = atob(b64);
-  const out = new Uint8Array(s.length);
-  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
-  return out.buffer;
-}
-
-function geometry(g: Group, buf: ArrayBuffer) {
+function geometry(g: Group, buf: Uint8Array) {
   const geo = new THREE.BufferGeometry();
-  const place = new THREE.InterleavedBuffer(new Int16Array(buf, g.pos, g.n * 4), 4);
+  const place = new THREE.InterleavedBuffer(shorts(buf, g.pos, g.n, 4), 4);
   geo.setAttribute('position', new THREE.InterleavedBufferAttribute(place, 3, 0));
   geo.setAttribute('fin', new THREE.InterleavedBufferAttribute(place, 1, 3));
-  geo.setAttribute('oct', new THREE.BufferAttribute(new Int16Array(buf, g.nrm, g.n * 2), 2, true));
-  geo.setAttribute('tex', new THREE.BufferAttribute(new Int16Array(buf, g.tex, g.n * 2), 2));
-  geo.setAttribute('ink', new THREE.BufferAttribute(new Uint8Array(buf, g.ink, g.n * 4), 4, true));
-  if (g.lit === 'map') geo.setAttribute('spot', new THREE.BufferAttribute(new Uint16Array(buf, g.light!, g.n * 2), 2, true));
-  if (g.lit === 'corner') geo.setAttribute('lamp', new THREE.BufferAttribute(new Uint8Array(buf, g.light!, g.n * 4), 4, true));
-  geo.setIndex(new THREE.BufferAttribute(g.n < 65536 ? new Uint16Array(buf, g.index, g.tris * 3) : new Uint32Array(buf, g.index, g.tris * 3), 1));
+  geo.setAttribute('oct', new THREE.BufferAttribute(shorts(buf, g.nrm, g.n, 2, 16), 2, true));
+  geo.setAttribute('tex', new THREE.BufferAttribute(shorts(buf, g.tex, g.n, 2), 2));
+  geo.setAttribute('ink', new THREE.BufferAttribute(octets(buf, g.ink, g.n, 4), 4, true));
+  if (g.lit === 'map') geo.setAttribute('spot', new THREE.BufferAttribute(new Uint16Array(shorts(buf, g.light!, g.n, 2).buffer), 2, true));
+  if (g.lit === 'corner') geo.setAttribute('lamp', new THREE.BufferAttribute(octets(buf, g.light!, g.n, 4), 4, true));
+  geo.setIndex(new THREE.BufferAttribute(triangles(buf, g.index, g.tris, g.n), 1));
   // The whole room surrounds the player: never culled, so it needs no bounds.
   return geo;
 }
@@ -464,7 +460,7 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
     for (const m of materials) if (!('UNLIT' in m.defines)) (m as THREE.ShaderMaterial & { envMap: THREE.Texture | null }).envMap = map;
   };
   wear(env);
-  const own = set ? { chair: new Piece(set.chair, scan, bytes), side: new Piece(set.side, scan, bytes), ware: new Piece(set.ware, scan, bytes, 1) } : undefined;
+  const own = set ? { chair: new Piece(set.chair, scan), side: new Piece(set.side, scan), ware: new Piece(set.ware, scan, 1) } : undefined;
   return {
     id,
     group,
@@ -472,6 +468,7 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
     floor: { light: floorLight, fire: floorFire, half: spec.floorHalf, top: spec.floor, fireTop: spec.fire, fireColor: shared.uFireColor.value },
     fire: shared.uFire,
     level: shared.uLevel,
+    lamps: spec.glows.map((g) => g.slice(0, 3) as number[]),
     shell: shared.uShell,
     eye: shared.uEye,
     scans: scan,

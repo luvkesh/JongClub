@@ -398,15 +398,30 @@ SCALE = 900.0
 def write(path, room, info, luv, corner_light, meta):
     """ROOM.room.json: {..., groups: [...], data: base64}. A group is one material; its numbers follow one another in
     `data`: position and finish (int16 x 4: x, y, z at SCALE a unit, then roughness in thousandths, +4000 for metal),
-    direction (int16 x 2, octahedral), tiling (int16 x 2 at `uv` a repeat), light (its place in the light map as
-    uint16 x 2, or its own colour as bytes, the fire's share last), stain (bytes; the last is glow, in eighths) and
-    triangles (uint16 or uint32)."""
+    direction (int16 x 2, octahedral, in steps of 16), tiling (int16 x 2 at `uv` a repeat), light (its place in the light
+    map as uint16 x 2, or its own colour as bytes, the fire's share last), stain (bytes; the last is glow, in eighths)
+    and triangles. Each number is written as its step from the one in the row above, each byte of it in a run of its own
+    (src/render/packed.ts reads them): that is what a server's compression packs best."""
     groups, blob = [], bytearray()
 
-    def put(a):
+    def put(a, bits, q=1):
         at = len(blob)
-        blob.extend(a.tobytes())
-        blob.extend(b'\0' * (-len(blob) % 4))
+        half = 1 << (bits - 1)
+        a = np.round(a.astype(np.float64) / q).astype(np.int64)
+        if q > 1:
+            a = np.clip(a, -((half - 1) // q), (half - 1) // q)
+        step = (np.diff(a, axis=0, prepend=np.zeros((1, a.shape[1]), np.int64)) + half) % (2 * half) - half
+        z = (step << 1) ^ (step >> 63)
+        for k in range(bits // 8):
+            blob.extend(((z.T >> (8 * k)) & 255).astype('u1').tobytes())
+        return at
+
+    def corners(ix):
+        """How far back each corner is from the newest so far."""
+        at = len(blob)
+        newest = np.maximum.accumulate(np.concatenate([[-1], ix[:-1]])) + 1
+        for k in range(3):
+            blob.extend((((newest - ix) >> (8 * k)) & 255).astype('u1').tobytes())
         return at
     for B, name in ((room.S, 'map'), (room.P, 'corner')):
         count, slots = np.array(B.count), np.array(B.slot)
@@ -428,10 +443,10 @@ def write(path, room, info, luv, corner_light, meta):
             nr = oct16(N[ids])
             tx = np.round(uv * k).astype('<i2')
             if name == 'map':
-                lt = np.round(luv[ids] * 65535).astype('<u2').view('<u4').reshape(-1, 1)
+                lt = np.round(luv[ids] * 65535).astype('<u2')
             else:
-                lt = corner_light[ids].astype('u1').copy().view('<u4').reshape(-1, 1)
-            ink = np.concatenate([np.round(np.clip(K[ids], 0, 1) * 255), np.round(np.clip(F[ids, 2:3] / 8, 0, 1) * 255)], 1).astype('u1').copy().view('<u4').reshape(-1, 1)
+                lt = corner_light[ids].astype('u1')
+            ink = np.concatenate([np.round(np.clip(K[ids], 0, 1) * 255), np.round(np.clip(F[ids, 2:3] / 8, 0, 1) * 255)], 1).astype('u1')
             row = np.concatenate([pos.astype('<i8'), nr.astype('<i8'), tx.astype('<i8'), lt.astype('<i8'), ink.astype('<i8')], 1)
             _, first, inv = np.unique(row, axis=0, return_index=True, return_inverse=True)
             # Keep the order they are used in: neighbours stay together, and the file packs smaller.
@@ -441,11 +456,11 @@ def write(path, room, info, luv, corner_light, meta):
             first, inv = first[order], rank[inv.ravel()]
             n = len(first)
             g = dict(slot=slot, lit=name if slot not in UNLIT else 'none', n=n, tris=len(inv) // 3, uv=float(k))
-            g['pos'], g['nrm'], g['tex'] = put(pos[first]), put(nr[first]), put(tx[first])
+            g['pos'], g['nrm'], g['tex'] = put(pos[first], 16), put(nr[first], 16, 16), put(tx[first], 16)
             if slot not in UNLIT:
-                g['light'] = put(lt[first].astype('<u4'))
-            g['ink'] = put(ink[first].astype('<u4'))
-            g['index'] = put(inv.astype('<u2' if n < 65536 else '<u4'))
+                g['light'] = put(lt[first], 16 if name == 'map' else 8)
+            g['ink'] = put(ink[first], 8)
+            g['index'] = corners(inv.astype(np.int64))
             groups.append(g)
     meta = dict(meta, scale=SCALE, groups=groups)
     with open(path, 'w') as f:

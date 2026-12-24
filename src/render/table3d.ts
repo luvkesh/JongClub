@@ -1149,6 +1149,7 @@ export class TableRenderer {
   /** A lit room (litRoom.ts) gives the floor its light, and everything polished on the table its reflections. */
   private setLitRoom(room: LitRoom | null): Promise<void> | void {
     this.room.setLit(room);
+    this.orbit.round(room?.lamps ?? []);
     if (!room) {
       this.scene.environment = this.backdrop.env;
       return;

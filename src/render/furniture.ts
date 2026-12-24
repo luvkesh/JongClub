@@ -3,6 +3,7 @@
 // how open it is to the light. Every copy of a piece is drawn together, one draw for each material.
 
 import * as THREE from 'three';
+import { bytes, octets, shorts, triangles } from './packed';
 import type { Scan } from './scans';
 
 export interface PieceGroup {
@@ -33,12 +34,12 @@ const WEAR: Record<string, { fine: number; keep: number; relief: number }> = {
 const linear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const LINEAR = new Float32Array(256).map((_, i) => linear(i / 255));
 
-function geometry(g: PieceGroup, buf: ArrayBuffer, scale: number, fine: number) {
-  const at = new Int16Array(buf, g.pos, g.n * 4);
-  const oct = new Int16Array(buf, g.nrm, g.n * 2);
-  const tex = new Int16Array(buf, g.tex, g.n * 2);
-  const ink = new Uint8Array(buf, g.ink, g.n * 4);
-  const open = new Uint8Array(buf, g.light!, g.n * 4);
+function geometry(g: PieceGroup, buf: Uint8Array, scale: number, fine: number) {
+  const at = shorts(buf, g.pos, g.n, 4);
+  const oct = shorts(buf, g.nrm, g.n, 2, 16);
+  const tex = shorts(buf, g.tex, g.n, 2);
+  const ink = octets(buf, g.ink, g.n, 4);
+  const open = octets(buf, g.light!, g.n, 4);
   const pos = new Float32Array(g.n * 3), nrm = new Float32Array(g.n * 3), uv = new Float32Array(g.n * 2), col = new Float32Array(g.n * 3), fin = new Float32Array(g.n * 2);
   for (let i = 0; i < g.n; i++) {
     for (let k = 0; k < 3; k++) {
@@ -64,7 +65,7 @@ function geometry(g: PieceGroup, buf: ArrayBuffer, scale: number, fine: number) 
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setAttribute('fin', new THREE.BufferAttribute(fin, 2));
-  geo.setIndex(new THREE.BufferAttribute(new Uint16Array(buf.slice(g.index, g.index + g.tris * 6)), 1));
+  geo.setIndex(new THREE.BufferAttribute(triangles(buf, g.index, g.tris, g.n), 1));
   return geo;
 }
 
@@ -95,7 +96,7 @@ function material(slot: string, scan: Scan | undefined) {
 export class Piece {
   readonly group = new THREE.Group();
 
-  constructor(file: PieceFile, scans: Map<string, Scan>, bytes: (b64: string) => ArrayBuffer, max = 4) {
+  constructor(file: PieceFile, scans: Map<string, Scan>, max = 4) {
     const buf = bytes(file.data);
     for (const g of file.groups) {
       const mesh = new THREE.InstancedMesh(geometry(g, buf, file.scale, WEAR[g.slot]?.fine ?? 1), material(g.slot, scans.get(g.slot)), max);

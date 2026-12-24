@@ -285,10 +285,14 @@ export function baize(m: THREE.MeshStandardMaterial, size: number, detail: 512 |
   };
 }
 
-/** Back to a plain material. */
+/**
+ * Back to a plain material. What three.js compiled for it goes too: it would take the old program up again when the
+ * surface comes back, without the pictures that go with it.
+ */
 export function plain(m: THREE.MeshStandardMaterial) {
   m.onBeforeCompile = () => {};
   m.customProgramCacheKey = () => '';
+  m.dispose();
   m.needsUpdate = true;
 }
 
