@@ -6,6 +6,7 @@
         ROOM-light.webp    the light on its big still surfaces, and ROOM-fire.webp the fire's own share of it
         ROOM-floor.webp    the same for the floor (the fire's share in ROOM-floor-fire.webp)
         About an hour at full quality on 3 of 4 CPUs (THREADS=3); `2048 6` gives a draft in ten minutes.
+    python lit_build.py floor ROOM OUTDIR TEXDIR [samples]        only the floor's light, after its furniture changed
     python lit_build.py finish ROOM OUTDIR TEXDIR                 those files again from the light kept in OUTDIR,
                                                                   after a change of colour or exposure
 
@@ -452,6 +453,37 @@ def write(path, room, info, luv, corner_light, meta):
     print('room: %d corners, %d triangles, %d draws, %d KB' % (sum(g['n'] for g in groups), sum(g['tris'] for g in groups), len(groups), len(blob) // 1024))
 
 
+def ground(sc, ob, fire, samples):
+    """The light on the bare floor from everything but the lamp over the table, which the game itself puts there."""
+    was = {o: o.hide_render for o in bpy.data.objects}
+    for o in bpy.data.objects:
+        if o.name.startswith('pendant') or o.name.startswith('rug'):
+            o.hide_render = True
+        elif o.name.startswith('standing'):
+            o.hide_render = False
+    a = smooth(bake(sc, ob['floor'], max(32, samples * 2), 1024))
+    for o, h in was.items():
+        o.hide_render = h
+    return a
+
+
+def furnish(room_id, tex, info):
+    """The room's chairs and side tables where they stand (lit_set.py). Only the floor is baked with them there."""
+    import lit_set
+    for o in lit_set.standing(room_id, {}, dict(info, tex=tex)):
+        o.name = 'standing'
+        o.hide_render = True
+
+
+def floor(room_id, out, tex, samples=48):
+    sc, spec, ob, luv, info = build(room_id, tex)
+    furnish(room_id, tex, info)
+    for fire in (False, True):
+        only(fire)
+        np.save(os.path.join(out, f"{room_id}-floor-{'fire' if fire else 'light'}.npy"), ground(sc, ob, fire, samples).astype(np.float16))
+    finish(room_id, out, tex)
+
+
 def carry(room_id, out, tex, size=4096, samples=32):
     """Bakes the room and writes the game's files."""
     import time
@@ -466,7 +498,8 @@ def carry(room_id, out, tex, size=4096, samples=32):
             for l in list(b.inputs['Metallic'].links):
                 m.node_tree.links.remove(l)
             b.inputs['Metallic'].default_value = 0.0
-    shell, floor = ob['shell'], ob['floor']
+    shell = ob['shell']
+    furnish(room_id, tex, info)
     shell.data.uv_layers.active = shell.data.uv_layers['light']
     specks, count, rows = probes(room.P)
     got = {}
@@ -477,12 +510,7 @@ def carry(room_id, out, tex, size=4096, samples=32):
         print('BAKED walls', k, round(time.time() - t0), 's', flush=True)
         # Specks are counted from the picture's foot.
         got['small', k] = even(room.P, bake(sc, specks, max(48, samples * 6), WIDE, rows)[::-1].reshape(-1, 3)[:count])
-        for o in bpy.data.objects:       # the lamp over the table lights the floor in the game itself
-            if o.name.startswith('pendant'):
-                o.hide_render = True
-        ob['rug'].hide_render = True
-        got['floor', k] = smooth(bake(sc, floor, max(32, samples * 2), 1024))
-        ob['rug'].hide_render = False
+        got['floor', k] = ground(sc, ob, fire, samples)
         print('BAKED rest', k, round(time.time() - t0), 's', flush=True)
     for (a, b), v in got.items():
         keep(f'{a}-{b}', v)
@@ -529,5 +557,7 @@ if __name__ == '__main__':
         view(a[1], a[2], a[3], int(a[4]), a[5].split(','), float(os.environ.get('EXPOSURE', 0)))
     elif a[0] == 'bake':
         carry(a[1], a[2], a[3], *(int(v) for v in a[4:]))
+    elif a[0] == 'floor':
+        floor(a[1], a[2], a[3], *(int(v) for v in a[4:]))
     elif a[0] == 'finish':
         finish(a[1], a[2], a[3])

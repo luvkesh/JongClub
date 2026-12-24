@@ -200,7 +200,7 @@ def silk(src):
     out = body * (1 - f[..., None]) + fig * f[..., None]
     out *= (1 + 0.35 * rim)[..., None]
     nn = n * (1 - 0.6 * f[..., None]) + height_normal(blur(f, 1.5), 5) * 0.8
-    return np.clip(out, 0, 1), nn, 0.86 - 0.42 * f, 5.0
+    return np.clip(out, 0, 1), nn, 0.86 - 0.42 * f, 3.4
 
 
 MADE = {'walnut': walnut, 'marble': marble, 'leather': leather, 'cloth': cloth, 'silk': silk}

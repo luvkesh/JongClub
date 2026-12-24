@@ -312,8 +312,9 @@ class Build:
 
     # ------------------------------------------------------------ turned and soft work
 
-    def lathe(self, m, X, prof, x=0.0, y=0.0, z=0.0, seg=20, k=1.0, hard=34, arc=(0.0, 2 * math.pi), region=None):
-        """Turned work: (radius, height) from the bottom up, times `k`. `region` (u0, v0, u1, v1) wraps a picture."""
+    def lathe(self, m, X, prof, x=0.0, y=0.0, z=0.0, seg=20, k=1.0, hard=34, arc=(0.0, 2 * math.pi), region=None, tall=False):
+        """Turned work: (radius, height) from the bottom up, times `k`. `region` (u0, v0, u1, v1) wraps a picture.
+        `tall` runs the grain up it, as in a leg, rather than round it."""
         prof = [(r * k, h * k) for r, h in prof]
         rmax = max(p[0] for p in prof)
         c = self.chart(m.dens)
@@ -336,7 +337,7 @@ class Build:
                 if region:
                     tex = [(region[0] + (region[2] - region[0]) * v[3][0], region[1] + (region[3] - region[1]) * v[3][1]) for v in co]
                 else:
-                    tex = [(u + j[0], v + j[1]) for u, v in uvs]
+                    tex = [((v if tall else u) + j[0], (u if tall else v) + j[1]) for u, v in uvs]
                 self.poly(m, X, [v[0] for v in co], [v[1] for v in co], tex, c, uvs)
 
     def ball(self, m, X, x, y, z, r, seg=12, rings=7, sy=1.0):

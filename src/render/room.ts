@@ -1128,6 +1128,10 @@ export class Room {
    */
   setLit(room: LitRoom | null) {
     this.hanging.visible = !room;
+    // Its glow is a flat card: in a room seen from every side it must not cut a line across the shade.
+    this.lampGlow.material.depthTest = !room;
+    this.chairSet.wear(room?.chair ?? null);
+    this.sides.wear(room?.side ?? null);
     const { floorMat } = this;
     const wool = this.rug.material;
     for (const m of [floorMat, wool]) {

@@ -11,7 +11,7 @@ export const SCANS = {
   marble: { units: 3.6, mean: '#254134', rough: 0.114 },
   leather: { units: 3.4, mean: '#845441', rough: 0.411 },
   cloth: { units: 2.6, mean: '#a1a1a1', rough: 0.929 },
-  silk: { units: 5.0, mean: '#194532', rough: 0.778 },
+  silk: { units: 3.4, mean: '#194532', rough: 0.778 },
 } as const;
 
 export type ScanId = keyof typeof SCANS;

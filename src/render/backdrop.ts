@@ -538,7 +538,7 @@ export class Backdrop {
   /** The room built in Blender, where this environment has one (bakedRoom.ts). */
   private baked?: BakedRoom;
   /** The same at the new standard: real surfaces under a light map (litRoom.ts). */
-  private lit?: LitRoom;
+  lit?: LitRoom;
   /** Counts environment changes, so a room that finishes loading late is dropped. */
   private epoch = 0;
   /** Told when a baked room arrives or leaves, so the floor can take its light. */

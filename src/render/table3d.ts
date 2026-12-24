@@ -20,10 +20,11 @@ import { environmentStyle, tableStyle, type AvatarSpec, type EnvironmentStyle } 
 import { SeatFigure } from './avatar3d';
 import { castModels, seatFigure, type CastFigure, type CastModelEntry } from './castModel';
 import { Backdrop } from './backdrop';
-import type { LitRoom } from './litRoom';
+import { LIT_ROOMS, type LitRoom } from './litRoom';
 import { applyTileFinish, clearFaceSurfaces, dressFace, dropFaceSurface, setTileLight } from './tileMaterials';
 import { Effects } from './fx';
 import { Room, clubEnvironment } from './room';
+import { RoomOrbit, WalkIn } from './roomCamera';
 import { SignatureShot, signatureDuration } from './cinematic';
 import { FrameGovernor, detectQuality, gpuLostRecently, type GovernorStep, qualitySpec, tierFaceDetail, type QualitySpec, type QualityTier } from './quality';
 import { arrangeHand, moveTile, type HandLayout, type HandSlot } from '../ui/handOrder';
@@ -323,6 +324,11 @@ export class TableRenderer {
   private camDur = 1;
   private camStart = 0;
   private view: 'orbit' | 'seat' | 'focus' = 'orbit';
+  /** The room as you see it behind the menus and the results (roomCamera.ts). */
+  readonly orbit = new RoomOrbit();
+  /** The results are up: the table stays as the last hand left it. */
+  private resting = false;
+  private walk: { path: WalkIn; done: () => void } | null = null;
   private focusTarget = new THREE.Vector3();
   private lastState?: GameState;
   private lastOpts: LayoutOptions = {};
@@ -362,6 +368,7 @@ export class TableRenderer {
   private keyLight!: THREE.SpotLight;
   private fillLight!: THREE.DirectionalLight;
   private rimLight!: THREE.DirectionalLight;
+  private softFill = new THREE.LightProbe();
   private backdrop: Backdrop;
   private room: Room;
   private q: QualitySpec;
@@ -670,6 +677,8 @@ export class TableRenderer {
     // Every light costs every lit pixel; the coloured rim is a high-tier nicety.
     if (this.q.tier === 'high') this.scene.add(rim);
     this.rimLight = rim;
+    this.softFill.visible = false;
+    this.scene.add(this.softFill);
     // The win moment's gold sweep (dark until then); low-tier devices get the particles only.
     if (this.q.tier !== 'low') {
       this.winGlow = new THREE.PointLight('#ffd58a', 0, 3.2, 1.6);
@@ -1115,8 +1124,25 @@ export class TableRenderer {
     const light = this.keyLight.color.clone().multiplyScalar(0.45);
     light.add(this.fillLight.color.clone().multiplyScalar(0.1)).add(this.hemi.color.clone().multiplyScalar(0.25)).add(new THREE.Color('#ffe4c4').multiplyScalar(0.2));
     setTileLight(light);
+    this.softenFill(LIT_ROOMS.has(e.id));
     this.room.setEnvironment(e, RUG[e.id] ?? '#3a1a18');
     this.backdrop.set(e);
+  }
+
+  /**
+   * The light from your side of the table. A room with its own reflections takes it as a glow from that side, as
+   * strong as the lamp it stands for: the lamp itself would lay a glare on brass and polish that nothing in the room
+   * explains.
+   */
+  private softenFill(on: boolean) {
+    this.fillLight.visible = this.rimLight.visible = !on;
+    this.softFill.visible = on;
+    if (!on) return;
+    const { sh } = this.softFill;
+    const basis: number[] = [];
+    THREE.SphericalHarmonics3.getBasisAt(this.fillLight.position.clone().normalize(), basis);
+    const { r, g, b } = this.fillLight.color;
+    sh.coefficients.forEach((c, i) => c.set(r, g, b).multiplyScalar(this.fillLight.intensity * basis[i]));
   }
 
   /** A lit room (litRoom.ts) gives the floor its light, and everything polished on the table its reflections. */
@@ -1691,7 +1717,57 @@ export class TableRenderer {
     this.camera.updateProjectionMatrix();
   }
 
+  /** The room the table stands in (cosmetics/catalog.ts). */
+  get roomId() {
+    return this.envId;
+  }
+
+  /** True where the room is one you can walk into: seen from every side, with a door to come in by. */
+  get walkable() {
+    return !!this.backdrop.lit && !this.reducedMotion && this.speed !== 'minimal' && !this.crawl.on;
+  }
+
+  /** Come in by the door and sit down. Resolves in your seat; `endWalk` gets you there at once. */
+  walkIn(dur = 3.4): Promise<void> {
+    this.setView('seat', 0.01);
+    return new Promise((done) => {
+      this.walk = { path: new WalkIn(this.camTo.pos, this.camTo.look, dur), done };
+      this.viewW = 0;
+      this.wake(dur * 1000 + 500);
+    });
+  }
+
+  /** Straight to your seat from wherever the walk has got to. */
+  endWalk() {
+    const { walk } = this;
+    if (!walk) return;
+    this.setView('seat', 0.7);
+    walk.done();
+  }
+
+  /** After the last hand: step back from the table, and let the room turn slowly behind the results. */
+  stepBack() {
+    this.releaseFree();
+    this.endShot();
+    this.view = 'orbit';
+    this.resting = true;
+    this.applyViewShift();
+    this.fromHere(4.5);
+  }
+
+  /** The turn around the room starts from where the camera is now, over `dur` seconds. */
+  private fromHere(dur: number) {
+    this.orbit.from(this.camBase);
+    this.camFrom.pos.copy(this.camBase);
+    this.camFrom.look.copy(this.camLook);
+    this.camT = 0;
+    this.camStart = this.clock.getElapsedTime();
+    this.camDur = dur;
+  }
+
   setView(view: 'orbit' | 'seat' | 'focus', dur = 1.4, focus?: THREE.Vector3) {
+    this.walk = null;
+    this.resting = false;
     // A new framing takes the camera back from the player, gliding from wherever they left it.
     this.releaseFree();
     this.endShot();
@@ -1822,7 +1898,7 @@ export class TableRenderer {
     c.tilt += (t.tilt - c.tilt) * k;
     c.yaw += (t.yaw - c.yaw) * k;
     c.pan += (t.pan - c.pan) * k;
-    this.viewW += ((this.view === 'seat' ? 1 : 0) - this.viewW) * (1 - Math.exp(-dt * 3));
+    if (!this.walk) this.viewW += ((this.view === 'seat' ? 1 : 0) - this.viewW) * (1 - Math.exp(-dt * 3));
     this.bottomClearC += (this.bottomClearT - this.bottomClearC) * (1 - Math.exp(-dt * 4));
     if (Math.abs(this.bottomClearT - this.bottomClearC) < 0.5) this.bottomClearC = this.bottomClearT;
     if (this.tray) {
@@ -3746,7 +3822,7 @@ export class TableRenderer {
 
   /** Whether anything on screen is in motion (tiles, camera, a gesture, the win moment); hover lifts don't count. */
   private moving(ms: number): boolean {
-    if (ms < this.activeUntil || this.view === 'orbit' || this.camT < 1 || this.shot || this.cine || this.gesture || this.room.sides.busy || this.freeMoving()) return true;
+    if (ms < this.activeUntil || this.view === 'orbit' || this.walk || this.camT < 1 || this.shot || this.cine || this.gesture || this.room.sides.busy || this.freeMoving()) return true;
     for (const t of this.tiles.values()) if (t.tween && !this.hoverTweens.has(t.id)) return true;
     const c = this.viewC,
       v = this.viewT;
@@ -3824,10 +3900,21 @@ export class TableRenderer {
     // Camera
     if (this.view === 'orbit') {
       // The establishing shot: a slow, low glide around the room, the lamp hanging in frame.
-      const a = now * 0.045;
-      const r = this.camera.aspect < 0.85 ? 19 : 16;
-      this.camBase.set(Math.sin(a) * r, 3.7 + Math.sin(now * 0.15) * 0.25, Math.cos(a) * r);
-      this.camLook.set(0, 1.5, 0);
+      this.orbit.update(now, dt, this.camera.aspect, this.camBase, this.camLook);
+      if (this.camT < 1) {
+        this.camT = Math.min(1, (now - this.camStart) / this.camDur);
+        const e = glide(this.camT);
+        this.camBase.lerpVectors(this.camFrom.pos, this.camBase, e);
+        this.camLook.lerpVectors(this.camFrom.look, this.camLook, e);
+      }
+    } else if (this.walk) {
+      this.camT = 1;
+      this.viewW = this.walk.path.update(now, this.camBase, this.camLook);
+      if (this.viewW >= 1) {
+        const { done } = this.walk;
+        this.walk = null;
+        done();
+      }
     } else if (this.camT < 1) {
       this.camT = Math.min(1, (now - this.camStart) / this.camDur);
       const e = this.camSoft ? glide(this.camT) : ease(this.camT);
@@ -3864,13 +3951,13 @@ export class TableRenderer {
       const reach = (0.5 * TH + 0.05) / Math.max(1e-3, Math.hypot(dx, dz));
       this.marker.position.set(p.x + dx * reach, p.y + 0.24 + Math.sin(now * 3) * 0.015, p.z + dz * reach);
     }
-    this.room.update(now, dt, this.camera, this.view === 'orbit', calmFx, this.seatChairs());
+    this.room.update(now, dt, this.camera, this.view === 'orbit' || !!this.walk, calmFx, this.seatChairs());
     this.backdrop.update(dt, now);
     const size = this.renderer.getDrawingBufferSize(TableRenderer.v2);
     this.pointScale = size.y * 0.5 * this.camera.projectionMatrix.elements[5];
     this.fx.update(now, dt, this.pointScale, calmFx);
 
-    if (this.view === 'orbit') {
+    if (this.view === 'orbit' && !this.resting) {
       this.scatterTimer += dt;
       if (this.scatterTimer > 9) {
         this.scatterTimer = 0;
@@ -3993,7 +4080,10 @@ export class TableRenderer {
       t.faceMat.emissive.set('#ffffff');
       t.faceMat.emissiveIntensity = FACE_GLOW;
     }
-    this.camFrom.pos.copy(this.camBase);
+    // From the results the room is already turning; from the table, step back into it.
+    if (!this.resting) this.fromHere(this.reducedMotion ? 0.01 : 2.4);
+    this.walk = null;
+    this.resting = false;
     this.view = 'orbit';
     this.scatterTimer = 0;
     this.racks.setVisible([true, true, true, true], !this.tray);

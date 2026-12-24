@@ -88,6 +88,7 @@ export function showResults(app: App, summary: MatchSummary, standings: { name: 
   const title = matchTitle(summary);
   const o = app.modal;
   clear(o).hidden = false;
+  const room = roomBehind(app);
   const top = topLine(standings, (s) => (s.seat === me ? shownName(app.profile.name) : s.name));
   const tourney = tag === 'tournament' ? h('p', { class: 'tourney-line daily-line muted' }, tr('Playing out the other tables…')) : null;
   if (tourney) tournamentOnFinish(app.ctx(), standings.map((s) => ({ seat: s.seat, score: s.score })), (line) => {
@@ -98,7 +99,7 @@ export function showResults(app: App, summary: MatchSummary, standings: { name: 
   const ratingNote = summary.ranked ? tr('Ranked: {change}', { change: `${rewards.ratingAfter >= rewards.ratingBefore ? '+' : '−'}${fmt(Math.abs(rewards.ratingAfter - rewards.ratingBefore))}` }) : tr('Unranked game');
   const card = h(
     'div',
-    { class: 'results' },
+    { class: `results${room}` },
     h('div', { class: 'res-scene', 'aria-hidden': 'true', html: SCENE }),
     h('p', { class: 'eyebrow res-eyebrow' }, h('span', {}, title)),
     top,
@@ -151,6 +152,14 @@ export function showResults(app: App, summary: MatchSummary, standings: { name: 
   };
 }
 
+/** Steps back from the table so that the room turns slowly behind the card, where the room can be seen from every side. */
+function roomBehind(app: App) {
+  if (!app.table.walkable) return '';
+  app.table.stepBack();
+  app.hud.classList.add('at-rest');
+  return ' over-room';
+}
+
 /** Copy a short summary of the game to the clipboard. */
 function shareResult(app: App, btn: HTMLButtonElement, summary: MatchSummary, standings: { name: string; score: number; seat: number }[], me: number) {
   const place = sharedPlace(standings, standings.findIndex((s) => s.seat === me));
@@ -165,7 +174,7 @@ function showSpectatorEnd(app: App, standings: { name: string; score: number; se
   o.append(
     h(
       'div',
-      { class: 'results' },
+      { class: `results${roomBehind(app)}` },
       h('p', { class: 'eyebrow res-eyebrow' }, h('span', {}, tr('GAME COMPLETE'))),
       topLine(standings, (s) => s.name),
       h('ol', { class: 'standings' }, ...standings.map((s, i) => h('li', {}, h('span', { class: 'pl' }, placeLabel(standings, i)), h('span', { class: 'nm' }, s.name), h('span', { class: 'num' }, fmt(s.score))))),

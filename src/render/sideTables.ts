@@ -19,6 +19,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { EnvironmentStyle } from '../cosmetics/catalog';
 import { CHAIR_FOR_ROOM, type ChairKind } from './chairs';
+import type { Piece } from './furniture';
 import type { QualitySpec } from './quality';
 
 const FLOOR = -1.6;
@@ -206,8 +207,53 @@ function teapot(kind: Pot): { parts: THREE.BufferGeometry[]; spout: THREE.Vector
   return { parts, spout: new THREE.Vector3(0.235, 0.155, 0) };
 }
 
+/** Turned porcelain coloured ring by ring: `ink` says which stretch of the profile, by index, wears its colour. */
+function glazed(points: [number, number][], seg: number, white: string, ink: Record<number, string>) {
+  const parts: THREE.BufferGeometry[] = [];
+  const smooth = lathe(points, seg);
+  const p = smooth.attributes.position, n = smooth.attributes.normal;
+  const rows = points.length;
+  for (let k = 0; k < rows - 1; k++) {
+    const at: number[] = [], no: number[] = [];
+    for (let i = 0; i < seg; i++)
+      for (const [c, r] of [[i, k], [i + 1, k], [i + 1, k + 1], [i, k], [i + 1, k + 1], [i, k + 1]]) {
+        const v = c * rows + r;
+        at.push(p.getX(v), p.getY(v), p.getZ(v));
+        no.push(n.getX(v), n.getY(v), n.getZ(v));
+      }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(no, 3));
+    parts.push(painted(g, ink[k] ?? white));
+  }
+  smooth.dispose();
+  return merge(parts, true)!;
+}
+
+const COBALT = '#1d3f8f';
+
+/** The club's own tea bowl: thin, on a foot, with a cobalt line under its lip and at its foot. */
+function fineCup(look: Look) {
+  const body = glazed(
+    [[0, 0.004], [0.019, 0.004], [0.02, 0], [0.024, 0], [0.0245, 0.0065], [0.028, 0.0085], [0.0375, 0.0165], [0.0428, 0.0275], [0.0448, 0.0385], [0.0453, 0.0415], [0.0464, 0.0475], [0.0462, 0.0486], [0.0452, 0.0482], [0.0436, 0.037], [0.0405, 0.026], [0.034, 0.0155], [0.02, 0.0095], [0, 0.0085]],
+    40, look.cup, { 4: COBALT, 8: COBALT },
+  );
+  const tea = painted(new THREE.CircleGeometry(0.0432, 40).rotateX(-Math.PI / 2).translate(0, 0.0365, 0), look.tea);
+  const g = merge([body, tea], true)!;
+  g.scale(S, S, S);
+  return g;
+}
+
+/** Its saucer, with a well for the foot. */
+function fineSaucer(look: Look) {
+  const g = glazed([[0, 0.002], [0.03, 0.002], [0.032, 0], [0.036, 0], [0.05, 0.004], [0.072, 0.0105], [0.0735, 0.0118], [0.0725, 0.0128], [0.069, 0.0118], [0.0665, 0.0109], [0.05, 0.007], [0.034, 0.0052], [0.031, 0.0036], [0, 0.0036]], 48, look.cup, { 8: COBALT });
+  g.scale(S, S, S);
+  return g;
+}
+
 /** A small tea bowl, origin at its foot, with tea inside (vertex coloured). */
-function cupGeometry(look: Look) {
+function cupGeometry(look: Look, fine = false) {
+  if (fine) return fineCup(look);
   const body = painted(lathe([[0, 0], [0.028, 0], [0.032, 0.004], [0.046, 0.05], [0.042, 0.05], [0.03, 0.009], [0, 0.009]], 18), look.cup);
   const tea = painted(new THREE.CircleGeometry(0.04, 18).rotateX(-Math.PI / 2).translate(0, 0.038, 0), look.tea);
   const g = merge([body, tea], true)!;
@@ -447,6 +493,20 @@ export class SideTables {
     if (kind !== this.kind) this.build(kind);
   }
 
+  private own: Piece | null = null;
+
+  /** A lit room's own table under everyone's things in place of these, or null for these again. */
+  wear(own: Piece | null) {
+    if (own === this.own) return;
+    this.own?.group.removeFromParent();
+    this.own = own;
+    if (own) {
+      own.place([0, 1, 2, 3].map((q) => cornerMatrix(q).multiply(new THREE.Matrix4().makeTranslation(0, FLOOR, 0))));
+      this.group.add(own.group);
+    }
+    if (this.kind) this.build(this.kind);
+  }
+
   private build(kind: ChairKind) {
     this.kind = kind;
     const L = LOOKS[kind];
@@ -474,7 +534,7 @@ export class SideTables {
     const parts: Record<'frame' | 'top' | 'metal' | 'pot' | 'porcelain' | 'accent', THREE.BufferGeometry[]> = { frame: [], top: [], metal: [], pot: [], porcelain: [], accent: [] };
     for (let q = 0; q < 4; q++) {
       const local: typeof parts = { frame: [], top: [], metal: [], pot: [], porcelain: [], accent: [] };
-      this.table(L, local);
+      if (!this.own) this.table(L, local);
       this.dress(L, q, local);
       const m = cornerMatrix(q);
       for (const k of Object.keys(local) as (keyof typeof parts)[]) for (const g of local[k]) parts[k].push(g.applyMatrix4(m));
@@ -493,7 +553,7 @@ export class SideTables {
     for (const f of this.flights) this.group.remove(f.mesh);
     this.flights = [];
     this.cupGeo?.dispose();
-    this.cupGeo = cupGeometry(L);
+    this.cupGeo = cupGeometry(L, !!this.own);
     this.cups = [];
     this.cupHome = [];
     for (let q = 0; q < 4; q++) {
@@ -599,7 +659,7 @@ export class SideTables {
     ])
       p.metal.push(box(w, 0.06, d, x, T + 0.03, z, 0.005));
     // The seat's saucer under its cup.
-    p.porcelain.push(painted(cyl(0.075 * S, 0.06 * S, 0.012, AT.cup.x, T + 0.006, AT.cup.y, 20), L.cup));
+    p.porcelain.push(this.own ? fineSaucer(L).translate(AT.cup.x, T, AT.cup.y) : painted(cyl(0.075 * S, 0.06 * S, 0.012, AT.cup.x, T + 0.006, AT.cup.y, 20), L.cup));
 
     const V = AT.service;
     if (q === 1) {
@@ -619,7 +679,7 @@ export class SideTables {
         .add(new THREE.Vector3(V.x + 0.12, T + 0.05, V.y + 0.03))
         .applyMatrix4(cornerMatrix(1));
       for (const dz of [-0.17, 0.17]) {
-        const c = cupGeometry(L);
+        const c = cupGeometry(L, !!this.own);
         p.porcelain.push(place(c, V.x - 0.3, T + 0.05, V.y + dz));
       }
     } else if (q === 2) {
@@ -633,7 +693,7 @@ export class SideTables {
       p.frame.push(cyl(0.27, 0.29, 0.04, V.x, T + 0.02, V.y, 28));
       for (let k = 0; k < 3; k++) {
         const a = (k / 3) * Math.PI * 2;
-        const c = cupGeometry(L);
+        const c = cupGeometry(L, !!this.own);
         c.rotateX(Math.PI);
         p.porcelain.push(place(c, V.x + Math.cos(a) * 0.13, T + 0.04 + 0.05 * S, V.y + Math.sin(a) * 0.13));
       }
@@ -662,6 +722,15 @@ export class SideTables {
         const a = (k / 5) * Math.PI * 2;
         sp.accent.push(cyl(0.03, 0.03, 0.035, W.x + Math.cos(a) * 0.075, T + 0.034, W.y + Math.sin(a) * 0.075, 12));
       }
+    } else if (this.own) {
+      // A lidded porcelain jar in cobalt and white, its knob gilt.
+      const jar = glazed(
+        [[0, 0.003], [0.04, 0.003], [0.042, 0], [0.047, 0], [0.0485, 0.005], [0.052, 0.012], [0.0565, 0.02], [0.059, 0.0235], [0.0685, 0.048], [0.0725, 0.071], [0.0708, 0.092], [0.063, 0.1085], [0.0605, 0.1115], [0.05, 0.1195], [0.0465, 0.121], [0.046, 0.128], [0.0525, 0.1285], [0.0535, 0.132], [0.05, 0.1375], [0.034, 0.1465], [0.014, 0.151], [0, 0.152]],
+        44, L.cup, { 4: COBALT, 6: COBALT, 8: COBALT, 9: COBALT, 11: COBALT, 13: COBALT, 17: COBALT, 19: COBALT },
+      );
+      jar.scale(S, S, S);
+      p.porcelain.push(jar.translate(W.x, T, W.y));
+      p.metal.push(place(lathe([[0, 0.149], [0.0075, 0.15], [0.006, 0.156], [0.0095, 0.1605], [0.0095, 0.165], [0.006, 0.169], [0, 0.1702]], 20), W.x, T, W.y, S));
     } else {
       // A lidded tea caddy.
       p.accent.push(place(lathe([[0, 0], [0.055, 0], [0.072, 0.05], [0.068, 0.115], [0.048, 0.135], [0, 0.135]], 20), W.x, T, W.y, S));

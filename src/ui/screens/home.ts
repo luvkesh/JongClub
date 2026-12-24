@@ -15,6 +15,7 @@ import { lastTable, tableSummary } from '../lastTable';
 import { joinTable, playOnline } from '../live';
 import { focusActions } from './play';
 import { dailyPrompt } from '../economySheets';
+import { lookHint } from '../lookAround';
 import { luxCard, luxRow } from '../luxCard';
 import { tr } from '../../i18n';
 import type { App } from '../app';
@@ -89,6 +90,7 @@ export function homeScreen(app: App) {
     actions,
     first ? null : strip,
     first && isGuest() ? h('button', { class: 'link', onclick: () => void openSignIn() }, tr('Have an account? Sign in')) : null,
+    first ? lookHint() : null,
     first ? null : seasonCard(app),
   );
 }

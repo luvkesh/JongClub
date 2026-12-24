@@ -8,8 +8,10 @@
 //   rooms/<id>-floor.webp        the same two for the floor (<id>-floor-fire.webp)
 //   rooms/<id>-rug.webp          the rug, one flat colour a knot (surfaces.ts)
 //   rooms/<id>-art.webp ...      paintings, book spines, and what is outside the windows
+//   rooms/<id>.set.json          its chair and side table (furniture.ts)
 
 import * as THREE from 'three';
+import { Piece, type PieceFile } from './furniture';
 import type { QualitySpec } from './quality';
 import { SCANS, asset, dataTexture, pixels, releaseScan, useScan, type Scan, type ScanId } from './scans';
 
@@ -59,6 +61,9 @@ export interface LitRoom {
   eye: { value: THREE.Vector3 };
   scans: Map<string, Scan>;
   rug: THREE.Texture;
+  /** The room's own furniture, if it has any. */
+  chair?: Piece;
+  side?: Piece;
   /** The room as polished things in it see it, drawn from `eye`. Also gives the room its own reflections. */
   reflect(renderer: THREE.WebGLRenderer, extras: THREE.Object3D[], eye: THREE.Vector3): THREE.WebGLRenderTarget;
   /** 0 with the lights out, 1 in full light. */
@@ -236,7 +241,8 @@ void main() {
   vTone = tone;
   vec4 p = viewMatrix * vec4(at.xyz, 1.0);
   p.xy += position.xy * at.w * 0.5;
-  p.z += 0.35;
+  // Far enough toward the player to clear the lampshade it surrounds.
+  p.z += at.w * 0.45;
   gl_Position = projectionMatrix * p;
 }`;
 const HALO_FRAG = /* glsl */ `
@@ -249,18 +255,18 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-/** The fire: tongues of flame that lean, split and tear off at the top. */
+/** The fire: sheets of flame that climb, fold over each other and tear off at the top. */
 const FLAME_VERT = /* glsl */ `
 attribute vec4 at;
 varying vec2 vAt;
 varying float vSeed;
 void main() {
   vAt = position.xy;
-  vSeed = at.x * 3.7 + at.z * 1.9 + at.w * 5.3;
+  vSeed = fract(at.x * 3.7 + at.z * 1.9 + at.w * 5.3) * 40.0;
   vec3 c = at.xyz;
   vec3 look = cameraPosition - c;
   vec2 f = normalize(look.xz + vec2(1e-4));
-  vec3 p = c + vec3(f.y, 0.0, -f.x) * position.x * at.w * 0.62 + vec3(0.0, (position.y * 0.5 + 0.5) * at.w * 1.5, 0.0);
+  vec3 p = c + vec3(f.y, 0.0, -f.x) * position.x * at.w * 0.7 + vec3(0.0, (position.y * 0.5 + 0.5) * at.w * 1.5, 0.0);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 const FLAME_FRAG = /* glsl */ `
@@ -268,24 +274,33 @@ varying vec2 vAt;
 varying float vSeed;
 uniform float uTime;
 uniform float uLevel;
-float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
+  f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
   return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) { v += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= 0.5; }
+  return v;
 }
 void main() {
   float y = vAt.y * 0.5 + 0.5;
-  float t = uTime * 1.5 + vSeed;
-  vec2 q = vec2(vAt.x * 1.5, y * 2.1 - t);
-  float w = noise(q * 1.4 + vSeed) - 0.5;
-  float x = vAt.x + w * (0.25 + y * 0.9);
-  float n = noise(vec2(x * 3.2 + vSeed, y * 3.0 - t * 1.7)) * 0.65 + noise(vec2(x * 7.0, y * 6.0 - t * 2.6)) * 0.35;
-  float body = 1.0 - abs(x) * mix(1.25, 3.4, y);
-  float v = body - y * 0.95 + (n - 0.5) * (0.5 + y * 1.3);
-  v *= smoothstep(0.0, 0.12, y);
-  float edge = smoothstep(0.02, 0.32, v), core = smoothstep(0.28, 0.8, v);
-  vec3 c = mix(vec3(1.0, 0.16, 0.015), vec3(1.0, 0.5, 0.09), edge) * edge * 1.5 + vec3(1.0, 0.82, 0.42) * core * 1.6;
+  float t = uTime * 1.25;
+  vec2 p = vec2(vAt.x * 1.7 + vSeed, y * 1.9);
+  // The air folds the flame: slow and wide low down, quick and fine toward the tips.
+  vec2 fold = vec2(fbm(p * 1.6 - vec2(0.0, t * 1.5)), fbm(p * 1.6 + vec2(5.2, -t * 1.7))) - 0.47;
+  float x = vAt.x + fold.x * (0.35 + 1.15 * y);
+  float n = fbm(vec2(x * 2.6 + vSeed, y * 1.7 - t * 2.1) + fold * 1.4);
+  // Tongues rise to different heights across the hearth.
+  float reach = 0.5 + 0.5 * noise(vec2(x * 2.3 + vSeed * 1.7, t * 0.9));
+  float side = 1.0 - smoothstep(0.18, 0.92, abs(x) + 0.16 * y);
+  float v = side * (1.12 - y / (0.34 + 0.62 * reach)) + (n - 0.5) * (0.75 + 1.1 * y);
+  v *= smoothstep(0.0, 0.1, y) * smoothstep(0.98, 0.62, y) * smoothstep(1.0, 0.8, abs(vAt.x));
+  float a = clamp(v, 0.0, 1.0);
+  // Embers' red at the thin edges, through orange, to the pale yellow heart low down.
+  vec3 c = vec3(0.95, 0.17, 0.014) * smoothstep(0.02, 0.5, a) + vec3(0.6, 0.32, 0.06) * smoothstep(0.22, 0.75, a) + vec3(0.42, 0.42, 0.24) * smoothstep(0.55, 1.0, a) * (1.0 - 0.6 * y);
   gl_FragColor = vec4(c * uLevel, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -341,7 +356,7 @@ function fireTexture(d: ImageData) {
   return out;
 }
 
-const DETAIL: Partial<Record<Slot, { bump: number }>> = { walnut: { bump: 0.7 }, marble: { bump: 0.15 }, leather: { bump: 1 }, cloth: { bump: 1 }, silk: { bump: 0.8 } };
+const DETAIL: Partial<Record<Slot, { bump: number }>> = { walnut: { bump: 0.7 }, marble: { bump: 0.15 }, leather: { bump: 1 }, cloth: { bump: 1 }, silk: { bump: 0.35 } };
 
 /** `env` is what its polish mirrors until `reflect` has drawn the room itself. */
 export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number, env: THREE.Texture | null): Promise<LitRoom> {
@@ -361,7 +376,11 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
     const d = await pixels(asset('rooms', `${id}-${name}.webp`), w);
     return dataTexture(fireTexture(d), d.width, d.height, THREE.RedFormat, {});
   };
-  const spec = await file();
+  const [spec, set] = await Promise.all([
+    file(),
+    // Without it the room keeps the plain chairs and tables.
+    fetch(asset('rooms', `${id}.set.json`)).then((r) => (r.ok ? (r.json() as Promise<{ chair: PieceFile; side: PieceFile }>) : null)).catch(() => null),
+  ]);
   const slots = new Set(spec.groups.map((g) => g.slot));
   const k = half ? 0.5 : 1;
   const names = [...slots].filter((s): s is ScanId => s in SCANS);
@@ -441,9 +460,13 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
     for (const m of materials) if (!('UNLIT' in m.defines)) (m as THREE.ShaderMaterial & { envMap: THREE.Texture | null }).envMap = map;
   };
   wear(env);
+  const chair = set ? new Piece(set.chair, scan, bytes) : undefined;
+  const side = set ? new Piece(set.side, scan, bytes) : undefined;
   return {
     id,
     group,
+    chair,
+    side,
     floor: { light: floorLight, fire: floorFire, half: spec.floorHalf, top: spec.floor, fireTop: spec.fire, fireColor: shared.uFireColor.value },
     fire: shared.uFire,
     shell: shared.uShell,
@@ -491,6 +514,8 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
       shared.uFire.value = 1 + 0.1 * Math.sin(now * 5.3) * Math.sin(now * 3.1 + 1.3) + 0.06 * Math.sin(now * 11.7 + 0.4) * Math.sin(now * 2.3) + 0.03 * Math.sin(now * 19.1);
     },
     dispose() {
+      chair?.dispose();
+      side?.dispose();
       for (const o of group.children) (o as THREE.Mesh).geometry.dispose();
       for (const m of materials) m.dispose();
       for (const a of airs) (a.material as THREE.Material).dispose();

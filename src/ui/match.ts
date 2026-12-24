@@ -2433,8 +2433,39 @@ export class MatchController {
 
   // ------------------------------------------------------------ main loop
 
+  /** Rooms you have walked into on this visit: once is a welcome, every game would be a wait. */
+  private static walkedInto = new Set<string>();
+
+  /** Come in by the door and sit down. Any press or key goes straight to your seat. */
+  private async comeIn() {
+    const t = this.table;
+    const room = t.roomId;
+    if (!t.walkable || this.opts.link || this.opts.resume || MatchController.walkedInto.has(room)) return t.setView('seat', 1.6);
+    MatchController.walkedInto.add(room);
+    const skip = h('button', { class: 'skip' }, tr('Skip ›'));
+    const veil = h('div', { class: 'walk-veil', 'aria-hidden': 'true' });
+    this.root.append(veil, skip);
+    this.root.classList.add('walking-in');
+    const stop = new AbortController();
+    const cut = () => t.endWalk();
+    for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, cut, { signal: stop.signal, capture: true });
+    // The walk keeps the table's own time, which stands still in a hidden tab: never wait on it for good.
+    const late = window.setTimeout(cut, 9000);
+    this.cancelOpening = cut;
+    await t.walkIn();
+    this.cancelOpening = null;
+    window.clearTimeout(late);
+    stop.abort();
+    skip.remove();
+    veil.remove();
+    this.root.classList.add('seated');
+    this.root.classList.remove('walking-in');
+    window.setTimeout(() => this.root.classList.remove('seated'), 700);
+  }
+
   async run() {
-    this.table.setView('seat', 1.6);
+    await this.comeIn();
+    if (this.aborted) return;
     // Four distinct voices, fixed by the match seed so every client hears the same table.
     callers.assign(this.matchSeed, this.seats.length);
     const resume = this.opts.resume;
