@@ -1,10 +1,11 @@
-// The floor and the rug of a lit room, composed in the shader. Together they fill half of the view in play,
-// more than any one picture could cover sharply, so neither is one: every plank of the floor is cut from the
-// walnut scan with its own grain, tone and polish, and the rug is a plan of its knots, one colour each, that
-// stays a crisp weave however close the camera comes. Both take the room's light (litRoom.ts) under the
-// table's own lamp.
+// Big surfaces composed in the shader: the floor and the rug of a lit room, and the cloth and timber of the table.
+// Together they fill most of the view in play, more than any one picture could cover sharply, so none of them is
+// one. Every plank of the floor is cut from the walnut scan with its own grain, tone and polish; the rug is a plan of
+// its knots, one colour each, that stays a crisp weave however close the camera comes; the cloth is a small tile of
+// wool fibres under a plan of its motif. Floor and rug take the room's light (litRoom.ts) under the table's own lamp.
 
 import * as THREE from 'three';
+import { feltMotifSheet, motifInk, type FeltMotif } from './feltPattern';
 import type { LitRoom } from './litRoom';
 import type { Scan } from './scans';
 
@@ -138,6 +139,148 @@ export function knotted(m: THREE.MeshStandardMaterial, plan: THREE.Texture, room
   };
   m.customProgramCacheKey = () => `knotted-${n}-${half}`;
   m.needsUpdate = true;
+}
+
+// ------------------------------------------------------------ the table's cloth
+
+/**
+ * One small tile of baize: thousands of short wool fibres lying every way. Red is how light the fibre is, green and
+ * blue how it leans.
+ */
+let nap: THREE.Texture | undefined;
+function baizeNap() {
+  if (nap) return nap;
+  const N = 512;
+  const c = document.createElement('canvas');
+  c.width = c.height = N;
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  g.fillStyle = '#7a7a7a';
+  g.fillRect(0, 0, N, N);
+  let seed = 11;
+  const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  g.lineCap = 'round';
+  for (let i = 0; i < 9000; i++) {
+    const x = r() * N, y = r() * N, a = r() * Math.PI * 2, l = 5 + r() * 15, bend = (r() - 0.5) * 9;
+    const v = Math.round(70 + r() * 120);
+    g.strokeStyle = `rgba(${v},${v},${v},${0.35 + r() * 0.4})`;
+    g.lineWidth = 0.7 + r() * 1.1;
+    const ex = Math.cos(a) * l, ey = Math.sin(a) * l;
+    // Drawn again past every edge it crosses, so the tile repeats without a seam.
+    for (const ox of [0, x + ex < 0 || x < 20 ? N : x + ex > N || x > N - 20 ? -N : 0])
+      for (const oy of [0, y + ey < 0 || y < 20 ? N : y + ey > N || y > N - 20 ? -N : 0]) {
+        g.beginPath();
+        g.moveTo(x + ox, y + oy);
+        g.quadraticCurveTo(x + ox + ex / 2 - Math.sin(a) * bend, y + oy + ey / 2 + Math.cos(a) * bend, x + ox + ex, y + oy + ey);
+        g.stroke();
+      }
+  }
+  const src = g.getImageData(0, 0, N, N).data;
+  const h = (x: number, y: number) => src[(((y + N) % N) * N + ((x + N) % N)) * 4];
+  const out = new Uint8Array(N * N * 4);
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      const i = (y * N + x) * 4;
+      out[i] = h(x, y);
+      out[i + 1] = 128 + Math.max(-127, Math.min(127, (h(x - 1, y) - h(x + 1, y)) * 0.9));
+      out[i + 2] = 128 + Math.max(-127, Math.min(127, (h(x, y - 1) - h(x, y + 1)) * 0.9));
+      out[i + 3] = 255;
+    }
+  nap = new THREE.DataTexture(out, N, N, THREE.RGBAFormat);
+  nap.wrapS = nap.wrapT = THREE.RepeatWrapping;
+  nap.magFilter = THREE.LinearFilter;
+  nap.minFilter = THREE.LinearMipmapLinearFilter;
+  nap.generateMipmaps = true;
+  nap.anisotropy = 8;
+  nap.needsUpdate = true;
+  return nap;
+}
+
+/** Where the motif (red) and the gold thread (green) lie on the cloth: drawn at twice the size it is kept at. */
+function clothPlan(motif: FeltMotif, N: number) {
+  const S = N * 2;
+  const inset = S * 0.018;
+  const weave = feltMotifSheet(S, '#ff0000', motif, inset);
+  const c = document.createElement('canvas');
+  c.width = c.height = N;
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, N, N);
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(weave, 0, 0, N, N);
+  weave.width = weave.height = 0;
+  g.globalCompositeOperation = 'lighter';
+  g.strokeStyle = '#00ff00';
+  const at = inset / 2;
+  g.lineWidth = N * 0.0024;
+  g.strokeRect(at, at, N - at * 2, N - at * 2);
+  g.lineWidth = N * 0.0012;
+  g.strokeRect(at + N * 0.0062, at + N * 0.0062, N - at * 2 - N * 0.0124, N - at * 2 - N * 0.0124);
+  const src = g.getImageData(0, 0, N, N).data;
+  const out = new Uint8Array(N * N * 2);
+  for (let i = 0; i < N * N; i++) {
+    out[i * 2] = src[i * 4];
+    out[i * 2 + 1] = src[i * 4 + 1];
+  }
+  const t = new THREE.DataTexture(out, N, N, THREE.RGFormat);
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 8;
+  t.unpackAlignment = 1;
+  t.needsUpdate = true;
+  return t;
+}
+
+/**
+ * Baize in `color`, `size` units square: wool fibres up close, the table's motif woven one tone lighter, and a border
+ * of twisted gold thread. Returns what to call when the cloth changes colour or motif.
+ */
+export function baize(m: THREE.MeshStandardMaterial, size: number, detail: 512 | 1024) {
+  const u = {
+    uNap: { value: baizeNap() },
+    uPlan: { value: null as THREE.Texture | null },
+    uCloth: { value: new THREE.Color() },
+    uTone: { value: new THREE.Color() },
+    uGold: { value: new THREE.Color('#c99f52') },
+  };
+  m.map = null;
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, u);
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <project_vertex>', '#include <project_vertex>\nvAt = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vAt;\nuniform sampler2D uNap;\nuniform sampler2D uPlan;\nuniform vec3 uCloth;\nuniform vec3 uTone;\nuniform vec3 uGold;\nvec3 clothN;\nfloat thread;')
+      .replace(
+        '#include <map_fragment>',
+        /* glsl */ `{
+  vec2 q = vAt.xz * ${(1 / size).toFixed(6)} + 0.5;
+  vec3 wool = texture2D(uNap, vAt.xz * 0.85).rgb;
+  vec2 plan = texture2D(uPlan, q).rg;
+  vec2 w = max(fwidth(plan) * 0.7, vec2(0.06));
+  vec2 on = smoothstep(vec2(0.42) - w, vec2(0.42) + w, plan);
+  vec3 cloth = mix(uCloth, uTone, on.x * 0.2) * (0.62 + 0.8 * wool.r);
+  // The lamp hangs over the middle: the cloth deepens toward the rim.
+  vec2 far = abs(q - 0.5) * 2.0;
+  cloth *= 1.0 - 0.26 * smoothstep(0.45, 1.35, length(far));
+  // Two strands of gold laid round each other.
+  float run = (far.x > far.y ? vAt.z : vAt.x) * 150.0;
+  float strand = 0.5 + 0.5 * sin(run + plan.g * 5.0);
+  thread = on.y;
+  diffuseColor.rgb = mix(cloth, uGold * (0.55 + 0.6 * strand), thread * 0.85);
+  clothN = normalize(vec3((wool.g - 0.5) * 0.9, 1.0, (wool.b - 0.5) * 0.9));
+}`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, 0.45, thread);')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.55 * thread;')
+      .replace('#include <normal_fragment_maps>', 'if (vNormal.y != 0.0) normal = normalize((viewMatrix * vec4(clothN, 0.0)).xyz);');
+  };
+  m.customProgramCacheKey = () => `baize-${size}`;
+  m.needsUpdate = true;
+  return (color: string, motif: FeltMotif) => {
+    u.uCloth.value.set(color);
+    u.uTone.value.set(motifInk(color));
+    u.uPlan.value?.dispose();
+    u.uPlan.value = clothPlan(motif, detail);
+  };
 }
 
 /** Back to a plain material. */

@@ -5,6 +5,9 @@
         ROOM.room.json     the shell and everything in it, by material (see write())
         ROOM-light.webp    the light on its big still surfaces, and ROOM-fire.webp the fire's own share of it
         ROOM-floor.webp    the same for the floor (the fire's share in ROOM-floor-fire.webp)
+        About an hour at full quality on 3 of 4 CPUs (THREADS=3); `2048 6` gives a draft in ten minutes.
+    python lit_build.py finish ROOM OUTDIR TEXDIR                 those files again from the light kept in OUTDIR,
+                                                                  after a change of colour or exposure
 
 TEXDIR is where scans.py and room_art.py put their pictures.
 """
@@ -57,6 +60,8 @@ def reset():
     c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces = 6, 5, 3, 2
     c.sample_clamp_indirect = 4
     c.caustics_reflective = c.caustics_refractive = False
+    if os.environ.get('THREADS'):      # leave the rest of the machine some room during a long bake
+        sc.render.threads_mode, sc.render.threads = 'FIXED', int(os.environ['THREADS'])
     w = bpy.data.worlds.new('w')
     sc.world = w
     w.use_nodes = True
@@ -470,7 +475,8 @@ def carry(room_id, out, tex, size=4096, samples=32):
         only(fire)
         got['shell', k] = smooth(bake(sc, shell, max(8, samples * 3 // 4) if fire else samples, size // 2 if fire else size))
         print('BAKED walls', k, round(time.time() - t0), 's', flush=True)
-        got['small', k] = even(room.P, bake(sc, specks, max(48, samples * 6), WIDE, rows).reshape(-1, 3)[:count])
+        # Specks are counted from the picture's foot.
+        got['small', k] = even(room.P, bake(sc, specks, max(48, samples * 6), WIDE, rows)[::-1].reshape(-1, 3)[:count])
         for o in bpy.data.objects:       # the lamp over the table lights the floor in the game itself
             if o.name.startswith('pendant'):
                 o.hide_render = True

@@ -8,8 +8,10 @@ import { carvedLayer, isCarved } from './carvedFaces';
 import { CarvedMaps, CarvedTiles, carvedGeometry, carvedMaterial } from './carvedTiles';
 import type { GameState } from '../engine/state';
 import { TILE_ID_COUNT, kindOfTileId, WINDS, compareTiles, type HandSort, type Tile, type Wind } from '../engine/tiles';
-import { feltMotif, feltWeave } from './feltPattern';
-import { finishRim, hasTimber, paintFelt, timberRim } from './tableLook';
+import { feltMotif } from './feltPattern';
+import { ContactShade } from './contactShade';
+import { baize } from './surfaces';
+import { finishRim, hasTimber, timberRim } from './tableLook';
 import { releaseScan, useScan } from './scans';
 import { buildTableModel, shadedCopy } from './tableModel';
 import { TILE_SET, carvedLook, drawFace, dropFace, faceDetail, faceUrl, mix, setFaceDetail, setTileSet as setFaceSet, warmFaceUrls } from './tileFaces';
@@ -181,6 +183,8 @@ function loadView(): TableView {
 
 /** Rack tiles: scale and distance from the centre. */
 const HAND_SCALE = 1.32;
+/** The cloth's width in the world. */
+const FELT = 8.8;
 const HAND_Z = 3.98;
 /** Discards: largest scale, and the half-size of the square around the compass where the rivers start. */
 const DISCARD_SCALE = 1.5;
@@ -306,6 +310,8 @@ export class TableRenderer {
   private compass!: { canvas: HTMLCanvasElement; tex: THREE.CanvasTexture };
   private machine!: ShuffleMachine;
   private marker!: THREE.Mesh;
+  /** The tile the marker points at. */
+  private markerAt = new THREE.Vector3();
   /** A soft gold frame under the latest discard. */
   private lastRing!: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private camFrom = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
@@ -337,6 +343,8 @@ export class TableRenderer {
   private lastDiscardId = -1;
   private faceTex = new Map<string, THREE.CanvasTexture>();
   private feltMat!: THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial;
+  private weaveFelt!: ReturnType<typeof baize>;
+  private contact!: ContactShade;
   private feltColor = '';
   private feltMotif = '';
   private sticks: THREE.Group[] = [];
@@ -687,13 +695,16 @@ export class TableRenderer {
     // Velvet sheen on the felt only where the GPU has room for it: the felt covers most of the screen.
     this.feltMat =
       this.q.tier === 'high'
-        ? new THREE.MeshPhysicalMaterial({ roughness: 0.92, sheen: 0.6, sheenRoughness: 0.75, envMapIntensity: 0.4 })
+        ? new THREE.MeshPhysicalMaterial({ roughness: 0.92, sheen: 0.35, sheenRoughness: 0.7, envMapIntensity: 0.4 })
         : new THREE.MeshStandardMaterial({ roughness: 0.92, envMapIntensity: 0.4 });
+    this.weaveFelt = baize(this.feltMat, FELT, this.q.paint === 2 ? 1024 : 512);
     this.setFelt('#17402f');
-    const felt = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.04, 8.8), this.feltMat);
+    const felt = new THREE.Mesh(new THREE.BoxGeometry(FELT, 0.04, FELT), this.feltMat);
     felt.position.y = -0.0;
     felt.receiveShadow = true;
     this.scene.add(felt);
+    this.contact = new ContactShade(0.02, FELT / 2);
+    this.scene.add(this.contact.mesh);
 
     // Tile racks at every seat (racks.ts): the table's own wood until a rack is equipped from The Atelier.
     this.racks = new Racks(this.rimMat, this.trimMat, this.q.tier, Math.min(8, this.renderer.capabilities.getMaxAnisotropy()));
@@ -716,7 +727,7 @@ export class TableRenderer {
     }
 
     // Last-discard marker
-    this.marker = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.22, 20), new THREE.MeshStandardMaterial({ color: '#e7c27d', emissive: '#c8a46a', emissiveIntensity: 0.8, metalness: 0.6, roughness: 0.3 }));
+    this.marker = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.17, 24), new THREE.MeshStandardMaterial({ color: '#e7c27d', emissive: '#c8a46a', emissiveIntensity: 0.8, metalness: 0.6, roughness: 0.3 }));
     this.marker.rotation.x = Math.PI;
     this.marker.visible = false;
     this.scene.add(this.marker);
@@ -770,26 +781,15 @@ export class TableRenderer {
     for (let i = n; i < this.edgeBars.length; i++) this.edgeBars[i].visible = false;
   }
 
-  /** Repaint the felt in a variation's colour: a fine woven nap, a gold-thread border and the lamp's gentle falloff. */
+  /** The cloth in a variation's colour, with the table's motif and its gold-thread border (surfaces.ts). */
   setFelt(color: string) {
     const motif = feltMotif(this.tableId);
     if (color === this.feltColor && motif === this.feltMotif) return;
     this.feltColor = color;
     this.feltMotif = motif;
     this.racks?.setFelt(color);
-    const tc = paintFelt(color, motif, this.q.paint === 2 ? 1024 : 512);
-    const tex = new THREE.CanvasTexture(tc);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
-    this.feltMat.map?.dispose();
-    this.feltMat.map = tex;
-    if (this.feltMat instanceof THREE.MeshPhysicalMaterial) this.feltMat.sheenColor.set(mix(color, '#fff2dc', 0.35));
-    // The weave up close: one tiny shared twill bump, skipped on the lightest tier.
-    if (this.q.tier !== 'low' && !this.feltMat.bumpMap) {
-      this.feltMat.bumpMap = feltWeave(Math.min(8, this.renderer.capabilities.getMaxAnisotropy()));
-      this.feltMat.bumpScale = 0.6;
-    }
-    this.feltMat.needsUpdate = true;
+    this.weaveFelt(color, motif);
+    if (this.feltMat instanceof THREE.MeshPhysicalMaterial) this.feltMat.sheenColor.set(mix(color, '#dfe8d8', 0.3));
   }
 
   private buildTiles() {
@@ -879,15 +879,17 @@ export class TableRenderer {
   /** Copies every visible tile's place, face and glow into the carved batch. */
   private fillCarved() {
     const c = this.carved?.tiles;
-    if (!c) return;
-    c.begin();
+    this.contact.begin();
+    c?.begin();
     if (!this.tilesAway) for (const t of this.tiles.values()) {
       const g = t.group;
       if (!g.visible || g.scale.x < 0.01) continue;
       g.updateWorldMatrix(false, false);
-      c.add(g.matrixWorld, carvedLayer(t.kind, t.red), t.bodyMat.emissive, t.bodyMat.emissiveIntensity, t.loc === 'discard' ? DISCARD_FACE_LIFT : 0);
+      c?.add(g.matrixWorld, carvedLayer(t.kind, t.red), t.bodyMat.emissive, t.bodyMat.emissiveIntensity, t.loc === 'discard' ? DISCARD_FACE_LIFT : 0);
+      this.contact.tile(g.matrixWorld);
     }
-    c.end();
+    c?.end();
+    this.contact.end();
   }
 
   /**
@@ -3413,7 +3415,7 @@ export class TableRenderer {
     // The centre board's spotlight is marked enough by its glow and arrow; the cone would hide its face from above.
     if (lastDiscard && mode !== 'centre') {
       this.marker.visible = true;
-      this.marker.position.copy(lastDiscard).add(new THREE.Vector3(0, 0.42, 0));
+      this.markerAt.copy(lastDiscard);
     } else this.marker.visible = false;
 
     // Red fives (Riichi aka dora) show their red face.
@@ -3854,7 +3856,14 @@ export class TableRenderer {
     this.updateRiver2d();
     this.updateWinLight(now);
 
-    if (this.marker.visible) this.marker.position.y += Math.sin(now * 4) * 0.0015;
+    if (this.marker.visible) {
+      // Over the tile's far edge as you see it, so it points at the tile and never covers its face.
+      const p = this.markerAt;
+      const dx = p.x - this.camera.position.x,
+        dz = p.z - this.camera.position.z;
+      const reach = (0.5 * TH + 0.05) / Math.max(1e-3, Math.hypot(dx, dz));
+      this.marker.position.set(p.x + dx * reach, p.y + 0.24 + Math.sin(now * 3) * 0.015, p.z + dz * reach);
+    }
     this.room.update(now, dt, this.camera, this.view === 'orbit', calmFx, this.seatChairs());
     this.backdrop.update(dt, now);
     const size = this.renderer.getDrawingBufferSize(TableRenderer.v2);

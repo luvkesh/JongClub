@@ -1153,7 +1153,9 @@ export class Room {
   /** The pendant and the floor as shapes that shine, for a room to be mirrored with (LitRoom.reflect). */
   lampLight(): THREE.Object3D[] {
     const em = (color: THREE.ColorRepresentation, k: number, side: THREE.Side = THREE.DoubleSide) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), side, toneMapped: false });
-    const under = new THREE.Mesh(new THREE.CircleGeometry(2.1, 48), em(this.lampGlow.material.color, 9));
+    // What it puts on tiles and polish is its bulb seen through the silk: warm, but far nearer white than the shade.
+    const bulb = this.lampGlow.material.color.clone().lerp(new THREE.Color('#ffffff'), 0.7);
+    const under = new THREE.Mesh(new THREE.CircleGeometry(2.1, 48), em(bulb, 7));
     under.rotation.x = Math.PI / 2;
     under.position.y = LAMP_Y - 0.3;
     const shade = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 0.9, 48, 1, true), em(this.lampGlow.material.color, 1.6));

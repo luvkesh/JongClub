@@ -80,7 +80,7 @@ export function finishRim(m: THREE.MeshPhysicalMaterial, trim: THREE.MeshStandar
 }
 
 /** Tables whose rim is a scan of real timber, with the colour it is stained to. */
-const TIMBER: Record<string, string> = { 'classic-green': '#6e4428' };
+const TIMBER: Record<string, string> = { 'classic-green': '#5e3a24' };
 
 /**
  * Real walnut for the rims that have it, over the finish `finishRim` gave. The table's own mouldings and the racks
