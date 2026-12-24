@@ -4,7 +4,7 @@
 // column when matched; five clears every tile of that kind.
 
 import * as THREE from 'three';
-import { tr } from '../../i18n';
+import { tr, trn } from '../../i18n';
 import { fmt } from '../../ui/dom';
 import { registerMiniGame } from '../registry';
 import { FLAT } from '../board';
@@ -363,7 +363,7 @@ class Match3Session implements MiniSession {
       total: this.setup.target,
       // The target in points (the score sits beside it), not "Tiles cleared": short enough for a phone's card.
       tally: { label: tr('Target'), text: fmt(this.setup.target) },
-      notes: [won ? tr('Target {n} reached', { n: this.setup.target }) : tr('Target {n} not reached', { n: this.setup.target }), ...(bonus ? [tr('{n} moves to spare: +{b}', { n: this.moves, b: bonus })] : []), ...(this.chainBest > 1 ? [tr('Longest chain ×{n}', { n: this.chainBest })] : [])],
+      notes: [won ? tr('Target {n} reached', { n: this.setup.target }) : tr('Target {n} not reached', { n: this.setup.target }), ...(bonus ? [trn(this.moves, '{n} move to spare: +{b}', '{n} moves to spare: +{b}', { b: bonus })] : []), ...(this.chainBest > 1 ? [tr('Longest chain ×{n}', { n: this.chainBest })] : [])],
     });
   }
   tick(dt: number) {

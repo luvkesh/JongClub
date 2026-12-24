@@ -220,6 +220,32 @@ export function repairProfile(input: unknown): Profile | null {
   return null;
 }
 
+/**
+ * Keep `p` up to date with saves made in another tab or window of the club. The app holds its
+ * profile in memory and saves it whole, so without this the next save in a second tab put back
+ * its older copy: Jong Points, purchases and games from the other tab were lost.
+ * `onChange` runs after `p` has been replaced in place. Returns a function that stops watching.
+ */
+export function watchProfile(p: Profile, onChange: () => void, target: Pick<EventTarget, 'addEventListener' | 'removeEventListener'> | undefined = typeof window !== 'undefined' ? window : undefined): () => void {
+  if (!target) return () => {};
+  const on = (e: Event) => {
+    const { key, newValue } = e as StorageEvent;
+    if (key !== KEY || !newValue) return;
+    let next: Profile | null = null;
+    try {
+      next = repairProfile(JSON.parse(newValue));
+    } catch {
+      return;
+    }
+    if (!next) return;
+    for (const k of Object.keys(p)) if (!(k in next)) delete (p as unknown as Record<string, unknown>)[k];
+    Object.assign(p, next);
+    onChange();
+  };
+  target.addEventListener('storage', on);
+  return () => target.removeEventListener('storage', on);
+}
+
 /** Called after every save (src/progression/cloudSync.ts sends changes to the club server). */
 export const profileSaveHooks: ((p: Profile) => void)[] = [];
 
@@ -367,6 +393,13 @@ export function applyMatch(p: Profile, m: MatchSummary): Rewards {
     p.streak++;
     p.longestStreak = Math.max(p.longestStreak, p.streak);
   } else p.streak = 0;
+  // A practice table (hands open) pays no Jong Points, so it must not move the weekly challenges
+  // (play 5, win 3, win 10 hands) that pay them either: its counts are added to the week's start.
+  if (m.practice) {
+    const base = econOf(p).week.base;
+    const add = { games: 1, wins: m.placement === 1 ? 1 : 0, hands: m.handsWon };
+    for (const [k, n] of Object.entries(add)) if (typeof base[k] === 'number') base[k] += n;
+  }
   if (m.bestHand && (!p.bestHand || m.bestHand.points > p.bestHand.points)) p.bestHand = m.bestHand;
   const vs = (p.varStats[m.variation] ??= emptyVarStats());
   vs.games++;
@@ -428,6 +461,8 @@ function applyRating(p: Profile, variation: string, placement: number, field: { 
   p.ratedByVariation[variation] = (p.ratedByVariation[variation] ?? 0) + 1;
   p.ratedGames++;
   p.ratingHistory = [...p.ratingHistory, { date: new Date().toISOString(), rating: p.rating, variation }].slice(-80);
+  // Master’s Crown is kept once earned (the rating history only holds the last 80 games).
+  if (p.rating >= 2100 && !p.owned.includes('frame:frame-master')) p.owned.push('frame:frame-master');
 }
 
 function consecutiveDays(days: string[]) {

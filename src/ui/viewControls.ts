@@ -12,8 +12,21 @@ const RESET_ICON = '<path d="M5.5 12a6.5 6.5 0 1 0 2-4.7"/><path d="M5 4.5v3.5h3
 const SPLIT_ICON = '<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M3.5 13.5h17"/><path d="M7 16.8h2.2M10.9 16.8h2.2M14.8 16.8h2.2"/>';
 const HINT_KEY = 'jongclub.viewHint.v1';
 
+/**
+ * The table's listeners held by view controls still alive, by control. A control's listeners used to go only
+ * at the next view change after it left the page, which a finished game may never see: each game then left its
+ * listeners on the table, and with them its whole HUD (and the game behind it).
+ */
+const live = new Map<HTMLElement, () => void>();
+
+/** Let go of the table listeners of every view control no longer on the page (a left table, a closed menu). */
+export function dropStaleViewControls() {
+  for (const [root, off] of live) if (!root.isConnected) (off(), live.delete(root));
+}
+
 /** The view control for a table: a reset button that appears once the camera has moved. */
 export function viewControls(table: TableRenderer): HTMLElement {
+  dropStaleViewControls();
   const root = document.createElement('div');
   root.className = 'view-controls';
   root.setAttribute('role', 'group');
@@ -56,7 +69,8 @@ export function viewControls(table: TableRenderer): HTMLElement {
     if (table.viewChanged) markHintSeen();
   });
   showHintOnce(root);
-  keepLabelsClearOfHand(table, root);
+  const offHand = keepLabelsClearOfHand(table, root);
+  live.set(root, () => (off(), offHand()));
   return root;
 }
 
@@ -142,4 +156,5 @@ function keepLabelsClearOfHand(table: TableRenderer, root: HTMLElement) {
   });
   // The first report can arrive before the control is on the page.
   requestAnimationFrame(apply);
+  return off;
 }

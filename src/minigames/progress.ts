@@ -63,9 +63,10 @@ export function loadMini(): MiniStore {
     mem!.recordsV = 2;
     saveMini();
   }
-  // Keep a week of daily ledgers.
-  const keep = new Set(Array.from({ length: 8 }, (_, i) => isoDay(new Date(Date.now() - i * 86400e3))));
-  for (const d of Object.keys(mem!.earned)) if (!keep.has(d)) delete mem!.earned[d];
+  // Keep a week of daily ledgers. A day after today stays too: with the clock set back for a
+  // while, dropping it gave that day's capped games a fresh allowance once the clock was right.
+  const oldest = isoDay(new Date(Date.now() - 7 * 86400e3));
+  for (const d of Object.keys(mem!.earned)) if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d < oldest) delete mem!.earned[d];
   return mem!;
 }
 
@@ -124,6 +125,13 @@ export function saveMini() {
 /** Forget the cached copy (tests). */
 export const resetMiniCache = () => void (mem = null);
 
+/** Another tab saved mini-game progress (or cleared storage): read it again, or this tab's next save
+ *  would undo it (and its daily Jong Point limits would start again from that tab's older copy). */
+export function onMiniStorage(key: string | null) {
+  if (key === null || key === KEY) mem = null;
+}
+if (typeof window !== 'undefined') window.addEventListener('storage', (e) => onMiniStorage(e.key));
+
 export const bestKey = (game: string, level: MiniLevel, variant = '') => `${game}:${level}${variant ? `:${variant}` : ''}`;
 
 export function bestOf(key: string): MiniBest | null {
@@ -153,9 +161,11 @@ export function recordResult(key: string, r: MiniResult, timed = true): RecordOu
   let newBestTime = false;
   if (r.won) {
     next.wins++;
-    if (timed && (!prev.seconds || r.seconds < prev.seconds)) {
+    // Times are kept (and shown) in whole seconds: 59.6 s after a 1:00 is not a new best.
+    const secs = Math.max(1, Math.round(r.seconds));
+    if (timed && (!prev.seconds || secs < prev.seconds)) {
       newBestTime = prev.seconds > 0 || prev.wins > 0;
-      next.seconds = Math.max(1, Math.round(r.seconds));
+      next.seconds = secs;
     }
   }
   s.best[key] = next;

@@ -634,6 +634,13 @@ export class TutorialCoach {
     // In the table's corner dock long lines show five lines at a time; a tap shows all of it.
     this.text.title = tr('Tap to read all of it');
     this.text.addEventListener('click', () => this.el.classList.toggle('open'));
+    // From the keyboard too: Tab to the line, then Enter or Space (kept from the table's own keys).
+    this.text.tabIndex = 0;
+    this.text.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      this.el.classList.toggle('open');
+    });
   }
 
   protected say(line: string | undefined, extra = '', once = true, urgent = false) {

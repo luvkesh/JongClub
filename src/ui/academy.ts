@@ -10,7 +10,7 @@ import { versionLines } from './versions';
 import { matchLines } from './matchLines';
 import { placementLines } from '../progression/placement';
 import { clear, h, tileImg } from './dom';
-import { reduceMotionSetting } from '../render/tileAccess';
+import { calmMotion, scrollMotion } from '../render/tileAccess';
 import './lesson.css';
 
 import { S, Q, type Lesson, type LessonId, type Visual } from './lessonKit';
@@ -589,7 +589,7 @@ export function lessonPlayer(lesson: Lesson, opts: LessonPlayerOptions): HTMLEle
     const from = root.offsetHeight;
     show();
     const to = root.offsetHeight;
-    if (Math.abs(to - from) > 2 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (Math.abs(to - from) > 2 && !calmMotion()) {
       Object.assign(root.style, { boxSizing: 'border-box', height: `${from}px`, overflow: 'hidden' });
       void root.offsetHeight;
       Object.assign(root.style, { transition: `height ${Math.min(0.5, 0.25 + Math.abs(to - from) / 2400).toFixed(2)}s cubic-bezier(0.4, 0, 0.2, 1)`, height: `${to}px` });
@@ -603,7 +603,7 @@ export function lessonPlayer(lesson: Lesson, opts: LessonPlayerOptions): HTMLEle
       const headBottom = head && /fixed|sticky/.test(getComputedStyle(head).position) ? head.getBoundingClientRect().bottom : 0;
       const top = Math.max(sc ? sc.getBoundingClientRect().top : 0, headBottom);
       const target = scroller.scrollTop + root.getBoundingClientRect().top - top - 12;
-      if (Math.abs(target - scroller.scrollTop) > 4) scroller.scrollTo({ top: Math.max(0, target), behavior: reduceMotionSetting() || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      if (Math.abs(target - scroller.scrollTop) > 4) scroller.scrollTo({ top: Math.max(0, target), behavior: scrollMotion() });
     });
   };
 
@@ -689,6 +689,12 @@ export function lessonPlayer(lesson: Lesson, opts: LessonPlayerOptions): HTMLEle
             setTimeout(() => {
               q++;
               missed = false;
+              // The player left the lesson in the meantime: no next question read out (or page scrolled) on
+              // another screen, but a last right answer still passes the test.
+              if (!root.isConnected) {
+                if (q >= lesson.quiz.length && passedQuiz(firstTry, lesson.quiz.length)) opts.onPassed();
+                return;
+              }
               go(q < lesson.quiz.length ? ask : done);
             }, 700);
           } else {

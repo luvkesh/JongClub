@@ -26,15 +26,16 @@ import { ROSTER, type ClubMember } from '../club/roster';
 import { shieldLine, shieldedDays } from '../club/streakShield';
 import { addSeasonXp } from '../progression/season';
 import { SEASON_XP } from '../club/seasons';
-import { PLACEMENT_RULE, FORMATS, FORMAT_IDS, TROPHIES, createTournament, entryStatus, humanPrize, humanTable, isFinalNext, nextRound, pendingAiTables, playAiTable, playRound, standings, startTime, tournamentVariation, type TournamentState } from '../club/tournament';
+import { PLACEMENT_RULE, FORMATS, FORMAT_IDS, TROPHIES, trophyName, createTournament, entryStatus, humanPrize, humanTable, isFinalNext, nextRound, pendingAiTables, playAiTable, playRound, standings, startTime, tournamentVariation, type TournamentState } from '../club/tournament';
 import { byId } from '../cosmetics/catalog';
 import type { MahjongGame } from '../engine/game';
 import { randomSeed } from '../engine/rng';
 import { GAME_LENGTHS } from '../engine/rounds';
 import { VARIATIONS, seatsOf } from '../engine/rules';
 import type { HandResult } from '../engine/state';
-import { leagueOf, saveProfile, unlock, type MatchSummary } from '../progression/profile';
-import { accountKey } from '../progression/accountKey';
+import { forfeitRanked, leagueOf, saveProfile, unlock, type MatchSummary, type Profile } from '../progression/profile';
+import { accountKey, readJson, writeJson } from '../progression/accountKey';
+import { tabPid } from '../net/session';
 import type { AppCtx } from './ctx';
 import { clear, fmt, h, tileImg } from './dom';
 import { icon } from './icons';
@@ -384,6 +385,37 @@ export function openRanked(ctx: AppCtx) {
 /** Ratings of a ranked table's opponents, from the game's tag. */
 export const rankedFieldFromTag = (tag: string | undefined) => (tag?.startsWith('ranked:') ? tag.slice(7).split(',').map(Number) : null);
 
+// A ranked game left by reloading or closing the page counts as leaving it (fourth place), like the
+// Leave button: otherwise a losing game could be escaped with a reload. The game is noted when it
+// starts and cleared when it ends; a note from this tab (a reload), or an old one from a tab that
+// has gone, is settled when the club opens again. A game still running in another tab is left alone.
+const RANKED_OPEN_KEY = () => accountKey('jongclub.ranked.open.v1');
+const RANKED_OPEN_STALE = 3 * 3600_000;
+
+export function noteRankedOpen(tag: string, variation: string, now = Date.now()) {
+  writeJson(RANKED_OPEN_KEY(), { tag, variation, tab: tabPid(), at: now });
+}
+
+export function clearRankedOpen() {
+  try {
+    localStorage.removeItem(RANKED_OPEN_KEY());
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+/** Settle a ranked game this player left by reloading or closing the page. True when one was. */
+export function settleRankedLeft(p: Profile, now = Date.now()): boolean {
+  const o = readJson<{ tag?: unknown; variation?: unknown; tab?: unknown; at?: unknown }>(RANKED_OPEN_KEY());
+  if (!o || typeof o !== 'object') return false;
+  if (typeof o.tag !== 'string' || !o.tag.startsWith('ranked:') || typeof o.variation !== 'string') return clearRankedOpen(), false;
+  if (o.tab !== tabPid() && !(now - Number(o.at) > RANKED_OPEN_STALE)) return false;
+  clearRankedOpen();
+  const field = rankedFieldFromTag(o.tag)?.filter((r) => Number.isFinite(r) && r > 0);
+  forfeitRanked(p, o.variation, field?.length ? field : undefined);
+  return true;
+}
+
 // ================================================================ tournaments
 
 // Per account, like the profile: an entry paid by one account must not be played (and paid out) by another.
@@ -392,7 +424,15 @@ const T_KEY = () => accountKey('jongclub.tournament.v1');
 export function loadTournament(): TournamentState | null {
   try {
     const raw = localStorage.getItem(T_KEY());
-    return raw ? (JSON.parse(raw) as TournamentState) : null;
+    const t = raw ? (JSON.parse(raw) as TournamentState) : null;
+    // A tournament from an older build (a format that has gone) or a damaged save is not loaded:
+    // it broke the Tournaments, Play and Seasons screens.
+    const arr = (x: unknown) => Array.isArray(x);
+    const ok =
+      !!t && typeof t === 'object' && typeof t.id === 'string' && typeof t.name === 'string' && typeof t.variation === 'string' && Object.prototype.hasOwnProperty.call(FORMATS, t.formatId) && Object.prototype.hasOwnProperty.call(GAME_LENGTHS, t.length) &&
+      arr(t.entrants) && t.entrants.length > 0 && t.entrants.every((e) => !!e && typeof e === 'object' && typeof e.name === 'string' && typeof e.points === 'number' && arr(e.placements)) &&
+      typeof t.swissRounds === 'number' && typeof t.roundsPlayed === 'number' && (t.current === null || arr(t.current)) && arr(t.pending) && arr(t.history);
+    return ok ? t : null;
   } catch {
     return null;
   }
@@ -557,7 +597,7 @@ export function tournamentsScreen(ctx: AppCtx): HTMLElement {
       h(
         'article',
         { class: `t-card ${gate.locked ? 'locked' : ''}` },
-        h('div', { class: 't-head' }, h('h3', {}, f.name), h('span', { class: 'chip sm' }, id === 'quick' ? tr('Now') : when.toLocaleString(lang(), { weekday: 'short', hour: '2-digit', minute: '2-digit' }))),
+        h('div', { class: 't-head' }, h('h3', {}, f.name), h('span', { class: 'chip sm' }, id === 'quick' ? tr('Now') : when.toLocaleString(lang(), { weekday: 'short', hour: '2-digit', minute: '2-digit', ...(when.getTime() - Date.now() > 6 * 86_400_000 ? { day: 'numeric', month: 'short' } : {}) }))),
         h('dl', { class: 't-facts' }, h('dt', {}, tr('Entry')), h('dd', {}, f.entry ? tr('{n} JP', { n: fmt(f.entry) }) : tr('Free')), h('dt', {}, tr('Players')), h('dd', {}, String(f.maxPlayers)), h('dt', {}, tr('Game')), h('dd', {}, `${v.flag} ${tr(v.short)}`), h('dt', {}, tr('Prize')), h('dd', {}, prizeText)),
         h('p', { class: 'muted small' }, f.formatText),
         h('details', {}, h('summary', {}, tr('Rules')), h('p', { class: 'small' }, f.rulesText)),
@@ -595,14 +635,14 @@ export function tournamentsScreen(ctx: AppCtx): HTMLElement {
   };
   body.push(h('section', { class: 'section' }, h('div', { class: 'section-head' }, h('h3', {}, tr('Events')), h('p', { class: 'muted' }, tr('Tournaments are played against the club’s members. Prizes are Jong Points, trophies and frames.'))), h('label', { class: 'muted small t-scoring' }, tr('Scoring for your next event: '), scoringSel), ruleLine, list));
 
-  if (p.trophies.length) body.push(h('section', { class: 'section' }, h('h3', {}, tr('Your trophies')), h('div', { class: 'trophies' }, ...p.trophies.map((t) => h('div', { class: 'trophy' }, h('span', { class: 'tr-mark', 'aria-hidden': 'true' }, '🏆'), h('span', {}, t.name), h('span', { class: 'muted small' }, new Date(t.date).toLocaleDateString(lang())))))));
+  if (p.trophies.length) body.push(h('section', { class: 'section' }, h('h3', {}, tr('Your trophies')), h('div', { class: 'trophies' }, ...p.trophies.map((t) => h('div', { class: 'trophy' }, h('span', { class: 'tr-mark', 'aria-hidden': 'true' }, '🏆'), h('span', {}, trophyName(t)), h('span', { class: 'muted small' }, new Date(t.date).toLocaleDateString(lang())))))));
   return page(tr('Tournaments'), tr('Compete for the cup'), h('button', { class: 'btn sm ghost clubs-back page-back', onclick: () => ctx.go('play') }, tr('‹ Play')), ...body);
 }
 
 export function alertModal(ctx: AppCtx, title: string, text: string) {
   const o = ctx.modal;
   clear(o).hidden = false;
-  o.append(h('div', { class: 'card' }, h('h3', {}, title), h('p', { class: 'muted' }, text), h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', onclick: () => (o.hidden = true) }, 'OK'))));
+  o.append(h('div', { class: 'card' }, h('h3', {}, title), h('p', { class: 'muted' }, text), h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', onclick: () => (o.hidden = true) }, tr('Got it')))));
 }
 
 export const personalityLabel = (p: string) => PERSONALITIES[p as Personality]?.label ?? p;

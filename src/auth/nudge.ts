@@ -26,7 +26,12 @@ export function loadNudge(): NudgeState {
   try {
     const raw = localStorage.getItem(KEY);
     const s = raw ? JSON.parse(raw) : null;
-    if (s && typeof s === 'object' && !Array.isArray(s)) return { ...fresh(), ...s };
+    if (s && typeof s === 'object' && !Array.isArray(s)) {
+      // Counters must be numbers: a damaged one became NaN and the club then asked on every visit.
+      const out = fresh();
+      for (const k of Object.keys(out) as (keyof NudgeState)[]) if (Number.isFinite(s[k]) && s[k] >= 0) out[k] = s[k];
+      return out;
+    }
   } catch {
     /* defaults */
   }

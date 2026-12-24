@@ -36,6 +36,13 @@ const dayBefore = (day: string) => {
   const [y, m, d] = day.split('-').map(Number);
   return localDay(new Date(y, m - 1, d - 1));
 };
+/**
+ * The local date can step back a day: flying west over a few time zones (Tokyo to
+ * Los Angeles), or a clock put right. A day stored as at most one day ahead of today
+ * is still treated as today, so a 7-day run is not reset to Day 1 and nothing is paid
+ * twice; a clock that was days wrong does not lock anything for long.
+ */
+const sameOrJustAhead = (stored: string, today: string) => !!stored && (stored === today || (stored > today && dayBefore(stored) <= today));
 /** The Monday that starts this local week, as its day. */
 export const weekOf = (d = new Date()) => localDay(new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)));
 
@@ -64,7 +71,8 @@ export function econOf(p: Profile, now = new Date()): Econ {
   };
   // A new week starts its challenges from the counters as they stand now.
   const wk = weekOf(now);
-  if (e.week.id !== wk) e.week = { id: wk, base: counters(p, wk), claimed: [] };
+  // Not when the stored week starts tomorrow (the date stepped back over a Monday).
+  if (e.week.id !== wk && !(e.week.id > wk && dayBefore(e.week.id) === localDay(now))) e.week = { id: wk, base: counters(p, wk), claimed: [] };
   (p as Profile & { econ?: Econ }).econ = e;
   return e;
 }
@@ -78,7 +86,7 @@ export const LOGIN_LADDER = [100, 150, 200, 250, 300, 400, 750];
 export function loginStatus(p: Profile, now = new Date()) {
   const e = econOf(p, now);
   const today = localDay(now);
-  const claimed = e.login.last === today;
+  const claimed = sameOrJustAhead(e.login.last, today);
   const day = claimed ? e.login.day : e.login.last === dayBefore(today) ? (e.login.day % 7) + 1 : 1;
   return { day, claimed, points: LOGIN_LADDER[day - 1] };
 }
@@ -101,12 +109,12 @@ export const FIRST_WIN_BONUS = 150;
 export function takeFirstWin(p: Profile, now = new Date()): number {
   const e = econOf(p, now);
   const today = localDay(now);
-  if (e.firstWin === today) return 0;
+  if (sameOrJustAhead(e.firstWin, today)) return 0;
   e.firstWin = today;
   return FIRST_WIN_BONUS;
 }
 
-export const firstWinToday = (p: Profile, now = new Date()) => econOf(p, now).firstWin === localDay(now);
+export const firstWinToday = (p: Profile, now = new Date()) => sameOrJustAhead(econOf(p, now).firstWin, localDay(now));
 
 // ------------------------------------------------------------ rewarded adverts
 
@@ -115,7 +123,7 @@ export const ADS_PER_DAY = 5;
 
 export function adsLeft(p: Profile, now = new Date()) {
   const e = econOf(p, now);
-  return e.ads.day === localDay(now) ? Math.max(0, ADS_PER_DAY - e.ads.n) : ADS_PER_DAY;
+  return sameOrJustAhead(e.ads.day, localDay(now)) ? Math.max(0, ADS_PER_DAY - e.ads.n) : ADS_PER_DAY;
 }
 
 /** Pays one watched advert, if any are left today. */
@@ -123,7 +131,7 @@ export function payAd(p: Profile, now = new Date()): number {
   if (!adsLeft(p, now)) return 0;
   const e = econOf(p, now);
   const today = localDay(now);
-  e.ads = { day: today, n: (e.ads.day === today ? e.ads.n : 0) + 1 };
+  e.ads = sameOrJustAhead(e.ads.day, today) ? { day: e.ads.day, n: e.ads.n + 1 } : { day: today, n: 1 };
   p.jongPoints += AD_REWARD;
   return AD_REWARD;
 }

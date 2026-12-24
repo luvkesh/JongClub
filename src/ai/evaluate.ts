@@ -39,7 +39,8 @@ export function unseenCounts(game: MahjongGame, seat: number): number[] {
   }
   // Kinds missing from a reduced set (three-player Korean's Characters 2–8) are never unseen.
   const set = game.profile.tileKinds;
-  return seen.map((n, k) => (set.length < KIND_COUNT && !set.includes(k) ? 0 : Math.max(0, game.profile.copiesPerKind - n)));
+  // Nor are bonus kinds, set aside when drawn (Wuhan's Red Dragons).
+  return seen.map((n, k) => ((set.length < KIND_COUNT && !set.includes(k)) || game.isBonus(k) ? 0 : Math.max(0, game.profile.copiesPerKind - n)));
 }
 
 export function isValueHonor(game: MahjongGame, seat: number, kind: number) {
@@ -108,15 +109,22 @@ export function evaluateDiscards(game: MahjongGame, seat: number): DiscardEval[]
   const voidKind = voidSuit(game, seat);
   const inexact = approxShapes(rules);
   const big = !!game.profile.big;
+  // Just after a chi or pon, Riichi's swap-calling ban keeps some kinds in hand.
+  const banned = game.discardBans(seat);
+  // Special shapes the AI tracks (knitted hands, mixed sets, knits...) can take tiles of other suits
+  // than those held: while one of them is as near as the hand's best, any kind may help it.
+  const specials = card ? [] : (rules.special ?? []).filter((sp) => sp.ai && !sp.uses);
+  const specialNear = (s: number) => specials.some((sp) => (!sp.bound || sp.bound(counts, melds) - wilds.length <= s) && sp.shanten(counts, melds) - wilds.length <= s);
   for (let k = 0; k < KIND_COUNT; k++) {
-    if (!counts[k]) continue;
+    if (!counts[k] || banned.includes(k)) continue;
     counts[k]--;
     const s = shanten(counts, melds, rules);
     let uke = 0;
     const improvers: number[] = [];
+    const wide = anyKind || specialNear(s);
     for (let j = 0; j < KIND_COUNT; j++) {
       if (!unseen[j] || counts[j] >= 4) continue;
-      if (!touches[j] && !anyKind && !(orphans && isTerminalOrHonor(j))) continue;
+      if (!touches[j] && !wide && !(orphans && isTerminalOrHonor(j))) continue;
       counts[j]++;
       if (shanten(counts, melds, rules) < s) {
         uke += unseen[j];
@@ -203,7 +211,8 @@ export function shapeWaits(game: MahjongGame, seat: number): number[] {
   // A tile you hold every copy of (sets included) can never come: it is no wait.
   const held = new Array(KIND_COUNT).fill(0);
   for (const t of [...pl.hand, ...pl.melds.flatMap((m) => m.tiles)]) if (t.kind < KIND_COUNT) held[t.kind]++;
-  return out.filter((w) => held[w] < game.profile.copiesPerKind).sort((a, b) => a - b);
+  // Nor is a kind this set lacks, or a bonus tile that is set aside when drawn (Wuhan's Red Dragons).
+  return out.filter((w) => held[w] < game.profile.copiesPerKind && game.profile.tileKinds.includes(w) && !game.isBonus(w)).sort((a, b) => a - b);
 }
 
 /** Suit with the most tiles; used for flush-chasing personalities. */

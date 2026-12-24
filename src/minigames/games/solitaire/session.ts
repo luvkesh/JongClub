@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { Rng } from '../../../engine/rng';
-import { tr } from '../../../i18n';
+import { tr, trn } from '../../../i18n';
 import { FLAT, type TileLook } from '../../board';
 import { GameClock, fmtClock, freeLook } from '../../helpers';
 import type { MiniHost, MiniLevel, MiniSession } from '../../types';
@@ -376,7 +376,7 @@ export class SolitaireSession implements MiniSession {
       seconds: this.clock.elapsed,
       cleared,
       total: cleared,
-      notes: [...(why ? [why] : []), tr('{n} pairs cleared', { n: this.pairsDone }), ...(this.boards ? [tr('{n} boards cleared', { n: this.boards })] : []), ...(this.bestCombo > 1 ? [tr('Longest combo ×{n}', { n: this.bestCombo })] : [])],
+      notes: [...(why ? [why] : []), trn(this.pairsDone, '{n} pair cleared', '{n} pairs cleared'), ...(this.boards ? [trn(this.boards, '{n} board cleared', '{n} boards cleared')] : []), ...(this.bestCombo > 1 ? [tr('Longest combo ×{n}', { n: this.bestCombo })] : [])],
     });
   }
 

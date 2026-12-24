@@ -11,7 +11,7 @@ import type { RuleProfile } from '../engine/rules/types';
 import { ANIMAL_BASE, FLOWER_BASE, JOKER_KIND, isAnimal, isTypedJoker, kindOfTileId } from '../engine/tiles';
 import { h, tileImg } from './dom';
 import { icon } from './icons';
-import { guideFor } from './scoringGuideData';
+import { guideFor, minToWin } from './scoringGuideData';
 import { tr } from '../i18n';
 
 interface T {
@@ -42,9 +42,12 @@ function section(cls: string, ico: string, title: string, ...body: (Node | null)
   return h('section', { class: `vc-sec ${cls}` }, h('h4', { class: 'vc-h' }, h('span', { class: 'vc-h-ico', html: icon(ico) }), h('span', {}, title)), h('span', { class: 'vc-rule', 'aria-hidden': 'true' }), ...body);
 }
 
+/** The table's call words in the language on screen (the profiles name them in English). */
+const callWords = (p: RuleProfile): RuleProfile['callNames'] => Object.fromEntries(Object.entries(p.callNames).map(([k, v]) => [k, v && tr(v)])) as RuleProfile['callNames'];
+
 /** A believable winning hand for this table, built from the tiles its set really has. */
 export function sampleHand(id: string, p: RuleProfile): Group[] {
-  const names = p.callNames;
+  const names = callWords(p);
   const has = new Set(p.tileKinds);
   const full = (b: number) => [0, 1, 2, 3, 4, 5, 6, 7, 8].every((r) => has.has(b + r));
   let suits = [9, 18, 0].filter(full);
@@ -116,7 +119,7 @@ export function specialTiles(p: RuleProfile): Special[] {
   if (p.nukiDora) out.push({ tiles: [t(30, { glow: true })], label: 'Kita' });
   const w = p.naturalWild;
   if (w) {
-    const label = `${w.name} · ${tr('Wild')}`;
+    const label = `${tr(w.name)} · ${tr('Wild')}`;
     if (w.pick === 'next') out.push({ tiles: [t(22), 'arrow', t(23, { glow: true })], label });
     else if (w.pick === 'same') out.push({ tiles: [t(23, { glow: true })], label });
     else out.push({ tiles: [t(w.pick, { glow: true })], label });
@@ -129,7 +132,7 @@ const STICK = '<svg class="vc-stick" viewBox="0 0 14 60" aria-hidden="true"><def
 
 /** The call words, each with the tiles it makes. A call this table forbids is shown struck out. */
 function callChips(p: RuleProfile): HTMLElement {
-  const n = p.callNames;
+  const n = callWords(p);
   const has = new Set(p.tileKinds);
   const pick = (...ks: number[]) => ks.find((k) => has.has(k)) ?? p.tileKinds[0];
   const runBase = [18, 9, 0].find((b) => [2, 3, 4].every((r) => has.has(b + r))) ?? 9;
@@ -213,7 +216,7 @@ function stats(p: RuleProfile): HTMLElement {
   const total = p.tileKinds.length * p.copiesPerKind + (p.flowers ? 8 : 0) + (p.jokers ?? 0) + (p.extraTiles?.length ?? 0);
   const stat = (ico: string, value: string, sub: string, label: string) =>
     h('li', { class: 'vc-stat' }, h('span', { class: 'vc-stat-ico', html: icon(ico) }), h('span', { class: 'vc-stat-v' }, value, sub ? h('small', {}, sub) : null), h('span', { class: 'vc-stat-l' }, label));
-  const win = p.card ? stat('card', tr('Card'), '', tr('To win')) : p.minValue > 0 ? stat('trophy', String(p.minValue), unit, tr('To win')) : stat('trophy', tr('Any'), '', tr('To win'));
+  const win = p.card ? stat('card', tr('Card'), '', tr('To win')) : minToWin(p) > 0 ? stat('trophy', String(minToWin(p)), unit, tr('To win')) : stat('trophy', tr('Any'), '', tr('To win'));
   return h('ul', { class: 'vc-stats' }, stat('people', String(p.players), '', tr('Players')), stat('hand', String(p.handSize), '', tr('Tiles in hand')), stat('wall', String(total), '', tr('Tile set')), win);
 }
 

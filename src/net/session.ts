@@ -75,8 +75,11 @@ export interface TableInfo {
 // Control, zero-width and bidi characters are stripped from names others typed.
 const CONTROL = new RegExp('[\\u0000-\\u001f\\u007f-\\u009f\\u200b-\\u200f\\u2028-\\u202e\\u2066-\\u2069]', 'g');
 
+/** A number from someone else's data: NaN for anything but a number or numeric text (an object could throw). */
+const num = (v: unknown) => (typeof v === 'number' ? v : typeof v === 'string' ? Number(v) : NaN);
+
 const clean = (s: unknown, max = 24) =>
-  String(s ?? '')
+  (typeof s === 'string' || typeof s === 'number' ? String(s) : '')
     .replace(CONTROL, '')
     .trim()
     .slice(0, max) || 'Guest';
@@ -184,14 +187,14 @@ function readAdvert(t: Partial<LobbyTable> | undefined, host: string): LobbyTabl
     title: clean(t.title, 32),
     variation,
     length: clean(t.length, 16),
-    seated: Math.max(1, Math.min(seatsForVariation(variation), Number(t.seated) || 1)),
+    seated: Math.max(1, Math.min(seatsForVariation(variation), num(t.seated) || 1)),
     seats: seatsForVariation(variation),
     started: !!t.started,
-    timer: Number(t.timer) || 0,
+    timer: num(t.timer) || 0,
     host: politeName(host),
     ranked: !!t.ranked,
     quick: !!t.quick,
-    since: Number(t.since) || 0,
+    since: num(t.since) || 0,
   };
 }
 
@@ -275,7 +278,7 @@ export class Club {
     }
     const now = Date.now();
     for (const d of this.stored) {
-      if (!(now - (Number(d.at) || 0) < ADVERT_FRESH)) continue;
+      if (!(now - (num(d.at) || 0) < ADVERT_FRESH)) continue;
       const t = readAdvert(d as Partial<LobbyTable>, clean(d.host));
       if (t && !out.has(t.code)) out.set(t.code, t);
     }
@@ -383,10 +386,24 @@ export class TableSession {
 
   /** The host: the newest of the tabs saying so (hosting can move mid-game; `he` counts the moves). */
   private hostPeer(): RoomPeer | undefined {
+    const hosts = this.room.peers().filter((p) => p.presence?.role === 'host');
+    if (this.hosting) return hosts.find((p) => p.isMe && p.sameTab);
+    const he = (p: RoomPeer) => num(p.presence?.he) || 0;
+    // Hosting only ever moves to a player seated at this table (as lockstep's newerHost): anyone else in the
+    // room saying they host with a higher count is ignored, or they could hand the guests a table of their own.
+    const seatedAt = (t: TableInfo | null | undefined, host: RoomPeer | undefined, label: string) =>
+      !!t &&
+      ((Array.isArray(t.seats) && t.seats.includes(label)) ||
+        (Array.isArray(t.start?.seats) && t.start.seats.some((x) => x?.peer === label)) ||
+        ((host?.presence?.play as { back?: { p?: unknown }[] } | undefined)?.back ?? []).some?.((b) => b?.p === label) === true);
     let best: RoomPeer | undefined;
-    for (const p of this.room.peers()) {
-      if (p.presence?.role !== 'host') continue;
-      if (this.hosting ? p.isMe && p.sameTab : !best || (Number(p.presence?.he) || 0) > (Number(best.presence?.he) || 0)) best = p;
+    // Oldest claim first (lowest count, then the order the room lists them), each newer one checked against it.
+    const order = hosts.map((p, i) => ({ p, i })).sort((a, b) => he(a.p) - he(b.p) || a.i - b.i);
+    for (const { p } of order) {
+      if (best && he(p) <= he(best)) continue;
+      const known = this.lastTable ?? (best?.presence?.table as TableInfo | undefined);
+      if (best && !seatedAt(known, best, p.peer)) continue;
+      best = p;
     }
     return best;
   }
@@ -640,7 +657,7 @@ export class TableSession {
       host,
       this.isHost,
       t.start.seats.map((s) => (s.kind === 'human' ? { pid: s.pid, dev: s.dev, uid: s.uid } : null)),
-      this.isHost ? this.epoch : Number(hp?.presence?.he) || 0,
+      this.isHost ? this.epoch : num(hp?.presence?.he) || 0,
     );
     link.onPromote = (epoch) => this.promote(epoch);
     return (this.lastLink = link);

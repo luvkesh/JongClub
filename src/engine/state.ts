@@ -70,7 +70,7 @@ export interface ClaimOption {
 export type ClaimResponse = { type: 'pass' } | ClaimOption;
 
 export type Phase =
-  | { kind: 'turn'; seat: number; drawn: Tile | null; afterKong: boolean; mustDiscardOnly: boolean; pendingRiichi?: boolean }
+  | { kind: 'turn'; seat: number; drawn: Tile | null; afterKong: boolean; mustDiscardOnly: boolean; pendingRiichi?: boolean; kuikae?: number[] }
   | {
       kind: 'claims';
       discarder: number;

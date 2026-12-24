@@ -59,14 +59,14 @@ describe('relay resume keys', () => {
   it('forgets the oldest offline tabs instead of growing without end', () => {
     const hub = new RoomHub();
     const n = MAX_KEYS + 50;
+    let last = '';
     for (let i = 0; i < n; i++) {
       const ws = { ...sock(), handlers: {} as Record<string, () => void>, on(e: string, f: () => void) { this.handlers[e] = f; } };
-      hub.attach(ws, { peer: `peer${String(i).padStart(8, '0')}`, key: `key-${i}-0123456789abcdef` }, null);
+      last = hub.attach(ws, { peer: `peer${String(i).padStart(8, '0')}`, key: `key-${i}-0123456789abcdef` }, null).peer;
       ws.handlers.close?.();
     }
     expect(hub.keys.size).toBeLessThanOrEqual(MAX_KEYS);
-    // The newest tab can still resume its label.
-    const last = `peer${String(n - 1).padStart(8, '0')}`;
+    // The newest tab can still resume its label (the one the relay gave it).
     const conn = hub.attach(sock(), { peer: last, key: `key-${n - 1}-0123456789abcdef` }, null);
     expect(conn.peer).toBe(last);
     // A stranger with the wrong key still cannot take it.

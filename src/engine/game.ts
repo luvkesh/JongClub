@@ -51,6 +51,9 @@ export interface WinContext {
   winTileId?: number;
   /** Seat that threw (or was adding) the winning tile. */
   discarder?: number;
+  /** A win on a later tile, not one on the table now (the hand-score card's waits after a discard):
+   *  first-turn wins (heavenly, earthly, first draw) cannot apply, and the tile is one more taken. */
+  future?: boolean;
 }
 
 export interface WinEvaluation {
@@ -117,6 +120,10 @@ export class MahjongGame {
   }
 
   private emit(e: GameEvent) {
+    // A call's meld can still grow (an added kong) or give up a joker, so the log keeps
+    // a copy as it was called: history must not change under it (a saved or sent table
+    // would disagree with the live one).
+    if (e.type === 'call') e = { ...e, meld: structuredClone(e.meld) };
     this.state.log.push(e);
     for (const fn of this.listeners) fn(e, this.state);
   }
@@ -578,7 +585,8 @@ export class MahjongGame {
       for (let k = 0; k <= FLOWER_BASE; k++) if ((k < KIND_COUNT || this.profile.big.flowers === 'tile') && this.bigWinsWith(seat, k)) out.push(k);
       return out;
     }
-    if (this.profile.wilds) return wildWaits(this.concealedCounts(seat), this.wildsIn(pl.hand), pl.melds.length, this.shapesFor(seat), this.profile.wilds, this.meldShapes(seat));
+    // A wild can wait on anything: keep the kinds this set has, bonus tiles (Wuhan's Red Dragons) aside.
+    if (this.profile.wilds) return wildWaits(this.concealedCounts(seat), this.wildsIn(pl.hand), pl.melds.length, this.shapesFor(seat), this.profile.wilds, this.meldShapes(seat)).filter((k) => this.profile.tileKinds.includes(k) && !this.isBonus(k));
     return waits(this.concealedCounts(seat), pl.melds.length, this.shapesFor(seat), this.meldShapes(seat));
   }
 
@@ -666,10 +674,10 @@ export class MahjongGame {
         wildsHeld: wilds.length,
         discarderIsDealer: win.discarder !== undefined && win.discarder === this.dealer,
         afterFlower: selfDrawn && !!this.state.afterFlower,
-        tilesTaken: (pl.tilesTaken ?? 0) + (selfDrawn ? 0 : 1),
-        heavenly: selfDrawn && seat === this.dealer && this.state.turnCount === 0 && this.state.callsMade === 0,
-        earthly: !selfDrawn && win.discarder === this.dealer && this.state.turnCount === 1 && this.state.callsMade === 0,
-        firstDraw: selfDrawn && seat !== this.dealer && pl.discards.length === 0 && this.state.callsMade === 0,
+        tilesTaken: (pl.tilesTaken ?? 0) + (selfDrawn && !win.future ? 0 : 1),
+        heavenly: !win.future && selfDrawn && seat === this.dealer && this.state.turnCount === 0 && this.state.callsMade === 0,
+        earthly: !win.future && !selfDrawn && win.discarder === this.dealer && this.state.turnCount === 1 && this.state.callsMade === 0,
+        firstDraw: !win.future && selfDrawn && seat !== this.dealer && pl.discards.length === 0 && this.state.callsMade === 0,
         dice: this.state.dice,
         card: this.state.cards?.[seat],
       });
@@ -767,6 +775,8 @@ export class MahjongGame {
     }
     if (this.canDeclareNineTerminals(seat)) out.nineTerminals = true;
     if (this.canKita(seat)) out.kita = true;
+    const banned = this.discardBans(seat);
+    if (banned.length) out.discards = out.discards.filter((t) => !banned.includes(t.kind));
     // After riichi the hand is locked: only the drawn tile may go.
     if (pl.riichi) {
       out.discards = ph.drawn ? [ph.drawn] : pl.hand.slice(-1);
@@ -849,6 +859,25 @@ export class MahjongGame {
     return discarder !== seat && this.discardWins() && !this.sameTeam(discarder, seat);
   }
 
+  /** Kinds `seat` may not throw right now: the swap-calling ban just after a chi or pon. */
+  discardBans(seat: number): number[] {
+    const ph = this.state.phase;
+    if (ph.kind !== 'turn' || ph.seat !== seat || !ph.kuikae?.length) return [];
+    const banned = ph.kuikae;
+    // Never leave a hand with nothing to throw (the call is refused beforehand, so this is only a safeguard).
+    return this.players[seat].hand.some((t) => !banned.includes(t.kind)) ? banned : [];
+  }
+
+  /** Would this chi or pon leave a tile the swap-calling rule lets the caller throw? */
+  private leavesDiscard(seat: number, kind: number, o: ClaimOption): boolean {
+    const using = o.using ?? (o.type === 'pung' ? [kind, kind] : []);
+    const left = this.players[seat].hand.map((t) => t.kind);
+    for (const u of using) left.splice(left.indexOf(u), 1);
+    const run = o.type === 'chow' ? [...using, kind] : [kind, kind, kind];
+    const banned = kuikaeKinds(kind, { type: o.type === 'chow' ? 'chow' : 'pung', tiles: run.map((k) => ({ id: -1, kind: k })), concealed: false });
+    return left.some((k) => !banned.includes(k));
+  }
+
   private claimOptionsFor(seat: number, discarder: number, tile: Tile): ClaimOption[] {
     // A call is followed by a discard, so it must leave a tile in hand to throw: a card game
     // (American) or Big Card hand with every other tile exposed may only call the tile for Mahjong.
@@ -856,7 +885,9 @@ export class MahjongGame {
     const held = this.players[seat].hand.length;
     const p = this.profile;
     const kongDraws = !p.card && (p.big ? p.big.extras.kong : 1) > 0;
-    const out = this.claimOptionsRaw(seat, discarder, tile).filter((o) => o.type === 'win' || o.type === 'buy' || (o.type === 'kong' ? kongDraws || held > 3 : held > 2));
+    let out = this.claimOptionsRaw(seat, discarder, tile).filter((o) => o.type === 'win' || o.type === 'buy' || (o.type === 'kong' ? kongDraws || held > 3 : held > 2));
+    // No swap-calling: a chi or pon must leave a tile that may be thrown straight after it.
+    if (p.noKuikae) out = out.filter((o) => (o.type !== 'chow' && o.type !== 'pung') || this.leavesDiscard(seat, tile.kind, o));
     return this.winFrom(seat, discarder) ? out : out.filter((o) => o.type !== 'win');
   }
 
@@ -1110,6 +1141,7 @@ export class MahjongGame {
       this.flowerWinCheck();
     } else {
       this.state.phase = { kind: 'turn', seat, drawn: null, afterKong: false, mustDiscardOnly: true };
+      if (this.profile.noKuikae) this.state.phase.kuikae = kuikaeKinds(ph.tile.kind, meld);
     }
   }
 
@@ -1532,6 +1564,8 @@ export class MahjongGame {
     const ph = this.state.phase;
     const pl = this.players[seat];
     const drawn = ph.kind === 'turn' && ph.drawn?.kind === k ? ph.drawn : null;
+    // After riichi, setting aside a North that would have won passes up the win: furiten for the hand.
+    if (pl.riichi && drawn && this.profile.furiten && ph.kind === 'turn' && this.evaluateWin(seat, k, true, false, ph.afterKong)) pl.furitenLocked = true;
     const i = drawn ? pl.hand.findIndex((t) => t.id === drawn.id) : pl.hand.findIndex((t) => t.kind === k);
     const [tile] = pl.hand.splice(i, 1);
     // Others may win on the North as on a discard (not robbing a kong: no chankan).
@@ -1806,6 +1840,12 @@ export class MahjongGame {
     return this.nextRound().over;
   }
 
+  /** India Rules: this finished hand is a drawn last game with money in the bank, so East keeps the
+   *  deal for one extra game (nextRound). */
+  willPlayExtraGame(): boolean {
+    return this.nextRound().extra;
+  }
+
   /**
    * The match is over: money still waiting for a winner (riichi sticks, a goulash pot, a club-card or
    * India bank) goes to first place (the user, 2026-11-13), the earlier seat on a tie. Returns what was
@@ -1857,4 +1897,19 @@ export function nextKind(k: number): number {
   if (k < 27) return k - (k % 9) + (((k % 9) + 1) % 9);
   if (k <= 30) return 27 + ((k - 27 + 1) % 4);
   return 31 + ((k - 31 + 1) % 3);
+}
+
+/**
+ * Swap-calling (kuikae) ban after a call: the called tile itself, and for a chi made with the
+ * called tile at one end of the run, the tile just beyond the other end (called 2 with 3-4: no 2 or 5).
+ */
+export function kuikaeKinds(called: number, meld: Meld): number[] {
+  if (meld.type === 'pung') return [called];
+  if (meld.type !== 'chow') return [];
+  const low = Math.min(...meld.tiles.map((t) => t.kind));
+  const out = [called];
+  const suit = Math.floor(called / 9);
+  const beyond = called === low ? low + 3 : called === low + 2 ? low - 1 : -1;
+  if (beyond >= 0 && beyond < 27 && Math.floor(beyond / 9) === suit) out.push(beyond);
+  return out;
 }

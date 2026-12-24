@@ -5,7 +5,7 @@
 // line at your edge.
 
 import * as THREE from 'three';
-import { tr } from '../../i18n';
+import { tr, trn } from '../../i18n';
 import { registerMiniGame } from '../registry';
 import { FLAT } from '../board';
 import { GameClock, freeLook, goldMaterial, matchGroup, pairsFromSet, tilesMatch } from '../helpers';
@@ -353,12 +353,12 @@ class SurvivalSession implements MiniSession {
     this.ended = true;
     const bonus = 100 + (this.st.max - this.g.rows.length) * 20;
     this.score += bonus;
-    this.host.finish({ won: true, score: this.score, seconds: this.clock.elapsed, cleared: this.pairsTaken * 2, total: this.total, headline: tr('You held the line'), tally: { label: tr('Pairs'), text: String(this.pairsTaken) }, notes: [tr('You held the line: +{n}', { n: bonus }), tr('{n} rows cleared', { n: this.rowsCleared }), ...(this.bestCombo > 1 ? [tr('Longest combo ×{n}', { n: this.bestCombo })] : [])] });
+    this.host.finish({ won: true, score: this.score, seconds: this.clock.elapsed, cleared: this.pairsTaken * 2, total: this.total, headline: tr('You held the line'), tally: { label: tr('Pairs'), text: String(this.pairsTaken) }, notes: [tr('You held the line: +{n}', { n: bonus }), trn(this.rowsCleared, '{n} row cleared', '{n} rows cleared'), ...(this.bestCombo > 1 ? [tr('Longest combo ×{n}', { n: this.bestCombo })] : [])] });
   }
   private lose() {
     if (this.ended) return;
     this.ended = true;
-    this.host.finish({ won: false, score: this.score, seconds: this.clock.elapsed, cleared: Math.round(this.clock.elapsed), total: this.st.secs, tally: { label: tr('Pairs'), text: String(this.pairsTaken) }, notes: [tr('The rows crossed the line after {n} s', { n: Math.round(this.clock.elapsed) }), tr('{n} rows cleared', { n: this.rowsCleared })] });
+    this.host.finish({ won: false, score: this.score, seconds: this.clock.elapsed, cleared: Math.round(this.clock.elapsed), total: this.st.secs, tally: { label: tr('Pairs'), text: String(this.pairsTaken) }, notes: [tr('The rows crossed the line after {n} s', { n: Math.round(this.clock.elapsed) }), trn(this.rowsCleared, '{n} row cleared', '{n} rows cleared')] });
   }
   dispose() {
     this.ended = this.disposed = true;

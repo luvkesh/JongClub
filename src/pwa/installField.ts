@@ -8,12 +8,17 @@ import { installState, onInstallChange, promptInstall } from './register';
 import '../ui/accessibility.css';
 import { tr } from '../i18n';
 
+/** The row Settings showed last: each opening of Settings builds a new one, so the last one stops listening then. */
+let stopLast: (() => void) | null = null;
+
 export function installField(): HTMLElement {
+  stopLast?.();
   const row = h('div', { class: 'field install-field' });
   let off = () => {};
   const render = () => {
-    // Settings was closed and rebuilt: stop listening for this row.
-    if (row.parentElement === null && row.dataset.drawn) return off();
+    // Settings was closed: stop listening for this row (a row inside a removed Settings
+    // still has its parent, so check whether it is on the page at all).
+    if (!row.isConnected && row.dataset.drawn) return stop();
     row.dataset.drawn = '1';
     const state = installState();
     row.hidden = state === 'none' || state === 'installed';
@@ -33,7 +38,12 @@ export function installField(): HTMLElement {
       row.append(h('div', { class: 'install-row' }, h('small', {}, tr('In Safari, tap Share, then Add to Home Screen. JongClub then opens full screen and plays against AI offline.'))));
     }
   };
+  const stop = () => {
+    off();
+    if (stopLast === stop) stopLast = null;
+  };
   off = onInstallChange(render);
+  stopLast = stop;
   render();
   return row;
 }

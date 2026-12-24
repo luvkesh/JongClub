@@ -31,11 +31,13 @@ const rand = (n: number) => {
 };
 
 /** This tab's peer label and resume key (kept for the tab's life, so a reload keeps the seat). */
-function tabIdentity(): { peer: string; key: string } {
+export function tabIdentity(): { peer: string; key: string } {
   const KEY = 'jongclub.cloud.peer.v1';
   try {
     const raw = globalThis.sessionStorage?.getItem(KEY);
-    if (raw) return JSON.parse(raw);
+    const v = raw ? JSON.parse(raw) : null;
+    // A damaged entry is replaced: a null here stopped every online table from connecting in this tab.
+    if (v && typeof v.peer === 'string' && v.peer && typeof v.key === 'string' && v.key) return { peer: v.peer, key: v.key };
   } catch {
     /* no session storage */
   }
@@ -282,10 +284,33 @@ export class CloudSocket {
     r.mine = next;
     if (!this.open) return;
     const res = await this.request({ t: 'presence', room: name, patch });
+    // Too fast for the relay: it dropped the patch, but it is kept here and sent again shortly (the whole presence),
+    // so the last word always lands (a host waiting on a guest who waits on that word would stall the table).
+    if (res.t === 'err' && res.code === 'rate_limited') return this.resyncLater(name);
     if (res.t === 'err') {
       for (const fn of r.errFns) fn({ code: res.code, message: res.message });
       throw new Error(res.code);
     }
+  }
+
+  private resyncs = new Map<string, ReturnType<typeof setTimeout>>();
+
+  /** Send this tab's whole presence in a room again in a moment (keys the relay still holds but we dropped are cleared). */
+  private resyncLater(name: string) {
+    if (this.resyncs.has(name) || this.stopped) return;
+    this.resyncs.set(
+      name,
+      setTimeout(() => {
+        this.resyncs.delete(name);
+        const r = this.rooms.get(name);
+        if (!r || !this.open) return; // a reconnect sends the whole presence anyway
+        const patch: Record<string, unknown> = { ...r.mine };
+        for (const k of Object.keys(r.peers.get(this.peer)?.presence ?? {})) if (!(k in r.mine)) patch[k] = null;
+        void this.request({ t: 'presence', room: name, patch })
+          .then((res) => res.t === 'err' && res.code === 'rate_limited' && this.resyncLater(name))
+          .catch(() => {});
+      }, 1000),
+    );
   }
 
   onPeers(name: string, fn: (c: PeersChange) => void, onError?: (e: { code: string; message: string }) => void) {
@@ -308,6 +333,8 @@ export class CloudSocket {
   close() {
     this.stopped = true;
     this.open = false;
+    for (const t of this.resyncs.values()) clearTimeout(t);
+    this.resyncs.clear();
     if (this.pingTimer) clearInterval(this.pingTimer);
     this.ws?.close();
     this.ws = null;

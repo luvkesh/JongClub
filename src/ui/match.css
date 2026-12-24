@@ -379,6 +379,11 @@
   /* Wide tables: the hand status and its buttons stay between your plate and the right edge, wrapping rather than sliding under the plate. */
   .hud .bottom > .status-row { max-width: max(320px, calc(100vw - 2 * (var(--gutter) + 290px))); flex-wrap: wrap; justify-content: center; row-gap: 6px; }
 }
+/* ...but never past the right player's plate: in iPad Split View (about 780px wide) the 320px floor ran the
+   Sort button over that plate. */
+@media (min-height: 501px) and (min-aspect-ratio: 85/100) and (min-width: 701px) {
+  .hud .bottom > .status-row { max-width: min(max(320px, calc(100vw - 2 * (var(--gutter) + 290px))), calc(100vw - 2 * var(--gutter) - 500px)); }
+}
 
 /* The dock: Mei's caption and JongBot share the bottom-right corner, below the right player's plate and above your hand
    (match.ts placeDock sets the size), so neither covers the rivers, the walls or the call buttons. */
@@ -605,3 +610,6 @@
 /* Your sets at the left of the tray's extras line, set-aside flowers at the right, so the two never merge. */
 .tray-extras > .tray-sets { margin-right: auto; }
 .tray-extras > .tray-bonus:not(.tray-sets) { margin-left: auto; }
+
+/* The screen-reader status line (Match.announce): read out, never shown. */
+.hud .sr-say { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

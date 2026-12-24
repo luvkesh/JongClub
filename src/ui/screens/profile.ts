@@ -5,6 +5,7 @@
 
 import { applyLocation, citiesIn, COUNTRIES, countryName, fromGps, refreshLocation } from '../../club/location';
 import { ROSTER } from '../../club/roster';
+import { trophyName } from '../../club/tournament';
 import { avatarSvg } from '../../cosmetics/avatar';
 import { CATALOG, EYE_COLORS, HAIR_COLORS, SKIN_ORDER, SKIN_TONES, VARIATION_TABLE, byId, type AvatarSpec } from '../../cosmetics/catalog';
 import { VARIATIONS } from '../../engine/rules';
@@ -99,7 +100,8 @@ export function profileScreen(ctx: AppCtx) {
   nameInput.onclick = () => nameInput.readOnly && startEdit();
   nameInput.onblur = endEdit;
   nameInput.onkeydown = (e) => {
-    if (e.key === 'Enter') endEdit();
+    // Enter that confirms a Chinese or Japanese word (IME) keeps editing.
+    if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) endEdit();
     else if (e.key === 'Escape') ((nameInput.value = shownName(p.name)), endEdit());
   };
   paintPen(false);
@@ -262,7 +264,7 @@ export function profileScreen(ctx: AppCtx) {
         return h('div', { class: `pf-ach-card ${on ? 'got' : ''}` }, h('span', { class: 'pf-ach-mark', html: glyph(on ? 'check' : 'diamond') }), h('div', {}, h('div', { class: 'pf-ach-name' }, a.name), h('div', { class: 'pf-ach-detail' }, a.detail)));
       }),
     ),
-    p.trophies.length ? h('div', { class: 'pf-trophies' }, ...p.trophies.map((t) => h('span', { class: 'pf-trophy' }, h('span', { class: 'pf-trophy-ico', html: glyph('trophy') }), t.name))) : null,
+    p.trophies.length ? h('div', { class: 'pf-trophies' }, ...p.trophies.map((t) => h('span', { class: 'pf-trophy' }, h('span', { class: 'pf-trophy-ico', html: glyph('trophy') }), trophyName(t)))) : null,
   );
 
   // ------------------------------------------------ game history

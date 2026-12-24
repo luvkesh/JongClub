@@ -4,8 +4,8 @@
 // are translated.
 
 import type { HandNow, OnShow, WaitScore, WinValue } from '../ai/handScore';
-import type { HandScore } from '../engine/rules/types';
-import { scoreLine, tr, trn } from '../i18n';
+import type { HandScore, Payment } from '../engine/rules/types';
+import { scoreLine, scoreNote, tr, trn } from '../i18n';
 import { fmt, h, tileImg } from './dom';
 import './handScore.css';
 
@@ -13,6 +13,26 @@ import './handScore.css';
 /** A score line's name in the player's language; India's passport lines read "Passport: <hand>". */
 export function lineName(name: string): string {
   return scoreLine(name);
+}
+
+/** A hand's end-of-hand payments that carry a reason (India Rules: flowers and seasons, the West
+ *  round's penalty and losers' counts), one line per collector and reason, in the player's language. */
+export function endLines(r: { payments: Payment[] }): { seat: number; why: string; pays: Payment[] }[] {
+  const out: { seat: number; why: string; pays: Payment[]; key: string }[] = [];
+  for (const p of r.payments) {
+    if (!p.reason) continue;
+    const key = `${p.to}|${p.reason}`;
+    const line = out.find((l) => l.key === key);
+    if (line) line.pays.push(p);
+    else out.push({ seat: p.to, why: payReason(p.reason), pays: [p], key });
+  }
+  return out.map(({ key: _k, ...l }) => l);
+}
+
+/** A payment's reason as shown: "Count: Clean suit" names the kind of clean hand. */
+function payReason(reason: string): string {
+  const count = /^Count: (.+)$/.exec(reason);
+  return count ? tr('Count: {hand}', { hand: lineName(count[1]) }) : lineName(reason);
 }
 
 export function scoreSummary(s: HandScore): string {
@@ -35,7 +55,7 @@ export function scoreRow(v: WinValue, label?: string): HTMLElement {
 /** The score lines, as the hand result lists them. */
 export function scoreLines(s: HandScore, max = 99): HTMLElement {
   const items = s.items.slice(0, max);
-  const ul = h('ul', { class: 'hs-lines' }, ...items.map((it) => h('li', {}, h('span', {}, lineName(it.name), it.note ? h('em', {}, ` ${tr(it.note)}`) : ''), h('span', { class: 'num' }, it.value ? `${fmt(it.value)} ${tr(s.unit)}` : ''))));
+  const ul = h('ul', { class: 'hs-lines' }, ...items.map((it) => h('li', {}, h('span', {}, lineName(it.name), it.note ? h('em', {}, ` ${scoreNote(it.note)}`) : ''), h('span', { class: 'num' }, it.value ? `${fmt(it.value)} ${tr(s.unit)}` : ''))));
   if (s.items.length > max) ul.append(h('li', { class: 'hs-more' }, tr('+{n} more lines', { n: s.items.length - max })));
   return ul;
 }

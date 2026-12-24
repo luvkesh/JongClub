@@ -49,6 +49,18 @@ export interface ReminderInput {
 export const DAILY_FROM_HOUR = 9;
 /** UTC hour from which a streak still open today is "about to end" (days end at midnight UTC). */
 export const STREAK_FROM_UTC_HOUR = 18;
+/**
+ * Days end at midnight UTC, which is the small hours or the morning in much of Asia and
+ * the Pacific (3:00-9:00 in Japan, 5:30 in India). The streak reminder only goes out
+ * between 9:00 and 23:00 local time: in the last six hours of the UTC day, or, where those
+ * fall at night, already in the local evening (from 19:00) before it.
+ */
+export function streakReminderTime(now: Date): boolean {
+  const local = now.getHours();
+  if (local < DAILY_FROM_HOUR || local >= 23) return false;
+  const utc = now.getUTCHours();
+  return utc >= STREAK_FROM_UTC_HOUR || (utc >= 12 && local >= 19);
+}
 
 /** The reminders due now, and the log once they are sent. */
 export function dueReminders(o: ReminderInput): { due: Reminder[]; log: ReminderLog } {
@@ -61,7 +73,7 @@ export function dueReminders(o: ReminderInput): { due: Reminder[]; log: Reminder
   }
   const playedToday = o.streakDays.some((d) => dailyKey(d) === today);
   const streak = currentStreak(o.streakDays, o.now);
-  if (o.prefs.streak && log.streak !== today && !playedToday && streak >= 2 && o.now.getUTCHours() >= STREAK_FROM_UTC_HOUR) {
+  if (o.prefs.streak && log.streak !== today && !playedToday && streak >= 2 && streakReminderTime(o.now)) {
     due.push({ kind: 'streak', title: trn(streak, 'Your {n}-day streak ends tonight', 'Your {n}-day streak ends tonight'), body: tr('One game or one daily challenge keeps it going.'), tag: 'jc-streak' });
     log.streak = today;
   }

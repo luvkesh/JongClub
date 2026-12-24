@@ -6,7 +6,7 @@ import { narrator } from '../../audio/voice';
 import { getProfile } from '../../engine/rules';
 import { ACHIEVEMENTS, applyMatch, levelOf, ordinal, saveProfile, type MatchSummary } from '../../progression/profile';
 import { LESSONS } from '../academy';
-import { dailyOnFinish, rankedFieldFromTag, tournamentOnFinish } from '../compete';
+import { clearRankedOpen, dailyOnFinish, rankedFieldFromTag, tournamentOnFinish } from '../compete';
 import { seasonOnGame } from '../../progression/season';
 import { clear, copyWithNote, fmt, h } from '../dom';
 import { profileFor, saveReplay, type ReplayRecord } from '../../net/replay';
@@ -42,6 +42,7 @@ export function showResults(app: App, summary: MatchSummary, standings: { name: 
   const tag = app.curTag;
   const me = replay.me;
   const ratings = rankedFieldFromTag(tag);
+  if (ratings) clearRankedOpen();
   if (ratings && summary.ranked) {
     // Opponents sit in seats 1..3 in the order the tag lists them.
     const placeOf = (score: number, seat: number) => standings.filter((o) => o.seat !== seat && o.score >= score).length + 1;

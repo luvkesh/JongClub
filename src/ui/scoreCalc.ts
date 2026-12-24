@@ -61,7 +61,10 @@ export class ScoreCalc {
   toggle(force?: boolean) {
     const show = force ?? this.panel.hidden;
     if (show && !this.built) this.build();
+    // Closed from inside (Escape, its Close button): focus goes back to the button that opens it, not the page.
+    const had = !show && this.panel.contains(document.activeElement);
     this.panel.hidden = !show;
+    if (had) this.button.focus({ preventScroll: true });
     this.button.setAttribute('aria-expanded', String(show));
     this.button.classList.toggle('on', show);
     if (show) {
@@ -127,7 +130,8 @@ export class ScoreCalc {
   private palette(): [number, number][] {
     const p = this.state().game.profile;
     const out = new Map<number, number>();
-    for (const k of p.tileKinds) if (k < KIND_COUNT) out.set(k, p.copiesPerKind);
+    // Bonus kinds (Wuhan's Red Dragons) are set aside when drawn: never a hand tile.
+    for (const k of p.tileKinds) if (k < KIND_COUNT && !p.bonusKinds?.includes(k)) out.set(k, p.copiesPerKind);
     // Flowers are hand tiles on a card (American) or as jokers; elsewhere they go aside.
     if (p.card || p.flowersWild) for (let f = 0; f < FLOWER_COUNT; f++) out.set(FLOWER_BASE + f, 1);
     if (p.jokers) out.set(JOKER_KIND, p.jokers);

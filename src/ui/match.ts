@@ -29,7 +29,7 @@ import { eastRoll, openingRules, type EastRound } from '../engine/opening';
 import { runOpening } from './opening';
 import { VARIATIONS, getProfile, withHouseRules } from '../engine/rules';
 import { allHouseRules, partnerOf, teamTotals } from '../engine/rules/tableOptions';
-import { CARD, CARD_KEY, progress } from '../engine/rules/american';
+import { CARD, CARD_KEY, missingByHand } from '../engine/rules/american';
 import { classicProfile } from '../engine/rules/classic';
 import type { ClaimOption, ClaimResponse, GameEvent, HandResult } from '../engine/state';
 import type { Payment } from '../engine/rules/types';
@@ -64,16 +64,17 @@ import { showCheatSheet, usesDubaiCard } from './cheatSheet';
 import { ScoringGuide } from './scoringGuide';
 import { CALC_ICON, ScoreCalc } from './scoreCalc';
 import { handNow, onShow } from '../ai/handScore';
-import { handNowView, lineName, onShowView } from './handScoreView';
+import { endLines, handNowView, lineName, onShowView } from './handScoreView';
 import { fillEtiquetteBar, showSignal } from './etiquette';
 import { TeaService } from './tea';
 import { diceForVariation } from '../render/sideTables';
-import { andList, listSep, shownName, tr, trn } from '../i18n';
+import { andList, listSep, scoreNote, shownName, tr, trn } from '../i18n';
 import { tileLabel } from '../i18n/tiles';
-import { cardGrip, consoleWidth, dockButton, hudMode, moreSheet, restoreCard, type GridItem, type HudMode } from './matchControls';
+import { cardGrip, consoleWidth, dockButton, hudMode, moreSheet, restoreCard, tableKeyGate, type GridItem, type HudMode } from './matchControls';
 import { applyVolumes, setTableMuted, type MusicSettings } from './musicToggle';
 import { AFTER_DRAW_GUARD_MS, tapGuard } from './tapGuard';
 import { fullscreenLook, fullscreenOffered, toggleFullscreen, fullscreenButton } from './fullscreen';
+import { wireSheetFocus } from './sheetFocus';
 import './matchControls.css';
 
 /** A seat plate's portrait: the 3D figure's head and shoulders, or the flat bust where WebGL is unavailable. */
@@ -253,6 +254,7 @@ export class MatchController {
     last: HTMLElement;
     waits: HTMLElement;
     win: HTMLElement;
+    say: HTMLElement;
   };
   /** The containers the controls move between as the screen changes shape (arrange()). */
   private ctl!: {
@@ -442,6 +444,8 @@ export class MatchController {
       last: h('div', { class: 'last-discard', hidden: true, 'aria-live': 'polite' }),
       waits: h('div', { class: 'waits', hidden: true }),
       win: h('div', { class: 'win-banner', hidden: true, 'aria-live': 'polite' }),
+      // Screen readers: your turn, a claim to answer, the tile you picked (the same lines Mei's prompts use).
+      say: h('div', { class: 'sr-say', role: 'status', 'aria-live': 'polite' }),
     };
     this.els = els;
     this.pushLayout();
@@ -486,6 +490,8 @@ export class MatchController {
     this.calc.onOpen = () => (this.guide.toggle(false), requestAnimationFrame(() => this.fitPanels()));
     // Escape closes the card and the leave question (never a hand result, which moves the game on).
     els.sheet.addEventListener('keydown', (e) => e.key === 'Escape' && (els.sheet.hidden = true));
+    // Keyboard: focus moves into a sheet when it opens, Tab stays in it, and goes back when it closes.
+    wireSheetFocus(els.sheet, () => this.ctl?.more ?? null);
     const reactBar = h('div', { class: 'reactions', hidden: true });
     // Reactions plus preset table phrases (src/ui/etiquette.ts); never free text.
     fillEtiquetteBar(reactBar, (code) => (this.sendReaction(code), (reactBar.hidden = true)));
@@ -543,6 +549,7 @@ export class MatchController {
       // JongBot lives in the bottom stack so on phones it sits above your tiles, never over the table.
       bottom,
       els.toast,
+      els.say,
       els.win,
       els.overlay,
       els.sheet,
@@ -565,6 +572,17 @@ export class MatchController {
         if ((e.target as HTMLElement).closest('.bubble, .float-emoji')) return;
         if (el.querySelector('.seat-river.with-score')) el.querySelector('.seat-river')!.remove();
         else this.showRiver(seat, el, true);
+      });
+      // Keyboard: Tab to a plate shows the discards as hover does; Enter or Space adds the score, like a tap.
+      el.tabIndex = 0;
+      el.setAttribute('role', 'button');
+      el.addEventListener('focus', () => !el.querySelector('.seat-river') && this.showRiver(seat, el));
+      el.addEventListener('blur', () => el.querySelector('.seat-river')?.remove());
+      el.addEventListener('keydown', (e) => {
+        if (e.target !== el || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        el.click();
       });
     });
     // Hovering a tile on the table names it; add how many are still unseen and whose discard it is.
@@ -618,10 +636,12 @@ export class MatchController {
           c.dockBar.remove();
         }
       }
-      restoreCard(e.bot, `bot.${mode}`);
-      if (this.opts.coach) restoreCard(this.opts.coach.el, `coach.${mode}`);
-      if (!first) this.renderHint(this.lastHint);
     }
+    // A moved card is kept in pixels: after any resize (Split View, a turned tablet in the same layout)
+    // place it again from its saved share of the window, so it can't be left off the screen.
+    restoreCard(e.bot, `bot.${mode}`);
+    if (this.opts.coach) restoreCard(this.opts.coach.el, `coach.${mode}`);
+    if (changed && !first) this.renderHint(this.lastHint);
     // The table narrows to make room for the console.
     const body = document.body;
     body.classList.toggle('with-console', mode === 'console');
@@ -717,8 +737,11 @@ export class MatchController {
       return;
     }
     const close = () => {
+      // Closed from the keyboard (Escape, its Close button): focus goes back to the More button, not the page.
+      const had = wrap.contains(document.activeElement);
       wrap.remove();
       btn.setAttribute('aria-expanded', 'false');
+      if (had && btn.isConnected) btn.focus({ preventScroll: true });
     };
     const touch = matchMedia('(pointer: coarse)').matches;
     const kit = this.kit();
@@ -879,18 +902,21 @@ export class MatchController {
     if (this.aborted) return window.removeEventListener('keydown', this.onKey);
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const tgt = e.target as HTMLElement | null;
-    if (tgt && (tgt.closest('input, select, textarea, [contenteditable]') || (tgt.closest('button') && (e.key === 'Enter' || e.key === ' ')))) return;
+    if (e.defaultPrevented) return;
+    if (tgt && (tgt.closest('input, select, textarea, [contenteditable]') || (tgt.closest('button, [role="button"]') && (e.key === 'Enter' || e.key === ' ')))) return;
     const modal = document.getElementById('modal');
-    if (modal && !modal.hidden) return;
-    if (this.callWarn) return;
     const o = this.els.sheet;
-    if (e.key === '?') {
+    // The More options grid open over the table holds the keys too: no move is played behind it (its clock is stopped).
+    const gate = tableKeyGate(e.key, { modal: !!modal && !modal.hidden, callWarn: !!this.callWarn, more: !!this.root.querySelector('.more-wrap'), sheet: !o.hidden, overlay: !this.els.overlay.hidden });
+    if (gate === 'keys') {
       e.preventDefault();
       if (!o.hidden && o.querySelector('.keys-sheet')) o.hidden = true;
       else if (o.hidden) this.showShortcuts();
       return;
     }
-    if (!o.hidden || !this.els.overlay.hidden) return;
+    // Escape closes the card even when the focus has moved off it (the hand summary takes the focus as it opens).
+    if (gate === 'close') o.hidden = true;
+    if (gate !== 'play') return;
     const k = e.key.toLowerCase();
     // D (or Space) takes your tile from the wall.
     if (this.releaseDraw && (k === 'd' || k === ' ' || k === 'enter')) {
@@ -1130,6 +1156,7 @@ export class MatchController {
    */
   private speak(line: Spoken) {
     const text = line.text;
+    if (!this.spectator) this.announce(text);
     if (!narrator.speakAll || this.spectator || !text) return;
     const now = Date.now();
     if (text === this.spoken.text && now - this.spoken.at < 4000) return;
@@ -1138,6 +1165,15 @@ export class MatchController {
     window.clearTimeout(this.spoken.timer);
     // Mei's own recorded pieces (tile names, short lines), never a stand-in voice.
     this.spoken.timer = window.setTimeout(() => !this.aborted && narrator.autoParts(line.parts, text), 650);
+  }
+
+  /** Put a line in the screen-reader status region (read out politely; nothing shows). */
+  private announce(text: string) {
+    const el = this.els?.say;
+    if (!el || !text) return;
+    // The same line twice in a row (two turns running) must still be read: clear, then set on the next frame.
+    el.textContent = '';
+    requestAnimationFrame(() => (el.textContent = text));
   }
 
   /** A prompt with JongBot's advice added when hints are on. */
@@ -1234,13 +1270,14 @@ export class MatchController {
     const o = this.els.sheet;
     clear(o).hidden = false;
     const pl = this.game.players[this.me];
-    const near = new Map(progress(pl.hand, pl.melds, 40).map((p) => [p.instance.hand.id, p.missing] as const));
+    // The closest reading of each hand (a Map built from every reading would keep the farthest).
+    const near = missingByHand(pl.hand, pl.melds);
     const list = h('div', { class: 'card-list' });
     let section = '';
     for (const hand of CARD) {
       if (hand.section !== section) {
         section = hand.section;
-        list.append(h('h4', { class: 'card-section' }, section));
+        list.append(h('h4', { class: 'card-section' }, tr(section)));
       }
       const pattern = h('span', { class: 'card-pattern' });
       for (const tok of hand.pattern.split(' ')) {
@@ -1266,7 +1303,7 @@ export class MatchController {
         h('h3', {}, tr('Hands you can win with')),
         h('p', { class: 'muted small' }, tr('This is JongClub’s own card in the American style, not the National Mah Jongg League card.')),
         list,
-        h('ul', { class: 'card-key' }, ...CARD_KEY.map((k) => h('li', {}, k))),
+        h('ul', { class: 'card-key' }, ...CARD_KEY.map((k) => h('li', {}, tr(k)))),
         h('div', { class: 'btn-row' }, h('button', { class: 'btn primary', onclick: () => (o.hidden = true) }, tr('Back to the table'))),
       ),
     );
@@ -1402,7 +1439,7 @@ export class MatchController {
     this.table.setPurses(g.players.map((p) => p.score), g.profile.startingScore);
     this.els.round.textContent = rl.round;
     this.els.hand.textContent = g.profile.rounds.maxHands === 1 ? tr('Single hand') : rl.hand;
-    this.els.wall.textContent = tr('{n} tiles left', { n: g.liveRemaining });
+    this.els.wall.textContent = trn(g.liveRemaining, '{n} tile left', '{n} tiles left');
     const extra = clear(this.els.extra);
     if (g.profile.doraFromIndicator && g.state.doraRevealed) {
       const dora = h('span', { class: 'dora', title: tr('Dora: each one in your winning hand adds 1 han. The indicator tile in the dead wall points to the next tile in order.') }, tr('Dora'));
@@ -1416,7 +1453,7 @@ export class MatchController {
       extra.append(wild);
     }
     if (g.profile.riichi?.cost) extra.append(h('span', { class: 'sticks' }, tr('Riichi sticks {n} · Honba {honba}', { n: g.state.riichiPot / g.profile.riichi.cost, honba: g.state.round.repeat })));
-    else if (g.state.riichiPot) extra.append(h('span', { class: 'sticks', title: g.profile.buyFromLeft ? tr('Buy money and drawn-hand stakes wait here. The next winner collects them.') : tr('Put in the bank at drawn hands. The next winner collects it.') }, `${g.state.goulash || g.profile.goulashPot ? tr('Goulash pot') : tr('Bank')} ${fmt(g.state.riichiPot)}`));
+    else if (g.state.riichiPot) extra.append(h('span', { class: 'sticks', title: g.profile.buyFromLeft || g.baseProfile.id === 'india' ? tr('Buy money and drawn-hand stakes wait here. The next winner collects them.') : tr('Put in the bank at drawn hands. The next winner collects it.') }, `${g.state.goulash || g.profile.goulashPot ? tr('Goulash pot') : tr('Bank')} ${fmt(g.state.riichiPot)}`));
     if (g.state.goulash)
       extra.append(
         g.profile.card
@@ -1442,7 +1479,7 @@ export class MatchController {
     if (card) extra.append(h('button', { class: 'goulash-pill round-pill card-pill', title: tr(card.how), onclick: () => this.showSmallCard(card) }, tr('Your card: {name}', { name: tr(card.name) })));
     // India Rules North round: the Big Card East chose for everyone.
     const big = g.profile.big;
-    if (big) extra.append(h('button', { class: 'goulash-pill round-pill card-pill', title: big.how, onclick: () => this.showBigCard(big) }, tr('Big Card: {name}', { name: tr(big.name) })));
+    if (big) extra.append(h('button', { class: 'goulash-pill round-pill card-pill', title: tr(big.how), onclick: () => this.showBigCard(big) }, tr('Big Card: {name}', { name: tr(big.name) })));
     if (g.state.instant?.length && !this.spectator) {
       const net = netOf(g.state.instant, this.me);
       extra.append(h('span', { class: 'instant-pill', title: tr('Paid on the spot this hand (animal bites, kong money). Settled with the hand.') }, tr('On the spot {n}', { n: `${net > 0 ? '+' : net < 0 ? '−' : ''}${fmt(Math.abs(net))}` })));
@@ -1475,7 +1512,7 @@ export class MatchController {
         h(
           'div',
           { class: 'seat-info' },
-          h('div', { class: 'seat-name' }, h('span', { class: 'seat-nm' }, shownName(p.name)), g.teamOf(s) !== null && s !== this.you ? h('span', { class: `team-pill team-${g.teamOf(s)}`, title: g.sameTeam(s, this.you) ? tr('Team play: you and {name} score together', { name: p.name }) : tr('Team play: the other team') }, g.sameTeam(s, this.you) ? tr('Partner') : tr('Rival')) : null, s === g.dealer && eastKnown ? h('span', { class: 'dealer', title: tr('Dealer: this player starts the hand and makes the first discard') }, tr('Dealer')) : null, p.riichi ? h('span', { class: 'riichi-pill' }, callWord(g.profile.callNames.riichi ?? 'Riichi')) : null, p.flowers.length && !preDeal ? h('span', { class: 'flower-pill', title: g.profile.flowersHidden && s !== this.me && g.state.phase.kind !== 'handOver' ? tr('Face down until Mahjong') : p.flowers.map((f) => tileLabel(f.kind)).join(', ') }, `✿ ${p.flowers.length}`) : null),
+          h('div', { class: 'seat-name' }, h('span', { class: 'seat-nm' }, shownName(p.name)), g.teamOf(s) !== null && s !== this.you ? h('span', { class: `team-pill team-${g.teamOf(s)}`, title: g.sameTeam(s, this.you) ? tr('Team play: you and {name} score together', { name: p.name }) : tr('Team play: the other team') }, g.sameTeam(s, this.you) ? tr('Partner') : tr('Rival')) : null, s === g.dealer && eastKnown ? h('span', { class: 'dealer', title: tr('Dealer: this player starts the hand and makes the first discard') }, tr('Dealer')) : null, p.riichi ? h('span', { class: 'riichi-pill' }, callWord(g.profile.callNames.riichi ?? 'Riichi')) : null, p.flowers.length && !preDeal ? h('span', { class: 'flower-pill', title: g.profile.flowersHidden && s !== this.me && g.state.phase.kind !== 'handOver' && p.melds.filter((m) => !m.concealed).length < 3 ? tr('Face down until Mahjong') : p.flowers.map((f) => tileLabel(f.kind)).join(', ') }, `✿ ${p.flowers.length}`) : null),
           h('div', { class: 'seat-sub' }, h('span', { class: 'wind', title: { E: tr('East seat'), S: tr('South seat'), W: tr('West seat'), N: tr('North seat') }[wind] }, wind), this.seats[s].kind === 'ai' ? PERSONALITIES[ai.personality].label : s === this.you ? tr('You') : tr('Club member')),
           reads.has(s) ? h('div', { class: 'seat-pp', title: reads.get(s)!.line }, h('span', { class: 'seat-pp-tag' }, reads.get(s)!.tag ?? tr('Likely')), h('span', { class: 'seat-pp-name' }, planName(reads.get(s)!.name))) : null,
         ),
@@ -1943,10 +1980,12 @@ export class MatchController {
       // Never pull the tiles out from under a drag; it redraws when it ends.
       return;
     }
+    // A tile picked from the keyboard keeps focus through the redraw (else the next Tab starts over at the page top).
+    const had = this.els.tray.contains(document.activeElement) ? (document.activeElement as HTMLElement).dataset.id : undefined;
     const tray = clear(this.els.tray);
     this.trayCompact = this.table.tray;
     // Watchers never see a player's concealed tiles.
-    if (!this.table.tray || this.spectator) return;
+    if (!this.table.tray || this.spectator) return void (this.drag = null);
     const g = this.game;
     const ph = g.state.phase;
     const drawnId = ph.kind === 'turn' && ph.drawn && ph.seat === this.me ? ph.drawn.id : -1;
@@ -1961,7 +2000,7 @@ export class MatchController {
       if (slot.set >= 0) b.classList.add('in-set');
       if (t.id === drawnId) {
         b.classList.add('drawn');
-        b.append(h('span', { class: 'new-mark', 'aria-hidden': 'true' }, 'new'));
+        b.append(h('span', { class: 'new-mark', 'aria-hidden': 'true' }, tr('new')));
       }
       if (t.id === this.table.selectedId || this.table.selectedIds.has(t.id)) b.classList.add('selected');
       if (this.table.hintKind === t.kind) b.classList.add('hint');
@@ -1988,6 +2027,13 @@ export class MatchController {
     const bonus = performance.now() < this.trayHold ? [] : g.players[this.me].flowers;
     if (bonus.length) extras.append(h('div', { class: 'tray-bonus', title: bonus.map((f) => tileLabel(f.kind)).join(', ') }, h('span', {}, tr('Set aside')), ...bonus.map((f) => tileImg(f.kind, 'mini', this.settings.labels))));
     if (extras.childElementCount) tray.append(extras);
+    // A finger already down on a tile (not yet dragging) follows that tile's new button, or lets go if it left the hand.
+    if (this.drag) {
+      const el = tray.querySelector<HTMLElement>(`.tray-tile[data-id="${this.drag.id}"]`);
+      if (el) this.drag.el = el;
+      else this.drag = null;
+    }
+    if (had !== undefined) tray.querySelector<HTMLElement>(`.tray-tile[data-id="${had}"]`)?.focus({ preventScroll: true });
     this.wireTrayDrag(tray);
   }
 
@@ -2735,7 +2781,8 @@ export class MatchController {
       setup(done);
       if (!this.catchingUp()) haptic(kind);
       if (limit > 0 && !this.catchingUp()) {
-        cd = new Countdown(limit * 1000, performance.now());
+        // Solo tables: one step counts at most a second (a device asleep with the page shown).
+        cd = new Countdown(limit * 1000, performance.now(), this.opts.link ? Infinity : 1000);
         ring.hidden = idle && limit > AWAY_WARN_S;
         ring.dataset.kind = kind;
         const n = Math.ceil(limit);
@@ -2894,6 +2941,7 @@ export class MatchController {
         this.releaseDraw = () => done();
         const bar = clear(this.els.actions);
         this.coach?.drawPrompt();
+        if (!this.spectator) this.announce(`${tr('Your turn')} · ${tr('Draw a tile')} (D)`);
         bar.append(h('button', { class: 'btn primary glow draw-btn', 'aria-keyshortcuts': 'D', title: tr('Take the next tile from the wall (D)'), onclick: () => done(), html: icon('draw') }, tr('Draw a tile')));
         // Clicking the wall draws too.
         this.table.onTileClick = () => done();
@@ -2907,6 +2955,8 @@ export class MatchController {
     this.drawSpent = limit > 0 ? this.waitSpentMs / 1000 : 0;
     this.releaseDraw = null;
     this.heldDraw = -1;
+    // The wall stops drawing on a click (a table left during the draw kept this handler on the shared table).
+    this.table.onTileClick = undefined;
     clear(this.els.actions);
     this.barGuard.arm(AFTER_DRAW_GUARD_MS);
     if (!this.aborted) sound.play('draw');
@@ -3001,6 +3051,7 @@ export class MatchController {
           discardBtn.disabled = false;
           discardBtn.className = 'btn';
           clear(discardBtn).append(riichiMode ? tr('{call}: discard {tile}', { call: tr(names.riichi ?? 'Riichi'), tile: tileLabel(tile.kind) }) : tr('Discard {tile}', { tile: tileLabel(tile.kind) }));
+          this.announce(discardBtn.textContent ?? '');
           discardBtn.onclick = () => done({ kind: 'discard', id, riichi: riichiMode });
           this.resync();
         };
@@ -3678,7 +3729,7 @@ export class MatchController {
       const wm = r.revealedMelds ?? [];
       card.append(winHandSection({ hand: wh, melds: wm, flowers: g.players[winner].flowers, winTileId: r.winTile?.id, labels: this.settings.labels, red: (id) => isRed(g.state, id), passports: g.profile.passportView?.(wh, wm), winFrom: this.winFrom(r) }));
       const items = h('ul', { class: 'score-items' });
-      for (const it of s.items) items.append(h('li', {}, h('span', {}, lineName(it.name), it.note ? h('em', {}, ` ${tr(it.note)}`) : ''), h('span', { class: 'num' }, it.value ? `${fmt(it.value)} ${tr(s.unit)}` : '')));
+      for (const it of s.items) items.append(h('li', {}, h('span', {}, lineName(it.name), it.note ? h('em', {}, ` ${scoreNote(it.note)}`) : ''), h('span', { class: 'num' }, it.value ? `${fmt(it.value)} ${tr(s.unit)}` : '')));
       const summary = totalLabel(s);
       card.append(items, h('div', { class: 'score-total' }, h('span', {}, summary), h('strong', {}, tr('{n} pts', { n: fmt(s.points) }))));
       // Multiple winners: each other winner's hand and score, under the first.
@@ -3687,7 +3738,7 @@ export class MatchController {
         card.append(h('h3', { class: 'co-win-head' }, c.seat === this.me ? tr('You win the hand too') : tr('{name} wins the hand too', { name: g.players[c.seat].name })));
         card.append(winHandSection({ hand: c.revealedHand, melds: c.revealedMelds, flowers: g.players[c.seat].flowers, winTileId: r.winTile?.id, labels: this.settings.labels, red: (id) => isRed(g.state, id), passports: g.profile.passportView?.(c.revealedHand, c.revealedMelds), winFrom: this.winFrom(r) }));
         const citems = h('ul', { class: 'score-items' });
-        for (const it of cs.items) citems.append(h('li', {}, h('span', {}, lineName(it.name), it.note ? h('em', {}, ` ${tr(it.note)}`) : ''), h('span', { class: 'num' }, it.value ? `${fmt(it.value)} ${tr(cs.unit)}` : '')));
+        for (const it of cs.items) citems.append(h('li', {}, h('span', {}, lineName(it.name), it.note ? h('em', {}, ` ${scoreNote(it.note)}`) : ''), h('span', { class: 'num' }, it.value ? `${fmt(it.value)} ${tr(cs.unit)}` : '')));
         const csum = totalLabel(cs);
         card.append(citems, h('div', { class: 'score-total' }, h('span', {}, csum), h('strong', {}, tr('{n} pts', { n: fmt(cs.points) }))));
       }
@@ -3704,8 +3755,14 @@ export class MatchController {
         const ready = g.players.filter((_, i) => r.tenpai![i]).map((p, _i) => (p.seat === this.me ? tr('you') : shownName(p.name)));
         card.append(h('p', { class: 'muted' }, ready.length ? tr('The wall ran out. Ready (tenpai): {names}. Players who weren’t ready pay {n} points in total to those who were.', { names: andList(ready), n: g.profile.players === 3 ? '2,000' : '3,000' }) : tr('The wall ran out and nobody was ready. No points change hands.')));
       } else if (g.profile.drawPot) card.append(h('p', { class: 'muted' }, tr('The live wall ran out before anyone completed a hand. Everyone puts {n} in the bank for the next winner.', { n: fmt(g.profile.drawPot) })));
+      // India Rules: flowers and seasons are paid even at a drawn game.
+      else if (r.payments.some((p) => p.reason)) card.append(h('p', { class: 'muted' }, tr('The live wall ran out before anyone completed a hand. Only flowers and seasons are paid.')));
       else card.append(h('p', { class: 'muted' }, tr('The live wall ran out before anyone completed a hand. No points change hands.')));
+      // India Rules (book p. 16): a drawn last game with money in the bank is played again, once.
+      if (!over && g.willPlayExtraGame()) card.append(h('p', { class: 'muted' }, tr('The last game was drawn with {n} in the bank: East keeps the deal for one extra game, and its winner collects the bank.', { n: fmt(g.state.riichiPot) })));
     }
+    // Money still in the bank when the match ends goes to first place.
+    if (over && g.state.riichiPot > 0 && !g.profile.riichi?.cost) card.append(h('p', { class: 'muted' }, tr('The match is over: the {n} still in the bank goes to first place.', { n: fmt(g.state.riichiPot) })));
     // India Rules East round: which passport you were closest to, and the discard that let it slip (passportReview.ts).
     if (isPassportRound(g) && !this.spectator && this.handStart && this.handLog.some((a) => a.t === 'd' && a.s === this.me)) {
       const { hand, ...at } = this.handStart;
@@ -3715,9 +3772,9 @@ export class MatchController {
     const lines = instantLines(g, r);
     const nameOf = (s: number) => (s === this.me ? tr('You') : g.players[s].name);
     const signed = (d: number) => (d > 0 ? `+${fmt(d)}` : d < 0 ? `−${fmt(-d)}` : '0');
-    if (lines.length) {
+    const payList = (rows: InstantLine[]) => {
       const list = h('ul', { class: 'instant-items' });
-      for (const l of lines) {
+      for (const l of rows) {
         const total = l.pays.reduce((a, p) => a + p.amount, 0);
         const payers = [...new Set(l.pays.map((p) => p.from))];
         const each = l.pays.every((p) => p.amount === l.pays[0].amount) ? l.pays[0].amount : 0;
@@ -3731,8 +3788,13 @@ export class MatchController {
           ),
         );
       }
-      card.append(h('h4', { class: 'instant-head' }, tr('Paid on the spot')), list);
-    }
+      return list;
+    };
+    if (lines.length) card.append(h('h4', { class: 'instant-head' }, tr('Paid on the spot')), payList(lines));
+    // India Rules: what the end of the hand pays besides the win (flowers and seasons, the West round's
+    // penalty and the losers' counts), each with its reason; otherwise only the totals below show it.
+    const ends = endLines(r);
+    if (ends.length) card.append(h('h4', { class: 'instant-head' }, tr('Paid at the end of the hand')), payList(ends));
     const deltas = h('div', { class: 'deltas' });
     // The dealer often pays more than the others (Taiwanese dealer tai, East pays double): name that part,
     // measured against what another player who neither won nor discarded paid the same winner.

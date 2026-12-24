@@ -8,12 +8,12 @@ import { narrator } from '../audio/voice';
 import { callers } from '../audio/callers';
 import { getProfile } from '../engine/rules';
 import { classicProfile } from '../engine/rules/classic';
-import { forfeitRanked, loadProfile, saveProfile, type Profile } from '../progression/profile';
+import { forfeitRanked, loadProfile, saveProfile, watchProfile, type Profile } from '../progression/profile';
 import { TableRenderer } from '../render/table3d';
 import { LESSONS } from './academy';
 import { TutorialCoach } from './coach';
 import { atelierScreen, collectionScreen } from './screens/collection';
-import { resetFourWinds, dailyOnHand, dailyScreen, rankedFieldFromTag, tournamentOnFinish, tournamentsScreen } from './compete';
+import { clearRankedOpen, noteRankedOpen, resetFourWinds, dailyOnHand, dailyScreen, rankedFieldFromTag, settleRankedLeft, tournamentOnFinish, tournamentsScreen } from './compete';
 import type { AppCtx, Screen } from './ctx';
 import { passportScreen } from './social';
 import { profileScreen } from './screens/profile';
@@ -23,7 +23,7 @@ import { ambience } from '../audio/ambience';
 import { DEFAULT_AVATAR, HAIR_COLORS, SKIN_TONES, VARIATION_TABLE, tileSetStyle, type AvatarSpec } from '../cosmetics/catalog';
 import { withBotAccessories } from '../cosmetics/avatar';
 import { castLook } from '../cosmetics/cast';
-import { clear, h } from './dom';
+import { clear, h, wireGroupArrows } from './dom';
 import { MatchController, type MatchOptions, type TableConfig } from './match';
 import { renameMe, type ReplayRecord } from '../net/replay';
 import { Club, tableBeforeReload, type TableSession, type Who } from '../net/session';
@@ -31,6 +31,7 @@ import { joinTable, tableFromLink, type LiveHost } from './live';
 import { takeClubInvite } from '../club/privateClubs';
 import { ReplayViewer } from './replay';
 import { versionsScreen } from './versions';
+import { dropStaleViewControls } from './viewControls';
 import { CoachMode, withCoachMode } from './coachMode';
 import { brandSvg, brandWordmark } from '../brand';
 import { phoneNav, tabOf, type PhoneNav } from './tabbar';
@@ -53,6 +54,7 @@ import { asksForMini, miniFromLink, miniHash } from '../minigames/deepLink';
 import { storeScreen } from './screens/store';
 import { pointsPill } from './economySheets';
 import type { MiniApp } from '../minigames/play';
+import { scrollMotion } from '../render/tileAccess';
 
 
 /** The top strip. The six main tabs match the phone tab bar (tabbar.ts); the `extra` four show only
@@ -121,6 +123,7 @@ export class App {
     this.modal = h('div', { id: 'modal', hidden: true, role: 'dialog', 'aria-modal': 'true' });
     root.append(stage, this.shell, this.hud, this.modal);
     this.wireModal();
+    wireGroupArrows();
 
     try {
       this.table = new TableRenderer(stage, this.settings.labels);
@@ -202,6 +205,13 @@ export class App {
       saveProfile(this.profile);
       if ((this.screen === 'profile' || this.screen === 'club') && !this.match && this.modal.hidden) this.go(this.screen);
     });
+
+    // A ranked game left by reloading or closing the page counts as leaving it.
+    settleRankedLeft(this.profile);
+
+    // Another tab saved the profile: take its copy, or this tab's next save would undo it.
+    // (The screen is not redrawn under the player: the new numbers show on the next screen.)
+    watchProfile(this.profile, () => this.applyLoadout());
 
     // Signing in from a "Save your progress?" offer: load that account's profile in place.
     window.addEventListener(ACCOUNT_EVENT, async () => {
@@ -332,7 +342,7 @@ export class App {
         // Both edges of a scrolling strip fade out, so a tab under a fade counts as hidden.
         const nr = nav.getBoundingClientRect();
         const br = b.getBoundingClientRect();
-        if (nav.scrollWidth > nav.clientWidth && (br.left < nr.left + 48 || br.right > nr.right - 48)) nav.scrollTo({ left: nav.scrollLeft + br.left - nr.left - (nr.width - br.width) / 2, behavior: 'smooth' });
+        if (nav.scrollWidth > nav.clientWidth && (br.left < nr.left + 48 || br.right > nr.right - 48)) nav.scrollTo({ left: nav.scrollLeft + br.left - nr.left - (nr.width - br.width) / 2, behavior: scrollMotion() });
       }
     }
     this.phone.update(screen);
@@ -371,7 +381,7 @@ export class App {
     const el = document.getElementById(id);
     if (!el) return;
     const m = this.main;
-    m.scrollTo({ top: el.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop - 8, behavior: 'smooth' });
+    m.scrollTo({ top: el.getBoundingClientRect().top - m.getBoundingClientRect().top + m.scrollTop - 8, behavior: scrollMotion() });
   }
 
   // ------------------------------------------------------------ learn
@@ -452,6 +462,7 @@ export class App {
     this.lastOpts = opts.link ? {} : { ...opts, seed: undefined };
     opts = withCoachMode(cfg, opts);
     this.curTag = opts.tag;
+    if (opts.tag?.startsWith('ranked:')) noteRankedOpen(opts.tag, cfg.variation);
     if (opts.tag === 'daily:fourWinds') resetFourWinds();
     this.shell.hidden = true;
     this.hud.hidden = false;
@@ -480,8 +491,10 @@ export class App {
     // Leaving a ranked or tournament game early counts as finishing last there.
     const m = this.match;
     if (m && !m.spectator) {
-      if (this.curTag?.startsWith('ranked:')) forfeitRanked(this.profile, this.lastConfig.variation, rankedFieldFromTag(this.curTag) ?? undefined);
-      else if (this.curTag === 'tournament') {
+      if (this.curTag?.startsWith('ranked:')) {
+        forfeitRanked(this.profile, this.lastConfig.variation, rankedFieldFromTag(this.curTag) ?? undefined);
+        clearRankedOpen();
+      } else if (this.curTag === 'tournament') {
         const scores = m.game.players.map((p) => p.score);
         const low = Math.min(...scores.filter((_, i) => i !== m.me));
         tournamentOnFinish(this.ctx(), scores.map((score, seat) => ({ seat, score: seat === m.me ? Math.min(score, low - 1) : score })), () => this.screen === 'tournaments' && !this.match && this.go('tournaments'));
@@ -497,6 +510,8 @@ export class App {
     this.match = null;
     this.hud.hidden = true;
     clear(this.hud);
+    // The left table's view controls let go of the table (they hold its whole HUD).
+    dropStaleViewControls();
     this.shell.hidden = false;
     this.table.idle();
     // A table opened from Learn (a lesson's practice, a guided game, the passport practice table) leads back to Learn.
@@ -529,6 +544,8 @@ export class App {
     this.match = null;
     this.hud.hidden = true;
     clear(this.hud);
+    // The left table's view controls let go of the table (they hold its whole HUD).
+    dropStaleViewControls();
     this.shell.hidden = false;
     this.table.idle();
   }

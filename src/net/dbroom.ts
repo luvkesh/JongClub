@@ -134,7 +134,7 @@ export class DbNamedRoom implements NamedRoom {
     for (const d of s.docs) {
       if (d.id === TAB || !d.exists) continue;
       const body = d.data() ?? {};
-      const at = Number(body.at) || 0;
+      const at = (typeof body.at === 'number' ? body.at : 0) || 0;
       if (at && now - at > ANCIENT) {
         void this.db.doc(`rooms/${this.name}/peers/${d.id}`).delete().catch(() => {});
         continue;

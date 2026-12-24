@@ -145,7 +145,8 @@ describe('Zung Jung', () => {
     // Read as two runs twice (60) + all sequences 5 + pure one-suit 80 + concealed 5, which beats seven pairs.
     expect(best(p, '11m 22m 33m 44m 55m 66m 77m', '7m')!.points).toBe(150);
     expect(best(p, '11m 22m 55m 66m 99m EE NN', 'N')!.points).toBe(30 + 40);
-    expect(best(p, 'EEE SSS WWW NNN RdRd', 'Rd')!.points).toBe(320);
+    // A listed limit hand scores its one highest pattern at its listed value (ZJ v3.3): Big Four Winds is 400.
+    expect(best(p, 'EEE SSS WWW NNN RdRd', 'Rd')!.points).toBe(400);
   });
 });
 

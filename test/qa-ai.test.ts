@@ -102,7 +102,8 @@ describe('hand-score card vs settlement', () => {
 
   it('collectFor still uses a non-dealer discarder at an ordinary table', () => {
     const { g } = onClaim({ variation: 'hongkong', hand: '123m 456m 789p RdRdRd 5s', tile: '5s' });
-    const ev = g.evaluateWin(0, parseKinds('5s')[0], false, true)!;
+    // The dealer (seat 3) threw it: pass the discarder, as the table does (Hong Kong scores East's first discard as the earthly hand).
+    const ev = g.evaluateWin(0, parseKinds('5s')[0], false, true, false, { discarder: 3 })!;
     expect(collectFor(g, 0, ev.score, false)).toBe(settleRon(g).delta);
   });
 });

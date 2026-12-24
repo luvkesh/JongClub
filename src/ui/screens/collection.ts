@@ -12,6 +12,7 @@ import { glyph } from '../glyphs';
 import { viewItem } from '../itemView';
 import { tr } from '../../i18n';
 import './collection.css';
+import { scrollMotion } from '../../render/tileAccess';
 
 type Mode = 'collection' | 'atelier';
 type Show = 'all' | 'owned' | 'missing' | 'afford';
@@ -85,7 +86,7 @@ function page(ctx: AppCtx, mode: Mode) {
     ...CATS.map((c) => h('button', { class: c === st.cat ? 'on' : '', role: 'tab', 'aria-selected': String(c === st.cat), onclick: () => ((st.cat = c), go()) }, h('span', { class: 'cc-cat-ico', html: glyph(CAT_ICON[c]) }), CATEGORY_LABELS[c])),
   );
   // Arrows show only where there is more to see: none at the start on the left, none at the end on the right.
-  const nudge = (dir: 1 | -1) => strip.scrollBy({ left: strip.clientWidth * 0.7 * dir * (document.dir === 'rtl' ? -1 : 1), behavior: 'smooth' });
+  const nudge = (dir: 1 | -1) => strip.scrollBy({ left: strip.clientWidth * 0.7 * dir * (document.dir === 'rtl' ? -1 : 1), behavior: scrollMotion() });
   const less = h('button', { class: 'cc-cat-more cc-cat-less', 'aria-label': tr('Previous'), html: glyph('chevron'), onclick: () => nudge(-1) });
   const more = h('button', { class: 'cc-cat-more', 'aria-label': tr('More'), html: glyph('chevron'), onclick: () => nudge(1) });
   const edges = () => {
@@ -123,7 +124,9 @@ function page(ctx: AppCtx, mode: Mode) {
   const grid = h('div', { class: 'cc-grid' });
   const fill = () => {
     const q = st.q.trim().toLowerCase();
-    let items = CATALOG.filter((c) => c.category === st.cat && real(c) && (mode === 'collection' || c.price > 0 || !!c.earnedBy));
+    // The "none" choices are not things to collect, but Collection keeps them so an effect, accessory or frame can be taken off again.
+    const offCard = () => mode === 'collection' && !q && st.show !== 'missing';
+    let items = CATALOG.filter((c) => c.category === st.cat && (real(c) ? mode === 'collection' || c.price > 0 || !!c.earnedBy : offCard()));
     if (q) items = items.filter((c) => `${c.name} ${c.blurb}`.toLowerCase().includes(q));
     if (st.show === 'owned') items = items.filter((c) => owns(p, c));
     if (st.show === 'missing') items = items.filter((c) => !owns(p, c));

@@ -6,7 +6,7 @@ import { VARIATION_TABLE, byId, type AvatarSpec } from '../cosmetics/catalog';
 import { GAME_LENGTHS } from '../engine/rounds';
 import { VARIATIONS, variationTitle } from '../engine/rules';
 import type { RuleProfile } from '../engine/rules/types';
-import { isAnimal, isTypedJoker } from '../engine/tiles';
+import { isAnimal, isHonor, isTypedJoker } from '../engine/tiles';
 import { ACHIEVEMENTS, emptyVarStats, leagueOf, type Profile } from '../progression/profile';
 import { dailyKey, variationChallenge } from '../club/daily';
 import type { AppCtx } from './ctx';
@@ -19,13 +19,18 @@ export function tileSetLine(prof: RuleProfile): string {
   const extra = prof.extraTiles ?? [];
   const khung = extra.filter(isTypedJoker).length;
   const animals = extra.filter(isAnimal).length;
-  const base = prof.tileKinds.length * prof.copiesPerKind;
-  const parts = [base === 136 ? tr('the 136 suit and honour tiles') : tr('{n} suit tiles (no winds or dragons)', { n: base })];
+  // Wuhan's Red Dragons are bonus tiles in the set: set aside when drawn, like flowers.
+  const reds = prof.tileKinds.includes(31) && prof.bonusKinds?.includes(31) ? prof.copiesPerKind : 0;
+  const base = prof.tileKinds.length * prof.copiesPerKind - reds;
+  // A reduced set (three-player Korean or Malaysian) still keeps its winds and dragons.
+  const honours = prof.tileKinds.some((k) => isHonor(k) && !(reds && k === 31));
+  const parts = [base === 136 ? tr('the 136 suit and honour tiles') : honours ? tr('{n} suit and honour tiles', { n: base }) : tr('{n} suit tiles (no winds or dragons)', { n: base })];
+  if (reds) parts.push(tr('{n} Red Dragons, set aside when drawn', { n: reds }));
   if (prof.flowers) parts.push(tr('8 flowers, set aside when drawn'));
   if (prof.jokers) parts.push(tr(prof.card ? '{n} jokers (wild in groups of three or more)' : prof.wilds ? (prof.wilds.inPair ? '{n} jokers (wild for any tile)' : '{n} jokers (wild for any tile except in the pair)') : '{n} jokers', { n: prof.jokers }));
   if (khung) parts.push(tr('{n} Khung jokers (the Flower Joker is a bonus tile; the Wind, Dragon and Number Jokers each stand in for their own group)', { n: khung }));
   if (animals) parts.push(tr(prof.instantPayments ? '{n} animals (cat, mouse, rooster, centipede), set aside like flowers, and a predator with its prey pays out on the spot' : '{n} animals (cat, mouse, rooster, centipede), set aside like flowers', { n: animals }));
-  const total = base + (prof.flowers ? 8 : 0) + (prof.jokers ?? 0) + extra.length;
+  const total = base + reds + (prof.flowers ? 8 : 0) + (prof.jokers ?? 0) + extra.length;
   const list = parts.length > 1 ? tr('{items}; and {last}', { items: parts.slice(0, -1).join('; '), last: parts[parts.length - 1] }) : parts[0];
   return tr('{n} tiles: {list}. Hands of {size} tiles.', { n: total, list, size: prof.handSize });
 }

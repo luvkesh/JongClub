@@ -38,7 +38,10 @@ export function guangdongScore(ctx: ScoringContext): HandScore {
   else if (f.windPungs.length === 4) limit('Big Four Winds');
   else if (f.kongs.length === 4) limit('Four Kongs');
   else if (f.closed && f.suits.size === 1 && !f.hasHonour && isNineGates(f.counts)) limit('Nine Gates');
-  else {
+  if (items.length) {
+    // A limit hand that robs a kong: the kong's owner still pays for everyone (see guangdongPayments).
+    if (ctx.robbedKong) add('Robbing the kong', 1);
+  } else {
     if (d.shape === 'sevenPairs') add('Seven Pairs', 2);
     if (d.shape === 'standard' && f.chows.length === 0) add('All Pungs', 1);
     if (f.suits.size === 1 && !f.hasHonour) add('Full Flush', 2);

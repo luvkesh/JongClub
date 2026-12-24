@@ -9,6 +9,7 @@
 import type { MahjongGame } from '../engine/game';
 import { sevenPairsShanten, wildWaits } from '../engine/hand';
 import { fastStandardShanten } from './fastShanten';
+import { tilesForCall } from './american';
 import type { HandScore } from '../engine/rules/types';
 import type { ClaimOption, ClaimResponse } from '../engine/state';
 import { KIND_COUNT, WINDS, flowerNumber, isAnimal, isDragon, isFlower, isHonor, isRed, windKind, type Tile } from '../engine/tiles';
@@ -570,6 +571,16 @@ export function westCleanPossible(game: MahjongGame, seat: number, extra: number
  *  their cards, say) though the hand can still win now. The table warns before such a call; it never blocks it. */
 export function callLeavesNoWin(game: MahjongGame, seat: number, o: ClaimOption, kind: number): boolean {
   if (o.type === 'win' || o.type === 'buy') return false;
+  // American: the card decides. Flag a call whose exposure fits no card hand alongside the ones
+  // already laid down (sets-and-a-pair shanten means nothing there).
+  const card = game.profile.card;
+  if (card) {
+    const pl = game.players[seat];
+    if (card.distance(pl.hand, pl.melds) === Infinity) return false;
+    const used = tilesForCall(pl.hand, kind, o.type === 'kong' ? 3 : 2);
+    const meld = { type: o.type === 'kong' ? ('kong' as const) : ('pung' as const), tiles: [...used, { id: -1, kind }], concealed: false };
+    return card.distance(pl.hand.filter((t) => !used.includes(t)), [...pl.melds, meld]) === Infinity;
+  }
   if (currentShanten(game, seat) >= 99) return false;
   // India Rules Goulash: a win needs a clean hand (book p. 28-29), so a set that rules every clean
   // pattern out leaves no win, however the rest of the hand falls.

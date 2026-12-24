@@ -73,8 +73,14 @@ function score(ctx: ScoringContext): HandScore {
     if (ctx.dealerRepeat > 0) add(`Dealer streak × ${ctx.dealerRepeat}`, 2 * ctx.dealerRepeat);
   }
 
+  // Heavenly hand (the dealer wins on the deal) and earthly hand (a non-dealer self-draws on the first
+  // draw, before any call): they stand in for the concealed self-draw and the wait.
+  const blessing = ctx.heavenly && ctx.isDealer ? 'Blessing of Heaven' : ctx.firstDraw && ctx.selfDrawn && !ctx.isDealer ? 'Blessing of Earth' : null;
+  if (blessing) add(blessing, blessing === 'Blessing of Heaven' ? 24 : 16);
   // How the hand was won. Lì Gǔ Lì Gǔ is concealed by definition, so its tai include the concealed hand.
-  if (liGu) {
+  if (blessing) {
+    // Counted above.
+  } else if (liGu) {
     add(LI_GU_NAME, 8, 'Seven pairs and a pung, all concealed');
     if (ctx.selfDrawn) add('Self-draw', 1);
   } else if (exposed === 0 && ctx.selfDrawn) add('Concealed self-draw', 3, 'Concealed hand and self-draw together');
@@ -83,7 +89,7 @@ function score(ctx: ScoringContext): HandScore {
     if (ctx.selfDrawn) add('Self-draw', 1);
   }
   if (exposed === 5 && !ctx.selfDrawn) add('All melded', 2, 'Every set called, won on a discard');
-  if (waitCount === 1 && !liGu) add('Single wait', 1);
+  if (waitCount === 1 && !liGu && !blessing) add('Single wait', 1);
   if (ctx.lastTileOfWall) add(ctx.selfDrawn ? 'Last tile self-draw' : 'Last discard', 1);
   // A self-draw on the replacement for a kong or a flower.
   if (ctx.afterKong || ctx.afterFlower) add('Win on replacement', 1);

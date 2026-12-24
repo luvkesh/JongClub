@@ -113,10 +113,15 @@ function num(v: string | number) {
   return typeof v === 'number' && Number.isInteger(v) && Math.abs(v) >= 1000 ? v.toLocaleString('en-US') : String(v);
 }
 
+/** A signed figure ("+1,200", "−300") keeps its sign in front inside right-to-left text (an LTR isolate). */
+function signed(v: string) {
+  return RTL.includes(current) && /^[+−-]\d/.test(v) ? `\u2066${v}\u2069` : v;
+}
+
 function fill(s: string, params?: Record<string, string | number>) {
   if (!params) return s;
   // A player still called by the default name "Guest" reads it in their own language.
-  return s.replace(/\{(\w+)\}/g, (m, k: string) => (k in params ? (k === 'name' && params[k] === 'Guest' ? shownName('Guest') : num(params[k])) : m));
+  return s.replace(/\{(\w+)\}/g, (m, k: string) => (k in params ? (k === 'name' && params[k] === 'Guest' ? shownName('Guest') : signed(num(params[k]))) : m));
 }
 
 /** A display name as shown: the default "Guest" in the player's language, anything else as typed. */
@@ -127,6 +132,9 @@ export function shownName(name: string): string {
 }
 
 /** Translate an English UI string, filling {placeholders} from `params`. */
+/** Does the chosen language have its own text for this string? */
+export const hasTr = (src: string) => dict.has(src);
+
 export function tr(src: string, params?: Record<string, string | number>): string {
   const e = dict.get(src);
   return fill(typeof e === 'string' ? e : e?.other ?? src, params);
@@ -174,9 +182,27 @@ export function scoreLine(name: string): string {
   // India West: the base points and what the doubles multiply them by.
   const px = /^(\d+) points x (\d+)$/.exec(name);
   if (px) return tr('{n} points x {m}', { n: px[1], m: px[2] });
+  // India's card lists: "12. Triple Kongs".
+  const numbered = /^(\d+)\. (.+)$/.exec(name);
+  if (numbered && !dict.has(name)) return `${numbered[1]}. ${tr(numbered[2])}`;
+  // An American card line: "Winds & Dragons: NNNN EEE WWW SSSS" (the pattern reads the same in every language).
+  const card = /^([^:]+): ([0-9A-Za-z ]+)$/.exec(name);
+  if (card && !dict.has(name) && dict.has(card[1])) return `${tr(card[1])}: ${card[2]}`;
   const x = /^(.+) × (\d+)$/.exec(name);
   if (x && !dict.has(name)) return `${tr(x[1])} × ${x[2]}`;
   return tr(name);
+}
+
+/** A score line's note in the player's language. India's Small Card wins read "Limit: <the card's
+ *  hand>": the value and the card's description are translated apart; India West's count line
+ *  carries its numbers. */
+export function scoreNote(note: string): string {
+  if (dict.has(note)) return tr(note);
+  const card = /^(Half limit|Limit|Double limit): (.+)$/.exec(note);
+  if (card) return `${tr(card[1])}: ${tr(card[2])}`;
+  // India West: "44 points doubled 10 times".
+  const dbl = /^(\d+) points doubled (\d+) times$/.exec(note);
+  return dbl ? tr('{n} points doubled {m} times', { n: dbl[1], m: dbl[2] }) : tr(note);
 }
 
 /**

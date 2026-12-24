@@ -351,6 +351,7 @@ export const riichiProfile: RuleProfile = {
   doraFromIndicator,
   riichi: { cost: 1000, minLiveTiles: 4 },
   furiten: true,
+  noKuikae: true,
   robKong: true,
   kokushiRobsConcealedKong: true,
   abortiveDraws: abortiveFrom({}),
