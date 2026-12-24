@@ -275,7 +275,7 @@ crown *= (1.0 - pow(abs(crown), vec2(6.0))) * 0.055 * step(${f(TD / 2 - R * 0.6)
       tileInk = cover;
       tileRough = mix(0.34, 0.46, cover);
     }
-    tileCoat = mix(1.0, isBack ? 0.6 : 0.22, cover);
+    tileCoat = mix(1.0, 0.22, cover);
     tileTilt = vec2(g.x, -g.y) * wall * smoothstep(-0.6, 0.6, d);
   }
   float ez = fwidth(vTileP.z) * 0.75 + 1e-5;
@@ -287,6 +287,8 @@ crown *= (1.0 - pow(abs(crown), vec2(6.0))) * 0.055 * step(${f(TD / 2 - R * 0.6)
   tileMetal = (gold + backGilt * green) * 0.8;
   tileInk *= white;
   tileInk += 1.0 - white;
+  // Backs lie face up under the ceiling in every wall: a full polish would mirror it and grey the emerald.
+  tileCoat = mix(0.4, tileCoat, white);
 }
 diffuseColor.rgb = tileC * mix(vec3(1.0), diffuseColor.rgb, white_());`;
 
@@ -358,7 +360,7 @@ export function carvedMaterial(maps: CarvedMaps | (() => CarvedMaps), tier: Qual
         }`,
       );
     // Paint in a cut is duller than the polished block round it.
-    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= tileCoat;\n#endif\nmaterial.specularColor *= mix(1.0, 0.45, tileInk * step(0.0, vTileP.z));');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= tileCoat;\n#endif\nmaterial.specularColor *= vTileP.z > 0.0 ? mix(1.0, 0.45, tileInk) : mix(0.5, 1.0, tileMetal);');
     if (contact)
       sh.fragmentShader = sh.fragmentShader.replace(
         '#include <aomap_fragment>',

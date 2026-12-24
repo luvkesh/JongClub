@@ -150,7 +150,9 @@ p { text-wrap: pretty; }
 /* ---------------------------------------------------------------- home */
 .home { min-height: 100%; display: flex; flex-direction: column; justify-content: flex-start; padding-top: 5vh; align-items: center; gap: var(--s6); padding-bottom: 6vh; text-align: center; }
 .hero { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 100%; }
-.hero::before { content: ''; position: absolute; inset: -14% -18%; z-index: -1; background: radial-gradient(closest-side, rgb(var(--ink-rgb) / 0.82), rgb(var(--ink-rgb) / 0)); pointer-events: none; }
+.hero::before { content: ''; position: absolute; inset: -14% -18%; z-index: -1; background: radial-gradient(closest-side, rgb(var(--ink-rgb) / 0.82), rgb(var(--ink-rgb) / 0.7) 46%, rgb(var(--ink-rgb) / 0.36) 74%, rgb(var(--ink-rgb) / 0)); pointer-events: none; }
+/* The room behind them has its own bright spots: a fire, lamps, porcelain. */
+.hero .tagline, .hero .subline { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 16px rgba(0, 0, 0, 0.8); }
 .wordmark {
   font: clamp(42px, 10vw, 112px)/0.95 var(--display-title); letter-spacing: 0.24em; margin-right: -0.24em;
   background: linear-gradient(180deg, #fbf2dd 22%, #e2c58f 58%, #a98247); -webkit-background-clip: text; background-clip: text; color: transparent;

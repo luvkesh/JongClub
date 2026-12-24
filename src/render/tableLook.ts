@@ -71,6 +71,7 @@ export function finishRim(m: THREE.MeshPhysicalMaterial, trim: THREE.MeshStandar
   m.clearcoat = gilded ? 0.3 : wood ? 0.8 : 1;
   m.clearcoatRoughness = gilded ? 0.1 : wood ? 0.1 : 0.04;
   m.envMapIntensity = gilded ? 1.3 : 1;
+  m.ior = 1.5;
   m.needsUpdate = true;
   trim.color.set(gilded ? '#120c08' : '#c9a46a');
   trim.metalness = gilded ? 0.1 : 1;
@@ -81,6 +82,9 @@ export function finishRim(m: THREE.MeshPhysicalMaterial, trim: THREE.MeshStandar
 
 /** Tables whose rim is a scan of real timber, with the colour it is stained to. */
 const TIMBER: Record<string, string> = { 'classic-green': '#5e3a24' };
+
+/** How strongly flat polished things mirror what is straight above them (about 40% of glass); at a slant they still shine. */
+export const FLAT_IOR = 1.28;
 
 /**
  * Real walnut for the rims that have it, over the finish `finishRim` gave. The table's own mouldings and the racks
@@ -96,6 +100,11 @@ export function timberRim(id: string, walnut: Scan, table: THREE.MeshPhysicalMat
     m.clearcoat = 0.65;
     m.clearcoatRoughness = 0.09;
     m.envMapIntensity = 1;
+  }
+  // The racks lie flat under the ceiling: seen from above, a full polish mirrors it and turns walnut grey.
+  if (racks) {
+    racks.ior = FLAT_IOR;
+    racks.clearcoat = 0.35;
   }
 }
 

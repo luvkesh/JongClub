@@ -20,7 +20,9 @@
   --lux-edge: rgba(240, 206, 132, 0.95);
   box-shadow: inset 0 1px 0 rgba(255, 240, 210, 0.18), 0 0 0 1px rgba(240, 206, 132, 0.35), 0 0 30px rgba(234, 190, 110, 0.32), 0 14px 34px rgba(0, 0, 0, 0.45);
 }
-.lux-card.off { opacity: 0.72; }
+/* Closed for now: what is on the card dims, the panel stays solid so its words still read. */
+.lux-card.off { --lux-edge: rgb(var(--gold-rgb) / 0.28); }
+.lux-card.off > * { opacity: 0.72; }
 .lux-hit { position: absolute; inset: 0; z-index: 1; border: 0; border-radius: inherit; background: none; cursor: pointer; padding: 0; }
 .lux-hit:disabled { cursor: default; }
 .lux-hit:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 3px; }

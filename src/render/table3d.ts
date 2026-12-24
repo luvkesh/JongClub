@@ -11,7 +11,7 @@ import { TILE_ID_COUNT, kindOfTileId, WINDS, compareTiles, type HandSort, type T
 import { feltMotif } from './feltPattern';
 import { ContactShade } from './contactShade';
 import { baize } from './surfaces';
-import { finishRim, hasTimber, timberRim } from './tableLook';
+import { FLAT_IOR, finishRim, hasTimber, timberRim } from './tableLook';
 import { releaseScan, useScan } from './scans';
 import { buildTableModel, shadedCopy } from './tableModel';
 import { TILE_SET, carvedLook, drawFace, dropFace, faceDetail, faceUrl, mix, setFaceDetail, setTileSet as setFaceSet, warmFaceUrls } from './tileFaces';
@@ -1564,7 +1564,7 @@ export class TableRenderer {
     tex.colorSpace = THREE.SRGBColorSpace;
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.06, 64), [
       new THREE.MeshStandardMaterial({ color: '#2b1c12', roughness: 0.4 }),
-      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.1 }),
+      new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.32, metalness: 0, ior: FLAT_IOR }),
       new THREE.MeshStandardMaterial({ color: '#2b1c12' }),
     ]);
     disc.position.y = 0.04;
