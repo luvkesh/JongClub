@@ -133,10 +133,11 @@ class Room:
         itself, so a face that glows stands in the same place."""
         self.gels.append(([tuple(X(p)) for p in pts], hexc(color)))
 
-    def steam(self, X, p, h=2.0, w=0.6, k=1.0):
-        """Steam that rises `h` from `p`, `w` wide where it is widest; `k` is how thick it is."""
+    def steam(self, X, p, h=2.0, w=0.6, k=1.0, color=None):
+        """Steam that rises `h` from `p`, `w` wide where it is widest; `k` is how thick it is. `color` is how it looks on
+        the screen where no daylight falls on it."""
         q = X(p)
-        self.steams.append((q.x, q.y, q.z, h, w, k))
+        self.steams.append((q.x, q.y, q.z, h, w, k) + ((color,) if color else ()))
 
     def shaft(self, X, corner, across, up, to, k=1.0, color='#ffe9c8', row=1, bars=(1, 1), post=0.0, glass=2.0):
         """The air lit by the sun behind a `row` of windows: from its `corner`, `across` and `up` along its sides, all the
@@ -327,7 +328,7 @@ class Room:
         for t in tessellate_polygon([[Vector(p) for p in pts]]):
             B.poly(m, X, [pts[i] for i in t], nrm)
 
-    def chesterfield(self, X, w=6.9, d=2.75, seats=3, leather=None):
+    def chesterfield(self, X, w=6.9, d=2.75, seats=3, leather=None, feet=EBONY):
         """A buttoned leather sofa (or, narrow, an armchair) with its back at z = 0."""
         L = leather or LEATHER
         S = self.S
@@ -401,7 +402,7 @@ class Room:
         S.block(L, F, -wi, wi, 0.3, 0.86, d - 0.4, d - 0.1, 0.05, 'x', 'x-x+z-')
         for sx in (-1, 1):
             for z in (0.4, d - 0.32):
-                self.P.lathe(EBONY, F, [(0.0, 0.0), (0.09, 0.0), (0.15, 0.08), (0.16, 0.16), (0.1, 0.25), (0.12, 0.3)], sx * (w / 2 - 0.34), 0, z, 12)
+                self.P.lathe(feet, F, [(0.0, 0.0), (0.09, 0.0), (0.15, 0.08), (0.16, 0.16), (0.1, 0.25), (0.12, 0.3)], sx * (w / 2 - 0.34), 0, z, 12)
 
     def cushion(self, X, w, m, puff=0.26):
         """A square scatter cushion standing on its edge, its front at z = 0."""
@@ -605,7 +606,7 @@ def console(R, X, w):
     R.P.tube(BRASS, F, [(-w / 2 + 0.3, 0.5, 0.56), (w / 2 - 0.3, 0.5, 0.56)], 0.035, 6)
 
 
-def bench(R, X, w, d):
+def bench(R, X, w, d, leather=LEATHER, rail=DEEP):
     """A long leather bench on brass feet, buttoned in squares."""
     F = X.at(0, FLOOR_Y, 0)
     n = round(w / 0.55)
@@ -614,9 +615,9 @@ def bench(R, X, w, d):
         h = (abs(math.sin(math.pi * x)) * abs(math.sin(math.pi * z))) ** 0.4
         e = min(1, min(u, 1 - u) * w / 0.14) ** 0.5 * min(1, min(v, 1 - v) * d / 0.14) ** 0.5
         return -w / 2 + u * w, 1.0 + 0.22 * e + 0.06 * h * e, -d / 2 + v * d
-    R.S.grid(LEATHER, F, fn, n * 6, 18, w, d, (0, 1, 0))
-    R.S.run(LEATHER, F, [(0.0, 0.62), (0.03, 0.65), (0.03, 0.95), (0.0, 1.0)], [(-w / 2, -d / 2), (-w / 2, d / 2), (w / 2, d / 2), (w / 2, -d / 2)], (None, None))
-    R.S.run(DEEP, F, [(-0.04, 0.45), (-0.04, 0.62)], [(-w / 2, -d / 2), (-w / 2, d / 2), (w / 2, d / 2), (w / 2, -d / 2)], (None, None))
+    R.S.grid(leather, F, fn, n * 6, 18, w, d, (0, 1, 0))
+    R.S.run(leather, F, [(0.0, 0.62), (0.03, 0.65), (0.03, 0.95), (0.0, 1.0)], [(-w / 2, -d / 2), (-w / 2, d / 2), (w / 2, d / 2), (w / 2, -d / 2)], (None, None))
+    R.S.run(rail, F, [(-0.04, 0.45), (-0.04, 0.62)], [(-w / 2, -d / 2), (-w / 2, d / 2), (w / 2, d / 2), (w / 2, -d / 2)], (None, None))
     for sx in (-1, 0, 1):
         for sz in (-1, 1):
             R.P.lathe(BRASS, F, [(0.05, 0.0), (0.07, 0.04), (0.05, 0.1), (0.09, 0.45)], sx * (w / 2 - 0.25), 0, sz * (d / 2 - 0.2), 10)

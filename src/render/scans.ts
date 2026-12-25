@@ -21,6 +21,11 @@ export const SCANS = {
   sheesh: { units: 3.4, mean: '#d5c3a5', rough: 0.539 },
   timber: { units: 5.6, mean: '#dcbb91', rough: 0.42 },
   glaze: { units: 2.6, mean: '#d0d0cf', rough: 0.207 },
+  coral: { units: 5.0, mean: '#c3b59c', rough: 0.828 },
+  mat: { units: 5.0, mean: '#bea472', rough: 0.588 },
+  gypsum: { units: 2.4, mean: '#ceccc6', rough: 0.801 },
+  tatami: { units: 2.56, mean: '#baa76d', rough: 0.52 },
+  brick: { units: 3.84, mean: '#a5735c', rough: 0.8 },
 } as const;
 
 export type ScanId = keyof typeof SCANS;

@@ -11,7 +11,7 @@ import haveli_art
 from lit_kit import FLOOR_Y, M, X, Build
 from lit_parts import FLAME, blooms, hundi, little, petals, reveal, ring
 from lit_rooms import BRASS, cyma, round_
-from lit_set import AT, SIDE_D, SIDE_T, Bench, along, between, corners, curve, disc, nail, turned
+from lit_set import AT, SIDE_D, SIDE_T, Bench, along, between, corners, curve, disc, nail, printed, quilt, turned
 
 ART = haveli_art.layout()[1]
 RED = M('plain', '#7d1320', 0.2)
@@ -107,56 +107,12 @@ def chair():
             nail(B, F, (p.x + o[0] * -0.01, 0.942, p.y + o[2] * -0.01), o, 0.024 if i % 2 else 0.014)
     seat = corners([(-0.57, 0.46), (0.57, 0.46), (0.66, -0.565), (-0.66, -0.565)], 0.1, 5)
     dome = [(0.0, 0.205), (0.3, 0.2), (0.55, 0.19), (0.75, 0.172), (0.88, 0.148), (0.95, 0.122), (0.985, 0.095), (1.0, 0.07), (0.995, 0.03), (0.985, 0.0)]
-    printed(B, F, seat, dome, 1.032, 'madder')
+    printed(B, F, seat, dome, 1.032, ART['madder'])
     edge = corners([(-0.568, 0.458), (0.568, 0.458), (0.658, -0.563), (-0.658, -0.563)], 0.1, 5)
     B.tube(GOLD, F, [(p.x, 1.1, p.y) for p in edge], 0.0135, 6, closed=True)
     T = F.at(0, 1.72, back(1.72) - 0.055, pitch=-0.115, yaw=math.pi)
-    quilt(B, T, 0.88, 0.6, 'indigo', 0.075)
+    quilt(B, T, 0.88, 0.6, ART['indigo'], 0.075, M('plain', '#26345e', 0.95), GOLD)
     return B
-
-
-def printed(B, F, outline, rings, y0, name):
-    """A cushion of printed cotton: the picture lies flat over its top and hangs down its sides."""
-    u0, v0, u1, v1 = ART[name]
-    n = len(outline)
-    mid = Vector((sum(p[0] for p in outline) / n, sum(p[1] for p in outline) / n))
-    off = [Vector(p) - mid for p in outline]
-    wide = max(abs(o.x) for o in off) * 1.12, max(abs(o.y) for o in off) * 1.12
-    pt = lambda i, k: Vector((mid.x + off[i].x * rings[k][0], y0 + rings[k][1], mid.y + off[i].y * rings[k][0]))
-    drop = lambda k: rings[k][0] if k == 0 or rings[k][1] > 0.13 else 0.93 + (0.13 - rings[k][1]) * 1.2
-    uv = lambda i, k: (u0 + (u1 - u0) * (0.5 + 0.5 * off[i].x * drop(k) / wide[0]), v0 + (v1 - v0) * (0.5 - 0.5 * off[i].y * drop(k) / wide[1]))
-    G = [[pt(i, k) for i in range(n)] for k in range(len(rings))]
-
-    def nrm(i, k):
-        if k == 0:
-            return Vector((0, 1, 0))
-        q = (G[k][(i + 1) % n] - G[k][i - 1]).cross(G[min(k + 1, len(rings) - 1)][i] - G[max(k - 1, 0)][i])
-        return (q if q.dot(Vector((off[i].x, 0.5, off[i].y))) > 0 else -q).normalized()
-    m = M('art', rough=0.92)
-    for k in range(len(rings) - 1):
-        for i in range(n):
-            j = (i + 1) % n
-            ix = [(i, k), (j, k), (j, k + 1), (i, k + 1)] if k else [(i, 0), (j, 1), (i, 1)]
-            B.poly(m, F, [G[b][a] for a, b in ix], [nrm(a, b) for a, b in ix], [uv(a, b) for a, b in ix])
-
-
-def quilt(B, T, w, h, name, puff):
-    """A flat back cushion facing +z, corded in gold, plain behind."""
-    u0, v0, u1, v1 = ART[name]
-
-    def at(u, v, s):
-        a, b = u * 2 - 1, v * 2 - 1
-        k = max(0.0, (1 - abs(a) ** 5) * (1 - abs(b) ** 5)) ** 0.5
-        return Vector((a * w / 2, b * h / 2, puff * k if s > 0 else -0.02 * k))
-    for s, q, m in ((1, 10, M('art', rough=0.92)), (-1, 5, M('plain', '#26345e', 0.95))):
-        G = [[at(i / q, j / q, s) for i in range(q + 1)] for j in range(q + 1)]
-        N = [[(G[j][min(i + 1, q)] - G[j][max(i - 1, 0)]).cross(G[min(j + 1, q)][i] - G[max(j - 1, 0)][i]) * s for i in range(q + 1)] for j in range(q + 1)]
-        for j in range(q):
-            for i in range(q):
-                ix = ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))
-                uv = [(u0 + (u1 - u0) * (0.02 + 0.96 * a / q), v0 + (v1 - v0) * (0.02 + 0.96 * b / q)) for a, b in ix]
-                B.poly(m, T, [G[b][a] for a, b in ix], [N[b][a] for a, b in ix], uv)
-    B.tube(GOLD, T, [(x, y, 0) for x, y in ((p[0], p[1]) for p in corners([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], 0.03, 3))], 0.013, 6, closed=True)
 
 
 def octagon(r, y=0.0):

@@ -949,7 +949,7 @@ def plan(out):
     u, w = np.meshgrid(v, v)
     far = np.maximum(u, w)
     i, j = np.meshgrid(np.arange(n), np.arange(n))
-    a, b, dark, brass = (np.array([int(c[k:k + 2], 16) for k in (1, 3, 5)], np.uint8) for c in ('#2f4a3e', '#5a6450', '#1d2a26', '#8a7038'))
+    a, b, dark, brass = (np.array([int(c[k:k + 2], 16) for k in (1, 3, 5)], np.uint8) for c in ('#2f4a3e', '#4e5b49', '#1d2a26', '#8a7038'))
     im = np.where(((i + j) % 2 == 0)[..., None], a, b)
     im[far > n / 2 - 2] = dark
     im[(far > n / 2 - 3.01) & (far < n / 2 - 2)] = brass

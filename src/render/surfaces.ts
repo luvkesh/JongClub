@@ -1,8 +1,8 @@
 // The floor and the rug of a lit room, composed in the shader. They fill much of the view in play, more than any one
 // picture could cover sharply, so neither is one. Every plank of a wooden floor is cut from the walnut scan with its
-// own grain, tone and polish, every slab of a palace's from the marble; a mosaic is laid to a plan of its tiles and the
-// rug to a plan of its knots, one colour each, which stay crisp however close the camera comes. All take the room's
-// light (litRoom.ts) under the table's own lamp.
+// own grain, tone and polish, every slab of a palace's from the marble; a mosaic and linoleum are laid to a plan of
+// their tiles and the rug to a plan of its knots, one colour each, which stay crisp however close the camera comes. All
+// take the room's light (litRoom.ts) under the table's own lamp.
 
 import * as THREE from 'three';
 import type { LitRoom } from './litRoom';
@@ -201,6 +201,23 @@ void main() {`,
 }
 
 /**
+ * Reads a plan, `n` pieces wide over twice `half`: `c` is the colour of the piece this place lies in, flat inside it and
+ * blended only over the width of a pixel at its edge; `id` says which it is, `f` where in it we are and `e` how far from
+ * its edges, and `w` is the width of a pixel, all in pieces.
+ */
+const planned = (n: number, half: number) => /* glsl */ `  vec2 k = (vAt.xz * ${(0.5 / half).toFixed(6)} + 0.5) * ${n.toFixed(1)};
+  vec2 kx = dFdx(k), ky = dFdy(k), w = max(abs(kx) + abs(ky), vec2(1e-4));
+  vec2 seam = floor(k + 0.5);
+  vec2 at = seam + clamp((k - seam) / w, -0.5, 0.5);
+  vec3 c = textureGrad(uPlan, at / ${n.toFixed(1)}, kx / ${n.toFixed(1)}, ky / ${n.toFixed(1)}).rgb;
+  vec2 id = floor(k), f = fract(k) - 0.5, e = 0.5 - abs(f);`;
+
+/** Which patches of a floor feet have dulled, 0 to 1 and about `wide` pieces across. */
+const worn = (wide: number) => /* glsl */ `  vec2 wg = k / ${wide.toFixed(1)}, wi = floor(wg), wf = fract(wg);
+  wf = wf * wf * (3.0 - 2.0 * wf);
+  float worn = mix(mix(hash1(wi), hash1(wi + vec2(1.0, 0.0)), wf.x), mix(hash1(wi + vec2(0.0, 1.0)), hash1(wi + vec2(1.0, 1.0)), wf.x), wf.y);`;
+
+/**
  * Small porcelain tiles laid to a plan: `map` holds one colour for every tile, `half` is its half width in the world.
  * No two tiles are quite the same white, sit quite level or are worn alike; the joints between them are cement.
  */
@@ -214,13 +231,7 @@ export function mosaic(m: THREE.MeshStandardMaterial, map: THREE.Texture, half: 
       .replace(
         '#include <map_fragment>',
         /* glsl */ `{
-  vec2 k = (vAt.xz * ${(0.5 / half).toFixed(6)} + 0.5) * ${n.toFixed(1)};
-  vec2 kx = dFdx(k), ky = dFdy(k), w = max(abs(kx) + abs(ky), vec2(1e-4));
-  // Flat colour inside a tile, blended only over the width of a pixel at its edge.
-  vec2 seam = floor(k + 0.5);
-  vec2 at = seam + clamp((k - seam) / w, -0.5, 0.5);
-  vec3 c = textureGrad(uPlan, at / ${n.toFixed(1)}, kx / ${n.toFixed(1)}, ky / ${n.toFixed(1)}).rgb;
-  vec2 id = floor(k), f = fract(k) - 0.5, e = 0.5 - abs(f);
+${planned(n, half)}
   float near = 1.0 - smoothstep(0.3, 0.9, max(w.x, w.y));
   // The joints, each its share of a pixel once it is thinner than one.
   const float HW = 0.052;
@@ -228,9 +239,7 @@ export function mosaic(m: THREE.MeshStandardMaterial, map: THREE.Texture, half: 
   float joint = 1.0 - (1.0 - j.x) * (1.0 - j.y);
   float h = hash1(id);
   // Where feet go the glaze is duller; one box of tiles came a shade warmer than the next.
-  vec2 g = k / 17.0, gi = floor(g), gf = fract(g);
-  gf = gf * gf * (3.0 - 2.0 * gf);
-  float worn = mix(mix(hash1(gi), hash1(gi + vec2(1.0, 0.0)), gf.x), mix(hash1(gi + vec2(0.0, 1.0)), hash1(gi + vec2(1.0, 1.0)), gf.x), gf.y);
+${worn(17)}
   c *= 1.0 + (h - 0.5) * 0.17 * near;
   c *= mix(vec3(1.03, 1.0, 0.95), vec3(0.96, 1.0, 1.02), worn) * (0.95 + 0.07 * worn);
   c = mix(c, vec3(0.20, 0.185, 0.16), joint * 0.82);
@@ -247,11 +256,429 @@ export function mosaic(m: THREE.MeshStandardMaterial, map: THREE.Texture, half: 
   m.needsUpdate = true;
 }
 
+/**
+ * Linoleum, laid to a plan as the mosaic is: marbled through its thickness, each tile turned a quarter from the next,
+ * its joints closed long ago, and waxed every spring since.
+ */
+export function lino(m: THREE.MeshStandardMaterial, map: THREE.Texture, half: number, room: LitRoom) {
+  const n = (map.image as { width: number }).width;
+  m.onBeforeCompile = (shader) => {
+    shared(shader, room);
+    Object.assign(shader.uniforms, { uPlan: { value: map } });
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        'void main() {',
+        /* glsl */ `uniform sampler2D uPlan;
+float tileRough;
+vec3 tileN;
+float smear(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash1(i), hash1(i + vec2(1.0, 0.0)), f.x), mix(hash1(i + vec2(0.0, 1.0)), hash1(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void main() {`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        /* glsl */ `{
+${planned(n, half)}
+  float px = max(w.x, w.y), near = 1.0 - smoothstep(0.05, 0.22, px);
+  // Long smears of a lighter and a darker tone, along the sheet each tile was cut from.
+  vec2 q = (mod(id.x + id.y, 2.0) < 0.5 ? f.yx : f) + hash2(id + 3.0) * 23.0;
+  q.y += 0.05 * smear(q * 3.0) + 0.02 * smear(q * vec2(9.0, 5.0));
+  float light_ = smear(q * vec2(1.7, 15.0)) * 0.6 + smear(q * vec2(3.9, 38.0) + 31.0) * 0.4;
+  float dark_ = smear(q * vec2(2.3, 21.0) + 57.0) * 0.6 + smear(q * vec2(4.7, 47.0) + 11.0) * 0.4;
+  c = mix(c, c * 1.9 + 0.012, smoothstep(0.52, 0.80, light_) * 0.55 * near);
+  c = mix(c, c * 0.42, smoothstep(0.54, 0.80, dark_) * 0.65 * near);
+  c *= 0.93 + 0.14 * hash1(id);
+${worn(5)}
+  c *= 0.96 + 0.10 * worn;
+  const float HW = 0.0055;
+  vec2 j = clamp((HW - e) / w + 0.5, 0.0, 1.0) * min(vec2(1.0), 2.0 * HW / w + 0.02);
+  float joint = 1.0 - (1.0 - j.x) * (1.0 - j.y);
+  c = mix(c, vec3(0.012, 0.014, 0.012), joint * 0.85);
+  diffuseColor.rgb *= c;
+  tileRough = mix(0.17 + 0.20 * worn + 0.05 * light_ * near, 0.8, joint);
+  // No tile lies quite level, and its edges have lifted by a hair.
+  vec2 tip = (hash2(id + 29.0) - 0.5) * 0.010 + f * f * f * f * f * 0.55 * (1.0 - smoothstep(0.10, 0.35, px));
+  tileN = normalize(vec3(tip.x, 1.0, tip.y));
+}`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = tileRough * roughness;')
+      .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(tileN, 0.0)).xyz);');
+  };
+  m.customProgramCacheKey = () => `lino-${n}-${half}`;
+  m.needsUpdate = true;
+}
+
+/**
+ * Slabs of the reef's own stone, sawn and rubbed smooth: shells and branches of coral show in it as paler shapes. They
+ * lie in courses, no two of one length, with sand in the joints, and shine where people walk.
+ */
+export function slabs(m: THREE.MeshStandardMaterial, stone: Scan, room: LitRoom) {
+  m.onBeforeCompile = (shader) => {
+    shared(shader, room);
+    Object.assign(shader.uniforms, { uStone: { value: stone.color } });
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        'void main() {',
+        /* glsl */ `uniform sampler2D uStone;
+float slabRough;
+vec3 slabN;
+void main() {`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        /* glsl */ `{
+  const float DEEP = 1.62, LONG = 2.35;
+  vec2 p = vAt.xz, px = dFdx(p), py = dFdy(p);
+  float w = max(length(vec2(length(px), length(py))) * 0.8, 1e-4);
+  // The course, and which slab of it: every cut stands a little off its even place.
+  float row = floor(p.y / DEEP), x = p.x + hash1(vec2(row, 4.0)) * LONG;
+  float i = floor(x / LONG), a = (i + 0.40 * (hash1(vec2(i, row)) - 0.5)) * LONG, b = (i + 1.0 + 0.40 * (hash1(vec2(i + 1.0, row)) - 0.5)) * LONG;
+  if (x < a) { i -= 1.0; b = a; a = (i + 0.40 * (hash1(vec2(i, row)) - 0.5)) * LONG; }
+  else if (x > b) { i += 1.0; a = b; b = (i + 1.0 + 0.40 * (hash1(vec2(i + 1.0, row)) - 0.5)) * LONG; }
+  vec2 id = vec2(i, row), q = vec2(x - a, p.y - row * DEEP), e = min(q, vec2(b - a, DEEP) - q);
+  float edge = min(e.x, e.y), h = hash1(id + 3.0), near = 1.0 - smoothstep(0.02, 0.10, w);
+  // Its own cut of the reef, larger than in the walls and mostly polished away.
+  float turn = hash1(id + 11.0) < 0.5 ? -1.0 : 1.0;
+  vec2 uv = p * turn / 7.4 + hash2(id + 17.0) * 7.0;
+  vec4 reef = textureGrad(uStone, uv, px * turn / 7.4, py * turn / 7.4);
+  vec3 c = mix(vec3(0.505, 0.405, 0.262), vec3(0.580, 0.500, 0.372), h) * mix(vec3(1.05, 0.97, 0.90), vec3(0.97, 1.0, 1.03), hash1(id + 7.0));
+  float seen = dot(reef.rgb, vec3(0.3, 0.5, 0.2)) / 0.43;
+  c *= mix(1.0, seen, 0.42) * mix(vec3(1.0), reef.rgb / max(dot(reef.rgb, vec3(0.333)), 1e-3), 0.35);
+  vec2 k = p;
+${worn(3.6)}
+  c *= 0.93 + 0.12 * worn;
+  // The joints hold sand; the edges have worn round and gather a little dust.
+  float joint = clamp((0.020 - edge) / w + 0.5, 0.0, 1.0) * min(1.0, 0.040 / w + 0.05);
+  float dust = (1.0 - smoothstep(0.0, 0.16, edge)) * 0.16;
+  c = mix(c, vec3(0.60, 0.46, 0.28), dust);
+  c = mix(c, vec3(0.30, 0.215, 0.125), joint * 0.85);
+  diffuseColor.rgb *= c;
+  slabRough = mix(0.24 + 0.26 * (1.0 - worn) + 0.22 * clamp(1.15 - seen, 0.0, 1.0) * near + 0.10 * hash1(id + 13.0), 0.95, max(joint, dust * 1.5));
+  vec2 away = e.x < e.y ? vec2(q.x < (b - a) * 0.5 ? -1.0 : 1.0, 0.0) : vec2(0.0, q.y < DEEP * 0.5 ? -1.0 : 1.0);
+  vec2 tip = (hash2(id + 29.0) - 0.5) * 0.012 + away * (1.0 - smoothstep(0.0, 0.07, edge)) * 0.30 * near;
+  slabN = normalize(vec3(tip.x, 1.0, tip.y));
+}`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = slabRough * roughness;')
+      .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(slabN, 0.0)).xyz);');
+  };
+  m.customProgramCacheKey = () => 'slabs';
+  m.needsUpdate = true;
+}
+
+/**
+ * Tatami: mats two of these squares long and one wide, laid in rings round the table so that never more than three corners
+ * meet. Rush runs across each mat, so two that lie at right angles never catch the light alike.
+ */
+export function tatami(m: THREE.MeshStandardMaterial, rush: Scan, room: LitRoom, half: number, across: number) {
+  m.onBeforeCompile = (shader) => {
+    shared(shader, room);
+    Object.assign(shader.uniforms, { uRush: { value: rush.color }, uRushLean: { value: rush.lean } });
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        'void main() {',
+        /* glsl */ `uniform sampler2D uRush;
+uniform sampler2D uRushLean;
+float rushRough;
+vec3 rushN;
+void main() {`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        /* glsl */ `{
+  const float N = ${across.toFixed(1)}, SIDE = ${((2 * half) / across).toFixed(5)};
+  vec2 p = vAt.xz, g = clamp((p + ${half.toFixed(3)}) / SIDE, 0.0, N - 0.001), c = floor(g), f = g - c;
+  float w = max(0.8 * length(vec2(length(dFdx(p)), length(dFdy(p)))), 1e-4);
+  // Which ring round the room, and which way the mat lies there.
+  float ring = min(min(c.x, c.y), min(N - 1.0 - c.x, N - 1.0 - c.y));
+  bool flat_ = c.y == ring || c.y == N - 1.0 - ring;
+  float along = flat_ ? c.x - ring : c.y - ring - 1.0, end = mod(along, 2.0);
+  vec2 id = flat_ ? vec2(c.x - end, c.y) : vec2(c.x, c.y - end) + 31.0;
+  // u runs the long way of the mat, v across it, both in units.
+  vec2 q = (flat_ ? vec2(f.x + end, f.y) : vec2(f.y + end, f.x)) * SIDE;
+  vec2 px = flat_ ? dFdx(p) : dFdx(p).yx, py = flat_ ? dFdy(p) : dFdy(p).yx;
+  float h = hash1(id + 5.0), units = ${rush.units.toFixed(2)};
+  vec2 uv = q / units + hash2(id + 17.0);
+  vec4 straw = textureGrad(uRush, uv, px / units, py / units);
+  vec2 k = p;
+${worn(5.2)}
+  vec3 col = straw.rgb * mix(vec3(0.90, 0.93, 0.84), vec3(1.03, 1.0, 1.0), h) * (0.92 + 0.12 * hash1(id + 9.0)) * (0.94 + 0.09 * worn);
+  // Seen along the rushes a mat is pale and has a sheen, seen across them it is darker.
+  vec2 eye = normalize(cameraPosition.xz - vAt.xz);
+  float with_ = flat_ ? abs(eye.y) : abs(eye.x);
+  col *= mix(0.86, 1.09, with_ * with_);
+  // Each long side is bound with a band of indigo brocade; the ends only meet.
+  float edge = min(q.y, SIDE - q.y), butt = min(q.x, 2.0 * SIDE - q.x);
+  float band = clamp((0.066 - edge) / w + 0.5, 0.0, 1.0);
+  vec2 t = vec2(fract(q.x / 0.132) - 0.5, (edge - 0.033) / 0.033);
+  float near = 1.0 - smoothstep(0.012, 0.05, w);
+  float figure = smoothstep(0.10, 0.0, abs(abs(t.x) * 2.0 + abs(t.y) * 0.62 - 0.52)) + smoothstep(0.16, 0.05, length(vec2(t.x * 2.0, t.y * 0.62)));
+  vec3 cloth = mix(vec3(0.0135, 0.0175, 0.050), vec3(0.36, 0.25, 0.10), mix(0.10, clamp(figure, 0.0, 1.0) * 0.8, near));
+  float shade = 1.0 - 0.30 * (1.0 - smoothstep(0.0, 0.05, edge - 0.066));
+  col = mix(col * shade, cloth, band);
+  float gap = clamp((0.010 - min(edge, butt)) / w + 0.5, 0.0, 1.0) * min(1.0, 0.020 / w + 0.04);
+  col = mix(col, vec3(0.012, 0.010, 0.010), gap * 0.85);
+  diffuseColor.rgb *= col;
+  rushRough = mix(mix(straw.a, 0.60, 0.4) + 0.10 * (1.0 - worn), 0.85, band);
+  vec2 lean = (textureGrad(uRushLean, uv, px / units, py / units).rg * 2.0 - 1.0) * (1.0 - band);
+  vec2 tip = (hash2(id + 29.0) - 0.5) * 0.010;
+  float roll = (q.y < SIDE * 0.5 ? -1.0 : 1.0) * (1.0 - smoothstep(0.0, 0.10, edge)) * 0.16 * near;
+  vec2 bend = vec2(-lean.x, lean.y + roll);
+  rushN = normalize(vec3((flat_ ? bend.x : bend.y) + tip.x, 1.0, (flat_ ? bend.y : bend.x) + tip.y));
+}`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rushRough * roughness;')
+      .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(rushN, 0.0)).xyz);');
+  };
+  m.customProgramCacheKey = () => 'tatami';
+  m.needsUpdate = true;
+}
+
+/**
+ * A court of six-sided clay tiles, worn smooth by a hundred years of feet. Round the table, inside a ring of pebbles laid in
+ * waves between two kerbs, every seventh tile is a grey one, so the tiles make flowers; granite slabs run round the outside,
+ * under the drip of the roofs. `half` is where that border ends.
+ */
+export function clay(m: THREE.MeshStandardMaterial, stone: Scan, room: LitRoom, half: number) {
+  m.onBeforeCompile = (shader) => {
+    shared(shader, room);
+    Object.assign(shader.uniforms, { uStone: { value: stone.color } });
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'uniform sampler2D uStone;\nfloat clayRough;\nvec3 clayN;\nvoid main() {')
+      .replace(
+        '#include <map_fragment>',
+        /* glsl */ `{
+  const float SIDE = 0.36, ACROSS = 1.7320508, RING = 9.0, WIDE = 0.52, KERB = 0.17, BORDER = ${half.toFixed(3)}, SLAB = 1.22;
+  vec2 p = vAt.xz, px = dFdx(p), py = dFdy(p);
+  float w = max(length(vec2(length(px), length(py))) * 0.8, 1e-4), near = 1.0 - smoothstep(0.02, 0.10, w);
+  vec2 k = p;
+${worn(4.2)}
+  // The grain of clay and of stone comes from one scan of a rubbed wall.
+  vec4 rub = textureGrad(uStone, p / 3.1, px / 3.1, py / 3.1);
+  float grain = dot(rub.rgb, vec3(0.333)) / 0.70, r = length(p), out_ = max(abs(p.x), abs(p.y));
+  vec3 c;
+  vec2 tip = vec2(0.0);
+  float joint = 0.0, rough;
+  if (abs(r - RING) < WIDE) {
+    // Pebbles on edge. Each takes the colour of the drawing where its own middle lies.
+    vec2 g = p / 0.140, cell = floor(g), mid = vec2(0.0), to = vec2(0.0);
+    float d1 = 9.0, d2 = 9.0;
+    for (int j = -1; j <= 1; j++)
+      for (int i = -1; i <= 1; i++) {
+        vec2 o = vec2(float(i), float(j)), at = cell + o + 0.5 + 0.62 * (hash2(cell + o + 41.0) - 0.5), v = g - at;
+        float d = dot(v, v);
+        if (d < d1) { d2 = d1; d1 = d; mid = at; to = v; }
+        else if (d < d2) d2 = d;
+      }
+    d1 = sqrt(d1); d2 = sqrt(d2);
+    vec2 q = mix(p, mid * 0.140, near);
+    float turn = atan(q.y, q.x) * 18.0, up = (length(q) - RING) / WIDE;
+    // Waves that roll round the ring, a row of round flowers over and under them.
+    float crest = up - 0.46 * sin(turn), foam = abs(crest);
+    vec2 dot_ = vec2((fract(turn / 6.2831853 + (up > 0.0 ? 0.75 : 0.25)) - 0.5) * 6.2831853 * RING / 18.0, (abs(up) - 0.55) * WIDE);
+    vec3 pale = vec3(0.50, 0.44, 0.34), grey = vec3(0.060, 0.070, 0.078), warm = vec3(0.30, 0.135, 0.060), base = vec3(0.215, 0.180, 0.130);
+    float petal = 1.0 - smoothstep(0.170, 0.200, length(dot_));
+    c = foam < 0.17 ? pale : foam < 0.38 ? grey : mix(base, warm, petal);
+    c *= 0.80 + 0.40 * hash1(mid + 3.0);
+    float gap = smoothstep(0.05, 0.26, d2 - d1);
+    // each stone is round on top
+    c *= mix(1.0, 1.16 - 0.52 * smoothstep(0.10, 0.62, d1), near);
+    joint = (1.0 - gap) * near;
+    c = mix(c * 0.80, c, mix(1.0, gap, near));
+    tip = to * 0.62 * smoothstep(0.0, 0.7, d1) * near;
+    rough = 0.34 + 0.26 * (1.0 - worn);
+  } else if (abs(r - RING) < WIDE + KERB || out_ > BORDER - SLAB) {
+    // Granite: kerbs of curved stones, and slabs along the eaves.
+    float across, along, size;
+    vec2 way;
+    if (out_ > BORDER - SLAB) {
+      bool side = abs(p.x) > abs(p.y);
+      across = out_ - (BORDER - SLAB);
+      along = side ? p.y : p.x;
+      size = SLAB;
+      way = side ? vec2(sign(p.x), 0.0) : vec2(0.0, sign(p.y));
+    } else {
+      across = abs(r - RING) - WIDE;
+      along = atan(p.y, p.x) * RING;
+      size = KERB;
+      way = p / r * sign(r - RING);
+    }
+    float LONG = size > 1.0 ? 2.6 : 2.3561945, n = floor(along / LONG), h = hash1(vec2(n, size * 7.0 + (size > 1.0 ? way.x * 3.0 + way.y * 5.0 : sign(r - RING))));
+    vec2 e = vec2(min(across, size - across), LONG * 0.5 - abs(along - (n + 0.5) * LONG));
+    float edge = min(e.x, e.y);
+    vec4 fleck = textureGrad(uStone, p.yx / 1.3 + h * 5.0, px.yx / 1.3, py.yx / 1.3);
+    c = mix(vec3(0.250, 0.232, 0.200), vec3(0.330, 0.300, 0.255), h) * mix(1.0, dot(fleck.rgb, vec3(0.333)) / 0.70, 0.7);
+    c *= 0.86 + 0.20 * worn;
+    joint = clamp((0.016 - edge) / w + 0.5, 0.0, 1.0) * min(1.0, 0.032 / w + 0.05);
+    tip = (e.x < e.y ? way * (across < size * 0.5 ? -1.0 : 1.0) : vec2(0.0)) * (1.0 - smoothstep(0.0, 0.05, edge)) * 0.30 * near;
+    rough = 0.42 + 0.26 * (1.0 - worn);
+  } else {
+    // The six-sided tile under this point, and how far off its nearest side is.
+    vec2 s = vec2(2.0, 2.0 * ACROSS) * SIDE, h1 = mod(p, s) - s * 0.5, h2 = mod(p - s * 0.5, s) - s * 0.5;
+    vec2 q = dot(h1, h1) < dot(h2, h2) ? h1 : h2, b = abs(q), mid = p - q;
+    float edge = SIDE - max(b.x, dot(b, vec2(0.5, 0.8660254)));
+    float row = floor(mid.y / (ACROSS * SIDE) + 0.5), col = floor((mid.x / SIDE - row) * 0.5 + 0.5);
+    vec2 id = vec2(col, row);
+    float h = hash1(id + 3.0), t = hash1(id + 7.0);
+    c = mix(vec3(0.150, 0.056, 0.033), vec3(0.225, 0.086, 0.047), h) * mix(vec3(1.06, 0.95, 0.90), vec3(0.93, 1.04, 1.12), t);
+    // One in twenty was fired harder and came out darker.
+    c *= t > 0.95 ? 0.66 : 1.0;
+    if (r < RING && mod(col + 3.0 * row, 7.0) < 0.5) c = mix(vec3(0.050, 0.056, 0.058), vec3(0.078, 0.082, 0.080), h);
+    c *= mix(1.0, grain, 0.75);
+    // Feet have polished the middles; the edges have crumbled a little and hold the dust.
+    c *= 0.88 + 0.20 * worn;
+    float dust = (1.0 - smoothstep(0.0, 0.10, edge + 0.03 * (grain - 1.0))) * 0.30 * near;
+    c = mix(c, vec3(0.300, 0.190, 0.120), dust * 0.6);
+    joint = clamp((0.017 - edge) / w + 0.5, 0.0, 1.0) * min(1.0, 0.034 / w + 0.05);
+    vec2 lean = b.x > dot(b, vec2(0.5, 0.8660254)) ? vec2(sign(q.x), 0.0) : sign(q) * vec2(0.5, 0.8660254);
+    tip = (hash2(id + 29.0) - 0.5) * 0.022 + lean * (1.0 - smoothstep(0.0, 0.055, edge)) * 0.30 * near;
+    rough = 0.22 + 0.26 * (1.0 - worn) + 0.16 * h + 0.35 * clamp(1.05 - grain, 0.0, 0.5) * near;
+  }
+  c = mix(c, vec3(0.055, 0.036, 0.026), joint * 0.82);
+  diffuseColor.rgb *= c;
+  clayRough = mix(rough, 0.95, joint);
+  clayN = normalize(vec3(tip.x, 1.0, tip.y));
+}`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clayRough * roughness;')
+      .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(clayN, 0.0)).xyz);');
+  };
+  m.customProgramCacheKey = () => 'clay';
+  m.needsUpdate = true;
+}
+
+/**
+ * Zellige: small glazed pieces chipped by hand and set edge to edge, eight-pointed stars with crosses between them, as an
+ * eight-sided carpet inside a border of linked stars; travertine from there to the walls. No two pieces took the glaze
+ * alike or lie quite level, so the lanterns glint in them one by one.
+ */
+export function zellige(m: THREE.MeshStandardMaterial, stone: Scan, room: LitRoom) {
+  m.onBeforeCompile = (shader) => {
+    shared(shader, room);
+    Object.assign(shader.uniforms, { uStone: { value: stone.color } });
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        'void main() {',
+        /* glsl */ `uniform sampler2D uStone;
+float tileRough;
+vec3 tileN;
+// How far outside a star of eight points (two squares, one turned by an eighth), and outside a square on its corner.
+float star8(vec2 q, float a) { q = abs(q); return min(max(q.x, q.y), (q.x + q.y) * 0.70710678) - a; }
+// How far off the nearest of the eight lines through a star's points, and of the eight through its valleys.
+float rays(vec2 q) { q = abs(q); if (q.y > q.x) q = q.yx; return min(q.y, (q.x - q.y) * 0.70710678); }
+float clefts(vec2 q) { q = abs(q); if (q.y > q.x) q = q.yx; return abs(0.92387953 * q.y - 0.38268343 * q.x); }
+void main() {`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        /* glsl */ `{
+  // The stars stand S apart and touch at their points; the carpet ends midway between two of them.
+  const float S = 1.2, A = 0.4242641, FIELD = 11.4, EDGE = 0.13, BAND = 1.02, SLAB = 1.42;
+  const vec3 TEAL = vec3(0.017, 0.074, 0.074), PETROL = vec3(0.020, 0.047, 0.070), IVORY = vec3(0.330, 0.275, 0.198);
+  const vec3 OCHRE = vec3(0.285, 0.145, 0.040), RUST = vec3(0.175, 0.056, 0.028), SAND = vec3(0.232, 0.165, 0.098);
+  vec2 p = vAt.xz, px = dFdx(p), py = dFdy(p), b = abs(p), k = p;
+  float w = max(length(vec2(length(px), length(py))) * 0.8, 1e-4), near = 1.0 - smoothstep(0.02, 0.10, w);
+${worn(4.2)}
+  // The room has eight walls, and all of this follows them.
+  float straight = max(b.x, b.y), slant = (b.x + b.y) * 0.70710678, o = max(straight, slant);
+  bool plain = straight > slant;
+  vec2 way = plain ? (b.x > b.y ? vec2(sign(p.x), 0.0) : vec2(0.0, sign(p.y))) : sign(p) * 0.70710678;
+  float along = dot(p, vec2(-way.y, way.x)), mitre = clefts(p), edge = 9.0, h, t, rough, gap = 0.007;
+  vec3 c;
+  vec2 id;
+  if (o < FIELD) {
+    vec2 cell = floor(p / S + 0.5), q = p - cell * S;
+    float d = star8(q, A);
+    if (d < 0.0) {
+      float ring = star8(q, 0.279), core = star8(q, 0.124), turn = atan(q.y, q.x) / 0.78539816;
+      vec3 glaze = mod(cell.x + cell.y, 2.0) < 0.5 ? TEAL : PETROL;
+      c = mix(glaze, IVORY, clamp(0.5 - ring / w, 0.0, 1.0));
+      c = mix(c, OCHRE, clamp(0.5 - core / w, 0.0, 1.0));
+      edge = min(-d, min(abs(ring), abs(core)));
+      if (core > 0.0) edge = min(edge, ring > 0.0 ? rays(q) : clefts(q));
+      id = cell * 3.0 + vec2(core < 0.0 ? 40.0 : ring < 0.0 ? floor(turn + 0.5) + 10.0 : floor(turn) + 24.0, ring < 0.0 ? 1.0 : 2.0) * 1.37;
+    } else {
+      // The cross between four stars: a small star of its own, and four arms.
+      vec2 mid = (floor(p / S) + 0.5) * S, v = p - mid;
+      float core = star8(v, 0.124), a = abs(abs(v.x) - abs(v.y)) * 0.70710678;
+      c = mix(SAND, RUST, clamp(0.5 - core / w, 0.0, 1.0));
+      edge = min(d, abs(core));
+      if (core > 0.0) edge = min(edge, a);
+      id = mid * 5.0 + (core < 0.0 ? 0.0 : abs(v.x) > abs(v.y) ? sign(v.x) * 2.0 : sign(v.y) * 3.0);
+    }
+    // From afar the pieces run together into the colour of them all.
+    c = mix(c, vec3(0.164, 0.145, 0.104), smoothstep(0.08, 0.34, w));
+    edge = min(edge, FIELD - o);
+  } else if (o < FIELD + BAND) {
+    float up = o - FIELD, side = min(up, BAND - up);
+    if (side < EDGE) {
+      // A thin course of ivory along each edge.
+      float n = floor(along / 0.52);
+      c = mix(IVORY, TEAL, clamp((side - EDGE) / w + 0.5, 0.0, 1.0));
+      edge = min(min(side, EDGE - side), min(along - n * 0.52, (n + 1.0) * 0.52 - along));
+      id = vec2(n, up < EDGE ? 3.0 : 5.0) + way * 60.0;
+    } else {
+      // Ivory stars on petrol, a diamond of ochre between every two.
+      const float STEP = 0.9864;
+      float n = floor(along / STEP + 0.5);
+      vec2 q = vec2(along - n * STEP, up - BAND * 0.5), r = vec2(abs(abs(q.x) - STEP * 0.5), abs(q.y));
+      float d = star8(q, 0.218), core = star8(q, 0.092), lozenge = (r.x * 1.35 + r.y) * 0.5952 - 0.106;
+      c = mix(mix(PETROL, OCHRE, clamp(0.5 - lozenge / w, 0.0, 1.0)), mix(IVORY, TEAL, clamp(0.5 - core / w, 0.0, 1.0)), clamp(0.5 - d / w, 0.0, 1.0));
+      edge = min(min(abs(d), abs(core)), min(abs(lozenge), side - EDGE));
+      if (d > 0.0 && lozenge > 0.0) edge = min(edge, min(abs(q.y), r.x));
+      id = vec2(n * 2.0 + (d > 0.0 ? sign(q.x) * 0.5 : 0.0), 9.0 + (d < 0.0 ? 0.0 : lozenge < 0.0 ? 1.0 : 2.0 + sign(q.y))) + way * 60.0;
+    }
+    edge = min(edge, mitre);
+    c = mix(c, vec3(0.100, 0.099, 0.081), smoothstep(0.08, 0.34, w));
+  } else {
+    // Long slabs, each course broken over the middle of the last.
+    float up = o - FIELD - BAND, row = floor(up / SLAB), f = up - row * SLAB, LONG = 2.55;
+    float n = floor(along / LONG + 0.5 * mod(row, 2.0)), s = along - (n - 0.5 * mod(row, 2.0)) * LONG;
+    id = vec2(n, row + 20.0) + way * 60.0;
+    vec2 uv = vec2(along, up) / ${(stone.units * 1.6).toFixed(2)} + hash2(id + 3.0);
+    vec2 qx = vec2(dot(px, vec2(-way.y, way.x)), dot(px, way)) / ${(stone.units * 1.6).toFixed(2)}, qy = vec2(dot(py, vec2(-way.y, way.x)), dot(py, way)) / ${(stone.units * 1.6).toFixed(2)};
+    vec3 vein = textureGrad(uStone, uv, qx, qy).rgb / vec3(0.638, 0.623, 0.584);
+    c = mix(vec3(0.335, 0.240, 0.155), vec3(0.400, 0.300, 0.205), hash1(id)) * mix(vec3(1.0), vein * vein, 0.85);
+    edge = min(min(f, SLAB - f), min(min(s, LONG - s), mitre));
+    gap = 0.008;
+  }
+  h = hash1(id + 3.0);
+  t = hash1(id + 7.0);
+  bool glazed = o < FIELD + BAND;
+  float fine = 1.0 - smoothstep(0.05, 0.22, w);
+  if (glazed) {
+    // Every piece from its own corner of the kiln, thin at the rim where the glaze ran off.
+    c *= mix(1.0, (0.66 + 0.62 * h) * (1.0 - 0.16 * (1.0 - smoothstep(0.0, 0.05, edge))), fine) * mix(vec3(1.0), mix(vec3(1.10, 0.98, 0.88), vec3(0.90, 1.03, 1.12), t), fine);
+  }
+  c *= 0.92 + 0.12 * worn;
+  float joint = clamp((gap - edge) / w + 0.5, 0.0, 1.0) * min(1.0, 2.0 * gap / w + 0.03);
+  c = mix(c, glazed ? vec3(0.150, 0.118, 0.080) : vec3(0.110, 0.080, 0.052), joint * 0.85);
+  diffuseColor.rgb *= c;
+  tileRough = mix(glazed ? 0.17 + 0.20 * (1.0 - worn) + 0.12 * t : 0.26 + 0.24 * (1.0 - worn) + 0.08 * h, 0.95, joint);
+  vec2 tip = (hash2(id + 29.0) - 0.5) * (glazed ? 0.055 * fine : 0.010);
+  tileN = normalize(vec3(tip.x, 1.0, tip.y));
+}`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = tileRough * roughness;')
+      .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(tileN, 0.0)).xyz);');
+  };
+  m.customProgramCacheKey = () => 'zellige';
+  m.needsUpdate = true;
+}
+
 /** Each lit room's own floor, and its colour from afar, which is all that anything polished mirrors of it. */
 const FLOORS: Record<string, { lay: (m: THREE.MeshStandardMaterial, room: LitRoom) => void; tone: string }> = {
   'private-club': { lay: (m, room) => parquet(m, room.scans.get('walnut')!, room), tone: SCANS.walnut.mean },
   jaipur: { lay: (m, room) => inlaid(m, room.scans.get('pale')!, room, [18, 21.567]), tone: '#cdb8a2' },
-  'hk-teahouse': { lay: (m, room) => mosaic(m, room.floor.plan!.map, room.floor.plan!.half, room), tone: '#a89f88' },
+  'hk-teahouse': { lay: (m, room) => mosaic(m, room.floor.plan!.map, room.floor.plan!.half, room), tone: '#a49b7e' },
+  'tokyo-janso': { lay: (m, room) => lino(m, room.floor.plan!.map, room.floor.plan!.half, room), tone: '#3e4c42' },
+  'al-fahidi-majlis': { lay: (m, room) => slabs(m, room.scans.get('coral')!, room), tone: '#bfa888' },
+  tokyo: { lay: (m, room) => tatami(m, room.scans.get('tatami')!, room, 18.4, 18), tone: '#9c8c58' },
+  taipei: { lay: (m, room) => clay(m, room.scans.get('plaster')!, room, 17.96), tone: '#7c4632' },
+  dubai: { lay: (m, room) => zellige(m, room.scans.get('pale')!, room), tone: '#8d8069' },
 };
 const floorOf = (room: LitRoom) => FLOORS[room.id] ?? FLOORS['private-club'];
 export const layFloor = (m: THREE.MeshStandardMaterial, room: LitRoom) => floorOf(room).lay(m, room);
@@ -268,21 +695,15 @@ export function knotted(m: THREE.MeshStandardMaterial, plan: THREE.Texture, room
       .replace(
         '#include <map_fragment>',
         /* glsl */ `{
-  vec2 k = (vAt.xz * ${(0.5 / half).toFixed(6)} + 0.5) * ${n.toFixed(1)};
-  vec2 kx = dFdx(k), ky = dFdy(k), w = max(abs(kx) + abs(ky), vec2(1e-4));
-  // Flat colour inside a knot, blended only over the width of a pixel at its edge.
-  vec2 seam = floor(k + 0.5);
-  vec2 at = seam + clamp((k - seam) / w, -0.5, 0.5);
-  vec3 wool = textureGrad(uPlan, at / ${n.toFixed(1)}, kx / ${n.toFixed(1)}, ky / ${n.toFixed(1)}).rgb;
+${planned(n, half)}
   float near = 1.0 - smoothstep(0.35, 0.9, max(w.x, w.y));
-  vec2 f = fract(k) - 0.5, id = floor(k);
   // The pile leans one way, so each tuft has a lit head and a shaded root.
   float tuft = 1.0 - smoothstep(0.1, 0.62, length(f * vec2(1.0, 0.86) - vec2(0.0, -0.1)));
-  wool *= mix(1.0, (0.62 + 0.62 * tuft) * (0.9 + 0.2 * hash1(id)), near);
+  c *= mix(1.0, (0.62 + 0.62 * tuft) * (0.9 + 0.2 * hash1(id)), near);
   // Older and newer dye lots, and the way feet have brushed it.
   float band = hash1(vec2(floor(k.y / 23.0), 3.0)) * 0.6 + hash1(vec2(floor(k.y / 61.0), 8.0)) * 0.4;
-  wool *= 0.94 + 0.12 * band;
-  diffuseColor.rgb *= wool;
+  c *= 0.94 + 0.12 * band;
+  diffuseColor.rgb *= c;
   pileN = normalize(vec3(f.x * 0.9, 1.0, (f.y + 0.1) * 0.9 + 0.12) * vec3(near, 1.0, near));
 }`,
       )

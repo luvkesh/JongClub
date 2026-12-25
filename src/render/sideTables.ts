@@ -95,12 +95,18 @@ const LOOKS: Record<ChairKind, Look> = {
   deco: { frame: '#101012', frameRough: 0.3, top: '#0c0c0e', topRough: 0.18, metal: '#d8b46a', metalRough: 0.22, round: true, legs: 'pedestal', pot: 'yixing', potColor: '#f6f3ec', potMetal: 0, potRough: 0.22, cup: '#f6f3ec', tea: '#9a6a22', side: 'sweets', accent: '#1f6a6a' },
   // Teak tea-house table with a stacked bamboo steamer.
   teahouse: { frame: '#5a3420', frameRough: 0.55, top: '#6a4028', topRough: 0.5, metal: '#b88a4a', metalRough: 0.4, round: false, legs: 'straight', pot: 'yixing', potColor: '#7a3a22', potMetal: 0, potRough: 0.55, cup: '#f4f2ea', tea: '#8a4a16', side: 'steamer', accent: '#c8a46a', line: '#1f6a4c' },
-  // Parlour: black lacquer, chrome, a cast-iron tetsubin and dark glazed cups of green tea.
-  parlour: { frame: '#141418', frameRough: 0.3, top: '#1a1a20', topRough: 0.25, metal: '#dfe4ea', metalRough: 0.18, round: false, legs: 'straight', pot: 'tetsubin', potColor: '#2a2a2c', potMetal: 0.6, potRough: 0.5, cup: '#5a3a2a', tea: '#7a8a3a', side: 'caddy', accent: '#2a3a5a' },
+  // Parlour: black lacquer, chrome, a cast-iron tetsubin and blue-and-white cups of green tea.
+  parlour: { frame: '#141418', frameRough: 0.3, top: '#1a1a20', topRough: 0.25, metal: '#dfe4ea', metalRough: 0.18, round: false, legs: 'straight', pot: 'tetsubin', potColor: '#2a2a2c', potMetal: 0.6, potRough: 0.5, cup: '#eef0e6', tea: '#98a040', side: 'caddy', accent: '#2a3a5a', glaze: '#2c4a7c' },
   // Majlis: a beaten brass tray on a carved octagonal stand, a dallah, finjan cups and dates.
-  majlis: { frame: '#3a2414', frameRough: 0.5, top: '#c9a050', topRough: 0.3, topMetal: 1, metal: '#d0a050', metalRough: 0.3, round: true, legs: 'octagon', pot: 'dallah', potColor: '#d0a050', potMetal: 1, potRough: 0.28, cup: '#f4efe4', tea: '#a8742a', side: 'dates', accent: '#4a2412' },
+  majlis: { frame: '#3a2414', frameRough: 0.5, top: '#c9a050', topRough: 0.3, topMetal: 1, metal: '#d0a050', metalRough: 0.3, round: true, legs: 'octagon', pot: 'dallah', potColor: '#d0a050', potMetal: 1, potRough: 0.28, cup: '#f6f1e4', tea: '#a9792c', side: 'dates', accent: '#4a2412', glaze: '#8e2420', line: '#c79a3f' },
   // Haveli: marble on a carved teak stand, a brass pot, Jaipur's blue pottery filled with chai, and laddus.
   haveli: { frame: '#5a3420', frameRough: 0.5, top: '#f1ece2', topRough: 0.2, metal: '#e3b158', metalRough: 0.3, round: true, legs: 'octagon', pot: 'dallah', potColor: '#d0a050', potMetal: 1, potRough: 0.28, cup: '#f8f5ec', tea: '#a9683a', side: 'sweets', accent: '#f0a030', glaze: '#1f9aa6' },
+  // Tatami room: black and red lacquer with gold drawn on it, an iron kettle, blue-banded cups of green tea.
+  zashiki: { frame: '#141013', frameRough: 0.25, top: '#120e11', topRough: 0.16, metal: '#d8ab50', metalRough: 0.28, round: true, legs: 'hoof', pot: 'tetsubin', potColor: '#2a2a2c', potMetal: 0.6, potRough: 0.5, cup: '#f3f0e6', tea: '#8a9a2c', side: 'sweets', accent: '#f2a7bb', glaze: '#27407e' },
+  // Garden court: flower tiles on a green drum, a small clay pot, oolong in porcelain with a red line, pineapple cakes.
+  moongate: { frame: '#1f7352', frameRough: 0.2, top: '#2f8a72', topRough: 0.2, metal: '#d8ab50', metalRough: 0.28, round: true, legs: 'pedestal', pot: 'yixing', potColor: '#6e3522', potMetal: 0, potRough: 0.45, cup: '#f3f0e6', tea: '#b8701e', side: 'sweets', accent: '#d99c46', glaze: '#981c14', line: '#c79a3f' },
+  // Desert pavilion: mother of pearl let into cedar, a tall brass pot, milky karak in petrol-banded cups, honeyed dumplings.
+  mashrabiya: { frame: '#8e5232', frameRough: 0.5, top: '#6a3a24', topRough: 0.3, metal: '#d8ab50', metalRough: 0.28, round: true, legs: 'octagon', pot: 'dallah', potColor: '#d8ab50', potMetal: 1, potRough: 0.26, cup: '#f7f2e6', tea: '#b9753c', side: 'sweets', accent: '#c57a2a', glaze: '#0f5c62', line: '#d8ab50' },
   // Penthouse: white marble on a gold pedestal, fine white porcelain, pink macarons.
   luxe: { frame: '#e6c271', frameMetal: 1, frameRough: 0.22, top: '#f1eee8', topRough: 0.18, metal: '#e6c271', metalRough: 0.18, round: true, legs: 'pedestal', pot: 'yixing', potColor: '#fbfaf7', potMetal: 0, potRough: 0.2, cup: '#fbfaf7', tea: '#b07a2a', side: 'sweets', accent: '#e0a8b0' },
   // Forbidden City: cinnabar lacquer, gold mounts, a gold teapot.

@@ -84,6 +84,53 @@ def curve(pts, n):
     return out
 
 
+def horn(B, m, F, path, radii, seg=8, n=None):
+    """A round rod that grows thinner along its way."""
+    pts = curve(path, n or 2 * (len(path) - 1))
+    frames, up = [], None
+    for i, p in enumerate(pts):
+        t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        if up is None:
+            up = Vector((0, 0, 1)) if abs(t.z) < 0.9 else Vector((1, 0, 0))
+        a = t.cross(up).normalized()
+        up = a.cross(t).normalized()
+        k = i / (len(pts) - 1) * (len(radii) - 1)
+        j = min(int(k), len(radii) - 2)
+        r = radii[j] + (radii[j + 1] - radii[j]) * (k - j)
+        frames.append((p, a, up, (r, r)))
+    sweep(B, m, F, [((math.cos(t), math.sin(t)),) * 2 for t in (2 * math.pi * i / seg for i in range(seg))], frames)
+
+
+def beam(B, m, F, pts, w, h, r=0.018, side=(1, 0, 0), size=None, n=2, caps=True):
+    """A squared timber along `pts`: `w` across, along `side`, and `h` the other way."""
+    fr = []
+    for i, p in enumerate(pts):
+        t = (Vector(pts[min(i + 1, len(pts) - 1)]) - Vector(pts[max(i - 1, 0)])).normalized()
+        a = Vector(side)
+        a = (a - t * a.dot(t)).normalized()
+        k = size(i / (len(pts) - 1)) if size else 1.0
+        fr.append((Vector(p), a, a.cross(t), (k, k)))
+    sweep(B, m, F, rrect(w, h, r, n), fr, caps)
+    return fr
+
+
+def board(B, m, bead, F, a, b, edge, top, thick=0.028):
+    """An apron from a to b (in plan): `edge` is its lower line, (share of the way, height), with a gilt bead along it."""
+    a, b = Vector(a), Vector(b)
+    L, t = (b - a).length, (b - a).normalized()
+    n = Vector((t.y, -t.x))
+    n = n if n.dot((a + b) / 2) > 0 else -n
+    at = lambda u, o: a + t * L * u + n * o
+    for o, s in ((-0.012, 1), (-0.012 - thick, -1)):
+        for (u0, e0), (u1, e1) in zip(edge, edge[1:]):
+            p, q = at(u0, o), at(u1, o)
+            B.poly(m, F, [(p.x, e0, p.y), (q.x, e1, q.y), (q.x, top, q.y), (p.x, top, p.y)], (n.x * s, 0, n.y * s))
+    for (u0, e0), (u1, e1) in zip(edge, edge[1:]):
+        p, q, u, v = at(u0, -0.012), at(u1, -0.012), at(u1, -0.012 - thick), at(u0, -0.012 - thick)
+        B.poly(m, F, [(p.x, e0, p.y), (q.x, e1, q.y), (u.x, e1, u.y), (v.x, e0, v.y)], (0, -1, 0))
+    B.tube(bead, F, [(at(u, -0.010).x, e + 0.012, at(u, -0.010).y) for u, e in edge], 0.0062, 4)
+
+
 def soft(B, m, F, outline, rings, y0):
     """An upholstered seat: `outline` round its plan, `rings` (share of the way out, height), the middle first."""
     n = len(outline)
@@ -267,6 +314,50 @@ def chair():
     return B
 
 
+def printed(B, F, outline, rings, y0, region):
+    """A cushion of printed cotton: the picture lies flat over its top and hangs down its sides."""
+    u0, v0, u1, v1 = region
+    n = len(outline)
+    mid = Vector((sum(p[0] for p in outline) / n, sum(p[1] for p in outline) / n))
+    off = [Vector(p) - mid for p in outline]
+    wide = max(abs(o.x) for o in off) * 1.12, max(abs(o.y) for o in off) * 1.12
+    pt = lambda i, k: Vector((mid.x + off[i].x * rings[k][0], y0 + rings[k][1], mid.y + off[i].y * rings[k][0]))
+    drop = lambda k: rings[k][0] if k == 0 or rings[k][1] > 0.13 else 0.93 + (0.13 - rings[k][1]) * 1.2
+    uv = lambda i, k: (u0 + (u1 - u0) * (0.5 + 0.5 * off[i].x * drop(k) / wide[0]), v0 + (v1 - v0) * (0.5 - 0.5 * off[i].y * drop(k) / wide[1]))
+    G = [[pt(i, k) for i in range(n)] for k in range(len(rings))]
+
+    def nrm(i, k):
+        if k == 0:
+            return Vector((0, 1, 0))
+        q = (G[k][(i + 1) % n] - G[k][i - 1]).cross(G[min(k + 1, len(rings) - 1)][i] - G[max(k - 1, 0)][i])
+        return (q if q.dot(Vector((off[i].x, 0.5, off[i].y))) > 0 else -q).normalized()
+    m = M('art', rough=0.92)
+    for k in range(len(rings) - 1):
+        for i in range(n):
+            j = (i + 1) % n
+            ix = [(i, k), (j, k), (j, k + 1), (i, k + 1)] if k else [(i, 0), (j, 1), (i, 1)]
+            B.poly(m, F, [G[b][a] for a, b in ix], [nrm(a, b) for a, b in ix], [uv(a, b) for a, b in ix])
+
+
+def quilt(B, T, w, h, region, puff, back, cord):
+    """A flat back cushion facing +z: the picture before, `back` behind, a `cord` round it."""
+    u0, v0, u1, v1 = region
+
+    def at(u, v, s):
+        a, b = u * 2 - 1, v * 2 - 1
+        k = max(0.0, (1 - abs(a) ** 5) * (1 - abs(b) ** 5)) ** 0.5
+        return Vector((a * w / 2, b * h / 2, puff * k if s > 0 else -0.02 * k))
+    for s, q, m in ((1, 10, M('art', rough=0.92)), (-1, 5, back)):
+        G = [[at(i / q, j / q, s) for i in range(q + 1)] for j in range(q + 1)]
+        N = [[(G[j][min(i + 1, q)] - G[j][max(i - 1, 0)]).cross(G[min(j + 1, q)][i] - G[max(j - 1, 0)][i]) * s for i in range(q + 1)] for j in range(q + 1)]
+        for j in range(q):
+            for i in range(q):
+                ix = ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))
+                uv = [(u0 + (u1 - u0) * (0.02 + 0.96 * a / q), v0 + (v1 - v0) * (0.02 + 0.96 * b / q)) for a, b in ix]
+                B.poly(m, T, [G[b][a] for a, b in ix], [N[b][a] for a, b in ix], uv)
+    B.tube(cord, T, [(x, y, 0) for x, y in ((p[0], p[1]) for p in corners([(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)], 0.03, 3))], 0.013, 6, closed=True)
+
+
 class Bench:
     """Enough of a Room for the parts of lit_parts.py: the game lights furniture itself, so lamps are left out."""
 
@@ -307,10 +398,13 @@ def turned(B, F, path, bits, seg=12):
             v = t.cross(u)
             lean = (radii[min(i + 1, n)] - radii[max(i - 1, 0)]) / (ln / n * (min(i + 1, n) - max(i - 1, 0)))
             rows.append([(o + (u * math.cos(a) + v * math.sin(a)) * r, u * math.cos(a) + v * math.sin(a) - t * lean) for a in (2 * math.pi * j / seg for j in range(seg))])
-        for p, q in zip(rows, rows[1:]):
+        # the grain runs along it, and round it without a break but for one seam
+        c, jit, girth = B.chart(m.dens), B.jit(), 2 * math.pi * sum(radii) / len(radii) / seg
+        for i, (p, q) in enumerate(zip(rows, rows[1:])):
             for j in range(seg):
                 e = (j + 1) % seg
-                B.poly(m, F, [p[j][0], p[e][0], q[e][0], q[j][0]], [p[j][1], p[e][1], q[e][1], q[j][1]])
+                uv = [(s0 + ln * a / n, girth * b) for a, b in ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j))]
+                B.poly(m, F, [p[j][0], p[e][0], q[e][0], q[j][0]], [p[j][1], p[e][1], q[e][1], q[j][1]], [(u + jit[0], v + jit[1]) for u, v in uv], c, uv)
         s0 += ln
 
 
@@ -470,7 +564,8 @@ def side_table():
 
 SET = dict(chair=chair, side=side_table, ware=ware)
 # Where each room's furniture is built. Each file has a SET: chair, side and ware, and may have a lamp for over the table.
-FILES = {'private-club': 'lit_set', 'jaipur': 'lit_haveli_set', 'hk-teahouse': 'lit_teahouse_set'}
+FILES = {'private-club': 'lit_set', 'jaipur': 'lit_haveli_set', 'hk-teahouse': 'lit_teahouse_set', 'tokyo-janso': 'lit_janso_set',
+         'al-fahidi-majlis': 'lit_fahidi_set', 'tokyo': 'lit_tokyo_set', 'taipei': 'lit_taipei_set', 'dubai': 'lit_dubai_set'}
 
 
 def pieces(room_id):
@@ -484,8 +579,8 @@ def says(room_id):
 
 def sheets_of(room_id, tex):
     """The room's drawings, for what is printed or inlaid on its furniture."""
-    art = {'jaipur': 'jaipur-art', 'hk-teahouse': 'hk-teahouse-art'}.get(room_id)
-    return dict(art=art) if art and os.path.exists(os.path.join(tex, art + '.webp')) else {}
+    art = room_id + '-art'
+    return dict(art=art) if os.path.exists(os.path.join(tex, art + '.webp')) else {}
 
 
 class Piece:
@@ -504,7 +599,7 @@ def standing(room_id, mats, info, only=('chair', 'side')):
         B = make()
         for s in set(B.slot) - set(mats):
             mats[s] = L.material(s, info['tex'], info, sheets_of(room_id, info['tex']))
-        ob, _ = L.mesh(name, B, lambda s: s not in L.UNLIT and s != 'paint', mats, info)
+        ob, _ = L.mesh(name, B, lambda s: s not in L.UNLIT and s not in L.CLEAR and s != 'paint', mats, info)
         for i in range(4):
             a = i * math.pi / 2
             if name == 'chair':
@@ -532,7 +627,8 @@ def scene(room_id, B, tex, bare=False):
     info = json.load(open(os.path.join(tex, 'scans.json')))
     info['tex'] = tex
     mats = {s: L.material(s, tex, info, sheets_of(room_id, tex)) for s in set(B.slot)}
-    L.mesh('piece', B, lambda s: not (bare and s == 'paint'), mats, info)
+    L.mesh('piece', B, lambda s: s not in L.CLEAR and not (bare and s == 'paint'), mats, info)
+    L.unseen(L.mesh('glass', B, lambda s: s in L.CLEAR, mats, info)[0])
     return sc, info
 
 

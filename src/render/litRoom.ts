@@ -21,10 +21,13 @@ import type { QualitySpec } from './quality';
 import { LEAF, SCANS, asset, dataTexture, pixels, releaseScan, useScan, type Scan, type ScanId } from './scans';
 
 /** Rooms made this way. The others are drawn by bakedRoom.ts. */
-export const LIT_ROOMS = new Set<string>(['private-club', 'jaipur']);
+export const LIT_ROOMS = new Set<string>(['private-club', 'jaipur', 'hk-teahouse', 'tokyo-janso', 'al-fahidi-majlis', 'tokyo', 'taipei', 'dubai']);
 
-/** `paint` lies on a wall: colour and gold leaf from the art, bare where there is none. `water` lies still and dark under the sky. */
-type Slot = ScanId | 'plain' | 'art' | 'books' | 'leaf' | 'stone' | 'glow' | 'view' | 'paint' | 'water';
+/**
+ * `paint` lies on a wall: colour and gold leaf from the art, bare where there is none. `water` lies still and dark under the
+ * sky; `street` is a wet road at night with the room's `signs` in it; `glass` is clear, seen by its edges and what it mirrors.
+ */
+type Slot = ScanId | 'plain' | 'art' | 'books' | 'leaf' | 'stone' | 'glow' | 'view' | 'paint' | 'water' | 'street' | 'glass';
 
 interface Group {
   slot: Slot;
@@ -66,11 +69,14 @@ interface RoomFile extends Airs {
   plan?: number;
   /**
    * What moves: it swings `amp` radians each way about a line through `at`, or turns round it, one beat in `beat` seconds; or
-   * it passes, `along` its way in `go` seconds, and is out of sight for the rest of the beat.
+   * it passes, `along` its way in `go` seconds, and is out of sight for the rest of the beat; the first time after `wait`
+   * seconds.
    */
-  moves?: { kind: 'swing' | 'spin' | 'pass' | 'far'; at?: [number, number, number]; axis?: [number, number, number]; amp?: number; beat?: number; along?: [number, number, number]; go?: number }[];
+  moves?: { kind: 'swing' | 'spin' | 'pass' | 'far'; at?: [number, number, number]; axis?: [number, number, number]; amp?: number; beat?: number; along?: [number, number, number]; go?: number; wait?: number }[];
   /** The picture beyond the windows, for water to mirror: its distance, how far it runs to each side (radians), its foot and its top. */
   sky?: [radius: number, wide: number, foot: number, top: number];
+  /** What shines over a wet street, for it to mirror: each lit sign's middle, foot and top, half its width, colour and strength. */
+  signs?: [x: number, foot: number, top: number, z: number, half: number, color: string, power: number][];
   groups: Group[];
   data: string;
 }
@@ -122,7 +128,7 @@ attribute vec4 lamp;
 uniform vec2 uTop;
 varying vec4 vLamp;
 #endif
-#ifdef UNLIT
+#if defined(UNLIT) || defined(CLEARGLASS)
 varying float vGlow;
 #endif
 vec3 toLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
@@ -148,7 +154,7 @@ void main() {
 #ifdef LIT_CORNER
   vLamp = vec4(toLinear(lamp.rgb) * uTop.x, toLinear(lamp.aaa).x * uTop.y);
 #endif
-#ifdef UNLIT
+#if defined(UNLIT) || defined(CLEARGLASS)
   vGlow = ink.a * 8.0;
 #endif
   gl_Position = projectionMatrix * viewMatrix * world;
@@ -181,7 +187,7 @@ uniform vec3 uFireColor;
 uniform float uFire;
 uniform float uGain;
 uniform vec3 uLamp;
-#ifdef UNLIT
+#if defined(UNLIT) || defined(CLEARGLASS)
 varying float vGlow;
 uniform float uLift;
 #endif
@@ -192,7 +198,7 @@ uniform vec3 uEye;
 uniform float uMirror;
 #include <cube_uv_reflection_fragment>
 #endif
-#if defined(SPARKS) || defined(WATER)
+#if defined(SPARKS) || defined(WATER) || defined(STREET)
 uniform float uTime;
 #endif
 #ifdef SPARKS
@@ -216,6 +222,72 @@ uniform vec3 uGold;
 #ifdef WATER
 uniform sampler2D uSky;
 uniform vec4 uBeyond;
+#endif
+#ifdef STREET
+uniform vec4 uSign[STREET];
+uniform vec4 uSignColor[STREET];
+vec2 toss(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.xx + q.yz) * q.zy); }
+float patches(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(toss(i).x, toss(i + vec2(1.0, 0.0)).x, f.x), mix(toss(i + vec2(0.0, 1.0)).x, toss(i + 1.0).x, f.x), f.y);
+}
+/** Asphalt in the rain: puddles that mirror the signs, and between them a rough wet skin that draws each one out toward you. */
+vec3 street() {
+  vec3 d = vPos - cameraPosition;
+  float far = length(d);
+  d /= far;
+  vec2 p = vPos.xz;
+  float wide = 0.7 * (length(dFdx(p)) + length(dFdy(p)));
+  vec2 tip = vec2(0.0);
+  float near = 1.0 - smoothstep(0.03, 0.14, wide), slab = 1.0;
+#ifdef RAIN
+  float pool = smoothstep(0.47, 0.60, 0.62 * patches(p * 0.23 + 3.0) + 0.38 * patches(p * 0.71));
+  // Every drop leaves a ring that spreads and dies. Too far away to be seen as rings, they only make the puddles tremble.
+  for (int k = 0; k < 2; k++) {
+    vec2 q = p * (0.95 + 0.4 * float(k)) + 5.3 * float(k), cell = floor(q);
+    float beat = uTime * 1.15 + toss(cell + 9.0).x * 5.0, age = fract(beat);
+    vec2 away = q - cell - 0.5 - 0.42 * (toss(cell + floor(beat) * 3.1) - 0.5);
+    float r = length(away), w = r - 0.46 * age;
+    tip += away / max(r, 1e-3) * (sin(w * 62.0) * exp(-abs(w) * 26.0) * (1.0 - age) * near);
+  }
+#else
+  // Dry: slabs of granite that feet have polished, each to its own degree. They lie lengthwise down the street, so that seen
+  // low along it they still look like stone and not like boards.
+  const float pool = 0.0;
+  const vec2 LAID = vec2(1.15, 2.2);
+  vec2 q = p / LAID;
+  q.y += 0.5 * mod(floor(q.x), 2.0);
+  vec2 e = (0.5 - abs(fract(q) - 0.5)) * LAID;
+  slab = (0.62 + 0.76 * toss(floor(q)).x) * (1.0 - 0.75 * clamp((0.035 - min(e.x, e.y)) / wide + 0.5, 0.0, 1.0) * min(1.0, 0.07 / wide));
+#endif
+  float rough = mix(0.115, 0.012 + 0.03 * (1.0 - near), pool);
+  vec3 n = normalize(vec3(tip.x * 0.11, 1.0, tip.y * 0.11));
+  vec3 r = reflect(d, n);
+  r.y = max(r.y, 0.004);
+  float down = max(-d.y, 0.0), turn = pow(1.0 - down, 5.0);
+  float grit = slab * mix(1.0, 0.62 + 0.76 * patches(p * 11.0), (1.0 - pool) * (1.0 - smoothstep(0.03, 0.10, wide)));
+  vec3 mirror = mix(vec3(0.012, 0.010, 0.026), vec3(0.075, 0.045, 0.110), exp(-6.0 * r.y)), lying = vec3(0.004, 0.0035, 0.007);
+  for (int i = 0; i < STREET; i++) {
+    vec4 s = uSign[i], c = uSignColor[i];
+    float t = (s.z - vPos.z) / (abs(r.z) < 1e-4 ? 1e-4 : r.z);
+    vec3 to = vec3(s.x, s.y, s.z) - vPos;
+    // the light it throws on the ground, whatever way it is seen
+    lying += c.rgb * (s.w * c.w / (6.0 + dot(to, to)));
+    if (t < 0.0) continue;
+    vec2 off = abs(vPos.xy + r.xy * t - s.xy);
+    float up = 2.0 * rough * t + 0.05, side = up * (down + 0.05) + 0.03 + 0.5 * max(0.0, s.w - 1.5);
+    vec2 k = vec2(1.6 / side, 1.6 / up);
+    vec2 in0 = tanh(clamp((off + vec2(s.w, c.w)) * k, -8.0, 8.0)), in1 = tanh(clamp((off - vec2(s.w, c.w)) * k, -8.0, 8.0));
+    mirror += c.rgb * (0.25 * (in0.x - in1.x) * (in0.y - in1.y));
+  }
+#ifdef RAIN
+  const float skin = 0.055;       // asphalt
+#else
+  const float skin = 0.34;        // pale stone
+#endif
+  return mirror * ((0.03 + 0.97 * turn) * mix(0.72, 1.0, pool) * grit) + lying * mix(skin, 0.02, pool) * grit;
+}
 #endif
 float grain(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 void main() {
@@ -243,10 +315,13 @@ void main() {
 #ifdef WATER
   vec3 up = vec3(0.0, 1.0, 0.0);
   vec3 eye = normalize(cameraPosition - vPos);
+  // How stirred it is: 1 under a fountain, less in a long still pool, whose waves are wide, low and never quite alike.
+  float stir = clamp(vFin.x / 0.06, 0.0, 1.0);
   vec2 q = vPos.xz * 2.3;
+  q = mix(vec2(q.x * 0.16, q.y * 0.42) + 1.1 * sin(q.yx * vec2(0.11, 0.23) + uTime * vec2(0.21, 0.17)), q, stir);
   // Rings from the fountain and the evening air, flattened with distance so that they never shimmer.
   float far = 1.0 / (1.0 + 0.02 * dot(cameraPosition - vPos, cameraPosition - vPos));
-  vec2 w = vec2(sin(q.x * 1.7 + q.y * 2.9 + uTime * 1.9) + 0.6 * sin(q.x * 4.1 - q.y * 2.3 - uTime * 2.7), sin(q.y * 2.1 - q.x * 2.2 + uTime * 1.6) + 0.6 * sin(q.y * 4.7 + q.x * 1.9 + uTime * 2.3)) * (0.018 + 0.05 * far);
+  vec2 w = vec2(sin(q.x * 1.7 + q.y * 2.9 + uTime * 1.9) + 0.6 * sin(q.x * 4.1 - q.y * 2.3 - uTime * 2.7), sin(q.y * 2.1 - q.x * 2.2 + uTime * 1.6) + 0.6 * sin(q.y * 4.7 + q.x * 1.9 + uTime * 2.3)) * (0.018 + 0.05 * far) * (0.45 + 0.55 * stir);
   vec3 r = reflect(-eye, normalize(up + vec3(w.x, 0.0, w.y)));
   r.y = abs(r.y) + 0.004;
   float a = max(dot(r.xz, r.xz), 1e-5), b = dot(vPos.xz, r.xz);
@@ -259,7 +334,9 @@ void main() {
 #endif
 #else
 #ifdef UNLIT
-#ifdef PICTURE
+#if defined(STREET)
+  color = street();
+#elif defined(PICTURE)
   color *= vGlow;
 #else
   color *= vGlow * uLift;
@@ -294,6 +371,11 @@ void main() {
   light *= bend * uGain;
   vec3 f0 = mix(vec3(0.04), color, metal);
   color *= light * (1.0 - metal);
+#ifdef CLEARGLASS
+  // Over what is behind it lies only its own faint colour, deeper toward its edges where one looks through more of it.
+  float rim = 1.0 - clamp(dot(n, V), 0.0, 1.0);
+  cover = min(vGlow * (0.4 + 2.4 * rim * rim), 0.9);
+#endif
 #ifdef USE_ENVMAP
   // What the surface mirrors: the ray is followed to the room's own walls, so reflections sit where they should.
   vec3 r = reflect(-V, n);
@@ -301,8 +383,16 @@ void main() {
   float b = dot(vPos.xz, r.xz);
   float side = (-b + sqrt(max(b * b - a * (dot(vPos.xz, vPos.xz) - uShell.x * uShell.x), 0.0))) / a;
   float ends = ((r.y > 0.0 ? uShell.z : uShell.y) - vPos.y) / (abs(r.y) < 1e-4 ? 1e-4 : r.y);
-  vec3 hit = vPos + r * max(min(side, ends), 0.0) - uEye;
+  vec3 hit = normalize(vPos + r * max(min(side, ends), 0.0) - uEye);
+  // Beyond the walls, in the street or the garden, there are none to follow it to.
+  hit = mix(hit, r, smoothstep(1.02, 1.12, length(vPos.xz) / uShell.x));
   vec3 seen = textureCubeUV(envMap, normalize(hit), rough).rgb;
+#ifdef CLEARGLASS
+  seen *= (0.04 + 0.96 * pow(rim, 5.0)) * uMirror;
+  float whole = clamp(cover + max(seen.r, max(seen.g, seen.b)), 0.0, 1.0);
+  color = (color * cover + seen) / max(whole, 1e-3);
+  cover = whole;
+#else
 #ifdef GLASS
   // A piece of mirror is blown, never flat: all of it gathers some of the light that falls on the wall round it, the side toward the lamps most.
   float toward = max(dot(r, normalize(vec3(0.0, 5.0, 0.0) - vPos)), 0.0);
@@ -320,6 +410,7 @@ void main() {
   color += seen * (f0 * ab.x + ab.y) * (uMirror * mix(0.12, 1.0, open));
 #if defined(GLASS) && defined(SPARKS)
   color += (2.2 * sparks(r, 700.0) + 0.09 * sparks(r, 60.0)) * f0 * (metal * uMirror);
+#endif
 #endif
 #endif
 #endif
@@ -361,7 +452,7 @@ function fireTexture(d: ImageData) {
 }
 
 /** How deep each scan's relief is; and book spines a little lighter than the lamps leave them, so they can be told apart from across the room. */
-const DETAIL: Partial<Record<Slot, { bump?: number; gain?: number }>> = { walnut: { bump: 0.7 }, marble: { bump: 0.15 }, silk: { bump: 0.35 }, books: { gain: 1.6 }, pale: { bump: 0.15 }, plaster: { bump: 0.8 }, timber: { bump: 0.7 }, glaze: { bump: 0.8 } };
+const DETAIL: Partial<Record<Slot, { bump?: number; gain?: number }>> = { walnut: { bump: 0.7 }, marble: { bump: 0.15 }, silk: { bump: 0.35 }, books: { gain: 1.6 }, pale: { bump: 0.15 }, plaster: { bump: 0.8 }, timber: { bump: 0.7 }, glaze: { bump: 0.8 }, coral: { bump: 0.9 }, mat: { bump: 0.8 } };
 
 /** How many flames a mirror or a pool gives back. */
 const SPARKS = 8;
@@ -369,7 +460,8 @@ const SPARKS = 8;
 /** The flames that show best in a piece of mirror or water: the largest and nearest to it, and `over`, the lamp above the table. */
 function flamesFor(at: THREE.Vector3, glows: RoomFile['glows'], over: THREE.Vector3 | null) {
   const near = glows
-    .map((g) => ({ at: new THREE.Vector3(g[0], g[1], g[2]), size: g[3], color: new THREE.Color(g[4]) }))
+    .filter((g) => g[3] < 20) // haze is no lamp
+    .map((g) => ({ at: new THREE.Vector3(g[0], g[1], g[2]), size: g[3] > 12 ? 4 : g[3], color: new THREE.Color(g[4]) }))
     .sort((a, b) => b.size / (4 + b.at.distanceTo(at)) - a.size / (4 + a.at.distanceTo(at)))
     .slice(0, over ? SPARKS - 1 : SPARKS);
   const spark = near.map((g) => new THREE.Vector4(g.at.x, g.at.y, g.at.z, 1.6 + g.size));
@@ -391,7 +483,7 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
     if (!res.ok) throw new Error(`room ${id} missing`);
     return res.json() as Promise<RoomFile>;
   };
-  const sheet = async (name: string, w: number, repeat = false) => {
+  const sheet = async (name: string, w?: number, repeat = false) => {
     const d = await pixels(asset('rooms', `${id}-${name}.webp`), w);
     return dataTexture(new Uint8Array(d.data.buffer), d.width, d.height, THREE.RGBAFormat, { srgb: true, repeat, anisotropy: Math.min(8, anisotropy) });
   };
@@ -421,7 +513,8 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
     sheet('floor', 1024 * k),
     fires('floor-fire', 512 * k),
     spec.bare ? null : sheet('rug', 1024),
-    spec.plan ? sheet('plan', 512) : null,
+    // One dot a tile: never resampled.
+    spec.plan ? sheet('plan') : null,
     slots.has('art') || slots.has('paint') ? drawings() : null,
     slots.has('books') ? sheet('books', 2048 * k) : null,
     slots.has('view') ? sheet('outside', spec.sky ? 2048 : 2048 * k) : null,
@@ -448,7 +541,7 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
   const group = new THREE.Group();
   const buf = bytes(spec.data);
   const materials: THREE.ShaderMaterial[] = [];
-  const moving: { mesh: THREE.Mesh; at: THREE.Vector3; axis: THREE.Vector3; amp: number; beat: number; spin: boolean; go: number }[] = [];
+  const moving: { mesh: THREE.Mesh; at: THREE.Vector3; axis: THREE.Vector3; amp: number; beat: number; spin: boolean; go: number; wait: number }[] = [];
   for (const g of spec.groups) {
     const s = scan.get(g.slot);
     const picture = s?.color ?? pictures[g.slot] ?? null;
@@ -466,6 +559,7 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
       defines.CLEAR = card ? '0.25' : '0.01';
     }
     if (g.slot === 'water') defines.WATER = '';
+    if (g.slot === 'glass') defines.CLEARGLASS = '';
     const own: Record<string, THREE.IUniform> = {};
     const geo = geometry(g, buf);
     if (g.slot === 'sheesh' || g.slot === 'water') {
@@ -484,6 +578,12 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
       own.uSky = { value: view };
       own.uBeyond = { value: new THREE.Vector4(r, wide, foot, top - foot) };
     }
+    if (g.slot === 'street' && spec.signs?.length) {
+      defines.STREET = String(spec.signs.length);
+      if (spec.rains?.length) defines.RAIN = '';
+      own.uSign = { value: spec.signs.map(([x, foot, top, z, half]) => new THREE.Vector4(x, (foot + top) / 2, z, half)) };
+      own.uSignColor = { value: spec.signs.map(([, foot, top, , , color, power]) => ((c) => new THREE.Vector4(c.r * power, c.g * power, c.b * power, (top - foot) / 2))(new THREE.Color(color))) };
+    }
     const move = g.part ? spec.moves?.[g.part - 1] : undefined;
     const moves = move && move.kind !== 'far' ? move : undefined;
     if (moves) defines.MOVES = '';
@@ -495,7 +595,7 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
       uniforms: { ...shared, ...own, uTile: { value: 1 / g.uv }, uTurn: { value: g.uv }, uColor: { value: picture }, uLean: { value: s?.lean ?? null }, uBump: { value: DETAIL[g.slot]?.bump ?? 1 }, uGain: { value: DETAIL[g.slot]?.gain ?? 1 } },
       side: g.slot === 'leaf' ? THREE.DoubleSide : THREE.FrontSide,
       // Paint lies on the wall it was drawn for: over it, and never between it and itself.
-      ...(card ? { transparent: true } : g.slot === 'paint' ? { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 } : {}),
+      ...(card ? { transparent: true } : g.slot === 'glass' ? { transparent: true, depthWrite: false } : g.slot === 'paint' ? { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 } : {}),
     });
     materials.push(m);
     const mesh = new THREE.Mesh(geo, m);
@@ -504,9 +604,9 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
     mesh.matrixAutoUpdate = false;
     mesh.updateMatrix();
     // The view and the lamps go last: most of them stand behind something. Paint comes before every glow and mist, and what
-    // is cut out of a picture (a spray of flowers, a tree) after the paint on the walls behind it.
-    mesh.renderOrder = g.slot === 'paint' ? (g.lit === 'map' ? -9 : -8) : g.lit === 'none' ? DRAWN.view : g.lit === 'map' ? DRAWN.walls : DRAWN.walls + 1;
-    if (moves) moving.push({ mesh, at: new THREE.Vector3(...(moves.at ?? [0, 0, 0])), axis: new THREE.Vector3(...(moves.along ?? moves.axis ?? [0, 1, 0])), amp: moves.amp ?? 0, beat: moves.beat ?? 6, spin: moves.kind === 'spin', go: moves.kind === 'pass' ? moves.go ?? 10 : 0 });
+    // is cut out of a picture (a spray of flowers, a tree) after the paint on the walls behind it; clear glass after both.
+    mesh.renderOrder = g.slot === 'glass' ? -7.5 : g.slot === 'paint' ? (g.lit === 'map' ? -9 : -8) : g.lit === 'none' ? DRAWN.view : g.lit === 'map' ? DRAWN.walls : DRAWN.walls + 1;
+    if (moves) moving.push({ mesh, at: new THREE.Vector3(...(moves.at ?? [0, 0, 0])), axis: new THREE.Vector3(...(moves.along ?? moves.axis ?? [0, 1, 0])), amp: moves.amp ?? 0, beat: moves.beat ?? 6, spin: moves.kind === 'spin', go: moves.kind === 'pass' ? moves.go ?? 10 : 0, wait: moves.wait ?? 0 });
     group.add(mesh);
   }
   const still = moving.map((m) => m.mesh.matrix.clone());
@@ -516,7 +616,7 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
     moving.forEach((m, i) => {
       if (m.go) {
         // It sets out now and then, and waits out of sight.
-        const s = Math.min(1, ((now % m.beat) + m.beat) % m.beat / m.go);
+        const s = Math.min(1, (((now - m.wait) % m.beat) + m.beat) % m.beat / m.go);
         m.mesh.matrix.makeTranslation(m.axis.x * s, m.axis.y * s, m.axis.z * s).multiply(still[i]);
         m.mesh.matrixWorldNeedsUpdate = true;
         return;
@@ -534,10 +634,13 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
   let mirror: THREE.WebGLRenderTarget | undefined;
   /** three.js reads a material's `envMap` to set up its lookups (the picture itself is the shared uniform). */
   const wear = (map: THREE.Texture | null) => {
-    for (const m of materials) if (!('UNLIT' in m.defines || 'WATER' in m.defines)) (m as THREE.ShaderMaterial & { envMap: THREE.Texture | null }).envMap = map;
+    for (const m of [...materials, ...airs.map((a) => a.material as THREE.ShaderMaterial).filter((m) => 'WET' in m.defines)])
+      if (!('UNLIT' in m.defines || 'WATER' in m.defines)) (m as THREE.ShaderMaterial & { envMap: THREE.Texture | null }).envMap = map;
   };
   wear(env);
   const own: RoomSet | undefined = set ? { chair: new Piece(set.chair, scan, art), side: new Piece(set.side, scan, art), ware: new Piece(set.ware, scan, art, 1), ...(set.lamp ? { lamp: new Piece(set.lamp, scan, art, 1) } : {}) } : undefined;
+  // The light that draws the table's shadows hangs over the lamp: the lamp stays out of it, or its frame would lie across the tiles.
+  own?.lamp?.group.children.forEach((o) => (o.castShadow = false));
   return {
     id,
     group,

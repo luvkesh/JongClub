@@ -16,11 +16,8 @@ import * as THREE from 'three';
 import { DRAWN } from './drawOrder';
 import type { QualitySpec } from './quality';
 
-/** Environments that have a baked room. The Private Club is built to the newer standard of litRoom.ts. */
-export const BAKED_ROOMS = new Set<string>([
-  'tokyo', 'kyoto', 'taipei', 'imperial', 'dubai', 'al-fahidi-majlis', 'new-york', 'shanghai', 'modern-luxury',
-  'hk-teahouse', 'tokyo-janso',
-]);
+/** Environments that have a baked room. The others are built to the newer standard of litRoom.ts. */
+export const BAKED_ROOMS = new Set<string>(['kyoto', 'imperial', 'new-york', 'shanghai', 'modern-luxury']);
 
 export interface BakedRoomMeta {
   id: string;

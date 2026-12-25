@@ -33,6 +33,8 @@ export interface PieceFile {
 const WEAR: Record<string, { fine: number; keep: number; relief: number }> = {
   walnut: { fine: 1.3, keep: 1, relief: 0.5 },
   leather: { fine: 2.4, keep: 0.42, relief: 0.7 },
+  cloth: { fine: 2.4, keep: 0.5, relief: 0.4 },
+  gypsum: { fine: 1, keep: 1, relief: 1 },
 };
 
 const linear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
@@ -53,7 +55,8 @@ function geometry(g: PieceGroup, buf: Uint8Array, scale: number, fine: number) {
     }
     const metal = at[i * 4 + 3] >= 4000 ? 1 : 0;
     fin[i * 2] = (at[i * 4 + 3] - metal * 4000) / 1000;
-    fin[i * 2 + 1] = metal;
+    // Clear glass says there how much colour of its own it has.
+    fin[i * 2 + 1] = g.slot === 'glass' ? (ink[i * 4 + 3] / 255) * 8 : metal;
     let x = oct[i * 2] / 32767, z = oct[i * 2 + 1] / 32767;
     const y = 1 - Math.abs(x) - Math.abs(z), under = Math.max(-y, 0);
     x += x >= 0 ? -under : under;
@@ -97,8 +100,30 @@ function drawn(slot: string, picture: THREE.Texture | null) {
   return m;
 }
 
+/** Clear glass, as in litRoom.ts: its own faint colour, deeper toward its edges, and what it mirrors. */
+function clear() {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false });
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 fin;\nvarying vec2 vFin;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFin = fin;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vFin;')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFin.x;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.0;')
+      .replace(
+        '#include <opaque_fragment>',
+        /* glsl */ `float rim = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+float body = min(vFin.y * (0.4 + 2.4 * rim * rim), 0.9);
+float whole = clamp(body + max(totalSpecular.r, max(totalSpecular.g, totalSpecular.b)), 0.0, 1.0);
+gl_FragColor = vec4((totalDiffuse * body + totalSpecular) / max(whole, 1e-3), whole);`,
+      );
+  };
+  m.customProgramCacheKey = () => 'piece-glass';
+  return m;
+}
+
 function material(slot: string, scan: Scan | undefined, picture: THREE.Texture | null) {
   if (slot === 'glow') return new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
+  if (slot === 'glass') return clear();
   if (slot === 'art' || slot === 'paint') return drawn(slot, picture);
   const w = WEAR[slot] ?? { fine: 1, keep: 1, relief: 0.5 };
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, map: scan?.color ?? null, normalMap: scan?.lean ?? null });
@@ -134,8 +159,8 @@ export class Piece {
       const mesh = new THREE.InstancedMesh(geometry(g, buf, file.scale, WEAR[g.slot]?.fine ?? 1), material(g.slot, scans.get(g.slot), art), max);
       mesh.count = 0;
       mesh.frustumCulled = false;
-      mesh.castShadow = g.slot !== 'glow' && g.slot !== 'paint' && (g.slot !== 'plain' || !!file.solid);
-      mesh.receiveShadow = g.slot !== 'glow';
+      mesh.castShadow = g.slot !== 'glow' && g.slot !== 'paint' && g.slot !== 'glass' && (g.slot !== 'plain' || !!file.solid);
+      mesh.receiveShadow = g.slot !== 'glow' && g.slot !== 'glass';
       this.group.add(mesh);
     }
   }
