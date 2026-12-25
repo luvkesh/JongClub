@@ -225,6 +225,11 @@
   --green-rgb: 116 202 149;
   --rose-rgb: 241 194 207;
   --amber-rgb: 240 179 122;
+  /* bronze and silver as inks (third and second places, feat tiers); the metals themselves are --bronze-fill and --silver-fill */
+  --bronze: #d19a6a;
+  --silver: #cfd5db;
+  --bronze-rgb: 209 154 106;
+  --silver-rgb: 207 213 219;
   /* lines: hairlines, frames and the single gold rule under headings */
   --line-soft: rgb(var(--gold-rgb) / 0.13);
   --line: rgb(var(--gold-rgb) / 0.24);
@@ -321,6 +326,10 @@
   --green-rgb: 34 116 74;
   --rose-rgb: 164 60 98;
   --amber-rgb: 148 86 28;
+  --bronze: #8f5428;
+  --silver: #5f6b75;
+  --bronze-rgb: 143 84 40;
+  --silver-rgb: 95 107 117;
   --line-soft: rgb(var(--gold-rgb) / 0.18);
   --line: rgb(var(--gold-rgb) / 0.3);
   --line-strong: rgb(var(--gold-rgb) / 0.55);
