@@ -81,5 +81,15 @@ exports.playOn = async (browser, dev, port, first) => {
     }
     throw new Error('the hand did not get that far in a minute');
   };
-  return { page, play, step };
+  /** Puts a tile set, a table and a rack on; an empty one keeps what is worn. */
+  const wear = async (set, table, rack) => {
+    await page.evaluate(([set, table, rack]) => {
+      const t = window.jongclub.table;
+      if (set) t.setTileSet(set);
+      if (table) t.setTableStyle(table);
+      if (rack) t.setRackStyle(rack);
+    }, [set, table, rack]);
+    await page.waitForTimeout(900);
+  };
+  return { page, play, step, wear };
 };

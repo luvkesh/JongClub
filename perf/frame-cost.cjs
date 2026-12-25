@@ -1,6 +1,7 @@
 // How long one frame takes to draw in software, a stand-in for how much shading it asks of a weak graphics chip.
 //   npx vite --port 5311 &  then  node perf/frame-cost.cjs [low|medium|high] [port]
 // Only the comparison means anything: run it for two versions of the game, on an idle machine, one after the other.
+// WEAR=jade,calcutta-club,rack-jade puts a tile set, a table and a rack on.
 const pw = require('/opt/node-tools/node_modules/playwright');
 const [tier = 'medium', port = '5311'] = process.argv.slice(2);
 const VIEWS = { home: [[0, 4.4, 14.2], [0, 2.5, -4], 48], seat: [[0, 9.49, 8.4], [0, 0, 0.9], 36] };
@@ -16,6 +17,15 @@ const VIEWS = { home: [[0, 4.4, 14.2], [0, 2.5, -4], 48], seat: [[0, 9.49, 8.4],
   await page.evaluate(() => window.jongclub.table.renderer.setAnimationLoop(null));
   await page.waitForFunction(() => window.jongclub.table.backdrop.lit || window.jongclub.table.backdrop.baked, null, { timeout: 60000 });
   await page.waitForTimeout(1500);
+  if (process.env.WEAR) {
+    await page.evaluate(([set, table, rack]) => {
+      const t = window.jongclub.table;
+      if (set) t.setTileSet(set);
+      if (table) t.setTableStyle(table);
+      if (rack) t.setRackStyle(rack);
+    }, process.env.WEAR.split(','));
+    await page.waitForTimeout(1500);
+  }
   const r = await page.evaluate((views) => {
     const t = window.jongclub.table, R = t.renderer, gl = R.getContext(), c = t.camera, px = new Uint8Array(4), out = {};
     // The game draws at half size where there is no graphics chip: not here.
