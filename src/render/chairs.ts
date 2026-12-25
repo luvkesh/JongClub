@@ -13,7 +13,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import type { EnvironmentStyle } from '../cosmetics/catalog';
 import type { Piece } from './furniture';
 
-export type ChairKind = 'plain' | 'carved' | 'deco' | 'teahouse' | 'parlour' | 'majlis' | 'luxe' | 'throne';
+export type ChairKind = 'plain' | 'carved' | 'deco' | 'teahouse' | 'parlour' | 'majlis' | 'haveli' | 'luxe' | 'throne';
 
 /** Which chair each room gets. Rooms not listed get the plain chair. */
 export const CHAIR_FOR_ROOM: Record<string, ChairKind> = {
@@ -27,6 +27,7 @@ export const CHAIR_FOR_ROOM: Record<string, ChairKind> = {
   'hk-teahouse': 'teahouse',
   'tokyo-janso': 'parlour',
   'al-fahidi-majlis': 'majlis',
+  jaipur: 'haveli',
   'modern-luxury': 'luxe',
   imperial: 'throne',
 };
@@ -39,12 +40,13 @@ const TRIM: Record<ChairKind, { color: string; roughness: number }> = {
   teahouse: { color: '#b88a4a', roughness: 0.4 },
   parlour: { color: '#dfe4ea', roughness: 0.18 },
   majlis: { color: '#d0a050', roughness: 0.3 },
+  haveli: { color: '#e3b158', roughness: 0.3 },
   luxe: { color: '#e6c271', roughness: 0.18 },
   throne: { color: '#f0c45a', roughness: 0.2 },
 };
 
 /** Upholstery: silk and velvet are matte, the parlour's vinyl and the deco leather shine a little. */
-const CLOTH: Record<ChairKind, number> = { plain: 0.7, carved: 0.75, deco: 0.5, teahouse: 0.6, parlour: 0.42, majlis: 0.9, luxe: 0.85, throne: 0.55 };
+const CLOTH: Record<ChairKind, number> = { plain: 0.7, carved: 0.75, deco: 0.5, teahouse: 0.6, parlour: 0.42, majlis: 0.9, haveli: 0.92, luxe: 0.85, throne: 0.55 };
 
 type Parts = { frame: THREE.BufferGeometry[]; cushion: THREE.BufferGeometry[]; trim: THREE.BufferGeometry[] };
 
@@ -347,7 +349,8 @@ function throne(): Parts {
   return { frame, cushion: [box(1.34, 0.18, 1.08, 0, -0.5, -0.04, 0.08), backC], trim };
 }
 
-const BUILD: Record<ChairKind, () => Parts> = { plain, carved, deco, teahouse, parlour, majlis, luxe, throne };
+// The haveli brings its own (rooms/jaipur.set.json); a carved one stands in until then.
+const BUILD: Record<ChairKind, () => Parts> = { plain, carved, deco, teahouse, parlour, majlis, haveli: carved, luxe, throne };
 
 function merge(list: THREE.BufferGeometry[]) {
   if (!list.length) return null;

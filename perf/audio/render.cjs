@@ -1,14 +1,15 @@
-// node perf/audio/render.cjs <outdir>  (vite dev server on :5311)
+// node perf/audio/render.cjs <outdir> [names]  (vite dev server on :5311): music, room, and the venues' environments
 const { chromium } = require('playwright');
 const fs = require('fs');
 (async () => {
-  const out = process.argv[2];
+  const [out, only] = process.argv.slice(2);
   const b = await chromium.launch();
   const p = await b.newPage();
   p.on('console', (m) => m.type() === 'error' && console.log('page:', m.text()));
   await p.goto('http://localhost:5311/perf/audio/index.html');
   await p.waitForFunction(() => window.renderAudio);
-  for (const [what, sec] of [['music', 150], ['room', 30], ['hk-teahouse', 60], ['tokyo-janso', 60], ['al-fahidi-majlis', 60]]) {
+  for (const [what, sec] of [['music', 150], ['room', 30], ['hk-teahouse', 60], ['tokyo-janso', 60], ['al-fahidi-majlis', 60], ['jaipur', 60]]) {
+    if (only && !only.split(',').includes(what)) continue;
     const r = await p.evaluate(([w, s]) => window.renderAudio(w, s), [what, sec]);
     const pcm = Buffer.from(r.b64, 'base64');
     const h = Buffer.alloc(44);

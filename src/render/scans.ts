@@ -6,6 +6,9 @@
 import * as THREE from 'three';
 import { canRead } from './readback';
 
+/** The colour in a room's drawings that stands for gold leaf (GOLD in scripts/blender/haveli_art.py). */
+export const LEAF = '#d9b05c';
+
 /** World units one repeat covers, the average colour, and the average roughness (scans.json from scans.py). */
 export const SCANS = {
   walnut: { units: 5.2, mean: '#623d20', rough: 0.323 },
@@ -13,6 +16,11 @@ export const SCANS = {
   leather: { units: 3.4, mean: '#845441', rough: 0.411 },
   cloth: { units: 2.6, mean: '#a1a1a1', rough: 0.929 },
   silk: { units: 3.4, mean: '#194532', rough: 0.778 },
+  pale: { units: 4.4, mean: '#d1cfca', rough: 0.154 },
+  plaster: { units: 4.0, mean: '#dbdbdb', rough: 0.62 },
+  sheesh: { units: 3.4, mean: '#d5c3a5', rough: 0.539 },
+  timber: { units: 5.6, mean: '#dcbb91', rough: 0.42 },
+  glaze: { units: 2.6, mean: '#d0d0cf', rough: 0.207 },
 } as const;
 
 export type ScanId = keyof typeof SCANS;
@@ -96,8 +104,9 @@ async function make(id: ScanId, half: boolean, anisotropy: number): Promise<Scan
   };
 }
 
-/** The floor and the table are walnut and fill most of the view in play: phones and tablets keep that one whole. */
-const halved = (id: ScanId, half: boolean) => half && id !== 'walnut';
+/** What floors and the table are made of fills most of the view in play: phones and tablets keep those whole. */
+const WHOLE = new Set<ScanId>(['walnut', 'pale']);
+const halved = (id: ScanId, half: boolean) => half && !WHOLE.has(id);
 
 /** Borrows a material, `half` size on phones and tablets. Give it back with `releaseScan`. */
 export function useScan(id: ScanId, half: boolean, anisotropy: number): Promise<Scan> {

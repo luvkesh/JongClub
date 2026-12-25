@@ -99,30 +99,54 @@ Blender supplies only light; the game holds the materials. `src/render/litRoom.t
 | File | What it does |
 | --- | --- |
 | `scripts/blender/scans.py` | tiling materials from ambientCG scans (CC0): `public/scans/` |
-| `scripts/blender/lit_kit.py`, `lit_rooms.py` | the joiner's kit, and one function for each room |
-| `scripts/blender/lit_set.py` | what stands on the rug: chair, side table, trays |
-| `scripts/blender/rugs.py`, `room_art.py` | knot plans; paintings, book spines and the view outside |
+| `scripts/blender/lit_kit.py`, `lit_rooms.py`, `lit_parts.py`, `arches.py` | the joiner's kit; panelling, sofas, lamps, plants and books; stonework, pierced screens, glass lamps and soft goods |
+| `scripts/blender/lit_club.py`, `lit_haveli.py` | the rooms themselves, one file each (`ROOMS` in `lit_build.py`) |
+| `scripts/blender/lit_set.py`, `lit_haveli_set.py` | what stands on the rug: chair, side table, trays, and the lamp over the table |
+| `scripts/blender/rugs.py`, `room_art.py`, `haveli_art.py` | knot plans; paintings, book spines, inlay, cut-out plants and the view outside |
 | `scripts/blender/lit_build.py` | the bake: shapes, light map, the fire's own share, the floor's light |
 | `src/render/litRoom.ts`, `furniture.ts` | the room and its furniture in the game |
-| `src/render/surfaces.ts` | floor boards, rug, cloth and table timber, worked out in the shader |
+| `src/render/surfaces.ts` | floor boards, inlaid marble, rug, cloth and table timber, worked out in the shader |
 | `src/render/contactShade.ts` | the soft shade under tiles, racks and dice |
 | `src/render/roomCamera.ts`, `src/ui/lookAround.ts` | walking in, the room turning behind the results, drag to look around |
 | `src/render/thrift.ts` | shading three.js does and nobody sees, left out for every material |
 
 ```bash
-cd scripts/blender     # Python with bpy, numpy, Pillow
+cd scripts/blender     # Python with bpy, numpy, Pillow (haveli_art.py also wants skia-python)
 python scans.py MATDIR TEX                       # once; MATDIR holds the ambientCG pictures named in it
-python room_art.py TEX && python rugs.py TEX
+python room_art.py TEX && python haveli_art.py TEX && python rugs.py TEX
 VIEW_SIZE=1280x720 python lit_build.py view private-club OUT TEX 24 seat   # look before you bake
-THREADS=3 python lit_build.py bake private-club OUT TEX                    # about an hour
+THREADS=3 python lit_build.py bake private-club OUT TEX 2048 6             # a draft in ten minutes, to see it in the game
+THREADS=3 python lit_build.py bake private-club OUT TEX                    # the real one: about an hour
 python lit_build.py finish private-club OUT TEX                            # after a change of colour only: seconds
 python lit_set.py make private-club OUT TEX
 ```
+
+What a room can do besides stand there, all of it in its own file:
+
+- **Paint** (`Room.paint`, the slot `paint`): pictures laid on a wall made with `S.face()`. They take the wall's own
+  light, and one colour of the art (`LEAF` in `scans.ts`) shines as gold leaf. Pictures with a soft edge also stand
+  by themselves: a cypress or a fall of flowers is a few cut-out cards, not a thousand leaves.
+- **Mirror work** (`sheesh`) and **water** (`water`): both give back the room's flames one by one, and still water also
+  the sky (`sky` in what the room's function returns).
+- **Moving things** (`Room.moving`): a swing or a turning fan. Each is a draw or more of its own, so a room has one or
+  two. `kind='far'` marks what stands outside: it is measured in coarser steps.
+- **Fountains** (`R.waters`), **bare flames** that tremble (`lively` in `R.halo`) and a **lamp of its own** over the
+  table (`lamp` in its set).
+- `balance` gives the lamps' light the white a person sitting under it would see: marble looks white, not amber.
+- Its **sound** is one function in `src/audio/ambience.ts`. `node perf/audio/render.cjs OUTDIR` records every room's to
+  a file and says how loud it is; keep them within a decibel of each other.
 
 The scans (CC0) can be had in the cloud from the ambientCG copy at huggingface.co/datasets/nyuuzyou/ambientcg.
 
 Copy the results into `public/rooms/`, add the room to `LIT_ROOMS` (`litRoom.ts`) and take its menu picture with
 `perf/room-view.cjs`. If a file is missing the painted room appears, so a bad connection never stops a game.
+
+A room may weigh 4 MB with its scans, cost an iPad no more to draw than the Private Club
+(`ROOM=private-club,jaipur node perf/frame-cost.cjs`, which compares them by turns) and stay under 150 draws at the
+table. Look at it from all eight sides, at the ceiling, from the door, and up close at everything the camera passes;
+then on the Home screen and in a match, on a desktop, and on an iPad and a phone each held both ways
+(`WEAR=,,,jaipur node perf/match-shot.cjs`). The camera walks a circle 16 units from the table at heights from 2 to 8:
+nothing may stand there.
 
 ## Traps
 
@@ -142,6 +166,11 @@ Copy the results into `public/rooms/`, add the room to `LIT_ROOMS` (`litRoom.ts`
 - A page on claude.ai may fetch only its own files. A `data:` address works everywhere else and fails there, without a
   word on the screen: the regulars' models carry their buffer in one, so `castModel.ts` unpacks it itself.
 - The bake takes every CPU. Give it three of four, and do not run the tests beside it.
+- The game's own floor ends at a lit room's walls (`floorHalf`). Before it did, it lay over everything lower outside.
+- Everything in a room is drawn from the origin, so three.js cannot sort what is see-through by distance: `renderOrder`
+  in `litRoom.ts` does, with walls' paint first and cut-out cards after it.
+- A face lit at its corners (`Build('corner')`) needs corners where the light changes; a large flat wall belongs in the
+  light map (`Build('map')`).
 
 ## Before it goes out
 

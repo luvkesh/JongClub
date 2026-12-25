@@ -1,18 +1,21 @@
-"""Lights a room from lit_rooms.py with Cycles and carries it into the game.
+"""Lights a room (lit_club.py, lit_haveli.py ...) with Cycles and carries it into the game.
 
     python lit_build.py view ROOM OUTDIR TEXDIR samples names     pictures of the room, to judge it (VIEW_SIZE=1280x720)
     python lit_build.py bake ROOM OUTDIR TEXDIR [size samples]    the game's files:
         ROOM.room.json     the shell and everything in it, by material (see write())
         ROOM-light.webp    the light on its big still surfaces, and ROOM-fire.webp the fire's own share of it
         ROOM-floor.webp    the same for the floor (the fire's share in ROOM-floor-fire.webp)
-        About an hour at full quality on 3 of 4 CPUs (THREADS=3); `2048 6` gives a draft in ten minutes.
+        About forty minutes at full quality on 4 CPUs; `2048 6` gives a draft in ten. Every finished part is kept in
+        OUTDIR, so a run that was cut off goes on from there (start it again with the same words).
     python lit_build.py floor ROOM OUTDIR TEXDIR [samples]        only the floor's light, after its furniture changed
     python lit_build.py finish ROOM OUTDIR TEXDIR                 those files again from the light kept in OUTDIR,
                                                                   after a change of colour or exposure
 
-TEXDIR is where scans.py and room_art.py put their pictures.
+TEXDIR is where scans.py, rugs.py and the rooms' own drawings (room_art.py, haveli_art.py ...) put their pictures.
 """
 import base64
+import hashlib
+import importlib
 import json
 import math
 import os
@@ -24,16 +27,22 @@ from mathutils import Matrix, Vector
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import lit_rooms as R        # noqa: E402
 import room_kit as OLD       # noqa: E402
 import table_model as T      # noqa: E402
 from lit_kit import FLOOR_Y  # noqa: E402
 
 FLOOR_HALF = 20.0
-SCANS = ('walnut', 'marble', 'leather', 'cloth', 'silk')
-SHEETS = {'art': 'club-art', 'books': 'club-books', 'view': 'club-view'}
+# Each room: the file that builds it and the function in there. It returns dict(room, floor=(colour, the rug's colour,
+# the rug's half width), pendant=(colour, power), exposure, sheets={slot: picture}[, fire=the flames' colour]).
+ROOMS = {'private-club': ('lit_club', 'club'), 'jaipur': ('lit_haveli', 'haveli'), 'hk-teahouse': ('lit_teahouse', 'teahouse'), 'tokyo-janso': ('lit_janso', 'janso')}
 UNLIT = ('glow', 'view')
+PICTURES = ('art', 'paint', 'books', 'view')
 FIRE = '#ff8a3c'
+
+
+def spec_of(room_id):
+    file, make = ROOMS[room_id]
+    return getattr(importlib.import_module(file), make)()
 
 
 def lin(c):
@@ -70,7 +79,7 @@ def reset():
     return sc
 
 
-def material(slot, tex, info):
+def material(slot, tex, info, sheets=None):
     """The Cycles stand-in for a game material: its scan or sheet, stained by the corner colours."""
     m = bpy.data.materials.new(slot)
     m.use_nodes = True
@@ -84,7 +93,7 @@ def material(slot, tex, info):
     sep = N.new('ShaderNodeSeparateColor')
     L.new(fin.outputs['Color'], sep.inputs[0])
     col = tint.outputs['Color']
-    name = slot if slot in SCANS else SHEETS.get(slot)
+    name = slot if slot in info else (sheets or {}).get('art' if slot == 'paint' else slot)
     if name:
         im = N.new('ShaderNodeTexImage')
         im.image = bpy.data.images.load(os.path.join(tex, name + '.webp'), check_existing=True)
@@ -111,11 +120,17 @@ def material(slot, tex, info):
     L.new(sep.outputs[0], rough.inputs[0])
     L.new(rough.outputs[0], b.inputs['Roughness'])
     L.new(sep.outputs[1], b.inputs['Metallic'])
+    if slot == 'paint':
+        a = N.new('ShaderNodeTexImage')
+        a.image = bpy.data.images.load(os.path.join(tex, name + '-a.webp'), check_existing=True)
+        a.image.colorspace_settings.name = 'Non-Color'
+        L.new(uv.outputs[0], a.inputs[0])
+        L.new(a.outputs[0], b.inputs['Alpha'])
     return m
 
 
 def units(slot, info):
-    return info[slot]['units'] if slot in SCANS else 1.0
+    return info[slot]['units'] if slot in info else 1.0
 
 
 def mesh(name, B, keep, mats, info, luv=None):
@@ -173,6 +188,9 @@ def lamp(sc, d):
         m = Matrix((x, y, z)).transposed().to_4x4()
         m.translation = bl(d['at'])
         o.matrix_world = m
+    elif d['kind'] == 'SUN':
+        L.angle = math.radians(d['width'])
+        o.rotation_euler = bl(d['to']).to_track_quat('-Z', 'Y').to_euler()
     else:
         L.shadow_soft_size = d['r']
         o.location = bl(d['at'])
@@ -181,25 +199,50 @@ def lamp(sc, d):
     return o
 
 
+def panes(gels):
+    """Coloured glass that only light passes: every pane lends the light behind it its own colour."""
+    me = bpy.data.meshes.new('gel')
+    ends = np.cumsum([0] + [len(p) for p, _ in gels])
+    me.from_pydata([bl(p) for pts, _ in gels for p in pts], [], [list(range(a, b)) for a, b in zip(ends, ends[1:])])
+    c = me.color_attributes.new('tint', 'FLOAT_COLOR', 'CORNER')
+    c.data.foreach_set('color', np.concatenate([np.repeat([[*lin(q), 1.0]], len(p), 0) for p, q in gels]).astype(np.float32).ravel())
+    m = bpy.data.materials.new('gel')
+    m.use_nodes = True
+    N, L = m.node_tree.nodes, m.node_tree.links
+    a, t = N.new('ShaderNodeAttribute'), N.new('ShaderNodeBsdfTransparent')
+    a.attribute_name = 'tint'
+    L.new(a.outputs['Color'], t.inputs[0])
+    L.new(t.outputs[0], N['Material Output'].inputs[0])
+    me.materials.append(m)
+    ob = bpy.data.objects.new('gel', me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.visible_camera = ob.visible_diffuse = ob.visible_glossy = ob.visible_transmission = False
+    return ob
+
+
 def build(room_id, tex, atlas=4096, pad=6):
     sc = reset()
     info = json.load(open(os.path.join(tex, 'scans.json')))
-    spec = R.ROOMS[room_id]()
+    spec = spec_of(room_id)
     room = spec['room']
-    slots = set(room.S.slot) | set(room.P.slot)
-    mats = {s: material(s, tex, info) for s in slots}
+    slots = set(room.S.slot) | set(room.P.slot) | set(room.D.slot)
+    mats = {s: material(s, tex, info, spec['sheets']) for s in slots}
     luv, dens = room.S.pack(atlas, pad)
     ob = {'shell': mesh('shell', room.S, lambda s: s not in UNLIT, mats, info, luv)[0],
           'small': mesh('small', room.P, lambda s: s not in UNLIT, mats, info)[0],
           'glow': mesh('glow', room.P, lambda s: s in UNLIT, mats, info)[0]}
     g = ob['glow']
     g.visible_diffuse = g.visible_shadow = g.visible_transmission = False
+    ob['paint'] = mesh('paint', room.D, lambda s: True, mats, info)[0]
+    if room.gels:
+        ob['gel'] = panes(room.gels)
     for d in room.lights:
         lamp(sc, d)
     fc, rc, rh = spec['floor']
     from room_build import plane
     ob['floor'] = plane('floor', FLOOR_HALF, FLOOR_Y, OLD.mat_plain('floor', fc, 0.35))
-    ob['rug'] = plane('rug', rh, FLOOR_Y + 0.02, OLD.mat_plain('rug', rc, 0.95))
+    if rh:
+        ob['rug'] = plane('rug', rh, FLOOR_Y + 0.02, OLD.mat_plain('rug', rc, 0.95))
     t = T.build_table()
     t['wood'].data.materials.append(OLD.mat_plain('t_wood', '#4a2c18', 0.3, coat=0.6))
     t['trim'].data.materials.append(OLD.mat_metal('t_trim'))
@@ -235,7 +278,11 @@ def home(a, r=16.0):
     return (math.sin(a) * r, 3.7, math.cos(a) * r), (0, 1.5, 0), 38
 
 
-VIEWS = {**{f'h{a}': home(a) for a in range(0, 360, 45)},
+VIEWS = {'pane': ((1.5, 2.6, -8), (0, 3.6, -40), 50), 'shop': ((2, 3.2, -3), (18.4, 2.6, -11), 48), 'yakus': ((-3, 3.2, -4), (-18.4, 3.0, -11), 48), 'table': ((-1.5, 3.4, -5), (-9, 0.6, -13), 44),
+         'lane': ((0, 3.4, -9), (0, 3.6, -40), 46), 'booth': ((-4, 2.4, -7), (-12, 1.0, -18.4), 44), 'counter': ((3, 3.0, 1), (18.4, 2.6, 0), 50), 'sill': ((-9, 2.6, 6), (-18.4, 2.6, -3), 50), 'stairs': ((0, 3.2, 3), (0, 3.2, 18.4), 52),
+         'court': ((0, 4.2, -6), (0, 3.2, -40), 40), 'yard': ((-6, 3.2, 6), (6, 2.6, -40), 38), 'west': ((4, 3.4, 0), (-20, 2.6, 0), 48), 'east': ((-4, 3.4, 0), (20, 2.6, 0), 48),
+         'ne': ((0, 3.4, 0), (14, 3.4, -14), 44), 'se': ((0, 3.4, 0), (14, 3.4, 14), 44), 'south': ((0, 3.6, -4), (0, 3.8, 18), 44), 'arch': ((0, 4.0, -2), (0, 5.4, -18), 50),
+         'near': ((-6, 3.0, -10), (-4, 3.6, -18), 40), **{f'h{a}': home(a) for a in range(0, 360, 45)},
          'seat': ((0, 4.4, 14.2), (0, 2.5, -4), 48), 'fire': ((1.5, 3.4, -4), (0, 2.6, -18), 34), 'case': ((4, 4, -4), (12.7, 3.6, -12.7), 40),
          'window': ((3, 3.6, 2), (18, 2.8, 0), 40), 'bar': ((3, 3.8, 3), (12.7, 2.4, 12.7), 42), 'sofa': ((-3, 3.6, 3), (-12.7, 2.4, 12.7), 42),
          'door': ((0, 3.8, 2), (0, 3.0, 18), 42), 'up': ((0, 2.0, 12), (0, 12.0, -4), 60)}
@@ -248,6 +295,15 @@ def view(room_id, out, tex, samples, names, exposure=0.0):
     sc.render.image_settings.file_format = 'JPEG'
     sc.view_settings.view_transform = 'Standard'
     sc.view_settings.exposure = spec['exposure'] + exposure
+    # What shines by itself keeps its own colour in the game, whatever the room's exposure.
+    for s in UNLIT:
+        m = bpy.data.materials.get(s)
+        for e in (n for n in (m.node_tree.nodes if m else ()) if n.type == 'EMISSION'):
+            k = m.node_tree.nodes.new('ShaderNodeMath')
+            k.operation = 'MULTIPLY'
+            k.inputs[1].default_value = 2.0 ** -(spec['exposure'] + exposure)
+            m.node_tree.links.new(e.inputs[1].links[0].from_socket, k.inputs[0])
+            m.node_tree.links.new(k.outputs[0], e.inputs[1])
     os.makedirs(out, exist_ok=True)
     for n in names:
         cam = look(sc, *VIEWS[n])
@@ -265,13 +321,17 @@ def only(fire):
             o.hide_render = (o.name.split('.')[0] == 'fire') != fire
 
 
-def bake(sc, ob, samples, w, h=None):
-    """The light falling on `ob`, whatever its own colour, as a `w` by `h` picture (top row first)."""
+def bake(sc, ob, samples, w, h=None, part=None):
+    """The light falling on `ob`, whatever its own colour, as a `w` by `h` picture (top row first). `part`: only some of
+    the samples, as (the first one, how many); all the parts together are the same light."""
     for o in bpy.context.selected_objects:
         o.select_set(False)
     ob.select_set(True)
     bpy.context.view_layer.objects.active = ob
-    sc.cycles.samples = samples
+    c = sc.cycles
+    c.samples, c.use_sample_subset = samples, bool(part)
+    if part:
+        c.sample_offset, c.sample_subset_length = part
     b = sc.render.bake
     b.margin, b.use_clear = 8, True
     image = bpy.data.images.new('light', w, h or w, alpha=False, float_buffer=True)
@@ -318,6 +378,61 @@ def smooth(a):
     bpy.data.scenes.remove(sc)
     bpy.data.node_groups.remove(ng)
     return np.maximum(b.reshape(h, w, 4)[::-1, :, :3], 0)
+
+
+class Shelf:
+    """What a bake has finished, kept on disk. `mark` says what was baked: another room, light or size starts afresh."""
+
+    def __init__(self, out, room_id, mark):
+        self.at = lambda name: os.path.join(out, f'{room_id}-{name}.npy')
+        note = os.path.join(out, f'{room_id}-mark.txt')
+        self.same = os.path.exists(note) and open(note).read() == mark
+        with open(note, 'w') as f:
+            f.write(mark)
+
+    def put(self, name, a):
+        with open(self.at(name) + '.new', 'wb') as f:
+            np.save(f, a)
+        os.replace(self.at(name) + '.new', self.at(name))
+
+    def get(self, name, make):
+        """The part `name`, from the shelf or made now."""
+        if self.same and os.path.exists(self.at(name)):
+            return np.load(self.at(name)).astype(np.float32)
+        a = make()
+        self.put(name, a.astype(np.float16))
+        return a
+
+    def baked(self, name, sc, ob, samples, w, each=8):
+        """A long bake, `each` samples at a time."""
+        part, done, total = name + '-part', 0, None
+        if self.same and os.path.exists(self.at(part)):
+            total = np.load(self.at(part))
+            done = round(float(total[0, 0, 0]))         # its first pixel lies in the margin: it counts the samples
+        while done < samples:
+            n = min(each, samples - done)
+            a = bake(sc, ob, samples, w, None, (done, n)) * n
+            total = a if total is None else total + a
+            done += n
+            total[0, 0] = done
+            self.put(part, total)
+            print('  ', name, done, 'of', samples, flush=True)
+        total[0, 0] = total[0, 1]
+        return total / samples
+
+    def tidy(self, name):
+        if os.path.exists(self.at(name + '-part')):
+            os.remove(self.at(name + '-part'))
+
+
+def mark_of(room, spec, *how):
+    """A short name for everything a bake depends on."""
+    h = hashlib.sha1(repr((how, spec['floor'], spec['pendant'], spec['sheets'], room.lights, room.gels)).encode())
+    for B in (room.S, room.P):
+        for v in (B.pos, B.nrm, B.uv, B.tint, B.fin):
+            h.update(np.array(v, np.float32).tobytes())
+        h.update(','.join(B.slot).encode())
+    return h.hexdigest()
 
 
 WIDE = 1024
@@ -396,11 +511,11 @@ SCALE = 900.0
 
 
 def write(path, room, info, luv, corner_light, meta):
-    """ROOM.room.json: {..., groups: [...], data: base64}. A group is one material; its numbers follow one another in
-    `data`: position and finish (int16 x 4: x, y, z at SCALE a unit, then roughness in thousandths, +4000 for metal),
-    direction (int16 x 2, octahedral, in steps of 16), tiling (int16 x 2 at `uv` a repeat), light (its place in the light
-    map as uint16 x 2, or its own colour as bytes, the fire's share last), stain (bytes; the last is glow, in eighths)
-    and triangles. Each number is written as its step from the one in the row above, each byte of it in a run of its own
+    """ROOM.room.json: {..., groups: [...], data: base64}. A group is one material (and one moving part); its numbers
+    follow one another in `data`: position and finish (int16 x 4: x, y, z at SCALE a unit, or at the group's own `scale`,
+    then roughness in thousandths, +4000 for metal), direction (int16 x 2, octahedral, in steps of 16), tiling (int16 x 2
+    at `uv` a repeat), light (its place in the light map as uint16 x 2, or its own colour as bytes, the fire's share
+    last), stain (bytes; the last is glow, in eighths) and triangles. Each number is written as its step from the one in the row above, each byte of it in a run of its own
     (src/render/packed.ts reads them): that is what a server's compression packs best."""
     groups, blob = [], bytearray()
 
@@ -423,27 +538,36 @@ def write(path, room, info, luv, corner_light, meta):
         for k in range(3):
             blob.extend((((newest - ix) >> (8 * k)) & 255).astype('u1').tobytes())
         return at
-    for B, name in ((room.S, 'map'), (room.P, 'corner')):
-        count, slots = np.array(B.count), np.array(B.slot)
+    paint = getattr(room, 'D', None)
+    if paint and paint.count:
+        painted = room.S.place(np.repeat(np.array(paint.of), np.array(paint.count)), np.array(paint.cuv, np.float64))
+    for B, name in ((room.S, 'map'), (room.P, 'corner'), (paint, 'paint')):
+        if not B or not B.count:
+            continue
+        count, slots, parts = np.array(B.count), np.array(B.slot), np.array(B.parts)
         start = np.concatenate([[0], np.cumsum(count)[:-1]])
         P, N, U, K, F = (np.array(v, np.float64) for v in (B.pos, B.nrm, B.uv, B.tint, B.fin))
-        for slot in sorted(set(slots)):
-            f = np.where(slots == slot)[0]
+        for part, slot in sorted(set(zip(parts.tolist(), slots.tolist()))):
+            f = np.where((slots == slot) & (parts == part))[0]
             tri = np.concatenate([np.stack([start[f[count[f] > k + 1]], start[f[count[f] > k + 1]] + k, start[f[count[f] > k + 1]] + k + 1], 1) for k in range(1, count[f].max() - 1)])
             ids = tri.ravel()
             uv = U[ids] / units(slot, info)
             # Each chart's tiling starts near zero, so the numbers stay small.
             of = np.repeat(np.array(B.of), count)[ids]
-            if slot in SCANS:
+            if slot in info:
                 lo = np.full((of.max() + 1, 2), 1e9)
                 np.minimum.at(lo, of, uv)
                 uv = uv - np.floor(lo[of])
-            k = 32000 / max(1.0, np.abs(uv).max())
-            pos = np.concatenate([np.round(P[ids] * SCALE), np.round(F[ids, :1] * 1000 + F[ids, 1:2] * 4000)], 1).astype('<i2')
+            # Only a picture or a scan needs to know where on it a corner lies: a scan to half of one of its pixels.
+            if slot not in info and slot not in PICTURES:
+                uv = np.zeros_like(uv)
+            k = min(32000 / max(1.0, np.abs(uv).max()), 2048 if slot in info else 32000)
+            size = SCALE if np.abs(P[ids]).max() * SCALE < 32700 else 32700 / np.abs(P[ids]).max()
+            pos = np.concatenate([np.round(P[ids] * size), np.round(F[ids, :1] * 1000 + F[ids, 1:2] * 4000)], 1).astype('<i2')
             nr = oct16(N[ids])
             tx = np.round(uv * k).astype('<i2')
-            if name == 'map':
-                lt = np.round(luv[ids] * 65535).astype('<u2')
+            if name != 'corner':
+                lt = np.round((luv if name == 'map' else painted)[ids] * 65535).astype('<u2')
             else:
                 lt = corner_light[ids].astype('u1')
             ink = np.concatenate([np.round(np.clip(K[ids], 0, 1) * 255), np.round(np.clip(F[ids, 2:3] / 8, 0, 1) * 255)], 1).astype('u1')
@@ -455,10 +579,14 @@ def write(path, room, info, luv, corner_light, meta):
             rank[order] = np.arange(len(order))
             first, inv = first[order], rank[inv.ravel()]
             n = len(first)
-            g = dict(slot=slot, lit=name if slot not in UNLIT else 'none', n=n, tris=len(inv) // 3, uv=float(k))
+            g = dict(slot=slot, lit='none' if slot in UNLIT else 'corner' if name == 'corner' else 'map', n=n, tris=len(inv) // 3, uv=float(k))
+            if part:
+                g['part'] = int(part)
+            if size != SCALE:
+                g['scale'] = float(size)
             g['pos'], g['nrm'], g['tex'] = put(pos[first], 16), put(nr[first], 16, 16), put(tx[first], 16)
             if slot not in UNLIT:
-                g['light'] = put(lt[first], 16 if name == 'map' else 8)
+                g['light'] = put(lt[first], 8 if name == 'corner' else 16)
             g['ink'] = put(ink[first], 8)
             g['index'] = corners(inv.astype(np.int64))
             groups.append(g)
@@ -466,6 +594,11 @@ def write(path, room, info, luv, corner_light, meta):
     with open(path, 'w') as f:
         json.dump(dict(meta, data=base64.b64encode(bytes(blob)).decode()), f, separators=(',', ':'))
     print('room: %d corners, %d triangles, %d draws, %d KB' % (sum(g['n'] for g in groups), sum(g['tris'] for g in groups), len(groups), len(blob) // 1024))
+
+
+def burns(room):
+    """Whether anything in the room is lit by an open flame."""
+    return any(d.get('fire') for d in room.lights)
 
 
 def ground(sc, ob, fire, samples):
@@ -493,7 +626,7 @@ def furnish(room_id, tex, info):
 def floor(room_id, out, tex, samples=48):
     sc, spec, ob, luv, info = build(room_id, tex)
     furnish(room_id, tex, info)
-    for fire in (False, True):
+    for fire in (False, True)[:1 + burns(spec['room'])]:
         only(fire)
         np.save(os.path.join(out, f"{room_id}-floor-{'fire' if fire else 'light'}.npy"), ground(sc, ob, fire, samples).astype(np.float16))
     finish(room_id, out, tex)
@@ -506,36 +639,37 @@ def carry(room_id, out, tex, size=4096, samples=32):
     sc, spec, ob, luv, info = build(room_id, tex, size, 6 if size > 2048 else 4)
     room = spec['room']
     os.makedirs(out, exist_ok=True)
-    keep = lambda name, a: np.save(os.path.join(out, f'{room_id}-{name}.npy'), a.astype(np.float16))
     for m in bpy.data.materials:   # metal and gloss take their light like anything else while it is measured
         b = m.node_tree and m.node_tree.nodes.get('Principled BSDF')
-        if b and m.name in {s for s in set(room.S.slot) | set(room.P.slot)}:
+        if b and m.name in set(room.S.slot) | set(room.P.slot):
             for l in list(b.inputs['Metallic'].links):
                 m.node_tree.links.remove(l)
             b.inputs['Metallic'].default_value = 0.0
     shell = ob['shell']
+    if ob['paint']:
+        ob['paint'].hide_render = True
     furnish(room_id, tex, info)
     shell.data.uv_layers.active = shell.data.uv_layers['light']
     specks, count, rows = probes(room.P)
-    got = {}
-    for fire in (False, True):
+    shelf = Shelf(out, room_id, mark_of(room, spec, size, samples))
+    for fire in (False, True)[:1 + burns(room)]:
         k = 'fire' if fire else 'light'
         only(fire)
-        got['shell', k] = smooth(bake(sc, shell, max(8, samples * 3 // 4) if fire else samples, size // 2 if fire else size))
+        n, w = (max(8, samples * 3 // 4), size // 2) if fire else (samples, size)
+        shelf.get(f'shell-{k}', lambda: smooth(shelf.baked(f'shell-{k}', sc, shell, n, w)))
+        shelf.tidy(f'shell-{k}')
         print('BAKED walls', k, round(time.time() - t0), 's', flush=True)
         # Specks are counted from the picture's foot.
-        got['small', k] = even(room.P, bake(sc, specks, max(48, samples * 6), WIDE, rows)[::-1].reshape(-1, 3)[:count])
-        got['floor', k] = ground(sc, ob, fire, samples)
+        shelf.get(f'small-{k}', lambda: even(room.P, bake(sc, specks, max(48, samples * 6), WIDE, rows)[::-1].reshape(-1, 3)[:count]))
+        shelf.get(f'floor-{k}', lambda: ground(sc, ob, fire, samples))
         print('BAKED rest', k, round(time.time() - t0), 's', flush=True)
-    for (a, b), v in got.items():
-        keep(f'{a}-{b}', v)
     finish(room_id, out, tex, (spec, luv, info))
 
 
 def finish(room_id, out, tex, made=None, size=2048):
     """Turns the kept light into the game's files (again, after a change to colours or exposure)."""
     if made is None:
-        spec = R.ROOMS[room_id]()
+        spec = spec_of(room_id)
         info = json.load(open(os.path.join(tex, 'scans.json')))
         full = np.load(os.path.join(out, f'{room_id}-shell-light.npy'), mmap_mode='r').shape[0]
         made = spec, spec['room'].S.pack(full, 6 if full > 2048 else 4)[0], info
@@ -544,25 +678,36 @@ def finish(room_id, out, tex, made=None, size=2048):
     get = lambda n: np.load(os.path.join(out, f'{room_id}-{n}.npy')).astype(np.float32)
     ex = 2.0 ** spec['exposure']
     grey = lambda a: a @ np.array([0.2126, 0.7152, 0.0722], np.float32)
-    amber = float(np.dot(OLD.srgb(FIRE), (0.2126, 0.7152, 0.0722)))
-    light, fire = get('shell-light') * ex, grey(get('shell-fire')) * ex / amber
-    small, sfire = get('small-light') * ex, grey(get('small-fire')) * ex / amber
-    floor, ffire = get('floor-light') * ex, grey(get('floor-fire')) * ex / amber
+    flame = spec.get('fire', FIRE)
+    amber = float(np.dot(OLD.srgb(flame), (0.2126, 0.7152, 0.0722)))
+    # The eye takes the lamps it sits under for white, a camera does not: `balance` is how far the room meets it.
+    white = ex * np.array(spec.get('balance', (1, 1, 1)), np.float32)
+    light, small, floor = (get(f'{n}-light') * white for n in ('shell', 'small', 'floor'))
+    hot = burns(room)
+    # Without a flame there is no second set of light, nor pictures of it.
+    fire, sfire, ffire = (grey(get(f'{n}-fire')) * ex / amber if hot else np.zeros_like(a[..., 0]) for n, a in (('shell', light), ('small', small), ('floor', floor)))
     top = float(np.clip(np.percentile(light, 99.7), 1.0, 4.0))
     ftop = float(np.clip(np.percentile(fire, 99.8), 0.5, 3.0))
     gtop = float(np.clip(np.percentile(floor, 99.7), 0.3, 3.0))
     save(light, os.path.join(out, f'{room_id}-light.webp'), min(size, light.shape[0]), top)
-    save(fire, os.path.join(out, f'{room_id}-fire.webp'), min(size // 2, fire.shape[0]), ftop, 82)
     save(floor, os.path.join(out, f'{room_id}-floor.webp'), 1024, gtop, 86)
-    save(ffire, os.path.join(out, f'{room_id}-floor-fire.webp'), 512, ftop, 82)
+    if hot:
+        save(fire, os.path.join(out, f'{room_id}-fire.webp'), min(size // 2, fire.shape[0]), ftop, 82)
+        save(ffire, os.path.join(out, f'{room_id}-floor-fire.webp'), 512, ftop, 82)
     # Only the lit small pieces were baked; the glowing ones have no light of their own.
     lit = np.repeat(np.array([s not in UNLIT for s in room.P.slot]), np.array(room.P.count))
     corner = np.zeros((len(lit), 4), np.float32)
     corner[lit] = np.concatenate([enc(small / top), enc(sfire / ftop)[:, None]], 1)
     write(os.path.join(out, f'{room_id}.room.json'), room, info, luv, np.round(corner * 255), dict(
-        id=room_id, light=top, fire=ftop, floor=gtop, fireColor=FIRE, floorHalf=FLOOR_HALF,
+        id=room_id, light=top, fire=ftop, floor=gtop, fireColor=flame, floorHalf=FLOOR_HALF, moves=room.moves[1:], waters=room.waters,
+        **{k: spec[k] for k in ('shell', 'sky') if k in spec},
+        **({'steams': [[round(v, 3) for v in s] for s in room.steams]} if room.steams else {}),
+        **({'shafts': [[round(v, 3) if isinstance(v, float) else v for v in s] for s in room.shafts]} if room.shafts else {}),
+        **({'wets': [[round(v, 3) for v in s] for s in room.wets]} if room.wets else {}),
+        **({'rains': [[round(v, 3) for v in s] for s in room.rains]} if room.rains else {}),
+        **{k: spec[k] for k in ('plan', 'reach') if k in spec}, **({} if spec['floor'][2] else {'bare': True}), **({} if hot else {'cold': True}),
         glows=[[round(v, 3) if isinstance(v, float) else v for v in g] for g in room.glows], flames=[[round(v, 3) for v in f] for f in room.flames]))
-    for f in ('light', 'fire', 'floor', 'floor-fire'):
+    for f in ('light', 'floor', 'fire', 'floor-fire')[:4 if hot else 2]:
         print(f, os.path.getsize(os.path.join(out, f'{room_id}-{f}.webp')) // 1024, 'KB')
 
 

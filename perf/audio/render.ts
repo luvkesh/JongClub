@@ -14,6 +14,8 @@ async function render(what: string, seconds: number): Promise<Float32Array[]> {
   const sr = 44100;
   const ctx = new OfflineAudioContext(2, sr * seconds, sr);
   q = []; clock = 0;
+  // The rooms hold their events back while a context is suspended, which this one always is when the clock is moved on.
+  Object.defineProperty(ctx, 'state', { get: () => 'running' });
   const out = ctx.createGain();
   out.connect(ctx.destination);
   if (what === 'music') {

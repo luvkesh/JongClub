@@ -1,6 +1,6 @@
 """The rugs' knot plans: one flat colour for every knot, 1024 by 1024 (src/render/surfaces.ts weaves them).
 
-    python rugs.py OUTDIR [private-club]
+    python rugs.py OUTDIR [private-club jaipur]
 
 Drawn eight times finer than the knots and then given to the nearest dye, as a weaver's chart would be, so a curve
 steps from knot to knot and no knot is ever a mixture of two dyes.
@@ -167,7 +167,131 @@ def private_club(path):
     L.cut(path)
 
 
-RUGS = {'private-club': private_club}
+def jaipur(path):
+    """A Mughal court carpet: a lattice of ivory leaves on madder, a flowering plant in every window of it, and an indigo
+    border where palmettes and roses follow one another on a winding stem."""
+    L = Loom({'ground': '#701b21', 'shade': '#5d1319', 'ox': '#3a0c12', 'ivory': '#d9c8a2', 'dim': '#a88e64', 'gold': '#b98a45', 'indigo': '#1b2848', 'night': '#111a31',
+              'teal': '#2a6a68', 'leaf': '#4c7a55', 'dark': '#29503f', 'rose': '#c65b62', 'pink': '#e0a199', 'sky': '#6d97ad', 'saffron': '#cc842c'}, 'ground')
+    M = K // 2
+
+    def bloom(x, y, r, a, kind):
+        """One flower, opening toward the angle `a`."""
+        if kind == 'poppy':
+            for d in (-1.02, 1.02, -.5, .5):
+                L.petal(x, y, a + d, 0, r * (1.0 if abs(d) > .8 else 1.12), r * .42, 'rose', .62)
+                L.petal(x, y, a + d, r * .3, r * (.8 if abs(d) > .8 else .92), r * .2, 'pink', .62)
+            L.petal(x, y, a, 0, r * .78, r * .3, 'ivory', .62)
+            L.dot(x + math.cos(a) * r * .22, y + math.sin(a) * r * .22, r * .17, 'dark')
+        elif kind == 'lily':
+            for d, l in ((-1.35, .82), (1.35, .82), (-.8, 1.0), (.8, 1.0), (-.32, 1.12), (.32, 1.12)):
+                L.petal(x, y, a + d, 0, r * l, r * .2, 'ivory', .9)
+                L.petal(x, y, a + d, r * .25, r * l * .8, r * .07, 'sky', .9)
+            L.petal(x, y, a, 0, r * .8, r * .14, 'saffron', .8)
+        elif kind == 'rose':
+            L.rosette(x, y, r * .92, 10, ('ivory', 'rose', 'saffron'), a)
+        elif kind == 'iris':
+            for d, w, l, dye in ((-1.25, .26, .9, 'sky'), (1.25, .26, .9, 'sky'), (0, .34, 1.15, 'sky'), (-.55, .2, 1.0, 'ivory'), (.55, .2, 1.0, 'ivory')):
+                L.petal(x, y, a + d, 0, r * l, r * w, dye, .7)
+            L.petal(x, y, a, r * .1, r * .72, r * .13, 'saffron', .8)
+        elif kind == 'bud':
+            L.petal(x, y, a, 0, r, r * .3, 'rose', .8)
+            L.petal(x, y, a, r * .3, r * .9, r * .12, 'pink', .8)
+            for d in (-.5, .5):
+                L.petal(x, y, a + d, 0, r * .55, r * .13, 'leaf', .8)
+
+    def plant(x, y, h, kind):
+        """A plant `h` tall on its little hill, the same on both sides (the middle of the rug is a mirror)."""
+        up = -math.pi / 2
+        L.petal(x, y + 3, math.pi, -9, 9, 3, 'dark')
+        L.line([(x, y), (x, y - h * .74)], 1.7, 'leaf')
+        for s in (-1, 1):
+            for t, d, l in ((.02, .62, .40), (.0, 1.15, .30), (.30, .75, .24)):
+                L.petal(x, y - h * t, up + s * d, 0, h * l, h * .052, 'leaf')
+                L.petal(x, y - h * t, up + s * d, h * .05, h * l * .8, h * .014, 'dim')
+            arm = [(x + s * h * .25 * math.sin(q * 1.35), y - h * (.22 + .34 * q)) for q in np.linspace(0, 1, 12)]
+            L.line(arm, 1.4, 'leaf')
+            bloom(arm[-1][0], arm[-1][1], h * .13, up + s * .35, 'bud' if kind in ('rose', 'poppy') else kind)
+        bloom(x, y - h * .72, h * .25, up, kind)
+
+    # The field: ogees outlined by pairs of ivory leaves, a rosette at every crossing.
+    w, h = 104.0, 142.0
+    kinds = ('poppy', 'iris', 'rose', 'lily')
+    for r in range(-1, 9):
+        for c in range(-1, 6):
+            x, y = M - (c + (r % 2) * .5) * w, M - r * h / 2
+            for s in (-1, 1):
+                pts = [(x + s * w / 2 * (.5 - .5 * math.cos(math.pi * u)), y + h / 2 * (1 - u)) for u in np.linspace(0, 1, 25)]
+                L.line(pts, 1.5, 'dim')
+                pts2 = [(p, 2 * y - q) for p, q in pts]
+                L.line(pts2, 1.5, 'dim')
+                for P, back in ((pts, 1), (pts2, -1)):
+                    for i in (5, 8, 11, 14, 17, 20):
+                        (x0, y0), (x1, y1) = P[i - 1], P[i + 1]
+                        a = math.atan2((y1 - y0), (x1 - x0))
+                        for t in (-1, 1):
+                            L.petal(*P[i], a + t * .5, 0, 10.5, 2.5, 'ivory')
+            plant(x, y + h * .30, h * .56, kinds[(c + (r // 2) + 2 * (r % 2)) % 4])
+    for r in range(-1, 9):
+        for c in range(-1, 6):
+            x, y = M - (c + (r % 2) * .5) * w, M - r * h / 2 + h / 2
+            L.rosette(x, y, 9.5, 8, ('ivory', 'saffron', 'teal'), .39)
+    # Borders, from the edge in: selvedge, a guard of ivory with diamonds, the indigo border, a guard, a line.
+    L.band(0, 122, 'ox')
+    for at, wide, dye in ((6, 1.6, 'gold'), (10, 15, 'ivory'), (10, 1.4, 'teal'), (23.6, 1.4, 'teal'), (28, 1.6, 'gold'), (31, 68, 'indigo'), (31, 1.5, 'night'), (97.5, 1.5, 'night'), (102, 1.6, 'gold'), (105.5, 10.5, 'ivory'), (105.5, 1.2, 'teal'), (114.8, 1.2, 'teal'), (119, 1.6, 'gold')):
+        L.band(at, wide, dye)
+    # Diamonds and dots along the two ivory guards.
+    for at, half, step, inner in ((17.5, 4.2, 14.0, 30), (110.8, 2.9, 11.0, 122)):
+        for i in range(60):
+            x = M - step * i
+            if x < at - 1:
+                break
+            for sw in (False, True):
+                put = (lambda a, b: (b, a)) if sw else (lambda a, b: (a, b))
+                dye = ('rose', 'teal')[i % 2]
+                L.poly([put(x - half * 1.15, at), put(x, at - half), put(x + half * 1.15, at), put(x, at + half)], dye)
+                L.dot(*put(x, at), half * .28, 'ivory')
+                L.dot(*put(x - step / 2, at), half * .26, 'gold')
+    # The indigo border: a stem that winds from side to side with a palmette or a rose in every bend.
+    mid, span = 65.0, 78.6
+    for sw in (False, True):
+        put = (lambda a, b: (b, a)) if sw else (lambda a, b: (a, b))
+        turn = (lambda a: math.pi / 2 - a) if sw else (lambda a: a)
+        L.line([put(M - t, mid + 15 * math.sin(math.pi * t / span)) for t in np.linspace(-10, M - 78, 300)], 2.4, 'gold')
+        for i in range(6):
+            x, up = M - (i + .5) * span, 1 if i % 2 == 0 else -1
+            if x < 88:
+                continue
+            for s in (-1, 1):
+                a = -up * math.pi / 2 + s * 1.2
+                for d in (13, 28):
+                    q = put(x + s * d, mid + up * 13 * math.cos(d / span * math.pi))
+                    b = turn(a if d == 13 else a + s * .55)
+                    L.petal(*q, b, 0, 18, 4.2, 'leaf')
+                    L.petal(*q, b, 2, 14, 1.2, 'dim')
+            q = put(x, mid + up * 18)
+            if i % 2 == 0:
+                L.lotus(*q, 31, turn(-up * math.pi / 2), ('ivory', 'rose', 'pink', 'saffron'))
+            else:
+                bloom(*q, 27, turn(-up * math.pi / 2), 'poppy')
+        for i in range(6):
+            x = M - i * span
+            if x > 92:
+                L.rosette(*put(x, mid), 11, 8, ('ivory', 'saffron', 'rose'), .39)
+    a, b = 31.0, 99.0                                              # the corners
+    L.poly([(a, a), (b, a), (b, b), (a, b)], 'teal')
+    for t in (a, b - 1.8):
+        L.poly([(a, t), (b, t), (b, t + 1.8), (a, t + 1.8)], 'gold')
+        L.poly([(t, a), (t + 1.8, a), (t + 1.8, b), (t, b)], 'gold')
+    c = (a + b) / 2
+    L.rosette(c, c, 28, 12, ('ivory', 'rose', 'saffron'))
+    L.rosette(c, c, 13, 8, ('ivory', 'saffron', 'rose'), .39)
+    for x in (a + 9, b - 9):
+        for y in (a + 9, b - 9):
+            L.petal(x, y, math.atan2(c - y, c - x), -6, 9, 3.2, 'ivory')
+    L.cut(path)
+
+
+RUGS = {'private-club': private_club, 'jaipur': jaipur}
 
 if __name__ == '__main__':
     out = sys.argv[1]

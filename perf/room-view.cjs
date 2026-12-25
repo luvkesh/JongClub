@@ -4,7 +4,10 @@
 const pw = require('/opt/node-tools/node_modules/playwright');
 const [out, ids] = process.argv.slice(2);
 // Where to stand and look: the older rooms are drawn to be seen from the player's side only.
-const FROM = { 'private-club': { at: [-6, 3.6, 12.4], to: [1.4, 2.4, -4], fov: 46 } };
+const FROM = {
+  'private-club': { at: [-6, 3.6, 12.4], to: [1.4, 2.4, -4], fov: 46 },
+  jaipur: { at: [-6.5, 3.4, 11.6], to: [2.6, 2.7, -8], fov: 46 },
+};
 const USUAL = { at: [0, 4.4, 14.2], to: [0, 2.5, -4], fov: 48 };
 (async () => {
   const b = await pw.chromium.launch({ args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

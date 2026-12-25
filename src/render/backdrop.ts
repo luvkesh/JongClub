@@ -706,10 +706,11 @@ export class Backdrop {
     }
   }
 
-  update(dt: number, now: number) {
+  /** `calm` for players who asked for less motion. */
+  update(dt: number, now: number, calm = false) {
     if (this.bokeh) this.bokeh.rotation.y += dt * 0.004;
     if (!this.lit) return;
-    this.lit.update(now);
+    this.lit.update(now, calm);
     if (this.rise >= 1) return;
     this.rise = Math.min(1, this.rise + dt / 1.6);
     this.lit.level.value = this.rise * this.rise * (3 - 2 * this.rise);

@@ -305,7 +305,7 @@ export function showSettings(app: App) {
 const SLIDER_TIPS: Record<'effects' | 'music' | 'ambient' | 'voices', () => string> = {
   music: () => tr('The background music.'),
   effects: () => tr('Tile clacks, dice and the other table and button sounds. Player calls and Mei are not on this slider.'),
-  ambient: () => tr('The room around the table: its quiet room tone, and the teahouse, jansō and majlis soundscapes.'),
+  ambient: () => tr('The room around the table: its quiet room tone, and the teahouse, jansō, majlis and haveli soundscapes.'),
   voices: () => tr('Mei’s voice and the players’ tile calls.'),
 };
 

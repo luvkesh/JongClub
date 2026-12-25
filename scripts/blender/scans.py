@@ -203,7 +203,179 @@ def silk(src):
     return np.clip(out, 0, 1), nn, 0.86 - 0.42 * f, 3.4
 
 
-MADE = {'walnut': walnut, 'marble': marble, 'leather': leather, 'cloth': cloth, 'silk': silk}
+def pale(src):
+    """White marble with a warm breath in it, as from Makrana: grey veins, a stain of ochre along a few."""
+    c, n, r = scan(src, 'Marble001', 1024, flat=150)
+    g = lum(c)[..., None]
+    c = g + (c - g) * 0.7
+    c = np.clip(1 - (1 - c) * 1.25, 0, 1)
+    return np.clip(c * 0.97, 0, 1), n * 0.12, 0.13 + 0.14 * r, 4.4
+
+
+def plaster(src):
+    """Lime plaster, white: each room colours it. Close to, it shows the float's passes."""
+    c, n, r = scan(src, 'Plaster002', 1024, flat=110, normal=1.0)
+    b, nb, _ = scan(src, 'Plaster001', 1024, flat=110)
+    y = lum(c) / lum(c).mean() * 0.6 + lum(b) / lum(b).mean() * 0.4
+    return np.repeat(np.clip(0.86 * y, 0, 1)[..., None], 3, 2), n * 0.8 + nb * 0.4, np.clip(0.62 + (r - r.mean()) * 0.8, 0, 1), 4.0
+
+
+def sheesh(src, size=1024):
+    """Mirror work: domed pieces of silvered and coloured glass set in white stucco, each in a gilt rim."""
+    S = size * 2
+    v = (np.arange(S, dtype=np.float32) + 0.5) / S * 2 - 1
+    x, y = np.meshgrid(v, v)
+    col = np.empty((S, S, 3), np.float32)
+    col[:] = (0.86, 0.80, 0.68)
+    rough = np.full((S, S), 0.82, np.float32)
+    h = np.zeros((S, S), np.float32)
+    shut = np.zeros((S, S), bool)
+    hexc = lambda s: np.array([int(s[i:i + 2], 16) / 255 for i in (1, 3, 5)], np.float32)
+    silver, ruby, emerald, amber, blue, gilt = (hexc(s) for s in ('#eef0f0', '#a3122e', '#0f6b45', '#d08a1e', '#1f3f9a', '#c9983e'))
+    rnd = np.random.default_rng(4)
+
+    def put(d, deep, tint, rim=0.013):
+        """A piece of glass where `d` (distance outside its edge) is below zero; `deep` is how far its middle lies in."""
+        nonlocal shut
+        gold = (d < rim) & ~shut
+        col[gold], rough[gold] = gilt, 0.3
+        h[gold] = np.maximum(h[gold], 0.012 * np.sin(np.pi * np.clip((d[gold] + rim) / (2 * rim), 0, 1)))
+        g = (d < 0) & ~shut
+        u = np.clip(-d[g] / deep, 0, 1)
+        h[g] = 0.004 + deep * 0.26 * (1 - (1 - u) ** 2)
+        col[g] = tint * rnd.uniform(0.9, 1.0)
+        rough[g] = 0.045
+        shut = shut | (d < rim)
+
+    def ring(d, w, z=0.02):
+        """A gilt rib of stucco."""
+        g = (np.abs(d) < w) & ~shut
+        col[g], rough[g] = gilt, 0.34
+        h[g] = z * np.sqrt(np.clip(1 - (d[g] / w) ** 2, 0, 1))
+
+    def near(v, p):
+        return (v - p + 1) % 2 - 1
+
+    def disc(cx, cy, r, tint, rim=0.013):
+        put(np.hypot(near(x, cx), near(y, cy)) - r, r, tint, rim)
+
+    def leaf(cx, cy, a, r0, r1, w, tint):
+        """A petal from r0 to r1 along the angle `a`: two arcs that meet in points."""
+        ca, sa = math.cos(a), math.sin(a)
+        px, py = near(x, cx), near(y, cy)
+        u, t = px * ca + py * sa - (r0 + r1) / 2, np.abs(-px * sa + py * ca)
+        L, q = (r1 - r0) / 2, w / 2
+        R = (L * L + q * q) / (2 * q)
+        d = np.where(np.abs(u) < L * 1.4, np.hypot(u, t + R - q) - R, 1.0)
+        put(d.astype(np.float32), q, tint, 0.011)
+
+    q = math.pi / 4
+    star = lambda cx, cy, a: np.minimum(np.maximum(np.abs(near(x, cx)), np.abs(near(y, cy))), (np.abs(near(x, cx)) + np.abs(near(y, cy))) * 0.70711) - a
+    # The great rosette in the middle of the repeat, inside its star.
+    disc(0, 0, 0.105, silver)
+    for i in range(8):
+        leaf(0, 0, i * q, 0.135, 0.395, 0.125, silver)
+        disc(0.31 * math.cos((i + 0.5) * q), 0.31 * math.sin((i + 0.5) * q), 0.034, ruby)
+    ring(np.hypot(x, y) - 0.45, 0.02)
+    for i in range(24):
+        a = i * math.pi / 12 + math.pi / 24
+        disc(0.51 * math.cos(a), 0.51 * math.sin(a), 0.036, silver if i % 3 else emerald, 0.009)
+    ring(star(0, 0, 0.60), 0.016)
+    for i in range(8):
+        a = i * q
+        disc(0.70 * math.cos(a), 0.70 * math.sin(a), 0.05, amber if i % 2 else blue)
+    ring(star(0, 0, 0.655), 0.009)
+    # A smaller flower at the corners, and four leaves round a red stone at the sides.
+    disc(1, 1, 0.075, emerald)
+    for i in range(8):
+        leaf(1, 1, i * q + q / 2, 0.10, 0.285, 0.1, silver)
+    ring(np.hypot(near(x, 1), near(y, 1)) - 0.325, 0.014)
+    for cx, cy in ((1, 0), (0, 1)):
+        disc(cx, cy, 0.055, ruby)
+        for i in range(4):
+            leaf(cx, cy, i * math.pi / 2 + (0 if cy else math.pi / 2) * 0 + math.pi / 4, 0.075, 0.235, 0.085, silver)
+    for sx in (1, -1):
+        for sy in (1, -1):
+            for i, (px, py) in enumerate(((0.80, 0.42), (0.42, 0.80), (0.62, 0.62))):
+                disc(sx * px, sy * py, 0.042 if i < 2 else 0.05, silver)
+    # Chips of mirror wherever the stucco is still bare.
+    pts = rnd.random((1400, 2)) * 2 - 1
+    for px, py in pts:
+        i, j = int((py + 1) / 2 * S) % S, int((px + 1) / 2 * S) % S
+        k = int(0.034 * S / 2)
+        ys, xs = (np.arange(i - k, i + k + 1) % S), (np.arange(j - k, j + k + 1) % S)
+        box = np.ix_(ys, xs)
+        if shut[box].any() or (rough[box] < 0.5).any():
+            continue
+        yy, xx = np.mgrid[-k:k + 1, -k:k + 1] / (S / 2)
+        r = 0.02
+        dd = np.hypot(xx, yy) - r
+        g = dd < 0
+        w = np.clip(-dd / r, 0, 1)
+        hb, cb, rb, sb = h[box], col[box], rough[box], shut[box]
+        cb[(dd < 0.008)], rb[(dd < 0.008)] = gilt, 0.3
+        cb[g], rb[g] = silver * rnd.uniform(0.85, 1), 0.045
+        hb[g] = 0.004 + r * 0.26 * (1 - (1 - w[g]) ** 2)
+        sb |= dd < 0.008
+        h[box], col[box], rough[box], shut[box] = hb, cb, rb, sb
+    nrm = height_normal(h, S / 2)
+    small = lambda a: np.asarray(Image.fromarray(a.astype(np.float32)).resize((size, size), Image.BOX))
+    c = np.stack([small(col[..., k]) for k in range(3)], -1)
+    n = np.stack([small(nrm[..., k]) for k in range(2)], -1)
+    return c, n, small(rough), 3.4
+
+
+def timber(src, size=1024):
+    """A pale, straight-grained softwood, as hinoki: left as it is for a Japanese room, stained for teak and red lacquer."""
+    c, n, r = scan(src, 'Wood092', size, flat=90, turn=True)
+    y = lum(c)
+    # The one knot would show at every repeat: clean grain from further along the board is laid over it, and over the cracks.
+    v = (np.arange(size, dtype=np.float32) + 0.5) / size
+    near = lambda a, b: np.abs((a - b + 0.5) % 1 - 0.5)
+    u, w = np.meshgrid(v, v)
+    knot = np.clip(1.6 - np.hypot(near(u, 0.605) / 0.075, near(w, 0.905) / 0.05), 0, 1)
+    crack = np.clip((0.86 - y / blur(y, 14)) / 0.10, 0, 1)
+    m = np.maximum(knot, np.clip(blur(np.maximum(crack, np.roll(crack, 2, 1)), 2.2) * 2.2, 0, 1))[..., None]
+    far = lambda a: np.roll(a, size // 3, 1)
+    c, n = c * (1 - m) + far(c) * m, n * (1 - m) + far(n) * m
+    y = lum(c)
+    y = y / y.mean()
+    hue = c / np.maximum(lum(c)[..., None], 1e-3)
+    hue = hue / hue.mean((0, 1)) * 0.5 + 0.5
+    pale = np.array([0.86, 0.735, 0.565], np.float32)
+    return np.clip(pale * (y ** 1.25)[..., None] * hue, 0, 1), n * 0.8, np.clip(0.42 + (r - r.mean()) * 0.8, 0, 1), 5.6
+
+
+def glaze(src, size=1024):
+    """Hand-glazed wall tiles, eight by eight, white: a wall's own tint makes them green, blue or turquoise."""
+    S, k = size, 8
+    v = (np.arange(S, dtype=np.float32) + 0.5) / S * k
+    x, y = np.meshgrid(v, v)
+    i, j = np.floor(x).astype(int), np.floor(y).astype(int)
+    u, w = x - i - 0.5, y - j - 0.5
+    rnd = np.random.default_rng(9)
+    per = lambda lo, hi: rnd.uniform(lo, hi, (k, k)).astype(np.float32)[j, i]
+    f = rnd.random((S, S)).astype(np.float32) - 0.5
+    noise = lambda r: (lambda b: b / b.std())(blur(f, r))
+    slow, mid, fine = noise(38), noise(9), noise(1.4)
+    # a tile's edge wanders a little, as it does when it is cut by hand
+    q = np.maximum(np.abs(u), np.abs(w)) + 0.004 * mid
+    round_ = np.hypot(np.maximum(np.abs(u) - 0.40, 0), np.maximum(np.abs(w) - 0.40, 0))
+    d = np.maximum(q - 0.468, round_ - 0.070)                      # outside its edge above zero
+    body = np.clip(-d / 0.012, 0, 1)
+    pool = np.clip(1 + d / 0.085, 0, 1) ** 2                        # the glaze gathers inside the raised edge
+    tone = per(0.88, 1.04) * (1 + 0.035 * slow + 0.02 * mid) * (1 - 0.16 * pool)
+    rim = np.exp(-((d + 0.018) / 0.012) ** 2)                        # and runs thin over it
+    tone = tone + 0.10 * rim
+    hue = np.stack([per(0.95, 1.05), np.ones_like(tone), per(0.95, 1.05)], -1)
+    grout = np.stack([0.60 + 0.03 * fine, 0.585 + 0.03 * fine, 0.55 + 0.03 * fine], -1)
+    c = (0.90 * tone)[..., None] * hue * body[..., None] + grout * (1 - body[..., None])
+    h = 0.050 * np.sqrt(np.clip(-d / 0.05, 0, 1)) + 0.0045 * slow + 0.0022 * mid + per(-0.020, 0.020) * u + per(-0.020, 0.020) * w
+    h = np.where(d < 0, h, -0.012 + 0.002 * fine)
+    return np.clip(c, 0, 1), height_normal(blur(h, 0.8), S / k), np.clip(0.085 + 0.02 * np.abs(mid) + 0.7 * (1 - body), 0, 1), 2.6
+
+
+MADE = {'walnut': walnut, 'marble': marble, 'leather': leather, 'cloth': cloth, 'silk': silk, 'pale': pale, 'plaster': plaster, 'sheesh': sheesh, 'timber': timber, 'glaze': glaze}
 
 
 def main(src, out, names):
@@ -215,9 +387,9 @@ def main(src, out, names):
         rgb = lambda v: Image.fromarray((v * 255 + 0.5).astype(np.uint8))
         rgb(c).save(os.path.join(out, name + '.webp'), 'WEBP', quality=78, method=6)
         # Fine noise all over packs badly and is never seen that close: those keep their relief at half size.
-        w = 512 if name in ('leather', 'cloth', 'silk') else 1024
+        w = 512 if name in ('leather', 'cloth', 'silk', 'plaster') else 1024
         d = [rgb(np.clip(v, 0, 1)).resize((w, w), Image.LANCZOS) for v in (n[..., 0] * 0.5 + 0.5, n[..., 1] * 0.5 + 0.5, r)]
-        Image.fromarray(np.concatenate([np.asarray(v) for v in d], 0)).save(os.path.join(out, name + '-d.webp'), 'WEBP', quality=80, method=6)
+        Image.fromarray(np.concatenate([np.asarray(v) for v in d], 0)).save(os.path.join(out, name + '-d.webp'), 'WEBP', quality=68 if name == 'sheesh' else 80, method=6)
         mean = enc(lin(c).reshape(-1, 3).mean(0))
         info[name] = {'units': units, 'mean': '#%02x%02x%02x' % tuple(int(v * 255 + 0.5) for v in mean), 'rough': round(float(r.mean()), 3)}
         print(name, info[name], *(os.path.getsize(os.path.join(out, name + s)) // 1024 for s in ('.webp', '-d.webp')), 'KB')

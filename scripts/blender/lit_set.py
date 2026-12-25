@@ -5,8 +5,10 @@
 
 They move (a chair goes when nobody sits in it) and stand under the table's own lamp, so the game lights them itself.
 What Blender adds is how open each corner is to the light, kept where a room keeps its light. A piece stands on the
-floor at its own origin; a chair faces -z, toward the table.
+floor at its own origin; a chair faces -z, toward the table. This file holds the tools and the club's own pieces; the
+other rooms' are in files of their own (FILES).
 """
+import importlib
 import json
 import math
 import os
@@ -19,11 +21,10 @@ import numpy as np            # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
 import lit_build as L         # noqa: E402
-import lit_rooms as R         # noqa: E402
 from lit_kit import FLOOR_Y, M, X, Build  # noqa: E402
 from lit_rooms import AGED, BRASS, DEEP, WOOD, cyma, round_  # noqa: E402
 
-MEAN = {'walnut': '#623d20', 'leather': '#845441', 'cloth': '#a1a1a1', 'marble': '#254134', 'silk': '#194532'}
+MEAN = {'walnut': '#623d20', 'leather': '#845441', 'cloth': '#a1a1a1', 'marble': '#254134', 'silk': '#194532', 'timber': '#dcbb91'}
 
 
 def dyed(slot, color, rough=1.0, **kw):
@@ -266,12 +267,66 @@ def chair():
     return B
 
 
+class Bench:
+    """Enough of a Room for the parts of lit_parts.py: the game lights furniture itself, so lamps are left out."""
+
+    def __init__(self, B):
+        self.P = self.S = B
+        self.rnd = random.Random(3)
+
+    def lamp(self, *a):
+        pass
+
+    def halo(self, *a):
+        pass
+
+
+def turned(B, F, path, bits, seg=12):
+    """Turned work along a line, straight or bent. Each bit is (length, radii at even steps along it, finish)."""
+    P = [Vector(p) for p in path]
+    run = [0.0]
+    for a, b in zip(P, P[1:]):
+        run.append(run[-1] + (b - a).length)
+    k = run[-1] / sum(b[0] for b in bits)
+
+    def at(s):
+        i = max(0, min(len(P) - 2, int(np.searchsorted(run, s, 'right')) - 1))
+        t = (s - run[i]) / max(1e-9, run[i + 1] - run[i])
+        a = (P[i] - P[i - 1]).normalized() if i else (P[1] - P[0]).normalized()
+        b = (P[i + 1] - P[i]).normalized()
+        c = (P[i + 2] - P[i + 1]).normalized() if i < len(P) - 2 else b
+        return P[i].lerp(P[i + 1], t), (a.lerp(b, min(1, 0.5 + t)) if t < 0.5 else b.lerp(c, t - 0.5)).normalized()
+    s0 = 0.0
+    for ln, radii, m in bits:
+        ln *= k
+        n = len(radii) - 1
+        rows = []
+        for i, r in enumerate(radii):
+            o, t = at(s0 + ln * i / n)
+            u = t.cross(Vector((0, 0, 1)) if abs(t.z) < 0.8 else Vector((1, 0, 0))).normalized()
+            v = t.cross(u)
+            lean = (radii[min(i + 1, n)] - radii[max(i - 1, 0)]) / (ln / n * (min(i + 1, n) - max(i - 1, 0)))
+            rows.append([(o + (u * math.cos(a) + v * math.sin(a)) * r, u * math.cos(a) + v * math.sin(a) - t * lean) for a in (2 * math.pi * j / seg for j in range(seg))])
+        for p, q in zip(rows, rows[1:]):
+            for j in range(seg):
+                e = (j + 1) % seg
+                B.poly(m, F, [p[j][0], p[e][0], q[e][0], q[j][0]], [p[j][1], p[e][1], q[e][1], q[j][1]])
+        s0 += ln
+
+
+def disc(B, F, m, r0, r1, y, n=36, uvk=1.6):
+    for i in range(n):
+        a, b = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+        P = [(r1 * math.cos(a), y, r1 * math.sin(a)), (r1 * math.cos(b), y, r1 * math.sin(b))] + ([(r0 * math.cos(b), y, r0 * math.sin(b)), (r0 * math.cos(a), y, r0 * math.sin(a))] if r0 else [(0, y, 0)])
+        B.poly(m, F, P, (0, 1, 0), [(p[0] * uvk + 0.7, p[2] * uvk + 2.2) for p in P])
+
+
 CHAIR_R, CHAIR_SCALE, SIDE_D = 5.74, 0.8, 5.95     # as in chairs.ts and sideTables.ts
 GOLD = M('plain', '#d9b260', 0.32, 1.0)
 WINE = dyed('leather', '#571c1d', 0.9)
 SIDE_T = 1.18                                      # the side table's top above the floor
 # Where things stand on it, as in sideTables.ts: from its middle, -x toward its player.
-AT = dict(purse=(-0.46, 0.4), service=(0.42, 0.1), dice=(0.49, 0.2))
+AT = dict(purse=(-0.46, 0.4), service=(0.42, 0.1), side=(0.52, -0.58), dice=(0.49, 0.2))
 
 
 def tray(B, F, w, d, h, hide):
@@ -413,7 +468,24 @@ def side_table():
     return B
 
 
-SETS = {'private-club': dict(chair=chair, side=side_table, ware=ware)}
+SET = dict(chair=chair, side=side_table, ware=ware)
+# Where each room's furniture is built. Each file has a SET: chair, side and ware, and may have a lamp for over the table.
+FILES = {'private-club': 'lit_set', 'jaipur': 'lit_haveli_set', 'hk-teahouse': 'lit_teahouse_set'}
+
+
+def pieces(room_id):
+    return importlib.import_module(FILES[room_id]).SET if room_id in FILES else {}
+
+
+def says(room_id):
+    """What the game must know of a piece besides its shapes, where its file says something (see PieceFile in furniture.ts)."""
+    return getattr(importlib.import_module(FILES[room_id]), 'SAYS', {})
+
+
+def sheets_of(room_id, tex):
+    """The room's drawings, for what is printed or inlaid on its furniture."""
+    art = {'jaipur': 'jaipur-art', 'hk-teahouse': 'hk-teahouse-art'}.get(room_id)
+    return dict(art=art) if art and os.path.exists(os.path.join(tex, art + '.webp')) else {}
 
 
 class Piece:
@@ -426,13 +498,13 @@ class Piece:
 def standing(room_id, mats, info, only=('chair', 'side')):
     """Every piece where it stands in the room, for the shade it leaves on the floor."""
     out = []
-    for name, make in SETS.get(room_id, {}).items():
+    for name, make in pieces(room_id).items():
         if name not in only:
             continue
         B = make()
         for s in set(B.slot) - set(mats):
-            mats[s] = L.material(s, info['tex'], info)
-        ob, _ = L.mesh(name, B, lambda s: s not in L.UNLIT, mats, info)
+            mats[s] = L.material(s, info['tex'], info, sheets_of(room_id, info['tex']))
+        ob, _ = L.mesh(name, B, lambda s: s not in L.UNLIT and s != 'paint', mats, info)
         for i in range(4):
             a = i * math.pi / 2
             if name == 'chair':
@@ -454,20 +526,21 @@ def sky(sc, v):
     n.inputs[0].default_value, n.inputs[1].default_value = (1, 1, 1, 1), v
 
 
-def scene(B, tex):
+def scene(room_id, B, tex, bare=False):
+    """The piece on its own; `bare` leaves out what is laid over its surfaces, which would shade them."""
     sc = L.reset()
     info = json.load(open(os.path.join(tex, 'scans.json')))
     info['tex'] = tex
-    mats = {s: L.material(s, tex, info) for s in set(B.slot)}
-    L.mesh('piece', B, lambda s: True, mats, info)
+    mats = {s: L.material(s, tex, info, sheets_of(room_id, tex)) for s in set(B.slot)}
+    L.mesh('piece', B, lambda s: not (bare and s == 'paint'), mats, info)
     return sc, info
 
 
 def make(room_id, out, tex, samples=192):
-    pieces = {}
-    for name, fn in SETS[room_id].items():
+    made = {}
+    for name, fn in pieces(room_id).items():
         B = fn()
-        sc, info = scene(B, tex)
+        sc, info = scene(room_id, B, tex, True)
         sky(sc, 1.0)
         if name == 'ware':
             standing(room_id, {}, info, ('side',))
@@ -475,30 +548,34 @@ def make(room_id, out, tex, samples=192):
         sc.cycles.max_bounces = sc.cycles.diffuse_bounces = 1
         a = L.even(B, L.bake(sc, specks, samples, L.WIDE, rows)[::-1].reshape(-1, 3)[:count])
         a = np.clip(a.mean(1), 0, 1)
+        # What glows was not asked how much light it gets.
+        lit = np.repeat(np.array([s not in L.UNLIT for s in B.slot]), np.array(B.count))
+        a, some = np.ones(len(lit)), a
+        a[lit] = some
         # Little comes from below: the floor is dark, and what faces it more so.
         up = np.array(B.nrm)[:, 1]
         a *= 0.3 + 0.7 * np.clip((up + 1.0) / 1.0, 0, 1)
         light = np.concatenate([np.repeat(np.round(L.enc(a) * 255)[:, None], 3, 1), np.zeros((len(a), 1))], 1)
         path = os.path.join(out, 'piece.json')
         L.write(path, Piece(B), info, None, light, {})
-        pieces[name] = json.load(open(path))
+        made[name] = dict(json.load(open(path)), **says(room_id).get(name, {}))
         os.remove(path)
     with open(os.path.join(out, f'{room_id}.set.json'), 'w') as f:
-        json.dump(pieces, f, separators=(',', ':'))
+        json.dump(made, f, separators=(',', ':'))
     print('set', os.path.getsize(os.path.join(out, f'{room_id}.set.json')) // 1024, 'KB')
 
 
 def view(room_id, out, tex, samples, only=None):
-    for name, fn in SETS[room_id].items():
+    for name, fn in pieces(room_id).items():
         if only and name != only:
             continue
-        sc, info = scene(fn(), tex)
+        sc, info = scene(room_id, fn(), tex)
         sky(sc, 0.12)
         if name == 'ware':
             standing(room_id, {}, info, ('side',))
         from room_build import plane
         import room_kit as OLD
-        plane('floor', 20, FLOOR_Y if name == 'ware' else 0.0, OLD.mat_plain('floor', '#3a2418', 0.4))
+        plane('floor', 20, {'ware': FLOOR_Y, 'lamp': -8.0}.get(name, 0.0), OLD.mat_plain('floor', '#3a2418', 0.4))
         L.lamp(sc, dict(kind='AREA', at=Vector((-2.5, 5, -2.5)), to=Vector((0, 1, 0)), x=Vector((1, 0, 0)), color='#ffe0b4', power=420, size=(1.6, 1.6)))
         L.lamp(sc, dict(kind='AREA', at=Vector((4, 3, 3.5)), to=Vector((0, 1, 0)), x=Vector((1, 0, 0)), color='#ffd9b0', power=160, size=(2, 2)))
         sc.cycles.samples = samples
@@ -506,7 +583,8 @@ def view(room_id, out, tex, samples, only=None):
         sc.render.image_settings.file_format = 'JPEG'
         sc.view_settings.view_transform = 'Standard'
         shots = {'chair': [((2.4, 2.6, 3.6), (0, 1.25, 0)), ((-2.0, 2.4, -3.4), (0, 1.25, 0))], 'side': [((2.6, 3.2, 3.4), (0, 0.8, 0)), ((-1.5, 2.6, 1.9), (-0.4, 1.15, 0.35))],
-                 'ware': [((6.4, 1.6, -4.0), (6.3, -0.42, -5.9)), ((-5.8, 1.6, -4.0), (-6.1, -0.42, -6.2)), ((-5.6, 1.4, 4.2), (-6.1, -0.42, 5.8))]}[name]
+                 'ware': [((6.4, 1.2, -3.9), (6.2, -0.35, -5.95)), ((-5.8, 1.2, -4.0), (-6.0, -0.35, -6.1)), ((-5.6, 1.0, 4.0), (-6.0, -0.35, 5.8)), ((6.0, 1.2, 8.1), (6.0, -0.35, 5.95))],
+                 'lamp': [((0.0, -2.0, 7.6), (0, 0.9, 0)), ((2.2, -0.9, 3.4), (0.4, 0.5, 0))]}[name]
         for i, (p, to) in enumerate(shots):
             cam = L.look(sc, p, to, 38)
             sc.render.filepath = os.path.join(out, f'set-{name}{i}.jpg')
