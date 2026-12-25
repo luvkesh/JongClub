@@ -228,9 +228,17 @@ crown *= (1.0 - pow(abs(crown), vec2(6.0))) * 0.055 * step(${f(TD / 2 - R * 0.6)
     // The distances change slowly, so one reading is as good as many laid along a slant.
     float lod = log2(max(foot, 1.0));
 
-    float d = cutAt(at, lod);
+    // A back seen small is its pattern and no more: there is no relief to find in lines thinner than a pixel.
+    bool small = isBack && farK >= 1.0;
+    float d = small ? 0.0 : cutAt(at, lod);
+    if (small) {
+      vec4 c = textureGrad(uFar, at, gx, gy);
+      float sum = max(c.r + c.g + c.b + c.a, 1e-3);
+      backC = mix(uBack, (pen[0] * (sum - c.g) + pen[1] * c.g) / sum * 0.98, min(1.0, sum));
+      backGilt = min(c.g, c.g / sum);
+    }
     // Most of a face is blank: nothing is cut within reach of this pixel, and there is no more to work out.
-    if (d > ${f(CUT_MIN + 0.4)} || foot > 5.0) {
+    else if (d > ${f(CUT_MIN + 0.4)} || foot > 5.0) {
     float reach = max(0.8, foot * 0.55);
     vec2 h = vec2(${f(1 / CUT_W)}, ${f(1 / CUT_H)}) * reach;
     vec2 g = vec2(cutAt(at + vec3(h.x, 0.0, 0.0), lod), cutAt(at + vec3(0.0, h.y, 0.0), lod));
@@ -247,7 +255,7 @@ crown *= (1.0 - pow(abs(crown), vec2(6.0))) * 0.055 * step(${f(TD / 2 - R * 0.6)
     // The rim of the cut shades the floor on the side the lamp comes from.
     float shade = 0.0;
     #if NUM_SPOT_LIGHTS > 0
-    if (d > 0.0) {
+    if (d > 0.0 && farK < 1.0) {
       vec3 l = normalize(spotLights[0].position + vViewPosition);
       vec3 lt = vec3(dot(l, vTileX), dot(l, vTileY), max(dot(l, tileZ) * side, 0.25));
       vec2 lean = clamp(lt.xy / lt.z, -1.6, 1.6) * deep * ${f(GROOVE)};
@@ -393,7 +401,7 @@ export function carvedMaterial(maps: CarvedMaps | (() => CarvedMaps), tier: Qual
         { float near = smoothstep(0.0, 0.07, vTileH - uTileFloor); float k = mix(0.45, 1.0, near * near * (3.0 - 2.0 * near)); reflectedLight.indirectDiffuse *= k; reflectedLight.directDiffuse *= mix(0.7, 1.0, near); reflectedLight.indirectSpecular *= k; totalEmissiveRadiance *= mix(0.55, 1.0, near); }`,
       );
   };
-  m.customProgramCacheKey = () => `carved10:${contact}`;
+  m.customProgramCacheKey = () => `carved11:${contact}`;
   return m;
 }
 
