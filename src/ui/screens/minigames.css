@@ -48,9 +48,9 @@
 .mini-search, .mini-sort { position: relative; display: flex; align-items: center; }
 .mini-search .ico, .mini-sort .ico { position: absolute; inset-inline-start: 13px; width: 16px; height: 16px; color: var(--muted); pointer-events: none; }
 .mini-sort .ico { color: var(--gold-hi); }
-.mini-search-input, .mini-sort-select { height: 38px; border-radius: 999px; border: 1px solid var(--line); background: var(--shade-25); color: var(--fg); font: 400 14px var(--ui); padding: 0; padding-inline: 37px 14px; }
+.mini-search-input, .mini-sort-select { height: 38px; border-radius: 999px; border: 1px solid var(--line); background: var(--field-bg); box-shadow: var(--field-inset); color: var(--fg); font: 400 14px var(--ui); padding: 0; padding-inline: 37px 14px; }
 .mini-search-input { width: 230px; }
-.mini-search-input:focus, .mini-sort-select:focus { outline: none; border-color: var(--line-strong); box-shadow: 0 0 0 3px rgb(var(--gold-hi-rgb) / 0.12); }
+.mini-search-input:focus, .mini-sort-select:focus { outline: none; border-color: var(--line-strong); box-shadow: var(--field-inset), 0 0 0 3px rgb(var(--gold-hi-rgb) / 0.12); }
 .mini-sort-select { padding-inline-end: 14px; cursor: pointer; border-color: var(--line-strong); font-weight: 500; }
 .mini-chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .mini-chip { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0; padding-inline: 13px 17px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--fg); font: 500 13.5px var(--ui); white-space: nowrap; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
