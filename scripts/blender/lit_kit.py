@@ -12,6 +12,7 @@ import random
 
 import numpy as np
 from mathutils import Matrix, Vector
+from mathutils.geometry import tessellate_polygon
 
 FLOOR_Y = -1.6
 T8 = math.tan(math.pi / 8)
@@ -98,6 +99,7 @@ class Build:
         self.pos, self.nrm, self.uv, self.cuv, self.tint, self.fin = [], [], [], [], [], []
         self.count, self.slot, self.of = [], [], []
         self.charts = []
+        self.part, self.parts = 0, []       # what a face moves with (lit_rooms.Room.moving), 0 for the room itself
 
     def chart(self, dens=1.0):
         self.charts.append(dens)
@@ -145,6 +147,7 @@ class Build:
         self.count.append(n)
         self.slot.append(m.slot)
         self.of.append(chart)
+        self.parts.append(self.part)
 
     # ------------------------------------------------------------ flat work
 
@@ -160,6 +163,19 @@ class Build:
             along = grain or ('x' if w >= h else 'y')
             uv = [((u if along == 'x' else v) + j[0], (v if along == 'x' else u) + j[1]) for u, v in cuv]
         self.poly(m, X, [a, b, c, d], nrm, uv, chart, cuv)
+
+    def face(self, m, X, outline, z=0.0, holes=(), n=(0, 0, 1), grain='x', rough=None):
+        """A flat piece of any outline in X's own upright plane at depth `z`, with holes of any outline cut in it.
+        It is one place in the light map, measured in x and y: Room.paint() lays pictures over it by that place."""
+        ring = [Vector((x, y, 0)) for x, y in outline]
+        cut = [[Vector((x, y, 0)) for x, y in h] for h in holes]
+        flat = [p for r in (ring, *cut) for p in r]
+        c, j = self.chart(m.dens), self.jit()
+        for t in tessellate_polygon([ring, *cut]):
+            P = [flat[i] for i in t]
+            uv = [((p.x if grain == 'x' else p.y) + j[0], (p.y if grain == 'x' else p.x) + j[1]) for p in P]
+            self.poly(m, X, [(p.x, p.y, z) for p in P], n, uv, c, [(p.x, p.y) for p in P])
+        return c
 
     def sheet(self, m, X, x0, x1, y0, y1, z, holes=(), grain=None):
         """A flat stretch of wall facing the room with rectangular holes (x0, x1, y0, y1) left in it."""
@@ -407,7 +423,7 @@ class Build:
         np.minimum.at(lo, of, c)
         np.maximum.at(hi, of, c)
         dens = np.array(self.charts)
-        d = (hi - lo) * dens[:, None]
+        d = np.maximum(hi - lo, 0) * dens[:, None]      # a place nobody used takes no room
         turn = d[:, 1] > d[:, 0]
         W, H = np.where(turn, d[:, 1], d[:, 0]), np.where(turn, d[:, 0], d[:, 1])
         order = np.argsort(-H, kind='stable')
@@ -432,7 +448,11 @@ class Build:
         while at is None:
             k *= 0.985
             at = lay(k)
-        q = (c - lo[of]) * (dens[of] * k)[:, None]
-        q = np.where(turn[of][:, None], q[:, ::-1], q)
+
+        def place(of, c):
+            q = (c - lo[of]) * (dens[of] * k)[:, None]
+            q = np.where(turn[of][:, None], q[:, ::-1], q)
+            return ((at[of] + q) / size).astype(np.float32)
+        self.place = place
         print('light map: %d charts at %.1f texels a unit (%d)' % (n, k, size))
-        return ((at[of] + q) / size).astype(np.float32), k
+        return place(of, c), k

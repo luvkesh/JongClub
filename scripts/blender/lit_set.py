@@ -5,8 +5,10 @@
 
 They move (a chair goes when nobody sits in it) and stand under the table's own lamp, so the game lights them itself.
 What Blender adds is how open each corner is to the light, kept where a room keeps its light. A piece stands on the
-floor at its own origin; a chair faces -z, toward the table.
+floor at its own origin; a chair faces -z, toward the table. This file holds the tools and the club's own pieces; the
+other rooms' are in files of their own (FILES).
 """
+import importlib
 import json
 import math
 import os
@@ -19,7 +21,6 @@ import numpy as np            # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 
 import lit_build as L         # noqa: E402
-import lit_rooms as R         # noqa: E402
 from lit_kit import FLOOR_Y, M, X, Build  # noqa: E402
 from lit_rooms import AGED, BRASS, DEEP, WOOD, cyma, round_  # noqa: E402
 
@@ -413,7 +414,19 @@ def side_table():
     return B
 
 
-SETS = {'private-club': dict(chair=chair, side=side_table, ware=ware)}
+SET = dict(chair=chair, side=side_table, ware=ware)
+# Where each room's furniture is built. Each file has a SET: chair, side and ware, and may have a lamp for over the table.
+FILES = {'private-club': 'lit_set', 'jaipur': 'lit_haveli_set'}
+
+
+def pieces(room_id):
+    return importlib.import_module(FILES[room_id]).SET if room_id in FILES else {}
+
+
+def sheets_of(room_id, tex):
+    """The room's drawings, for what is printed or inlaid on its furniture."""
+    art = {'jaipur': 'jaipur-art'}.get(room_id)
+    return dict(art=art) if art and os.path.exists(os.path.join(tex, art + '.webp')) else {}
 
 
 class Piece:
@@ -426,13 +439,13 @@ class Piece:
 def standing(room_id, mats, info, only=('chair', 'side')):
     """Every piece where it stands in the room, for the shade it leaves on the floor."""
     out = []
-    for name, make in SETS.get(room_id, {}).items():
+    for name, make in pieces(room_id).items():
         if name not in only:
             continue
         B = make()
         for s in set(B.slot) - set(mats):
-            mats[s] = L.material(s, info['tex'], info)
-        ob, _ = L.mesh(name, B, lambda s: s not in L.UNLIT, mats, info)
+            mats[s] = L.material(s, info['tex'], info, sheets_of(room_id, info['tex']))
+        ob, _ = L.mesh(name, B, lambda s: s not in L.UNLIT and s != 'paint', mats, info)
         for i in range(4):
             a = i * math.pi / 2
             if name == 'chair':
@@ -454,20 +467,21 @@ def sky(sc, v):
     n.inputs[0].default_value, n.inputs[1].default_value = (1, 1, 1, 1), v
 
 
-def scene(B, tex):
+def scene(room_id, B, tex, bare=False):
+    """The piece on its own; `bare` leaves out what is laid over its surfaces, which would shade them."""
     sc = L.reset()
     info = json.load(open(os.path.join(tex, 'scans.json')))
     info['tex'] = tex
-    mats = {s: L.material(s, tex, info) for s in set(B.slot)}
-    L.mesh('piece', B, lambda s: True, mats, info)
+    mats = {s: L.material(s, tex, info, sheets_of(room_id, tex)) for s in set(B.slot)}
+    L.mesh('piece', B, lambda s: not (bare and s == 'paint'), mats, info)
     return sc, info
 
 
 def make(room_id, out, tex, samples=192):
-    pieces = {}
-    for name, fn in SETS[room_id].items():
+    made = {}
+    for name, fn in pieces(room_id).items():
         B = fn()
-        sc, info = scene(B, tex)
+        sc, info = scene(room_id, B, tex, True)
         sky(sc, 1.0)
         if name == 'ware':
             standing(room_id, {}, info, ('side',))
@@ -475,30 +489,34 @@ def make(room_id, out, tex, samples=192):
         sc.cycles.max_bounces = sc.cycles.diffuse_bounces = 1
         a = L.even(B, L.bake(sc, specks, samples, L.WIDE, rows)[::-1].reshape(-1, 3)[:count])
         a = np.clip(a.mean(1), 0, 1)
+        # What glows was not asked how much light it gets.
+        lit = np.repeat(np.array([s not in L.UNLIT for s in B.slot]), np.array(B.count))
+        a, some = np.ones(len(lit)), a
+        a[lit] = some
         # Little comes from below: the floor is dark, and what faces it more so.
         up = np.array(B.nrm)[:, 1]
         a *= 0.3 + 0.7 * np.clip((up + 1.0) / 1.0, 0, 1)
         light = np.concatenate([np.repeat(np.round(L.enc(a) * 255)[:, None], 3, 1), np.zeros((len(a), 1))], 1)
         path = os.path.join(out, 'piece.json')
         L.write(path, Piece(B), info, None, light, {})
-        pieces[name] = json.load(open(path))
+        made[name] = json.load(open(path))
         os.remove(path)
     with open(os.path.join(out, f'{room_id}.set.json'), 'w') as f:
-        json.dump(pieces, f, separators=(',', ':'))
+        json.dump(made, f, separators=(',', ':'))
     print('set', os.path.getsize(os.path.join(out, f'{room_id}.set.json')) // 1024, 'KB')
 
 
 def view(room_id, out, tex, samples, only=None):
-    for name, fn in SETS[room_id].items():
+    for name, fn in pieces(room_id).items():
         if only and name != only:
             continue
-        sc, info = scene(fn(), tex)
+        sc, info = scene(room_id, fn(), tex)
         sky(sc, 0.12)
         if name == 'ware':
             standing(room_id, {}, info, ('side',))
         from room_build import plane
         import room_kit as OLD
-        plane('floor', 20, FLOOR_Y if name == 'ware' else 0.0, OLD.mat_plain('floor', '#3a2418', 0.4))
+        plane('floor', 20, {'ware': FLOOR_Y, 'lamp': -8.0}.get(name, 0.0), OLD.mat_plain('floor', '#3a2418', 0.4))
         L.lamp(sc, dict(kind='AREA', at=Vector((-2.5, 5, -2.5)), to=Vector((0, 1, 0)), x=Vector((1, 0, 0)), color='#ffe0b4', power=420, size=(1.6, 1.6)))
         L.lamp(sc, dict(kind='AREA', at=Vector((4, 3, 3.5)), to=Vector((0, 1, 0)), x=Vector((1, 0, 0)), color='#ffd9b0', power=160, size=(2, 2)))
         sc.cycles.samples = samples
@@ -506,7 +524,8 @@ def view(room_id, out, tex, samples, only=None):
         sc.render.image_settings.file_format = 'JPEG'
         sc.view_settings.view_transform = 'Standard'
         shots = {'chair': [((2.4, 2.6, 3.6), (0, 1.25, 0)), ((-2.0, 2.4, -3.4), (0, 1.25, 0))], 'side': [((2.6, 3.2, 3.4), (0, 0.8, 0)), ((-1.5, 2.6, 1.9), (-0.4, 1.15, 0.35))],
-                 'ware': [((6.4, 1.6, -4.0), (6.3, -0.42, -5.9)), ((-5.8, 1.6, -4.0), (-6.1, -0.42, -6.2)), ((-5.6, 1.4, 4.2), (-6.1, -0.42, 5.8))]}[name]
+                 'ware': [((6.4, 1.6, -4.0), (6.3, -0.42, -5.9)), ((-5.8, 1.6, -4.0), (-6.1, -0.42, -6.2)), ((-5.6, 1.4, 4.2), (-6.1, -0.42, 5.8))],
+                 'lamp': [((0.0, -2.0, 7.6), (0, 0.9, 0)), ((2.2, -0.9, 3.4), (0.4, 0.5, 0))]}[name]
         for i, (p, to) in enumerate(shots):
             cam = L.look(sc, p, to, 38)
             sc.render.filepath = os.path.join(out, f'set-{name}{i}.jpg')

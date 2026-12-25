@@ -1,6 +1,6 @@
 // The floor and the rug of a lit room, composed in the shader. They fill much of the view in play, more than any one
 // picture could cover sharply, so neither is one. Every plank of the floor is cut from the walnut scan with its own
-// grain, tone and polish; the rug is a plan of its knots, one colour each, that stays a crisp weave however close the
+// grain, tone and polish, or of a palace floor from marble; the rug is a plan of its knots, one colour each, that stays a crisp weave however close the
 // camera comes. Both take the room's light (litRoom.ts) under the table's own lamp.
 
 import * as THREE from 'three';
@@ -104,6 +104,105 @@ export function parquet(m: THREE.MeshStandardMaterial, walnut: Scan, room: LitRo
   };
   m.customProgramCacheKey = () => 'parquet';
   m.needsUpdate = true;
+}
+
+/**
+ * A palace floor of inlaid marble: white eight-pointed stars, crosses of a rosier stone between them, all in a thin
+ * dark line, a flower of coloured stones in every second star, and a border that follows the room's eight walls.
+ * `walls` is how far the long sides and the cut corners stand from the middle.
+ */
+export function inlaid(m: THREE.MeshStandardMaterial, stone: Scan, room: LitRoom, walls: [side: number, corner: number]) {
+  m.onBeforeCompile = (shader) => {
+    shared(shader, room);
+    Object.assign(shader.uniforms, { uStone: { value: stone.color } });
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        'void main() {',
+        /* glsl */ `uniform sampler2D uStone;
+float slabRough;
+vec3 slabN;
+/** How much of a pixel lies within hw of a line, d away from it, for a pixel w wide. */
+float ruled(float d, float hw, float w) { return clamp((hw - abs(d)) / w + 0.5, 0.0, 1.0) * min(1.0, 2.0 * hw / w + 0.02); }
+float within(float d, float w) { return clamp(0.5 - d / w, 0.0, 1.0); }
+void main() {`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        /* glsl */ `{
+  const float CELL = 3.0, A = CELL * 0.35355339;
+  const float SIDE = ${walls[0].toFixed(3)}, CUT = ${walls[1].toFixed(3)};
+  vec2 p = vAt.xz, px = dFdx(p), py = dFdy(p);
+  float w = max(length(vec2(length(px), length(py))) * 0.8, 1e-4);
+  // The star this place is in, or the cross between four of them.
+  vec2 cell = floor(p / CELL + 0.5), q = abs(p - cell * CELL);
+  float star = min(max(q.x, q.y), (q.x + q.y) * 0.70710678) - A;
+  vec2 cross_ = floor(p / CELL);
+  bool white = star < 0.0;
+  vec2 id = white ? cell * 2.0 : cross_ * 2.0 + 1.0;
+  // Its border along the walls: how far in from the nearest, and how far along.
+  vec2 a = abs(p);
+  float in1 = SIDE - max(a.x, a.y), in2 = CUT - (a.x + a.y) * 0.70710678, in_ = min(in1, in2);
+  float along = in1 < in2 ? min(a.x, a.y) : (a.x - a.y) * 0.70710678;
+  float rim = within(in_ - 2.5, w);
+  if (in_ < 2.5) { white = in_ > 2.06 || in_ < 0.62; id = vec2(floor(along / 3.2), 91.0 + floor(in_ / 0.7) + (in1 < in2 ? (a.x > a.y ? sign(p.x) : 3.0 * sign(p.y)) : 5.0 * sign(p.x) + 7.0 * sign(p.y))); }
+  // Each slab has its own cut of the stone, turned its own way.
+  float h = hash1(id + 3.0), ang = floor(hash1(id + 11.0) * 4.0) * 1.5707963 + (hash1(id + 7.0) - 0.5) * 0.5;
+  mat2 R = mat2(cos(ang), sin(ang), -sin(ang), cos(ang));
+  vec2 uv = R * p / ${stone.units.toFixed(2)} + hash2(id + 17.0) * 7.0;
+  vec4 slab = textureGrad(uStone, uv, R * px / ${stone.units.toFixed(2)}, R * py / ${stone.units.toFixed(2)});
+  vec3 stoneC = slab.rgb * (0.93 + 0.14 * h);
+  vec3 rose = vec3(0.70, 0.45, 0.35), ivory = vec3(1.04, 1.0, 0.94), dark = vec3(0.022, 0.032, 0.03), gold = vec3(0.55, 0.36, 0.12);
+  vec3 tint = white ? ivory : rose;
+  // The flower: eight petals of carnelian round a gold heart, in every second star; a small star of dark stone in the rest.
+  float flower = 0.0, petal = 0.0;
+  vec3 gem = vec3(0.0);
+  if (in_ >= 2.5) {
+    vec2 c = p - cell * CELL;
+    float r = length(c), t = atan(c.y, c.x);
+    if (mod(cell.x + cell.y, 2.0) < 0.5) {
+      float f = abs(cos(4.0 * t));
+      petal = within(r - 0.40 * (0.30 + 0.70 * pow(f, 0.7)), w) * (1.0 - within(r - 0.095, w));
+      float leaf_ = within(abs(r - 0.46) - 0.075 * pow(abs(sin(4.0 * t)), 2.0), w) * step(0.3, abs(sin(4.0 * t)));
+      gem = mix(vec3(0.42, 0.06, 0.045), vec3(0.05, 0.17, 0.10), leaf_ * (1.0 - petal));
+      flower = max(max(petal, leaf_), within(r - 0.075, w));
+      gem = mix(gem, gold, within(r - 0.075, w));
+    } else {
+      float d = min(max(abs(c.x), abs(c.y)), (abs(c.x) + abs(c.y)) * 0.70710678);
+      flower = max(ruled(d - 0.30, 0.018, w), within(d - 0.12, w));
+      gem = mix(dark * 1.5, vec3(0.05, 0.17, 0.10), within(d - 0.12, w));
+    }
+  } else if (in_ > 0.62 && in_ < 2.06) {
+    // Lozenges of white in the rosy band, a green one in each.
+    float u = (fract(along / 1.44) - 0.5) * 1.44, v = in_ - 1.34, d = abs(u) * 0.86 + abs(v);
+    tint = mix(tint, ivory, within(d - 0.56, w));
+    flower = max(within(d - 0.2, w), ruled(d - 0.56, 0.016, w));
+    gem = mix(dark, vec3(0.05, 0.17, 0.10), within(d - 0.24, w));
+    float s = abs(abs(u) - 0.72) + abs(v);
+    flower = max(flower, within(s - 0.1, w));
+    gem = mix(gem, vec3(0.42, 0.06, 0.045), within(s - 0.12, w));
+  }
+  float line = in_ < 2.5 ? max(max(ruled(in_ - 0.62, 0.028, w), ruled(in_ - 2.06, 0.028, w)), ruled(in_ - 2.5, 0.05, w)) : ruled(star, 0.026, w);
+  line = max(line, ruled(in_ - 0.44, 0.012, w));
+  vec3 c = stoneC * tint;
+  c = mix(c, gem * (0.8 + 0.4 * slab.g), flower);
+  c = mix(c, dark, line * 0.94);
+  diffuseColor.rgb *= c;
+  slabRough = clamp(slab.a * (0.85 + 0.35 * hash1(id + 13.0)), 0.06, 1.0);
+  vec2 tip = (hash2(id + 29.0) - 0.5) * 0.007;
+  slabN = normalize(vec3(tip.x, 1.0, tip.y));
+}`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = slabRough * roughness;')
+      .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(slabN, 0.0)).xyz);');
+  };
+  m.customProgramCacheKey = () => 'inlaid';
+  m.needsUpdate = true;
+}
+
+/** Each lit room's own floor. */
+export function layFloor(m: THREE.MeshStandardMaterial, room: LitRoom) {
+  if (room.id === 'jaipur') inlaid(m, room.scans.get('pale')!, room, [18, 21.567]);
+  else parquet(m, room.scans.get('walnut')!, room);
 }
 
 /** Wool and silk: `plan` holds one colour for every knot of the rug, `half` its half width in the world. */

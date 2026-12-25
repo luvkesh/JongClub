@@ -11,7 +11,7 @@ import { ChairSet } from './chairs';
 import { DRAWN } from './drawOrder';
 import type { BakedRoom } from './bakedRoom';
 import type { LitRoom } from './litRoom';
-import { knotted, parquet, plain } from './surfaces';
+import { knotted, layFloor, plain } from './surfaces';
 import { SideTables } from './sideTables';
 import { VenueProps, buildVenueLamp, paintSaduRug, paintVenueFloor } from './venueProps';
 
@@ -1160,7 +1160,7 @@ export class Room {
     }
     floorMat.roughness = 1;
     floorMat.envMapIntensity = 1;
-    parquet(floorMat, room.scans.get('walnut')!, room);
+    layFloor(floorMat, room);
     wool.envMapIntensity = 0.15;
     knotted(wool, room.rug, room, 7.5);
     this.rug.visible = true;

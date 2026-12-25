@@ -13,6 +13,9 @@ export const SCANS = {
   leather: { units: 3.4, mean: '#845441', rough: 0.411 },
   cloth: { units: 2.6, mean: '#a1a1a1', rough: 0.929 },
   silk: { units: 3.4, mean: '#194532', rough: 0.778 },
+  pale: { units: 4.4, mean: '#d1cfca', rough: 0.154 },
+  plaster: { units: 4.0, mean: '#dbdbdb', rough: 0.62 },
+  sheesh: { units: 3.4, mean: '#d5c3a5', rough: 0.539 },
 } as const;
 
 export type ScanId = keyof typeof SCANS;
@@ -96,8 +99,9 @@ async function make(id: ScanId, half: boolean, anisotropy: number): Promise<Scan
   };
 }
 
-/** The floor and the table are walnut and fill most of the view in play: phones and tablets keep that one whole. */
-const halved = (id: ScanId, half: boolean) => half && id !== 'walnut';
+/** What floors and the table are made of fills most of the view in play: phones and tablets keep those whole. */
+const WHOLE = new Set<ScanId>(['walnut', 'pale']);
+const halved = (id: ScanId, half: boolean) => half && !WHOLE.has(id);
 
 /** Borrows a material, `half` size on phones and tablets. Give it back with `releaseScan`. */
 export function useScan(id: ScanId, half: boolean, anisotropy: number): Promise<Scan> {
