@@ -16,12 +16,43 @@ export const CARVED_R = R;
 /** The gold seam between the white block and its coloured back (z of its lower and upper edge). */
 export const SEAM = [-0.0315, -0.0195] as const;
 
+/** The six sides of a block: the axis each lies across, the two axes along it, turned so that u x v points out, and which way it faces. */
+const SIDES = [
+  [2, 0, 1, 1],
+  [2, 1, 0, -1],
+  [0, 1, 2, 1],
+  [0, 2, 1, -1],
+  [1, 2, 0, 1],
+  [1, 0, 2, -1],
+] as const;
+
 /**
  * The block: a box with every edge and corner rounded as part of one smooth skin, `m` steps from the middle of
  * an edge to its flat side. Flat sides are single quads, so a tile costs 588 triangles at m = 3.
  */
-export function carvedGeometry(m = 3) {
-  const half = [TW / 2 - R, TH / 2 - R, TD / 2 - R];
+export const carvedGeometry = (m = 3) => skinOf([TW / 2, TH / 2, TD / 2], SIDES, m);
+
+/**
+ * Half the side of a cube with a face on all six sides (Mahjong Dimensions), in units of a tile: just the room a face
+ * needs. Such a cube is six of its sides, each a tile's front to the shader.
+ */
+export const CUBE_HALF = 0.21;
+export const cubeSideGeometry = (m = 3) => skinOf([CUBE_HALF, CUBE_HALF, TD / 2], [SIDES[0]], m);
+/** Turns a cube's side round to each of its places. */
+export const CUBE_SIDES = (
+  [
+    [0, 0],
+    [0, Math.PI],
+    [0, Math.PI / 2],
+    [0, -Math.PI / 2],
+    [-Math.PI / 2, 0],
+    [Math.PI / 2, 0],
+  ] as const
+).map(([x, y]) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(x, y, 0)).multiply(new THREE.Matrix4().makeTranslation(0, 0, CUBE_HALF - TD / 2)));
+
+/** The skin of a rounded box, `size` its half sides. */
+function skinOf(size: readonly number[], sides: readonly (typeof SIDES)[number][], m: number) {
+  const half = size.map((x) => x - R);
   // Along one axis of a side: the rounding, the flat, the rounding again.
   const t: { a: number; s: number }[] = [];
   for (let i = 0; i <= m; i++) t.push({ a: -Math.PI / 4 + (Math.PI / 4) * (i / m), s: -1 });
@@ -30,15 +61,7 @@ export function carvedGeometry(m = 3) {
   const pos: number[] = [],
     nor: number[] = [],
     idx: number[] = [];
-  // Each side: its own axis and the two axes along it, turned so that u x v points out.
-  for (const [w, u, v, out] of [
-    [2, 0, 1, 1],
-    [2, 1, 0, -1],
-    [0, 1, 2, 1],
-    [0, 2, 1, -1],
-    [1, 2, 0, 1],
-    [1, 0, 2, -1],
-  ] as const) {
+  for (const [w, u, v, out] of sides) {
     const base = pos.length / 3;
     for (const q of t)
       for (const p of t) {
@@ -153,6 +176,10 @@ varying float vTileH;
 #ifdef SKIN
 flat varying vec3 vGrain;
 flat varying float vTurn;
+#ifdef CUBE
+flat varying vec3 vStoneX;
+flat varying vec3 vStoneY;
+#endif
 #endif
 #ifdef BACK_RUN
 uniform float uBackLayer;
@@ -167,7 +194,7 @@ vGlow = aGlow.rgb;
 {
   // Tiles of one row are cut side by side from one piece; every row, and every tile by itself, from another.
   float cut = abs(aGlow.w), slot = floor(cut), piece = cut - slot;
-  vGrain = vec3(slot * ${f(TW * 1.02)}, 0.0, 0.0) + fract(piece * vec3(127.13, 311.71, 74.77)) * vec3(1.0, 3.0, 3.0);
+  vGrain = vec3(slot * PITCH, 0.0, 0.0) + fract(piece * vec3(127.13, 311.71, 74.77)) * vec3(1.0, 3.0, 3.0);
   // Less than nothing: the picture on this back is laid the other way round (placeGrain).
   vTurn = aGlow.w < 0.0 ? -1.0 : 1.0;
   #ifdef BACK_RUN
@@ -187,6 +214,11 @@ vGlow = aGlow.rgb;
   vTileS = max(length(tm[0]), 1e-4);
   vTileX = normalize(normalMatrix * tm[0]);
   vTileY = normalize(normalMatrix * tm[1]);
+#if defined(SKIN) && defined(CUBE)
+  // How this side lies on its cube.
+  vStoneX = CUBE_CLEAR ? vec3(1.0, 0.0, 0.0) : tm[0] / vTileS;
+  vStoneY = CUBE_CLEAR ? vec3(0.0, 1.0, 0.0) : tm[1] / vTileS;
+#endif
 }`;
 
 const FRAG_HEAD = /* glsl */ `
@@ -215,6 +247,10 @@ float cutAt(vec3 at, float lod) {
 #ifdef SKIN
 flat varying vec3 vGrain;
 flat varying float vTurn;
+#ifdef CUBE
+flat varying vec3 vStoneX;
+flat varying vec3 vStoneY;
+#endif
 uniform vec3 uFaceC[3];
 uniform vec3 uSideC[3];
 uniform vec3 uBackC[3];
@@ -266,7 +302,7 @@ float backGilt = 0.0;
 float backRough = 0.22;
 float backSkinMetal = 0.0;
 // The face and the back swell a hair toward the middle, so a highlight moves across them.
-vec2 crown = vec2(vTileP.x / ${f(TW / 2)}, vTileP.y / ${f(TH / 2)});
+vec2 crown = vTileP.xy / BLOCK.xy;
 crown *= (1.0 - pow(abs(crown), vec2(6.0))) * 0.055 * step(${f(TD / 2 - R * 0.6)}, abs(vTileP.z));
 {
   vec3 eye = normalize(vViewPosition);
@@ -281,9 +317,17 @@ crown *= (1.0 - pow(abs(crown), vec2(6.0))) * 0.055 * step(${f(TD / 2 - R * 0.6)
 
 #ifdef SKIN
   // What the block is made of, at this spot.
-  vec3 nt = normalize(vTileP - clamp(vTileP, -${v3(TW / 2 - R, TH / 2 - R, TD / 2 - R)}, ${v3(TW / 2 - R, TH / 2 - R, TD / 2 - R)}));
+  vec3 flat_ = vec3(BLOCK.xy, ${f(TD / 2)}) - ${f(R)};
+  vec3 nt = normalize(vTileP - clamp(vTileP, -flat_, flat_));
   float reachPx = px / sqrt(max(abs(dot(nt, e)), 0.12));
   Skin skin;
+  #ifdef CUBE
+  // The stone runs on from side to side of a cube.
+  mat3 turn = mat3(vStoneX, vStoneY, cross(vStoneX, vStoneY));
+  #define SPOT turn * (vTileP + vec3(0.0, 0.0, CUBE)), vGrain, turn * e, turn * nt
+  #else
+  #define SPOT vTileP, vGrain, e, nt
+  #endif
   if (vTileP.z > ${f(SEAM_MID)}) {
     float calm = smoothstep(${f(TD / 2 - R * 0.7)}, ${f(TD / 2 - R * 0.1)}, vTileP.z);
     #ifdef FRAME
@@ -296,14 +340,17 @@ crown *= (1.0 - pow(abs(crown), vec2(6.0))) * 0.055 * step(${f(TD / 2 - R * 0.6)
     float plate = smoothstep(-ez, ez, vTileP.z - ${f(TD / 2 - R * 0.42)});
     #endif
     #ifdef SIDE_STUFF
-    if (plate > 0.5) skin = FACE_STUFF(vTileP, vGrain, e, nt, uFaceC[0], uFaceC[1], uFaceC[2], reachPx, calm);
-    else skin = SIDE_STUFF(vTileP, vGrain, e, nt, uSideC[0], uSideC[1], uSideC[2], reachPx, 0.0);
+    if (plate > 0.5) skin = FACE_STUFF(SPOT, uFaceC[0], uFaceC[1], uFaceC[2], reachPx, calm);
+    else skin = SIDE_STUFF(SPOT, uSideC[0], uSideC[1], uSideC[2], reachPx, 0.0);
     // The line between the two is one pixel soft.
     skin.c = mix(skin.c, plate > 0.5 ? uSideC[0] : uFaceC[0], min(plate, 1.0 - plate));
     #else
-    skin = FACE_STUFF(vTileP, vGrain, e, nt, mix(uSideC[0], uFaceC[0], calm), mix(uSideC[1], uFaceC[1], calm), mix(uSideC[2], uFaceC[2], calm), reachPx, calm);
+    skin = FACE_STUFF(SPOT, mix(uSideC[0], uFaceC[0], calm), mix(uSideC[1], uFaceC[1], calm), mix(uSideC[2], uFaceC[2], calm), reachPx, calm);
     #endif
-    #ifdef LAYERS
+    #ifdef CUBE
+    skin.bend = skin.bend * turn;
+    #endif
+    #if defined(LAYERS) && !defined(CUBE)
     // The front is built up of sheets laid on one another.
     {
       float at = (vTileP.z - ${f(SEAM[1])}) / ${f((TD / 2 - R * 0.42 - SEAM[1]) / 1)} * float(LAYERS);
@@ -372,7 +419,7 @@ crown *= (1.0 - pow(abs(crown), vec2(6.0))) * 0.055 * step(${f(TD / 2 - R * 0.6)
     #endif
     bodyC = skin.c;
   } else {
-    skin = BACK_STUFF(vTileP, vGrain, e, nt, uBackC[0], uBackC[1], uBackC[2], reachPx, 0.0);
+    skin = BACK_STUFF(SPOT, uBackC[0], uBackC[1], uBackC[2], reachPx, 0.0);
     backB = skin.c;
     backRough = skin.rough;
     backSkinMetal = skin.metal;
@@ -571,6 +618,8 @@ export interface CarvedMaterialOptions {
   lift?: number;
   /** Lit by the room, so it takes the table's white balance; studio light is neutral already. */
   room?: boolean;
+  /** For cubes (cubeSideGeometry). */
+  cube?: boolean;
 }
 
 const vp = new THREE.Vector4();
@@ -640,7 +689,7 @@ function lookParts(look: CarvedLook) {
 }
 
 /** The material every carved tile shares. `maps` may be a function: it is then asked for them when first drawn. */
-export function carvedMaterial(maps: CarvedMaps | (() => CarvedMaps), tier: QualityTier, look: CarvedLook, { contact = false, lift = 0.5, room = true }: CarvedMaterialOptions = {}): THREE.MeshPhysicalMaterial {
+export function carvedMaterial(maps: CarvedMaps | (() => CarvedMaps), tier: QualityTier, look: CarvedLook, { contact = false, lift = 0.5, room = true, cube = false }: CarvedMaterialOptions = {}): THREE.MeshPhysicalMaterial {
   const m = new THREE.MeshPhysicalMaterial({ roughness: 0.34, metalness: 0, clearcoat: tier === 'low' ? 0 : 0.7, clearcoatRoughness: 0.09, envMapIntensity: 0.8 });
   // The white balance every tile shares (setTileLight); the back and the seam keep the room's own light.
   if (room) m.color = TILE_WB;
@@ -669,7 +718,11 @@ export function carvedMaterial(maps: CarvedMaps | (() => CarvedMaps), tier: Qual
     u.uPx.value = 2 / Math.max(1, cam.projectionMatrix.elements[5] * r.getCurrentViewport(vp).w);
   };
   // Three.js keeps the material's own defines (STANDARD, PHYSICAL): these are added to them.
-  m.defines = { ...m.defines, ...parts.defines };
+  // What is seen through a clear cube is worked out for each side by itself, as if it were a tile's front.
+  const clear = look.face?.stuff === 'glass',
+    deep = cube && !clear ? CUBE_HALF : TD / 2;
+  m.defines = { ...m.defines, ...parts.defines, BLOCK: cube ? v3(CUBE_HALF, CUBE_HALF, deep) : v3(TW / 2, TH / 2, deep), PITCH: f(cube ? 2 * CUBE_HALF : TW * 1.02) };
+  if (cube) Object.assign(m.defines, { CUBE: f(deep - TD / 2), CUBE_CLEAR: String(clear) });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD).replace('#include <begin_vertex>', '#include <begin_vertex>' + VERT_BODY);
@@ -741,6 +794,9 @@ export function placeGrain(pos: THREE.Vector3, quat: THREE.Quaternion, pitch = T
 /** The grain of a tile whose face is seen: a piece of its own, which it keeps wherever it goes. */
 export const ownGrain = (id: number) => 0.02 + (((id + 1) * 0.6180339887) % 1) * 0.96;
 
+type ParametersAfter<F> = F extends (first: never, ...rest: infer R) => unknown ? R : never;
+const sideAt = new THREE.Matrix4();
+
 /** Up to `max` carved tiles drawn together. Fill it each frame: begin(), add() per tile, end(). */
 export class CarvedTiles {
   readonly mesh: THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>;
@@ -794,6 +850,11 @@ export class CarvedTiles {
     this.put(this.glow, i * 4 + 3, grain);
   }
 
+  /** A cube, six of a batch made for them (cubeSideGeometry): its middle is where `at` puts it. The rest as in add(). */
+  addCube(at: THREE.Matrix4, ...rest: ParametersAfter<CarvedTiles['add']>) {
+    for (const side of CUBE_SIDES) this.add(sideAt.multiplyMatrices(at, side), ...rest);
+  }
+
   private put(b: THREE.InstancedBufferAttribute, i: number, v: number) {
     const a = b.array as Float32Array;
     if (Math.abs(a[i] - v) > 1e-5) {
@@ -820,33 +881,48 @@ export class CarvedTiles {
 
 /**
  * A few carved tiles for a picture drawn in a studio of its own (portraits, rack and table pictures, icons).
- * `tile(kind)` builds one, standing like the table's; null is a tile whose face nobody sees. Make every tile
- * before the first picture is taken: the maps hold just their faces, and are laid out then.
+ * `tile(kind)` builds one, standing like the table's; null is a tile whose face nobody sees. `cube(kind)` has its
+ * face on all six sides. Make them all before the first picture is taken: the maps hold just their faces, and are
+ * laid out then.
  */
 export class CarvedPieces {
   private faces: { kind: number }[] = [];
   private meshes: THREE.InstancedMesh[] = [];
   private maps: CarvedMaps | null = null;
-  private material: THREE.MeshPhysicalMaterial;
-  private block: THREE.BufferGeometry;
+  /** What tiles are cut from, and what cubes are, once there are any. */
+  private blocks: { [k in 'tile' | 'cube']?: { shape: THREE.BufferGeometry; material: THREE.MeshPhysicalMaterial } } = {};
 
-  constructor(look: CarvedLook, opts: { labels?: boolean; anisotropy?: number; seg?: number; lift?: number } = {}) {
-    this.block = carvedGeometry(opts.seg ?? 5);
-    this.material = carvedMaterial(() => (this.maps = new CarvedMaps(opts.labels ?? false, opts.anisotropy ?? 8, look.id, this.faces)), 'high', look, { lift: opts.lift ?? 0.05, room: false });
-  }
+  constructor(
+    private look: CarvedLook,
+    private opts: { labels?: boolean; anisotropy?: number; seg?: number; lift?: number } = {},
+  ) {}
 
   /** `slot`: how many tiles along its row this one lies, for a picture that runs over several backs. */
-  tile(kind: number | null, slot = 0): THREE.InstancedMesh {
-    const k = kind ?? 0;
-    let layer = this.faces.findIndex((x) => x.kind === k);
-    if (layer < 0) layer = this.faces.push({ kind: k }) - 1;
+  tile(kind: number | null, slot = 0) {
+    return this.make('tile', kind ?? 0, slot, [new THREE.Matrix4()]);
+  }
+
+  /** Its sides are 2 CUBE_HALF long. */
+  cube(kind: number) {
+    return this.make('cube', kind, 0, CUBE_SIDES);
+  }
+
+  private make(what: 'tile' | 'cube', kind: number, slot: number, places: THREE.Matrix4[]): THREE.InstancedMesh {
+    const { labels = false, anisotropy = 8, seg = 5, lift = 0.05 } = this.opts;
+    const block = (this.blocks[what] ??= {
+      shape: what === 'cube' ? cubeSideGeometry(seg) : carvedGeometry(seg),
+      material: carvedMaterial(() => (this.maps ??= new CarvedMaps(labels, anisotropy, this.look.id, this.faces)), 'high', this.look, { lift, room: false, cube: what === 'cube' }),
+    });
+    let layer = this.faces.findIndex((x) => x.kind === kind);
+    if (layer < 0) layer = this.faces.push({ kind }) - 1;
     const g = new THREE.BufferGeometry();
-    g.setIndex(this.block.index);
-    for (const key of ['position', 'normal']) g.setAttribute(key, this.block.getAttribute(key));
-    g.setAttribute('aFace', new THREE.InstancedBufferAttribute(new Float32Array([layer, 0, 0, 0]), 4));
-    g.setAttribute('aGlow', new THREE.InstancedBufferAttribute(new Float32Array([1, 1, 1, slot + (((this.meshes.length + 1) * 0.618) % 1)]), 4));
-    const m = new THREE.InstancedMesh(g, this.material, 1);
-    m.setMatrixAt(0, new THREE.Matrix4());
+    g.setIndex(block.shape.index);
+    for (const key of ['position', 'normal']) g.setAttribute(key, block.shape.getAttribute(key));
+    const each = (v: number[]) => new THREE.InstancedBufferAttribute(new Float32Array(places.flatMap(() => v)), 4);
+    g.setAttribute('aFace', each([layer, 0, 0, 0]));
+    g.setAttribute('aGlow', each([1, 1, 1, slot + (((this.meshes.length + 1) * 0.618) % 1)]));
+    const m = new THREE.InstancedMesh(g, block.material, places.length);
+    places.forEach((at, i) => m.setMatrixAt(i, at));
     m.castShadow = m.receiveShadow = true;
     m.frustumCulled = false;
     this.meshes.push(m);
@@ -855,8 +931,10 @@ export class CarvedPieces {
 
   dispose() {
     this.maps?.dispose();
-    this.material.dispose();
-    this.block.dispose();
+    for (const b of Object.values(this.blocks)) {
+      b.shape.dispose();
+      b.material.dispose();
+    }
     for (const m of this.meshes) {
       m.geometry.dispose();
       m.dispose();

@@ -174,9 +174,13 @@ float facets(vec3 q, vec3 e, float soft) {
   vec4 turn = vec4(e.x + e.y, e.y - e.x, e.x * 1.4, e.y * 1.4) * 2.2;
   return dot(mix(sin(i * 12.9898 + turn), sin((i + 1.0) * 12.9898 + turn), k), vec4(0.34, 0.28, 0.22, 0.16));
 }
+// Half the block, a tile unless said otherwise.
+#ifndef BLOCK
+#define BLOCK vec3(${f(TW / 2)}, ${f(TH / 2)}, ${f(TD / 2)})
+#endif
 // How far a ray that has entered the block at p runs before it comes out.
 float wayOut(vec3 p, vec3 d) {
-  vec3 t = (sign(d) * vec3(${f(TW / 2)}, ${f(TH / 2)}, ${f(TD / 2)}) - p) / (d + sign(d) * 1e-5);
+  vec3 t = (sign(d) * BLOCK - p) / (d + sign(d) * 1e-5);
   return max(0.0, min(t.x, min(t.y, t.z)));
 }`;
 
@@ -298,7 +302,7 @@ export const STUFF: Record<StuffName, string> = {
     vec3 c = mix(c0, c1, 1.0 - exp(-way * 4.2));
     c *= 1.0 + (cut + cut2 - 1.0) * mix(0.3, 0.13, calm);
     // The far edges bend the light: a pale band with a darker one inside it, which moves against the near edge.
-    float in_ = max(abs(q.x) - ${f(TW / 2 - 0.05)}, abs(q.y) - ${f(TH / 2 - 0.05)});
+    float in_ = max(abs(q.x) - BLOCK.x, abs(q.y) - BLOCK.y) + 0.05;
     c = mix(c, c1 * 0.86, exp(-pow((in_ - 0.004) / 0.012, 2.0)) * 0.6);
     c = mix(c, c2, smoothstep(0.014, 0.045, in_) * 0.75);
     // Veils of ice, and the light of the room gathered by the near edges.

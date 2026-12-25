@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { TD, TH, TW } from '../render/table3d';
 import { CARVE_H, CARVE_W, CUT_H, CUT_W, carvedLayer } from '../render/carvedFaces';
-import { CarvedTiles, carvedGeometry, carvedMaterial, placeGrain, type CarvedMaps } from '../render/carvedTiles';
+import { CUBE_HALF, CarvedTiles, carvedGeometry, carvedMaterial, cubeSideGeometry, placeGrain, type CarvedMaps } from '../render/carvedTiles';
 import type { QualityTier } from '../render/quality';
 import { carvedLook, drawFace, hasFace } from '../render/tileFaces';
 import { applyTileFinish, dressFace } from '../render/tileMaterials';
@@ -98,7 +98,8 @@ const LOOK_LIFT: Partial<Record<TileLook, number>> = { free: 0.014, hover: 0.03,
 const RIM_LOOKS = new Set<TileLook>(['free', 'selected', 'hint']);
 /** Cubes have no rim: a free block warms its whole body instead. */
 const CUBE_FREE_BODY = '#ffe2a2';
-
+/** A carved cube is nearly all face, so the faces of held blocks take part of their shade. Free ones stay white. */
+const CARVED_CUBE: Partial<Record<TileLook, { body: string; share: number }>> = { free: { body: '#ffdf9a', share: 0 }, blocked: { body: '#7f8da2', share: 0.6 } };
 
 /**
  * Mip level bias for face textures. Boards show each face at 2 to 5 texels per screen pixel
@@ -253,9 +254,11 @@ export class TileBoard {
   build(specs: BoardTileSpec[]) {
     this.clearMeshes();
     const n = specs.length;
-    const maps = this.shape === 'tile' ? this.opts.carved : null;
+    const maps = this.opts.carved;
     if (maps) {
-      this.carved = new CarvedTiles(Math.max(1, n), carvedMaterial(maps, this.opts.tier, carvedLook()), carvedGeometry({ low: 2, medium: 3, high: 4 }[this.opts.tier]));
+      const cube = this.shape === 'cube',
+        fine = { low: 2, medium: 3, high: 4 }[this.opts.tier];
+      this.carved = new CarvedTiles(Math.max(1, n) * (cube ? 6 : 1), carvedMaterial(maps, this.opts.tier, carvedLook(), { cube }), cube ? cubeSideGeometry(fine) : carvedGeometry(fine));
       this.root.add(this.carved.mesh);
     } else {
       this.bodyMesh = new THREE.InstancedMesh(this.geo.body, this.bodyMat, Math.max(1, n));
@@ -325,16 +328,20 @@ export class TileBoard {
   private fillCarved() {
     const c = this.carved;
     if (!c) return;
+    const cube = this.shape === 'cube',
+      size = cube ? this.w / (2 * CUBE_HALF) : this.scale;
     c.begin();
     for (const t of this.tiles.values()) {
-      const s = t.pose.scale * this.scale;
+      const s = t.pose.scale * size;
       if (s < 0.004) continue;
       v3.copy(t.pose.pos);
       v3.y += t.lift;
       m4.compose(v3, t.pose.quat, s3.set(s, s, s));
-      col.set(LOOK_BODY[t.look]);
+      const own = cube ? CARVED_CUBE[t.look] : undefined;
+      col.set(own?.body ?? LOOK_BODY[t.look]);
       if (this.pulsing.includes(t.id)) col.lerp(this.gold, this.pulseK);
-      c.add(m4, carvedLayer(t.kind), col, 0, 0, LOOK_SHARE[t.look], t.grain);
+      if (cube) c.addCube(m4, carvedLayer(t.kind), col, 0, 0, own?.share ?? LOOK_SHARE[t.look], t.grain);
+      else c.add(m4, carvedLayer(t.kind), col, 0, 0, LOOK_SHARE[t.look], t.grain);
     }
     c.end();
   }
@@ -523,6 +530,10 @@ export class TileBoard {
     return false;
   }
 
+  private bodyShade(look: TileLook) {
+    return this.shape === 'cube' && look === 'free' ? CUBE_FREE_BODY : LOOK_BODY[look];
+  }
+
   setLook(id: number, look: TileLook) {
     const t = this.tiles.get(id);
     if (!t || t.look === look) return;
@@ -530,7 +541,7 @@ export class TileBoard {
     t.look = look;
     t.liftT = LOOK_LIFT[look] ?? 0;
     if (rimWas !== RIM_LOOKS.has(look)) this.dirty.add(id);
-    this.bodyMesh?.setColorAt(t.i, col.set(this.shape === 'cube' && look === 'free' ? CUBE_FREE_BODY : LOOK_BODY[look]));
+    this.bodyMesh?.setColorAt(t.i, col.set(this.bodyShade(look)));
     this.faceMeshes.get(t.kind)?.setColorAt(t.j, col.set(LOOK_FACE[look]));
     this.colorsDirty = true;
   }
@@ -557,7 +568,7 @@ export class TileBoard {
     for (const id of [...stop, ...this.pulsing]) {
       const t = this.tiles.get(id);
       if (!t) continue;
-      this.bodyMesh?.setColorAt(t.i, col.set(this.shape === 'cube' && t.look === 'free' ? CUBE_FREE_BODY : LOOK_BODY[t.look]));
+      this.bodyMesh?.setColorAt(t.i, col.set(this.bodyShade(t.look)));
       this.dirty.add(id);
     }
     this.colorsDirty = true;
