@@ -52,6 +52,7 @@
       <a class="btn primary" href="{{GAME}}" target="_blank" rel="noopener">Play now</a>
     </div>
   </div>
+  <div class="ev" id="ev" role="navigation" aria-label="The evening" hidden></div>
 </header>
 
 <main id="top">
@@ -65,7 +66,7 @@
       <h1><img src="{{WORDMARK}}" alt="JongClub" width="680" height="90"></h1>
       <div class="cine-rule" aria-hidden="true"></div>
       <p class="ch-tag">The Table Awaits.</p>
-      <p class="ch-lead">A private mahjong club, a teacher at your side, and tiles made like jewellery.</p>
+      <p class="ch-lead">One evening at a private mahjong club: a host who teaches, rivals worth beating, and tiles carved by hand.</p>
       <p class="cine-motto"><span>Learn.</span><span>Play.</span><span>Master.</span></p>
       <div class="cine-cta">
         <a class="btn primary" href="{{GAME}}" target="_blank" rel="noopener"><span class="icon">{{ICON:play}}</span>Sit at the table</a>
@@ -90,13 +91,13 @@
     <img class="c-bg" src="scenes/regulars.jpg" data-live='{"pale":1,"sway":[[0,-40,470,2.2]],"lamp":[[40,440,90],[1640,70,100]]}' srcset="scenes/regulars-1200.jpg 1200w, scenes/regulars.jpg 1672w" sizes="100vw" alt="" aria-hidden="true" width="1672" height="941" loading="lazy">
     <div class="wrap c-reg-in">
       <div class="head">
-        <p class="kicker"><span class="ring"><span class="icon">{{ICON:armchair}}</span></span>Players worth beating</p>
+        <p class="kicker"><span class="ring"><span class="icon">{{ICON:armchair}}</span></span><span class="k-t">7 pm</span>You arrive</p>
         <h2 class="title">The Regulars</h2>
         <div class="rule"></div>
-        <p class="sub">Sharpen your game before you face the world.</p>
+        <p class="sub">Five regulars are already at the table.</p>
         <div class="story">
-          <p>Five AI players, ready whenever you are. Practise until your reads are quick, then take your game online.</p>
-          <p>Short of a fourth? They fill any empty seat, each in a style of their own.</p>
+          <p>Each plays a style of their own. Practise with them until your reads are quick, then take your game online.</p>
+          <p>Short of a fourth? They fill any empty seat.</p>
         </div>
       </div>
       <div class="c-reg-side">
@@ -126,7 +127,7 @@
     </div>
     <div class="wrap c-ln-in">
       <div class="head">
-        <p class="kicker"><span class="ring"><span class="icon">{{ICON:book}}</span></span>The Academy</p>
+        <p class="kicker"><span class="ring"><span class="icon">{{ICON:book}}</span></span><span class="k-t">7:30 pm</span>A first lesson</p>
         <h2 class="title">Learn</h2>
         <div class="rule"></div>
         <p class="sub">Never played? Perfect.</p>
@@ -150,12 +151,12 @@
     <img class="c-pl-top" src="scenes/play-top.jpg" data-live='{"sway":[[1240,50,380,2.0]],"lamp":[[578,95,75],[1165,240,60]]}' alt="" aria-hidden="true" width="1182" height="290" loading="lazy">
     <div class="wrap c-pl-in">
       <div class="head">
-        <p class="kicker"><span class="ring"><span class="icon">{{ICON:play}}</span></span>At the table</p>
+        <p class="kicker"><span class="ring"><span class="icon">{{ICON:play}}</span></span><span class="k-t">8 pm</span>Your first hand</p>
         <h2 class="title">Play</h2>
         <div class="rule"></div>
-        <p class="sub">The real game, on a 3D table you can lean into.</p>
+        <p class="sub">This is the real game, filmed as it plays.</p>
       </div>
-      <figure class="c-pl-shot"><img src="shots/play-2400.jpg" srcset="shots/play-1600.jpg 1600w, shots/play-2400.jpg 2400w, shots/play.jpg 3600w" sizes="(min-width: 1280px) min(94vw, 1760px), 100vw" width="3600" height="1800" loading="lazy" alt="A hand of India Rules in play on the green felt: discards fill the middle, Rex, Amara and Mei sit round the table, and the round, the last discard and a hint to throw the 3 Character float over it."></figure>
+      <figure class="c-pl-shot"><span class="c-pl-film"><img src="shots/play-2400.jpg" srcset="shots/play-1600.jpg 1600w, shots/play-2400.jpg 2400w, shots/play.jpg 3600w" sizes="(min-width: 1280px) min(94vw, 1760px), 100vw" width="3600" height="1800" loading="lazy" alt="A hand of India Rules in play on the green felt: discards fill the middle, Rex, Amara and Mei sit round the table, and the round, the last discard and your hand of carved tiles float over it."><video class="cine-video" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" data-src="video/play.mp4" data-src-sm="video/play-720.mp4"></video></span></figure>
       <div class="c-pl-foot">
         <div class="story">
           <p>Every discard is called aloud. Claims, kongs and wins play out on the felt as the camera follows.</p>
@@ -180,7 +181,7 @@
     </div>
     <div class="wrap c-sr-in">
       <div class="head">
-        <p class="kicker"><span class="ring"><span class="icon">{{ICON:clock}}</span></span>The four winds</p>
+        <p class="kicker"><span class="ring"><span class="icon">{{ICON:clock}}</span></span><span class="k-t">9 pm</span>Round the table</p>
         <h2 class="title">Rounds</h2>
         <div class="rule"></div>
         <p class="sub">One evening, all the way round the table.</p>
@@ -198,7 +199,7 @@
     </div>
     <div class="wrap c-rt-in">
       <div class="head">
-        <p class="kicker"><span class="ring"><span class="icon">{{ICON:tea}}</span></span>Around the table</p>
+        <p class="kicker"><span class="ring"><span class="icon">{{ICON:tea}}</span></span><span class="k-t">9:30 pm</span>Tea goes round</p>
         <h2 class="title">Tea, Gold &amp; Dice</h2>
         <div class="rule"></div>
         <p class="sub">A side table at every corner, as fine clubs lay it.</p>
@@ -215,7 +216,7 @@
     <div class="lw">
       <div class="vr-top">
         <div class="vr-head">
-          <p class="kicker"><span class="ring"><span class="icon">{{ICON:layers}}</span></span>The Mahjong family</p>
+          <p class="kicker"><span class="ring"><span class="icon">{{ICON:layers}}</span></span><span class="k-t">10 pm</span>Another city’s rules</p>
           <h2 class="vr-h"><span class="vr-n">31</span><span class="vr-hw"><span class="vr-ways">ways to play</span><span class="vr-from">From India to Hong Kong, Riichi and Dubai.</span></span></h2>
           <div class="rule knot"></div>
           <p class="vr-lede">Every version played properly, with its own scoring, lesson and cheat sheet.</p>
@@ -269,7 +270,7 @@
   <section class="chapter mg" id="minigames">
     <div class="lw">
       <div class="mg-head">
-        <p class="kicker"><span class="ring"><span class="icon">{{ICON:puzzle}}</span></span>Games for one</p>
+        <p class="kicker"><span class="ring"><span class="icon">{{ICON:puzzle}}</span></span><span class="k-t">10:45 pm</span>One more puzzle</p>
         <h2 class="title">Mini-games</h2>
         <div class="rule knot"></div>
         <p class="mg-sub">Twenty solo games in 3D, on your own tiles, table and room.</p>
@@ -318,6 +319,7 @@
             {{MINI_CARDS}}
           </ul>
         </div>
+        <p class="mg-more"><button type="button" class="btn ghost" aria-controls="mg-panel" aria-expanded="false"><span class="vr-more-open">See all 20 mini-games</span><span class="vr-more-close">Show fewer</span><span class="icon">{{ICON:chevron-down}}</span></button></p>
       </div>
     </div>
   </section>
@@ -339,7 +341,7 @@
       <div class="at-vitrine">
         <div class="at-head">
           <div class="at-title">
-            <p class="kicker"><span class="ring"><span class="icon">{{ICON:gem}}</span></span>The collection</p>
+            <p class="kicker"><span class="ring"><span class="icon">{{ICON:gem}}</span></span><span class="k-t">11 pm</span>Make the table yours</p>
             <h2 class="title">The Atelier</h2>
             <p class="at-sub">Tiles, racks and rooms made like jewellery.</p>
           </div>
@@ -415,10 +417,10 @@
     </div>
     <div class="wrap c-cl-in">
       <div class="head">
-        <p class="kicker"><span class="ring"><span class="icon">{{ICON:trophy}}</span></span>Compete</p>
+        <p class="kicker"><span class="ring"><span class="icon">{{ICON:trophy}}</span></span><span class="k-t">Midnight</span>Stronger company</p>
         <h2 class="title">The Club</h2>
         <div class="rule"></div>
-        <p class="sub">When you're ready for stronger company.</p>
+        <p class="sub">The late tables, for when you’re ready.</p>
         <div class="story">
           <p>Each variation has its own rating, Beginner to Master. Six-week seasons, each themed on a city, bring a league, a reward track and the Season Finals.</p>
           <p>Or start a private club for your own circle.</p>

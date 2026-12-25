@@ -3,7 +3,7 @@ python3 website/tools/cine/encode.py FRAMES_DIR NAME FPS LOOP_FRAMES [CRF] [CRF7
 LOOP_FRAMES > 0: the frames after it are dissolved into the head, so the film loops without a seam.
 Writes website/video/NAME.mp4 (1080p), NAME-720.mp4 and NAME-poster.jpg; a light grade (bloom, vignette) on all three.
 GAMMA (default 0.98) lifts the picture when above 1; VIGNETTE (default 5.2) is the divisor of the vignette angle, larger = lighter corners.
-The hero is encoded with 1.22 and 8: a warm, bright room behind the title."""
+The hero is encoded with 1.12 and 7: a warm, bright room behind the title (1.22 and 8 for the older, darker room)."""
 import os, subprocess, sys, tempfile
 from PIL import Image
 src, name, fps, loop = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])

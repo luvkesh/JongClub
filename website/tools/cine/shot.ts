@@ -91,6 +91,15 @@ const SHOTS: Record<string, Shot> = {
       glow(r, 0.8 + 0.2 * sm(0, 3, t), s);
     },
   },
+  // A room on show in the Atelier: a slow sway to either side of the table and back, the lamp steady.
+  orbit: {
+    dur: 8, fov: 40, seats: [null, null, null, null],
+    cam(u) {
+      const a = 0.32 * Math.sin(u * TAU) + 0.05, d = 12.6 + 0.4 * Math.cos(u * TAU);
+      return { pos: V(Math.sin(a) * d, 4.3 + 0.2 * Math.cos(u * TAU), Math.cos(a) * d), look: V(0, 1.25, 0) };
+    },
+    act(r, t, u, s) { glow(r, 0.9, s); },
+  },
   // The close: the lamp over a set table, a slow breath of the camera.
   final: {
     dur: 10, fov: 30, seats: [null, null, null, null], fx: 'fx-candle',
@@ -105,13 +114,17 @@ const SHOTS: Record<string, Shot> = {
 let r: any, shot: Shot, state: Record<string, any> = {}, n = 0, fps = 30;
 let variant = 0;
 
-(window as any).setup = async (name: string, room: string, f = 30, v = 0) => {
+(window as any).setup = async (name: string, room: string, f = 30, v = 0, table = 'classic-green', rack = 'rack-table') => {
   variant = v;
   await loadTileFonts();
   shot = SHOTS[name]; fps = f;
   r = new TableRenderer(document.getElementById('stage')!);
   (window as any).r = r;
   r.setEnvironment(room);
+  // The game's default loadout (cosmetics/catalog.ts): the green club table and the table-wood rack. The frame's
+  // materials wait for a table to be worn, so a film must equip one as the game does.
+  r.setTableStyle(table);
+  r.setRackStyle(rack);
   if (shot.fx) r.setTableEffect(shot.fx);
   r.resize();
   r.idle();

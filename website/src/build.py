@@ -178,7 +178,7 @@ for t in seasons:
     t["blurb"] = "Earned on the season track, never sold."
 # shorter showcase lines than the game's catalogue carries, so the page reads quickly
 SHORT = {
-    "classic-ivory": "Warm ivory on a jade-green lacquer back.",
+    "classic-ivory": "True white, brush strokes carved deep, on a jade-green back.",
     "jade": "Mottled jade, brush-carved glyphs, a cloud engraved on each back.",
     "obsidian": "Volcanic glass, gold-leaf glyphs and kintsugi veins.",
     "pearl": "Iridescent shell faces that shift colour as they turn.",
@@ -213,6 +213,9 @@ STAR = "noyer"
 order = [STAR, "amethyst", "gilt-porcelain", "royal-gold", "obsidian", "jade", "crystal", "pearl", "cinnabar", "sapphire", "black-marble", "emerald", "champagne", "walnut", "bone-bamboo", "classic-ivory"]
 tiles = sorted(tiles, key=lambda t: order.index(t["id"]) if t["id"] in order else 99)
 racks = sorted(cat["racks"], key=lambda r: r["price"] or 0)
+# the tables: woven felt in a frame of wood, stone, lacquer or brass (public/tables/shop, the game's own pictures)
+tables = [r for r in cat["rest"] if r["cat"] == "table"]
+tables = sorted(tables, key=lambda r: (r["id"].startswith("season-"), -(r["price"] or 0)))
 
 
 def thumb(src):
@@ -277,13 +280,14 @@ def panel(key, label, ic, items, first):
 cats = [
     ("tiles", "Tile sets", "gem", [(t, f"collection/tiles-{t['id']}.jpg", f"The {t['name']} tile set.", "The masterpiece" if t["id"] == STAR else "Tile set") for t in tiles]
      + [(t, f"collection/tiles-{t['id']}.jpg", f"The {t['name']} season tile set.", "Season exclusive") for t in seasons]),
+    ("tables", "Tables", "grid", [(r, f"collection/tables-{r['id']}.jpg", f"The {r['name']}." if r["name"].endswith("Cloth") else f"The {r['name']} table.", "Season exclusive" if r["id"].startswith("season-") else "Table") for r in tables]),
     ("racks", "Racks", "armchair", [(r, f"collection/racks-{r['id']}.jpg", f"The {r['name']} tile rack.", "Tile rack") for r in racks]),
     ("rooms", "Rooms", "lamp-ceiling", [(e, f"rooms/room-{e['id']}-1800.jpg", e["name"] + (" room." if not e["name"].startswith("The ") else "."), "Room") for e in cat["envs"]]),
 ]
 # the selected tab is the one Tab stop; arrow keys move between tabs (src/parts/50-lower.js)
 tabs = "".join(f'<button type="button" role="tab" id="cart-{k}" aria-controls="car-{k}" aria-selected="{"true" if n == 0 else "false"}" tabindex="{0 if n == 0 else -1}"><span class="icon">{icon(ic)}</span><span>{label}</span><small>{len(items)}</small></button>' for n, (k, label, ic, items) in enumerate(cats))
 carousel = f'<div class="car"><div class="car-tabs" role="tablist" aria-label="The collection">{tabs}</div>' + "".join(panel(k, label, ic, items, n == 0) for n, (k, label, ic, items) in enumerate(cats)) + "</div>"
-groups = [("table", "Table Cloths"), ("frame", "Portrait Frames"), ("avatar", "Outfits"), ("accessory", "Accessories"), ("winAnimation", "Win Animations"), ("tableEffect", "Table Effects"), ("sound", "Sounds")]
+groups = [("frame", "Portrait Frames"), ("avatar", "Outfits"), ("accessory", "Accessories"), ("winAnimation", "Win Animations"), ("tableEffect", "Table Effects"), ("sound", "Sounds")]
 extras = []
 for key, label in groups:
     items = [r for r in cat["rest"] if r["cat"] == key and r["id"] not in ("none", "fx-none")]

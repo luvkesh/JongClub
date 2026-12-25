@@ -1,0 +1,21 @@
+/* The evening: a gold thread along the bottom edge of the header, 7 pm at the left, midnight at the right. */
+.ev[hidden] { display: none; }
+.ev { --p: 0; --at: 0; --in: clamp(16px, 4vw, 64px); position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; pointer-events: none; opacity: 0; transition: opacity 0.6s; }
+.ev.on { opacity: 1; }
+.ev::before { content: ""; position: absolute; left: var(--in); right: var(--in); top: 0; height: 1px; background: rgb(var(--gold-hi-rgb) / 0.16); }
+.ev::after { content: ""; position: absolute; left: var(--in); top: -0.5px; height: 2px; width: calc((100% - 2 * var(--in)) * var(--p)); background: linear-gradient(90deg, rgb(var(--gold-hi-rgb) / 0.2), var(--gold) 40%, #fff1c8); box-shadow: 0 0 10px rgb(var(--gold-hi-rgb) / 0.55); border-radius: 2px; }
+.ev ol { list-style: none; margin: 0; padding: 0; position: absolute; left: var(--in); right: var(--in); top: 0; }
+.ev li { position: absolute; left: calc(var(--x) * 100%); top: 0; transform: translate(-50%, -50%); }
+.ev a { display: block; width: 24px; height: 24px; pointer-events: auto; position: relative; }
+.ev a::before { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: var(--velvet); border: 1px solid rgb(var(--gold-hi-rgb) / 0.45); transition: background 0.3s, transform 0.3s, box-shadow 0.3s; }
+.ev li.past a::before { background: var(--gold); border-color: var(--gold); }
+.ev li.now a::before { background: #fff1c8; border-color: #fff1c8; transform: scale(1.5); box-shadow: 0 0 0 3px rgb(var(--gold-hi-rgb) / 0.18), 0 0 12px rgb(var(--gold-hi-rgb) / 0.7); }
+.ev a:hover::before { transform: scale(1.5); }
+.ev a:focus-visible { outline: 2px solid #fff1c8; outline-offset: 0; border-radius: 50%; }
+.ev-now { position: absolute; top: 9px; left: calc(var(--in) + (100% - 2 * var(--in)) * var(--at)); transform: translateX(-50%); margin: 0; padding: 3px 11px 4px; border-radius: 999px; background: rgb(var(--velvet-rgb) / 0.92); border: 1px solid rgb(var(--gold-hi-rgb) / 0.35); font: italic 500 15px/1 var(--display-title); letter-spacing: 0.02em; color: #fff1c8; white-space: nowrap; box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.7); opacity: 0; transition: left 0.6s cubic-bezier(.2, .7, .2, 1), right 0.6s cubic-bezier(.2, .7, .2, 1), opacity 0.5s; }
+.ev.moving .ev-now, .ev:hover .ev-now, .ev:focus-within .ev-now { opacity: 1; }
+html[dir="rtl"] .ev::after { left: auto; right: var(--in); background: linear-gradient(270deg, rgb(var(--gold-hi-rgb) / 0.2), var(--gold) 40%, #fff1c8); }
+html[dir="rtl"] .ev li { left: auto; right: calc(var(--x) * 100%); transform: translate(50%, -50%); }
+html[dir="rtl"] .ev-now { left: auto; right: calc(var(--in) + (100% - 2 * var(--in)) * var(--at)); transform: translateX(50%); }
+@media (max-width: 760px) { .ev-now { font-size: 13px; top: 7px; } .ev a { width: 20px; height: 20px; } .ev a::before { inset: 7px; } }
+@media (prefers-reduced-motion: reduce) { .ev, .ev-now, .ev a::before { transition: none; } }
