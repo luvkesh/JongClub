@@ -5,8 +5,9 @@
 import * as THREE from 'three';
 import './thrift';
 import { tileGeometry } from './tileShape';
-import { carvedLayer, isCarved } from './carvedFaces';
-import { CarvedMaps, CarvedTiles, carvedGeometry, carvedMaterial } from './carvedTiles';
+import { backReady, carvedLayer, isCarved, loadBack } from './carvedFaces';
+import { backCells } from './carvedLooks';
+import { CarvedMaps, CarvedTiles, carvedGeometry, carvedMaterial, ownGrain, placeGrain } from './carvedTiles';
 import type { GameState } from '../engine/state';
 import { TILE_ID_COUNT, kindOfTileId, WINDS, compareTiles, type HandSort, type Tile, type Wind } from '../engine/tiles';
 import { feltMotif } from './feltPattern';
@@ -80,6 +81,8 @@ interface TileObj {
   tipOk: boolean;
   target?: Pose;
   tween?: Tween;
+  /** Which part of its stone or wood the tile shows (grainOf), and the place it was worked out for. */
+  grain?: { v: number; at?: Pose; open: boolean };
 }
 
 export interface LayoutOptions {
@@ -861,10 +864,14 @@ export class TableRenderer {
   private setCarved(on: boolean) {
     if (on) {
       const old = this.carved;
-      const maps = old?.maps ?? new CarvedMaps(this.labels, Math.min(this.q.anisotropy, this.renderer.capabilities.getMaxAnisotropy()));
+      // The faces are the same for every set. Its back takes the place of the last one, where the two are as long.
+      const keep = old?.maps.backCells === backCells(TILE_SET.id);
+      if (old && keep) old.maps.lay(this.labels, TILE_SET.id);
+      const maps = old && keep ? old.maps : new CarvedMaps(this.labels, Math.min(this.q.anisotropy, this.renderer.capabilities.getMaxAnisotropy()), TILE_SET.id);
       const tiles = new CarvedTiles(TILE_ID_COUNT, carvedMaterial(maps, this.q.tier, carvedLook(), { contact: true }), carvedGeometry({ low: 3, medium: 4, high: 5 }[this.q.tier]));
       if (old) this.scene.remove(old.tiles.mesh);
       old?.tiles.dispose();
+      if (!keep) old?.maps.dispose();
       this.scene.add(tiles.mesh);
       this.carved = { tiles, maps };
       // The painted faces' textures are not needed any more.
@@ -890,6 +897,13 @@ export class TableRenderer {
   /** A mini-game has the table: the match's tiles are not drawn. */
   tilesAway = false;
 
+  /** A tile whose face you can see keeps its own grain; one lying face down is told by its place alone, so its back gives nothing away. */
+  private grainOf(t: TileObj): number {
+    const at = t.target;
+    if (!t.grain || t.grain.at !== at || t.grain.open !== t.tipOk) t.grain = { v: t.tipOk || !at ? ownGrain(t.tipOk ? t.id : 0) : placeGrain(at.pos, at.quat, t.loc === 'wall' ? TW : TW * at.scale + 0.012), at, open: t.tipOk };
+    return t.grain.v;
+  }
+
   /** Copies every visible tile's place, face and glow into the carved batch. */
   private fillCarved() {
     const c = this.carved?.tiles;
@@ -899,7 +913,7 @@ export class TableRenderer {
       const g = t.group;
       if (!g.visible || g.scale.x < 0.01) continue;
       g.updateWorldMatrix(false, false);
-      c?.add(g.matrixWorld, carvedLayer(t.kind, t.red), t.bodyMat.emissive, t.bodyMat.emissiveIntensity, t.loc === 'discard' ? DISCARD_FACE_LIFT : 0);
+      c?.add(g.matrixWorld, carvedLayer(t.kind, t.red), t.bodyMat.emissive, t.bodyMat.emissiveIntensity, t.loc === 'discard' ? DISCARD_FACE_LIFT : 0, -1, this.grainOf(t));
       this.contact.tile(g.matrixWorld);
     }
     c?.end();
@@ -1045,10 +1059,8 @@ export class TableRenderer {
     this.faceTex.clear();
     clearFaceSurfaces();
     this.faceUpgrades.length = 0;
-    if (this.carved) {
-      this.carved.maps.lay(this.labels);
-      return;
-    }
+    // The faces are laid out again, and take the set's inks as the player's options have them now.
+    if (this.carved) return this.setCarved(true);
     for (const t of this.tiles.values()) {
       const tex = this.faceTexture(t.kind, t.red);
       t.faceMat.map = t.faceMat.emissiveMap = tex;
@@ -1062,10 +1074,10 @@ export class TableRenderer {
   /** Equip a tile set (catalog TILE_SETS id): faces, body and back colour, gloss and translucency. Purely visual. */
   setTileSet(id: string) {
     setFaceSet(id);
-    const had = !!this.carved;
     this.setCarved(isCarved(TILE_SET.id));
     if (this.carved) {
-      if (had) this.refreshFaces();
+      // Its back may still be on the way: the lotus stands in until it is here.
+      if (!backReady(id)) void loadBack(id, 60_000).then((ok) => ok && TILE_SET.id === id && this.carved?.maps.lay());
       return;
     }
     // Body, back and face finishes come from the set (render/tileMaterials.ts).

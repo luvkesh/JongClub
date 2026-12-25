@@ -45,14 +45,18 @@ exports.playOn = async (browser, dev, port, first) => {
   await page.waitForTimeout(1500);
 
   const step = (n) => page.evaluate((n) => window.__step(n), n);
-  /** Deals an India Rules hand and plays it, passing on every call, until `want` tiles are thrown and it is your turn. */
-  const play = async (want) => {
-    await page.evaluate(() => {
+  /**
+   * Deals an India Rules hand and plays it, passing on every call, until `want` tiles are thrown and it is your turn.
+   * When somebody wins sooner, the next deal is tried.
+   */
+  const play = async (want, seed = 1) => {
+    await page.evaluate((seed) => {
       const app = window.jongclub;
+      app.match?.abort();
       app.settings.autoDraw = true;
       app.settings.speed = 'minimal';
-      app.startMatch({ ...app.lastConfig, variation: 'india', houseRules: {}, hints: false, timer: 0, pace: 'untimed', length: 'oneHand' }, { seed: 1 });
-    });
+      app.startMatch({ ...app.lastConfig, variation: 'india', houseRules: {}, hints: false, timer: 0, pace: 'untimed', length: 'oneHand' }, { seed });
+    }, seed);
     for (const t0 = Date.now(); Date.now() - t0 < 60000; ) {
       const s = await page.evaluate((want) => {
         const m = window.jongclub.match;
@@ -72,7 +76,7 @@ exports.playOn = async (browser, dev, port, first) => {
         window.__step(6, true);
         return { n, done: n > 0 && p?.kind === 'handOver' };
       }, want);
-      if (s.done) return s.n;
+      if (s.done) return s.n < want && seed < 6 ? play(want, seed + 1) : s.n;
       await page.waitForTimeout(60);
     }
     throw new Error('the hand did not get that far in a minute');

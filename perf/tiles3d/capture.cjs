@@ -1,5 +1,6 @@
 // node perf/tiles3d/capture.cjs OUTDIR mode set1,set2 [kinds]   (vite on :5311)
-// mode: closeup | portrait | dump | dump-carved (a carved set: cut maps for scripts/blender/carved_tile.py)
+// mode: closeup | portrait | sheet (faces and backs together) | dump | dump-carved (a carved set: cut maps for
+// scripts/blender/carved_tile.py)
 const { chromium } = require('/opt/node-tools/node_modules/playwright');
 const fs = require('fs');
 (async () => {

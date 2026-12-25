@@ -117,7 +117,7 @@ export function jewelStudio(w: number, h: number, stage: string, opts: { scale?:
 
 /**
  * The current set's tiles as at the table: body and back finishes, engraved faces with their relief,
- * metal and clear coat. `tile(kind)` builds one standing tile (null: no face); `dispose()` frees them.
+ * metal and clear coat. `tile(kind)` builds one standing tile (null: no face), `slot` tiles along its row; `dispose()` frees them.
  */
 export function jewelTiles(opts: { seg?: number; faceScale?: number; anisotropy?: number } = {}) {
   const seg = opts.seg ?? 4,
@@ -125,9 +125,9 @@ export function jewelTiles(opts: { seg?: number; faceScale?: number; anisotropy?
   const st = currentTileSet();
   if (isCarved(st.id)) {
     const pieces = new CarvedPieces(carvedLook(), { anisotropy: opts.anisotropy, seg: seg + 1 });
-    const tile = (kind: number | null) => {
+    const tile = (kind: number | null, slot = 0) => {
       const g = new THREE.Group();
-      g.add(pieces.tile(kind));
+      g.add(pieces.tile(kind, slot));
       return g;
     };
     return { tile, dispose: () => pieces.dispose(), set: st };
@@ -160,7 +160,7 @@ export function jewelTiles(opts: { seg?: number; faceScale?: number; anisotropy?
     faceMats.set(k, m);
     return m;
   };
-  const tile = (kind: number | null) => {
+  const tile = (kind: number | null, _slot = 0) => {
     const g = new THREE.Group();
     const a = new THREE.Mesh(body, bodyMat);
     const b = new THREE.Mesh(back, backMat);

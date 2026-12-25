@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { TD, TH, TW } from '../render/table3d';
 import { CARVE_H, CARVE_W, CUT_H, CUT_W, carvedLayer } from '../render/carvedFaces';
-import { CarvedTiles, carvedGeometry, carvedMaterial, type CarvedMaps } from '../render/carvedTiles';
+import { CarvedTiles, carvedGeometry, carvedMaterial, placeGrain, type CarvedMaps } from '../render/carvedTiles';
 import type { QualityTier } from '../render/quality';
 import { carvedLook, drawFace, hasFace } from '../render/tileFaces';
 import { applyTileFinish, dressFace } from '../render/tileMaterials';
@@ -57,6 +57,8 @@ interface BTile {
   lift: number;
   liftT: number;
   alive: boolean;
+  /** Which part of its stone or wood it shows: told by where it was first laid, never by its kind. */
+  grain: number;
 }
 
 /** Face up, top edge away from the player. */
@@ -280,7 +282,7 @@ export class TileBoard {
         this.faceMeshes.get(sp.kind)!.count = slots.length;
       }
       const quat = sp.quat?.clone() ?? (sp.faceDown ? FLAT_DOWN.clone() : FLAT.clone());
-      const t: BTile = { id: sp.id, kind: sp.kind, i, j, pose: { pos: sp.pos.clone(), quat, scale: 1 }, queue: [], look: 'normal', lift: 0, liftT: 0, alive: true };
+      const t: BTile = { id: sp.id, kind: sp.kind, i, j, pose: { pos: sp.pos.clone(), quat, scale: 1 }, queue: [], look: 'normal', lift: 0, liftT: 0, alive: true, grain: placeGrain(sp.pos, quat, this.w) };
       this.tiles.set(sp.id, t);
       this.bodyMesh?.setColorAt(i, col.set('#ffffff'));
       this.faceMeshes.get(sp.kind)?.setColorAt(j, col.set('#ffffff'));
@@ -332,7 +334,7 @@ export class TileBoard {
       m4.compose(v3, t.pose.quat, s3.set(s, s, s));
       col.set(LOOK_BODY[t.look]);
       if (this.pulsing.includes(t.id)) col.lerp(this.gold, this.pulseK);
-      c.add(m4, carvedLayer(t.kind), col, 0, 0, LOOK_SHARE[t.look]);
+      c.add(m4, carvedLayer(t.kind), col, 0, 0, LOOK_SHARE[t.look], t.grain);
     }
     c.end();
   }

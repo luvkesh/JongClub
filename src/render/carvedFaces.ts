@@ -6,6 +6,7 @@
 
 import { ANIMAL_BASE, FLOWER_BASE, FLOWER_JOKER, TILE_KIND_COUNT, WINDS, flowerNumber, isAnimal, isFlower, isJoker, isTypedJoker, rankOf, suitOf } from '../engine/tiles';
 import { CORNER_CELLS, FACE_BOXES } from './carvedCells.gen';
+import { CARVED_LOOKS, backCells } from './carvedLooks';
 import { canRead } from './readback';
 import { DRAGON_INDEX, FACE_ACCESS, tileIndex, type SuitMark } from './tileAccess';
 
@@ -26,8 +27,8 @@ export const INK_KEYS = ['ink', 'red', 'green', 'blue'] as const;
 type InkId = 0 | 1 | 2 | 3;
 const INK_ID: Record<(typeof INK_KEYS)[number], InkId> = { ink: 0, red: 1, green: 2, blue: 3 };
 
-/** The tile sets that are carved. The others keep their painted faces (tileFaces.ts). */
-const CARVED_SETS = new Set(['classic-ivory']);
+/** The tile sets that are carved. A set without a look keeps its painted faces (tileFaces.ts). */
+const CARVED_SETS = new Set(Object.keys(CARVED_LOOKS));
 
 interface Masters {
   /** Four sheets of 4 x 4 faces (1536 x 2048); the last holds the corner cells under its first row. */
@@ -56,7 +57,9 @@ const url = (file: string) => {
 };
 
 /** One grey picture as bytes, exactly as stored (no colour management, no alpha). */
-async function bytes(file: string): Promise<Uint8Array> {
+const bytes = async (file: string) => (await picture(file)).data;
+
+async function picture(file: string): Promise<{ data: Uint8Array; w: number }> {
   if (!canRead()) throw new Error('this browser does not let a page read pictures');
   const res = await fetch(url(file));
   if (!res.ok) throw new Error(`${file}: ${res.status}`);
@@ -81,9 +84,13 @@ async function bytes(file: string): Promise<Uint8Array> {
   const px = g.getImageData(0, 0, c.width, c.height).data;
   const out = new Uint8Array(c.width * c.height);
   for (let i = 0, j = 0; i < out.length; i++, j += 4) out[i] = px[j];
+  const w = c.width;
   c.width = c.height = 0;
-  return out;
+  return { data: out, w };
 }
+
+/** An ink number from the shade it is stored as. */
+const inkOf = (v: number) => Math.max(0, Math.min(3, Math.round((v - 24) / 64)));
 
 let loading: Promise<boolean> | null = null;
 /**
@@ -94,7 +101,7 @@ export function loadCarved(timeoutMs = 6000): Promise<boolean> {
   if (masters) return Promise.resolve(true);
   loading ??= Promise.all([bytes('cut-0.webp'), bytes('cut-1.webp'), bytes('cut-2.webp'), bytes('cut-3.webp'), bytes('far.webp'), bytes('inks.webp')])
     .then(([a, b, c, d, far, inks]) => {
-      for (let i = 0; i < inks.length; i++) inks[i] = Math.max(0, Math.min(3, Math.round((inks[i] - 24) / 64)));
+      for (let i = 0; i < inks.length; i++) inks[i] = inkOf(inks[i]);
       masters = { cut: [a, b, c, d], far, inks };
       return true;
     })
@@ -103,6 +110,64 @@ export function loadCarved(timeoutMs = 6000): Promise<boolean> {
       return false;
     });
   return Promise.race([loading, new Promise<boolean>((r) => setTimeout(() => r(masters !== null), timeoutMs))]);
+}
+
+// ------------------------------------------------------------ a set's own back
+
+/**
+ * A set's back (scripts/tiles/backs.py), as many tiles wide as its picture is long: the distances, and under them the
+ * heavier drawing's cover. Classic Ivory's lotus comes with the faces, and stands in while a set's own is not here.
+ */
+interface Back {
+  /** The width of `sheet` (CUT_W a tile) and of `inks` (FAR_W a tile). */
+  w: number;
+  sheet: Uint8Array;
+  inks: Uint8Array;
+}
+const backs = new Map<string, Back>();
+const fetching = new Map<string, Promise<boolean>>();
+
+/** Whether a set's back can be drawn now. */
+export const backReady = (setId: string) => setId === 'classic-ivory' || backs.has(setId);
+
+/** Loads a set's own back (once). Resolves false when it cannot be had in time. */
+export function loadBack(setId: string, timeoutMs = 6000): Promise<boolean> {
+  if (backReady(setId)) return Promise.resolve(true);
+  if (!CARVED_SETS.has(setId)) return Promise.resolve(false);
+  let p = fetching.get(setId);
+  if (!p) {
+    p = Promise.all([picture(`backs/${setId}.webp`), picture(`backs/${setId}-inks.webp`)])
+      .then(([sheet, inks]) => {
+        if (sheet.w !== backCells(setId) * CUT_W || inks.w * 2 !== sheet.w) throw new Error(`the back of ${setId} is not the size it should be`);
+        for (let i = 0; i < inks.data.length; i++) inks.data[i] = inkOf(inks.data[i]);
+        backs.set(setId, { w: sheet.w, sheet: sheet.data, inks: inks.data });
+        return true;
+      })
+      .catch(() => {
+        fetching.delete(setId);
+        return false;
+      });
+    fetching.set(setId, p);
+  }
+  return Promise.race([p, new Promise<boolean>((r) => setTimeout(() => r(backs.has(setId)), timeoutMs))]);
+}
+
+/** Lays out one tile's part of a set's back, as layFace does a face. */
+function layBack(b: Back, cell: number, cut: Uint8Array, ink: Uint8Array, far: Uint8Array | null, slot: number) {
+  const c0 = slot * CUT_W * CUT_H,
+    f0 = slot * FAR_W * FAR_H;
+  for (let y = 0; y < CUT_H; y++) {
+    const s = y * b.w + cell * CUT_W;
+    cut.set(b.sheet.subarray(s, s + CUT_W), c0 + y * CUT_W);
+  }
+  far?.fill(0, f0 * 4, (f0 + FAR_W * FAR_H) * 4);
+  for (let y = 0; y < FAR_H; y++)
+    for (let x = 0; x < FAR_W; x++) {
+      const i = f0 + y * FAR_W + x,
+        id = b.inks[(y * b.w) / 2 + cell * FAR_W + x];
+      ink[i] = id;
+      if (far) far[i * 4 + id] = b.sheet[(CUT_H + y) * b.w + cell * FAR_W + x];
+    }
 }
 
 // ------------------------------------------------------------ laying a face out
@@ -124,6 +189,8 @@ interface Piece {
 export interface FaceOptions {
   labels: boolean;
   red?: boolean;
+  /** The set whose back is asked for (kinds below 0). */
+  set?: string;
 }
 
 /** Animals share their number with their prey: 1 cat and mouse, 2 rooster and centipede. */
@@ -183,9 +250,11 @@ const RED_DOT = { x: 173, y: 15, r: 6.6 };
 /**
  * Lays one face out into three maps: `cut` (CUT_W x CUT_H distances), `ink` (FAR_W x FAR_H ink numbers) and, if
  * given, `far` (FAR_W x FAR_H x 4: how much of each ink covers the texel, seen small). Offsets are in faces.
- * Kind -1 is the tile's back.
+ * Kind -1 is the tile's back; -2 and on are the tiles that follow it where a back's picture is several tiles long.
  */
 export function layFace(kind: number, o: FaceOptions, cut: Uint8Array, ink: Uint8Array, far: Uint8Array | null, slot = 0) {
+  const own = kind < 0 && o.set ? backs.get(o.set) : undefined;
+  if (own) return layBack(own, -1 - kind, cut, ink, far, slot);
   const m = masters!;
   const red = !!o.red && kind >= 0 && kind < 27;
   const c0 = slot * CUT_W * CUT_H,
@@ -253,28 +322,25 @@ export function layFace(kind: number, o: FaceOptions, cut: Uint8Array, ink: Uint
 
 /** The red fives that have a face of their own, after every kind: 5 of Characters, Dots and Bamboo. */
 const RED_KINDS = [4, 13, 22];
-/** The layer that holds the tile's back: its 'ink' is a tone-on-tone cut, its 'red' is laid gold. */
-export const BACK_LAYER = TILE_KIND_COUNT + RED_KINDS.length;
-/** The back's own cell in the sheets (masters.py BACK_CELL). */
+/** The lotus back's own cell in the sheets (masters.py BACK_CELL): its 'ink' is a tone-on-tone cut, its 'red' is laid gold. */
 const BACK_CELL = 60;
-/** Faces in the table's maps, and the back. */
-export const CARVED_LAYERS = BACK_LAYER + 1;
 /** The face a tile shows: its kind, or one of the red fives. */
 export const carvedLayer = (kind: number, red = false) => {
   const r = red ? RED_KINDS.indexOf(kind) : -1;
   return r < 0 ? kind : TILE_KIND_COUNT + r;
 };
 
-/** The table's layers, in order: each is a face of layFace. */
-export const TABLE_FACES: readonly { kind: number; red?: boolean }[] = [...Array.from({ length: TILE_KIND_COUNT }, (_, kind) => ({ kind })), ...RED_KINDS.map((kind) => ({ kind, red: true })), { kind: -1 }];
+/** The table's faces, in order: each is a layer of its maps. */
+export const TABLE_FACES: readonly { kind: number; red?: boolean }[] = [...Array.from({ length: TILE_KIND_COUNT }, (_, kind) => ({ kind })), ...RED_KINDS.map((kind) => ({ kind, red: true }))];
 
-/** Faces laid out one under the other, a layer each: see layFace. */
-export function layFaces(faces: readonly { kind: number; red?: boolean }[], labels: boolean) {
+/** Faces laid out one under the other, a layer each, and then the back of `set` (as many layers as its picture is tiles long): see layFace. */
+export function layFaces(fronts: readonly { kind: number; red?: boolean }[], labels: boolean, set: string) {
+  const faces = [...fronts, ...Array.from({ length: backCells(set) }, (_, i) => ({ kind: -1 - i, red: false }))];
   const n = faces.length;
   const cut = new Uint8Array(CUT_W * CUT_H * n),
     ink = new Uint8Array(FAR_W * FAR_H * n),
     far = new Uint8Array(FAR_W * FAR_H * 4 * n);
-  faces.forEach((f, i) => layFace(f.kind, { labels, red: f.red }, cut, ink, far, i));
+  faces.forEach((f, i) => layFace(f.kind, { labels, red: f.red, set }, cut, ink, far, i));
   return { cut, ink, far };
 }
 
@@ -291,7 +357,7 @@ let flatInk: Uint8Array | null = null;
  * The face as a picture `w` x `h` pixels: the same cuts under a fixed light from the upper left, a touch
  * heavier than on the table because the interface shows them small. `inks` are the set's four colours (#rrggbb).
  */
-export function drawCarvedFace(c: HTMLCanvasElement, kind: number, o: FaceOptions, inks: string[], ground: [string, string], flat = false) {
+export function drawCarvedFace(c: HTMLCanvasElement, kind: number, o: FaceOptions, inks: readonly string[], ground: [string, string], flat = false) {
   flatCut ??= new Uint8Array(CUT_W * CUT_H);
   flatInk ??= new Uint8Array(FAR_W * FAR_H);
   layFace(kind, o, flatCut, flatInk, null);
