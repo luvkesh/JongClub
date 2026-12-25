@@ -3,6 +3,7 @@
 // change animates naturally (draws slide, discards arc, calls regroup).
 
 import * as THREE from 'three';
+import './thrift';
 import { tileGeometry } from './tileShape';
 import { carvedLayer, isCarved } from './carvedFaces';
 import { CarvedMaps, CarvedTiles, carvedGeometry, carvedMaterial } from './carvedTiles';

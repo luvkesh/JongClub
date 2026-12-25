@@ -185,8 +185,9 @@ uniform vec3 uLift;
 uniform float uBackLayer;
 uniform float uPx;
 uniform float uTileFloor;
-float cutAt(vec3 at, vec2 gx, vec2 gy) {
-  return textureGrad(uCut, at, gx, gy).r * ${f(CUT_SPAN)} + ${f(CUT_MIN)};
+uniform float uInkTop;
+float cutAt(vec3 at, float lod) {
+  return textureLod(uCut, at, lod).r * ${f(CUT_SPAN)} + ${f(CUT_MIN)};
 }`;
 
 /** Works out the surface: colour, roughness, metal and how far the normal tilts (in tile space). */
@@ -197,6 +198,8 @@ float tileMetal = 0.0;
 vec2 tileTilt = vec2(0.0);
 float tileInk = 0.0;
 float tileCoat = 1.0;
+// How much of the light coming off a pixel comes off paint rather than the white block.
+vec3 tilePaint = vec3(0.0);
 vec3 backC = uBack;
 float backGilt = 0.0;
 // The face and the back swell a hair toward the middle, so a highlight moves across them.
@@ -222,11 +225,16 @@ crown *= (1.0 - pow(abs(crown), vec2(6.0))) * 0.055 * step(${f(TD / 2 - R * 0.6)
     vec2 gy = vec2(-away.y / ${f(CARVE_W)}, -away.x / ${f(CARVE_H)}) * px;
     float foot = px * ${f(CUT_W / CARVE_W)} / sqrt(slant);
     float farK = smoothstep(1.5, 2.5, foot);
+    // The distances change slowly, so one reading is as good as many laid along a slant.
+    float lod = log2(max(foot, 1.0));
 
-    float d = cutAt(at, gx, gy);
-    vec2 h = vec2(${f(1 / CUT_W)}, ${f(1 / CUT_H)}) * max(0.8, foot * 0.55);
-    vec3 hx = vec3(h.x, 0.0, 0.0), hy = vec3(0.0, h.y, 0.0);
-    vec2 g = vec2(cutAt(at + hx, gx, gy) - cutAt(at - hx, gx, gy), cutAt(at + hy, gx, gy) - cutAt(at - hy, gx, gy)) / (2.0 * max(0.8, foot * 0.55));
+    float d = cutAt(at, lod);
+    // Most of a face is blank: nothing is cut within reach of this pixel, and there is no more to work out.
+    if (d > ${f(CUT_MIN + 0.4)} || foot > 5.0) {
+    float reach = max(0.8, foot * 0.55);
+    vec2 h = vec2(${f(1 / CUT_W)}, ${f(1 / CUT_H)}) * reach;
+    vec2 g = vec2(cutAt(at + vec3(h.x, 0.0, 0.0), lod), cutAt(at + vec3(0.0, h.y, 0.0), lod));
+    g = vec2(g.x - cutAt(at - vec3(h.x, 0.0, 0.0), lod), g.y - cutAt(at - vec3(0.0, h.y, 0.0), lod)) / (2.0 * reach);
     float gl = length(g);
     g /= max(gl, 1.0);
     vec2 along = gl > 1e-3 ? g / min(gl, 1.0) : vec2(1.0, 0.0);
@@ -239,11 +247,11 @@ crown *= (1.0 - pow(abs(crown), vec2(6.0))) * 0.055 * step(${f(TD / 2 - R * 0.6)
     // The rim of the cut shades the floor on the side the lamp comes from.
     float shade = 0.0;
     #if NUM_SPOT_LIGHTS > 0
-    {
+    if (d > 0.0) {
       vec3 l = normalize(spotLights[0].position + vViewPosition);
       vec3 lt = vec3(dot(l, vTileX), dot(l, vTileY), max(dot(l, tileZ) * side, 0.25));
-      vec2 reach = clamp(lt.xy / lt.z, -1.6, 1.6) * deep * ${f(GROOVE)};
-      float over = cutAt(at + vec3(vec2(reach.x, -reach.y) / sz, 0.0), gx, gy);
+      vec2 lean = clamp(lt.xy / lt.z, -1.6, 1.6) * deep * ${f(GROOVE)};
+      float over = cutAt(at + vec3(vec2(lean.x, -lean.y) / sz, 0.0), lod);
       shade = (1.0 - smoothstep(-1.2, 1.6, over)) * smoothstep(0.0, 1.0, d);
     }
     #endif
@@ -272,11 +280,13 @@ crown *= (1.0 - pow(abs(crown), vec2(6.0))) * 0.055 * step(${f(TD / 2 - R * 0.6)
       wall *= 0.7 * mix(1.0 - smoothstep(0.55, 1.5, foot), 1.0, gilt);
     } else {
       tileC = mix(uBody * (1.0 - lip), ink, cover);
+      tilePaint = ink * cover / max(tileC, vec3(1e-3));
       tileInk = cover;
       tileRough = mix(0.34, 0.46, cover);
     }
-    tileCoat = mix(1.0, 0.22, cover);
+    tileCoat = mix(1.0, 0.1, cover);
     tileTilt = vec2(g.x, -g.y) * wall * smoothstep(-0.6, 0.6, d);
+    }
   }
   float ez = fwidth(vTileP.z) * 0.75 + 1e-5;
   float white = smoothstep(-ez, ez, vTileP.z - (${f(SEAM[1])}));
@@ -289,6 +299,7 @@ crown *= (1.0 - pow(abs(crown), vec2(6.0))) * 0.055 * step(${f(TD / 2 - R * 0.6)
   tileInk += 1.0 - white;
   // Backs lie face up under the ceiling in every wall: a full polish would mirror it and grey the emerald.
   tileCoat = mix(0.4, tileCoat, white);
+  tilePaint = mix(vec3(0.6), tilePaint, white);
 }
 diffuseColor.rgb = tileC * mix(vec3(1.0), diffuseColor.rgb, white_());`;
 
@@ -321,6 +332,7 @@ export function carvedMaterial(maps: CarvedMaps | (() => CarvedMaps), tier: Qual
     uBack: { value: new THREE.Color(look.back) },
     uSeam: { value: new THREE.Color(look.seam) },
     uLift: { value: new THREE.Color('#f6f7f8').multiplyScalar(lift) },
+    uInkTop: { value: 1.22 - lift },
     uPx: { value: 0.001 },
     uTileFloor: TILE_FLOOR,
   };
@@ -360,7 +372,20 @@ export function carvedMaterial(maps: CarvedMaps | (() => CarvedMaps), tier: Qual
         }`,
       );
     // Paint in a cut is duller than the polished block round it.
-    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= tileCoat;\n#endif\nmaterial.specularColor *= vTileP.z > 0.0 ? mix(1.0, 0.45, tileInk) : mix(0.5, 1.0, tileMetal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= tileCoat;\n#endif\nmaterial.specularColor *= vTileP.z > 0.0 ? mix(1.0, 0.25, tileInk) : mix(0.5, 1.0, tileMetal);');
+    // The lamp lights the block past white, which is right for the block. It would bleach the inks and the emerald,
+    // so they are lit no brighter than the flat faces in the menus show them.
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <lights_fragment_end>',
+      `#include <lights_fragment_end>
+      {
+        vec3 off = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
+        float lit = (off.r + off.g + off.b) / max(material.diffuseColor.r + material.diffuseColor.g + material.diffuseColor.b, 1e-3);
+        vec3 keep = 1.0 - tilePaint * (1.0 - min(1.0, uInkTop / max(lit, 1e-3)));
+        reflectedLight.directDiffuse *= keep;
+        reflectedLight.indirectDiffuse *= keep;
+      }`,
+    );
     if (contact)
       sh.fragmentShader = sh.fragmentShader.replace(
         '#include <aomap_fragment>',
@@ -368,7 +393,7 @@ export function carvedMaterial(maps: CarvedMaps | (() => CarvedMaps), tier: Qual
         { float near = smoothstep(0.0, 0.07, vTileH - uTileFloor); float k = mix(0.45, 1.0, near * near * (3.0 - 2.0 * near)); reflectedLight.indirectDiffuse *= k; reflectedLight.directDiffuse *= mix(0.7, 1.0, near); reflectedLight.indirectSpecular *= k; totalEmissiveRadiance *= mix(0.55, 1.0, near); }`,
       );
   };
-  m.customProgramCacheKey = () => `carved6:${contact}`;
+  m.customProgramCacheKey = () => `carved10:${contact}`;
   return m;
 }
 
