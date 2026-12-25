@@ -4,6 +4,7 @@
 // inlay, level with the surface under one polish, and the brass its engraving (tableOrnament.ts).
 
 import * as THREE from 'three';
+import { noLampInTops } from './polish';
 import type { Scan } from './scans';
 import { BAND_ORDER, CHEEK_FROM, RACK_BANDS, type BandName } from './rackShape';
 import { BANDS, BAND_SQUARE, INLAY, MOUNT, ORNAMENT_HEAD, SHEET, blankSheet, type SheetOf } from './tableOrnament';
@@ -62,9 +63,6 @@ export interface MetalLook {
   patina: string;
   age: number;
 }
-
-/** How strongly flat polished things mirror what is straight above them (about 40% of glass); at a slant they still shine. */
-export const FLAT_IOR = 1.28;
 
 const f = (v: number) => v.toFixed(5);
 
@@ -463,6 +461,7 @@ Skin stuff_(vec3 p, vec3 s, vec3 e, vec3 n, vec3 c0, vec3 c1, vec3 c2, float px,
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = frameMetal;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + normalMatrix * frameBend);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += frameGlow;')
+      .replace('#include <lights_fragment_maps>', noLampInTops('frameMetal'))
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= frameCoat;\n#endif');
     const defines = [
       scanned ? 'SCANNED' : '',

@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { CARVE_H, CARVE_W, CUT_H, CUT_MIN, CUT_SPAN, CUT_W, FAR_H, FAR_W, GROOVE, TABLE_FACES, layFaces } from './carvedFaces';
 import { backCells, type CarvedLook, type Cut } from './carvedLooks';
+import { BY_COLOUR, noLampInTops } from './polish';
 import type { QualityTier } from './quality';
 import { TILE_FLOOR, TILE_WB } from './tileMaterials';
 import { TD, TH, TW } from './tileShape';
@@ -748,6 +749,7 @@ export function carvedMaterial(maps: CarvedMaps | (() => CarvedMaps), tier: Qual
       );
     // Paint in a cut is duller than the polished block round it.
     sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= tileCoat;\n#endif\nmaterial.specularColor *= vTileP.z > 0.0 ? mix(1.0, 0.25, tileInk) : mix(0.5, 1.0, tileMetal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', noLampInTops('tileMetal', BY_COLOUR));
     // The lamp lights the block past white, which is right for the block. It would bleach the inks and the emerald,
     // so they are lit no brighter than the flat faces in the menus show them.
     sh.fragmentShader = sh.fragmentShader.replace(
@@ -768,7 +770,7 @@ export function carvedMaterial(maps: CarvedMaps | (() => CarvedMaps), tier: Qual
         { float near = smoothstep(0.0, 0.07, vTileH - uTileFloor); float k = mix(0.45, 1.0, near * near * (3.0 - 2.0 * near)); reflectedLight.indirectDiffuse *= k; reflectedLight.directDiffuse *= mix(0.7, 1.0, near); reflectedLight.indirectSpecular *= k; totalEmissiveRadiance *= mix(0.55, 1.0, near); }`,
       );
   };
-  m.customProgramCacheKey = () => `carved20:${contact}`;
+  m.customProgramCacheKey = () => `carved21:${contact}`;
   return m;
 }
 

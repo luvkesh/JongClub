@@ -9,7 +9,7 @@
 
 import * as THREE from 'three';
 import { TABLE_RACK, rackId } from '../cosmetics/racks';
-import { FLAT_IOR } from './joinery';
+import { FLAT_IOR } from './polish';
 import { RackFinish, type RackMaterials } from './rackDress';
 import { handRack, oppRack, type Fine, type HandShape, type RackMeshes, type RackPlan } from './rackShape';
 import type { QualityTier } from './quality';

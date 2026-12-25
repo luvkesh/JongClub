@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { CARVED_LOOKS } from './carvedLooks';
+import { BY_COLOUR, noLampInTops } from './polish';
 import { TILE_WB } from './tileMaterials';
 import { TD } from './tileShape';
 import { STUFF_HEAD, stuffFunction, stuffNoise, type StuffName } from './tileStuff';
@@ -133,6 +134,7 @@ vec2 pip(vec2 q, int v) {
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = dieMetal;')
         .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + normalMatrix * dieBend);')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += dieGlow;')
+        .replace('#include <lights_fragment_maps>', noLampInTops('dieMetal', BY_COLOUR))
         .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= dieCoat;\n#endif');
     };
     m.customProgramCacheKey = () => `die-${this.stuff}`;

@@ -3,7 +3,7 @@
 // enamel or bone set into it, and share one material and one sheet of drawings (scripts/table/pieces.py).
 
 import * as THREE from 'three';
-import { FLAT_IOR } from './joinery';
+import { FLAT_IOR, noLampInTops } from './polish';
 import { Stock, lightUp, walk, type P2, type Run, type Step } from './moulding';
 import { TABLE_DRESSES } from './tableDress';
 import { ORNAMENT_HEAD, SHEET, blankSheet, useSheet } from './tableOrnament';
@@ -512,6 +512,7 @@ function pieceMaterial(coated: boolean, uniforms: Record<string, THREE.IUniform>
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = pieceMetal;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + pieceBend);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += pieceGlow;')
+      .replace('#include <lights_fragment_maps>', noLampInTops('pieceMetal'))
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= pieceCoat;\n#endif');
   };
   m.customProgramCacheKey = () => 'pieces';
