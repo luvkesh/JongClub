@@ -2,9 +2,8 @@
 // before/after pictures. Open /perf/assets/ on the dev server; window.shot(kind, id) returns a data URL.
 import '../../src/render/tilePicture';
 import { loadTileFonts, setTileSet } from '../../src/render/tileFaces';
-import { rackPreview } from '../../src/render/rackPreview';
 import { environmentPreview } from '../../src/render/backdrop';
-import { tablePreview } from '../../src/render/tablePreview';
+import { shopPicture } from '../../src/render/shopArt';
 import { avatarPortraitUrl } from '../../src/render/avatar3d';
 import { effectPreview } from '../../src/render/effectArt';
 import { loadProfile } from '../../src/progression/profile';
@@ -12,9 +11,9 @@ import { loadProfile } from '../../src/progression/profile';
 const pictures: Record<string, (id: string) => string | Promise<string>> = {
   frame: (id) => avatarPortraitUrl({ ...loadProfile().avatar, frame: id }, 360) ?? '',
   effect: (id) => effectPreview(id),
-  rack: (id) => rackPreview(id),
+  rack: (id) => shopPicture('racks', id),
   room: (id) => environmentPreview(id, 960, 528),
-  table: (id) => tablePreview(id),
+  table: (id) => shopPicture('tables', id),
 };
 async function shot(kind: string, id: string) {
   await loadTileFonts();

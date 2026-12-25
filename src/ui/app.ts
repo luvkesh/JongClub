@@ -7,7 +7,6 @@ import { sound } from '../audio/sound';
 import { narrator } from '../audio/voice';
 import { callers } from '../audio/callers';
 import { getProfile } from '../engine/rules';
-import { classicProfile } from '../engine/rules/classic';
 import { forfeitRanked, loadProfile, saveProfile, watchProfile, type Profile } from '../progression/profile';
 import { TableRenderer } from '../render/table3d';
 import { LESSONS } from './academy';
@@ -533,7 +532,8 @@ export class App {
     narrator.stop();
     this.shell.hidden = true;
     this.hud.hidden = false;
-    this.table.setFelt((getProfile(rec.config.variation) ?? classicProfile).felt);
+    // On the table that game is played on.
+    this.applyLoadout(rec.config.variation);
     this.replay = new ReplayViewer(this.table, this.hud, rec, this.settings.labels, () => {
       this.replay = null;
       this.hud.hidden = true;

@@ -1,4 +1,4 @@
-// Models written by scripts/blender/lit_build.py: base64 in a JSON file. Every number is the step from the one before
+// Models written by scripts/blender/lit_build.py and scripts/blender/pack.mjs, as base64. Every number is the step from the one before
 // it, and each byte of a number stands in its own run, which is what the web server's own compression packs best (a
 // room comes down to well under half of what the plain numbers take).
 

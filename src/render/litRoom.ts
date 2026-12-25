@@ -11,6 +11,7 @@
 //   rooms/<id>.set.json          its chair, its side table and what stands on that (furniture.ts)
 
 import * as THREE from 'three';
+import { DRAWN } from './drawOrder';
 import { Piece, type PieceFile } from './furniture';
 import { bytes, octets, shorts, triangles } from './packed';
 import type { QualitySpec } from './quality';
@@ -441,7 +442,7 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
     mesh.matrixAutoUpdate = false;
     mesh.updateMatrix();
     // The view and the lamps go last: most of them stand behind something.
-    mesh.renderOrder = g.lit === 'none' ? -8 : g.lit === 'map' ? -10 : -9;
+    mesh.renderOrder = g.lit === 'none' ? DRAWN.view : g.lit === 'map' ? DRAWN.walls : DRAWN.walls + 1;
     group.add(mesh);
   }
   const add = (vertexShader: string, fragmentShader: string) =>

@@ -363,7 +363,6 @@ export class MatchController {
     // by the same deterministic decisions on every client.
     this.ais = seats.map((x, i) => new AiPlayer(i, x.difficulty ?? config.difficulty, x.personality ?? 'zen', seed + i * 101));
     this.hintsOn = config.hints && !this.spectator;
-    table.setFelt(rp.felt);
     table.setDiceCount(diceForVariation(rp.id));
     this.root = hudRoot;
     // Passing tea, once per hand per seat (src/ui/tea.ts); purely social.

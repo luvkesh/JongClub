@@ -3,18 +3,18 @@
 // change animates naturally (draws slide, discards arc, calls regroup).
 
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import './thrift';
 import { tileGeometry } from './tileShape';
-import { carvedLayer, isCarved } from './carvedFaces';
-import { CarvedMaps, CarvedTiles, carvedGeometry, carvedMaterial } from './carvedTiles';
+import { backReady, carvedLayer, isCarved, loadBack } from './carvedFaces';
+import { backCells } from './carvedLooks';
+import { CARVED_R, CarvedMaps, CarvedTiles, carvedMaterial, farGeometry, ownGrain, placeGrain } from './carvedTiles';
 import type { GameState } from '../engine/state';
 import { TILE_ID_COUNT, kindOfTileId, WINDS, compareTiles, type HandSort, type Tile, type Wind } from '../engine/tiles';
-import { feltMotif } from './feltPattern';
 import { ContactShade } from './contactShade';
-import { baize } from './surfaces';
-import { FLAT_IOR, finishRim, hasTimber, timberRim } from './tableLook';
-import { releaseScan, useScan } from './scans';
-import { buildTableModel, shadedCopy } from './tableModel';
+import { TableFinish, TABLE_DRESSES } from './tableDress';
+import { DRAWN } from './drawOrder';
+import { buildTableModel } from './tableModel';
 import { TILE_SET, carvedLook, drawFace, dropFace, faceDetail, faceUrl, mix, setFaceDetail, setTileSet as setFaceSet, warmFaceUrls } from './tileFaces';
 import { handTileScale, reduceMotionSetting } from './tileAccess';
 import { environmentStyle, tableStyle, type AvatarSpec, type EnvironmentStyle } from '../cosmetics/catalog';
@@ -35,6 +35,7 @@ import { quadrantOf } from './seatLayout';
 import { SideTables, START_UNITS, purseUnits } from './sideTables';
 import { ShuffleMachine } from './machine';
 import { WallMarkers } from './wallMarkers';
+import { Pieces, WindDisc, pointerGeometry, stickGeometry } from './pieces';
 import { HAND_LEAN, HAND_RAISE, MY_LEDGE, MY_LEDGE_NORMAL, OPP_RACK, Racks, SHELF_NORMAL, myLedgeHeight, shelfHeight } from './racks';
 import './tilePicture';
 import { BOARD_NEAR, BOARD_SCALE, DiscardMarks, SPOT_BELOW, SPOT_SCALE, SPOT_X, boardPos, boardSlot, discardLayoutFor, type DiscardLayout, type DiscardSetting } from './discardMarks';
@@ -80,6 +81,8 @@ interface TileObj {
   tipOk: boolean;
   target?: Pose;
   tween?: Tween;
+  /** Which part of its stone or wood the tile shows (grainOf), and the place it was worked out for. */
+  grain?: { v: number; at?: Pose; open: boolean };
 }
 
 export interface LayoutOptions {
@@ -309,7 +312,9 @@ export class TableRenderer {
   private tiles = new Map<number, TileObj>();
   private raycaster = new THREE.Raycaster();
   private pointer = new THREE.Vector2(-9, -9);
-  private compass!: { canvas: HTMLCanvasElement; tex: THREE.CanvasTexture };
+  /** The small things of brass and jade: the wind disc, the pointer, tokens, chips and sticks. */
+  private pieces!: Pieces;
+  private disc!: WindDisc;
   private machine!: ShuffleMachine;
   private marker!: THREE.Mesh;
   /** The tile the marker points at. */
@@ -350,21 +355,13 @@ export class TableRenderer {
   private lastDiscardId = -1;
   private faceTex = new Map<string, THREE.CanvasTexture>();
   private feltMat!: THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial;
-  private weaveFelt!: ReturnType<typeof baize>;
   private contact!: ContactShade;
-  private feltColor = '';
-  private feltMotif = '';
-  private sticks: THREE.Group[] = [];
+  private sticks: THREE.Mesh[] = [];
   private racks!: Racks;
   // Cosmetics: tile set, table, environment, effects, avatars.
   private backMat!: THREE.MeshPhysicalMaterial;
-  private rimMat!: THREE.MeshPhysicalMaterial;
-  /** The inlay line along the rim and the trim on the apron: brass, or dark lacquer on a gilded rim. */
-  private trimMat!: THREE.MeshStandardMaterial;
-  /** The table's own copies of the rim, trim and brass finishes, carrying its baked shade. */
-  private tableWood!: ReturnType<typeof shadedCopy<THREE.MeshPhysicalMaterial>>;
-  private tableTrim!: ReturnType<typeof shadedCopy<THREE.MeshStandardMaterial>>;
-  private tableBrass!: ReturnType<typeof shadedCopy<THREE.MeshStandardMaterial>>;
+  /** Dresses cloth, frame and metal as the table that is worn (tableDress.ts). */
+  private finish!: TableFinish;
   private hemi!: THREE.HemisphereLight;
   private keyLight!: THREE.SpotLight;
   private fillLight!: THREE.DirectionalLight;
@@ -378,8 +375,6 @@ export class TableRenderer {
   private fx: Effects;
   private envId = '';
   private tableId = '';
-  /** The table is made of the walnut scan and has it on loan. */
-  private timbered = false;
   private figures: (SeatFigure | CastFigure | null)[] = [null, null, null, null];
   /** Sculpted models of the regulars that exist (castModel.ts); filled once the manifest is read. */
   private castModels: Record<string, CastModelEntry> = {};
@@ -554,7 +549,8 @@ export class TableRenderer {
     this.backdrop.onBaked = (room) => this.room.setBakedLight(room);
     this.backdrop.env = this.scene.environment;
     this.backdrop.onLit = (room) => this.setLitRoom(room);
-    this.room = new Room(this.q);
+    this.pieces = new Pieces(this.q.tier, this.renderer.capabilities.getMaxAnisotropy());
+    this.room = new Room(this.q, this.pieces.gold);
     this.scene.add(this.room.group);
     this.buildLights();
     this.buildTable();
@@ -693,56 +689,48 @@ export class TableRenderer {
   }
 
   private buildTable() {
-    // Lacquered table: a waisted table with a brass-strung rim, cusped aprons and hoof feet.
-    const wood = new THREE.MeshPhysicalMaterial({ color: '#3b2416', roughness: 0.42, metalness: 0.05, clearcoat: 0.6, clearcoatRoughness: 0.2 });
-    this.rimMat = wood;
-    const brass = this.room.brass;
-    this.trimMat = new THREE.MeshStandardMaterial({ color: '#c9a46a', metalness: 1, roughness: 0.3 });
-    // The table itself is Blender's model (tableModel.ts), in its own copies of the finishes so the
-    // baked shade in its mouldings does not reach the racks.
-    this.tableWood = shadedCopy(wood);
-    this.tableTrim = shadedCopy(this.trimMat);
-    this.tableBrass = shadedCopy(brass);
-    this.scene.add(buildTableModel(this.tableWood.material, this.tableTrim.material, this.tableBrass.material));
+    // The table is Blender's model (tableModel.ts): a waisted table with a strung rim, cusped aprons and hoof feet.
+    const metal = () => new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.2, envMapIntensity: 1.35 });
+    const wood = new THREE.MeshPhysicalMaterial({ roughness: 0.34, metalness: 0, clearcoat: 0.65, clearcoatRoughness: 0.09 }), trim = metal(), brass = metal();
+    // It carries its own baked shade.
+    for (const m of [wood, trim, brass]) m.vertexColors = true;
+    this.scene.add(buildTableModel(wood, trim, brass));
 
-    // Felt: each variation brings its own colour (Classic Green, Tokyo Night).
-    // Velvet sheen on the felt only where the GPU has room for it: the felt covers most of the screen.
+    // Velvet sheen on the cloth only where the GPU has room for it: it covers most of the screen.
     this.feltMat =
       this.q.tier === 'high'
         ? new THREE.MeshPhysicalMaterial({ roughness: 0.92, sheen: 0.35, sheenRoughness: 0.7, envMapIntensity: 0.4 })
         : new THREE.MeshStandardMaterial({ roughness: 0.92, envMapIntensity: 0.4 });
-    this.weaveFelt = baize(this.feltMat, FELT, this.q.paint === 2 ? 1024 : 512);
-    this.setFelt('#17402f');
+    const anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+    this.finish = new TableFinish({ cloth: this.feltMat, wood, trim, brass }, FELT / 2, this.halfPictures, anisotropy, (id) => this.pieces.wear(id));
     const felt = new THREE.Mesh(new THREE.BoxGeometry(FELT, 0.04, FELT), this.feltMat);
     felt.position.y = -0.0;
     felt.receiveShadow = true;
+    felt.renderOrder = DRAWN.cloth;
     this.scene.add(felt);
     this.contact = new ContactShade(0.02, FELT / 2);
     this.scene.add(this.contact.mesh);
 
     // Tile racks at every seat (racks.ts): the table's own wood until a rack is equipped from The Atelier.
-    this.racks = new Racks(this.rimMat, this.trimMat, this.q.tier, Math.min(8, this.renderer.capabilities.getMaxAnisotropy()));
-    this.racks.setFelt(this.feltColor);
+    this.racks = new Racks(this.q.tier, this.halfPictures, anisotropy);
     this.racks.fitHuman({ scale: HAND_SCALE, z: HAND_Z, tw: TW, th: TH, td: TD }, 14 * (TW * HAND_SCALE + 0.012));
     this.scene.add(this.racks.group);
 
     // Riichi sticks: one per seat, laid in front of the discards when declared.
-    const stickMat = new THREE.MeshStandardMaterial({ color: '#f4efe4', roughness: 0.4 });
-    const dotMat = new THREE.MeshStandardMaterial({ color: '#b3262b', roughness: 0.4 });
+    const stick = stickGeometry(0.9, 0.034, 0.074, this.pieces.fine);
     for (let i = 0; i < 4; i++) {
-      const g = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.025, 0.07), stickMat);
-      const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.03, 16), dotMat);
-      body.castShadow = true;
-      g.add(body, dot);
-      g.visible = false;
-      this.scene.add(g);
-      this.sticks.push(g);
+      const m = new THREE.Mesh(stick, this.pieces.material);
+      m.castShadow = true;
+      m.visible = false;
+      this.scene.add(m);
+      this.sticks.push(m);
     }
 
     // Last-discard marker
-    this.marker = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.17, 24), new THREE.MeshStandardMaterial({ color: '#e7c27d', emissive: '#c8a46a', emissiveIntensity: 0.8, metalness: 0.6, roughness: 0.3 }));
-    this.marker.rotation.x = Math.PI;
+    const bob = pointerGeometry(this.pieces.fine);
+    this.marker = new THREE.Mesh(bob, this.pieces.material);
+    this.marker.scale.setScalar(1.25);
+    this.marker.castShadow = true;
     this.marker.visible = false;
     this.scene.add(this.marker);
     // A soft gold frame glowing on the felt around the latest discard (it follows the tile).
@@ -751,23 +739,21 @@ export class TableRenderer {
     this.lastRing.visible = false;
     this.lastRing.renderOrder = 2;
     this.scene.add(this.lastRing);
-    this.marks = new DiscardMarks(this.scene);
-    this.wallMarks = new WallMarkers(this.scene);
+    this.marks = new DiscardMarks(this.scene, this.pieces);
+    this.wallMarks = new WallMarkers(this.scene, this.pieces);
 
-    // Freshly drawn tile: a small brass lozenge floating over it.
-    const pip = new THREE.OctahedronGeometry(0.055, 0);
-    pip.scale(1, 1.5, 0.45);
-    this.drawnPip = new THREE.Mesh(pip, new THREE.MeshStandardMaterial({ color: '#f1d18f', emissive: '#d9a64e', emissiveIntensity: 0.9, metalness: 0.7, roughness: 0.28 }));
+    // Freshly drawn tile: a smaller one floating over it.
+    this.drawnPip = new THREE.Mesh(bob, this.pieces.material);
     this.drawnPip.visible = false;
     this.scene.add(this.drawnPip);
   }
 
   /** Passport rounds: a bar along the foot of each marked tile's face on your rack (gold: your passport; red: risky). */
   private edgeBars: THREE.Mesh[] = [];
-  private edgeGeo = new THREE.BoxGeometry(TW * 0.84, 0.034, 0.01);
+  private edgeGeo = new RoundedBoxGeometry(TW * 0.84, 0.034, 0.016, 3, 0.0079);
   private edgeMats = {
     pp: new THREE.MeshStandardMaterial({ color: '#f0cf7a', emissive: '#d9a64e', emissiveIntensity: 0.7, metalness: 0.75, roughness: 0.3 }),
-    risk: new THREE.MeshStandardMaterial({ color: '#e0644c', emissive: '#c8432e', emissiveIntensity: 0.8, metalness: 0.2, roughness: 0.45 }),
+    risk: new THREE.MeshPhysicalMaterial({ color: '#cf3a24', emissive: '#b8301c', emissiveIntensity: 0.55, metalness: 0, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05 }),
   };
   private static edgeLocal = new THREE.Vector3();
   private updateEdgeBars() {
@@ -793,17 +779,6 @@ export class TableRenderer {
         n++;
       }
     for (let i = n; i < this.edgeBars.length; i++) this.edgeBars[i].visible = false;
-  }
-
-  /** The cloth in a variation's colour, with the table's motif and its gold-thread border (surfaces.ts). */
-  setFelt(color: string) {
-    const motif = feltMotif(this.tableId);
-    if (color === this.feltColor && motif === this.feltMotif) return;
-    this.feltColor = color;
-    this.feltMotif = motif;
-    this.racks?.setFelt(color);
-    this.weaveFelt(color, motif);
-    if (this.feltMat instanceof THREE.MeshPhysicalMaterial) this.feltMat.sheenColor.set(mix(color, '#dfe8d8', 0.3));
   }
 
   private buildTiles() {
@@ -861,10 +836,14 @@ export class TableRenderer {
   private setCarved(on: boolean) {
     if (on) {
       const old = this.carved;
-      const maps = old?.maps ?? new CarvedMaps(this.labels, Math.min(this.q.anisotropy, this.renderer.capabilities.getMaxAnisotropy()));
-      const tiles = new CarvedTiles(TILE_ID_COUNT, carvedMaterial(maps, this.q.tier, carvedLook(), { contact: true }), carvedGeometry({ low: 3, medium: 4, high: 5 }[this.q.tier]));
+      // The faces are the same for every set. Its back takes the place of the last one, where the two are as long.
+      const keep = old?.maps.backCells === backCells(TILE_SET.id);
+      if (old && keep) old.maps.lay(this.labels, TILE_SET.id);
+      const maps = old && keep ? old.maps : new CarvedMaps(this.labels, Math.min(this.q.anisotropy, this.renderer.capabilities.getMaxAnisotropy()), TILE_SET.id);
+      const tiles = new CarvedTiles(TILE_ID_COUNT, carvedMaterial(maps, this.q.tier, carvedLook(), { contact: true }), farGeometry());
       if (old) this.scene.remove(old.tiles.mesh);
       old?.tiles.dispose();
+      if (!keep) old?.maps.dispose();
       this.scene.add(tiles.mesh);
       this.carved = { tiles, maps };
       // The painted faces' textures are not needed any more.
@@ -890,19 +869,30 @@ export class TableRenderer {
   /** A mini-game has the table: the match's tiles are not drawn. */
   tilesAway = false;
 
+  /** A tile whose face you can see keeps its own grain; one lying face down is told by its place alone, so its back gives nothing away. */
+  private grainOf(t: TileObj): number {
+    const at = t.target;
+    if (!t.grain || t.grain.at !== at || t.grain.open !== t.tipOk) t.grain = { v: t.tipOk || !at ? ownGrain(t.tipOk ? t.id : 0) : placeGrain(at.pos, at.quat, t.loc === 'wall' ? TW : TW * at.scale + 0.012), at, open: t.tipOk };
+    return t.grain.v;
+  }
+
   /** Copies every visible tile's place, face and glow into the carved batch. */
   private fillCarved() {
-    const c = this.carved?.tiles;
+    const c = this.carved?.tiles, eye = this.camera.position;
+    let near = 99;
     this.contact.begin();
     c?.begin();
     if (!this.tilesAway) for (const t of this.tiles.values()) {
       const g = t.group;
       if (!g.visible || g.scale.x < 0.01) continue;
       g.updateWorldMatrix(false, false);
-      c?.add(g.matrixWorld, carvedLayer(t.kind, t.red), t.bodyMat.emissive, t.bodyMat.emissiveIntensity, t.loc === 'discard' ? DISCARD_FACE_LIFT : 0);
+      c?.add(g.matrixWorld, carvedLayer(t.kind, t.red), t.bodyMat.emissive, t.bodyMat.emissiveIntensity, t.loc === 'discard' ? DISCARD_FACE_LIFT : 0, -1, this.grainOf(t));
       this.contact.tile(g.matrixWorld);
+      near = Math.min(near, eye.distanceToSquared(g.position));
     }
     c?.end();
+    // The strip along the foot of a tall screen shows your hand larger than this.
+    c?.seen(this.splitOn ? 99 : (CARVED_R * this.pointScale) / Math.max(0.1, Math.sqrt(near) - TH / 2));
     this.contact.end();
   }
 
@@ -1045,10 +1035,8 @@ export class TableRenderer {
     this.faceTex.clear();
     clearFaceSurfaces();
     this.faceUpgrades.length = 0;
-    if (this.carved) {
-      this.carved.maps.lay(this.labels);
-      return;
-    }
+    // The faces are laid out again, and take the set's inks as the player's options have them now.
+    if (this.carved) return this.setCarved(true);
     for (const t of this.tiles.values()) {
       const tex = this.faceTexture(t.kind, t.red);
       t.faceMat.map = t.faceMat.emissiveMap = tex;
@@ -1062,10 +1050,11 @@ export class TableRenderer {
   /** Equip a tile set (catalog TILE_SETS id): faces, body and back colour, gloss and translucency. Purely visual. */
   setTileSet(id: string) {
     setFaceSet(id);
-    const had = !!this.carved;
+    this.room.sides.setTileSet(TILE_SET.id);
     this.setCarved(isCarved(TILE_SET.id));
     if (this.carved) {
-      if (had) this.refreshFaces();
+      // Its back may still be on the way: the lotus stands in until it is here.
+      if (!backReady(id)) void loadBack(id, 60_000).then((ok) => ok && TILE_SET.id === id && this.carved?.maps.lay());
       return;
     }
     // Body, back and face finishes come from the set (render/tileMaterials.ts).
@@ -1078,31 +1067,13 @@ export class TableRenderer {
     this.racks.setStyle(id);
   }
 
-  /** Equip a table (catalog TABLES id): felt colour plus rim colour and finish. */
+  /** Equip a table (catalog TABLES id): its cloth, its frame and its metal. */
   setTableStyle(id: string) {
-    const t = tableStyle(id);
-    this.tableId = t.id;
-    this.setFelt(t.felt);
-    finishRim(this.rimMat, this.trimMat, t);
-    this.tableWood.sync();
-    this.tableTrim.sync();
-    const half = this.halfPictures;
-    if (!hasTimber(t.id)) {
-      if (this.timbered) releaseScan('walnut', half);
-      this.timbered = false;
-      return;
-    }
-    void useScan('walnut', half, this.renderer.capabilities.getMaxAnisotropy()).then(
-      (walnut) => {
-        const worn = this.tableId === t.id;
-        if (worn) timberRim(t.id, walnut, this.tableWood.material, this.rimMat);
-        // The table keeps one loan while it is made of timber, so the room's walnut is the same picture on the
-        // graphics card. This loan is one too many if it has one already, or changed while the timber was on its way.
-        if (!worn || this.timbered) releaseScan('walnut', half);
-        if (worn) this.timbered = true;
-      },
-      () => {},
-    );
+    this.tableId = tableStyle(id).id;
+    const { cloth } = TABLE_DRESSES[this.tableId];
+    this.racks.setTable(this.tableId);
+    if (this.feltMat instanceof THREE.MeshPhysicalMaterial) this.feltMat.sheenColor.set(mix(cloth.c, '#dfe8d8', 0.3));
+    void this.finish.wear(this.tableId);
   }
 
   /** Phones and tablets hold the big pictures at half size (litRoom.ts does the same). */
@@ -1569,88 +1540,24 @@ export class TableRenderer {
   }
 
   private buildCompass() {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 512;
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.06, 64), [
-      new THREE.MeshStandardMaterial({ color: '#2b1c12', roughness: 0.4 }),
-      new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.32, metalness: 0, ior: FLAT_IOR }),
-      new THREE.MeshStandardMaterial({ color: '#2b1c12' }),
-    ]);
-    disc.position.y = 0.04;
-    disc.rotation.y = Math.PI / 2;
-    disc.receiveShadow = true;
-    this.scene.add(disc);
-    this.compass = { canvas, tex };
-    this.machine = new ShuffleMachine(disc, 18 * TW + 0.1, WALL_Z, TH + 0.08);
+    this.disc = new WindDisc(this.pieces);
+    this.disc.group.position.y = 0.02;
+    this.scene.add(this.disc.group);
+    this.machine = new ShuffleMachine(this.disc.group, this.pieces.material, this.pieces.fine, 18 * TW + 0.1, WALL_Z, TH + 0.08);
     this.scene.add(this.machine.group);
     this.drawCompass(['E', 'S', 'W', 'N'], 'E', 0, -1);
   }
 
-  /** Centre compass: each seat's wind faces that seat; prevailing wind in the middle. */
+  /** The wind disc: each seat's wind faces that seat, and the prevailing wind stands in the middle. */
   drawCompass(seatWinds: Wind[], prevailing: Wind, dealer: number, turn: number) {
-    // Layout runs on every hover and drag step; only repaint when something changed.
     this.turnSeat = turn;
     const key = `${seatWinds.join('')}|${prevailing}|${dealer}|${turn}|${this.humanSeat}`;
     if (key === this.compassKey) return;
     this.compassKey = key;
-    const g = this.compass.canvas.getContext('2d')!;
-    const S = 512,
-      C = S / 2;
-    g.clearRect(0, 0, S, S);
-    g.fillStyle = '#1a120c';
-    g.fillRect(0, 0, S, S);
-    g.strokeStyle = '#c8a46a';
-    g.lineWidth = 6;
-    g.beginPath();
-    g.arc(C, C, 236, 0, Math.PI * 2);
-    g.stroke();
-    g.lineWidth = 1.5;
-    g.beginPath();
-    g.arc(C, C, 214, 0, Math.PI * 2);
-    g.stroke();
-    // Rotation: canvas "up" maps to -z (away from the human). The cylinder
-    // top UVs are rotated, so draw relative positions accordingly.
-    const angleFor = (rel: number) => Math.PI / 2 + rel * (-Math.PI / 2); // rel0 bottom, rel1 right
-    for (let seat = 0; seat < seatWinds.length; seat++) {
-      const rel = quadrantOf(seat, this.humanSeat, seatWinds.length);
-      const a = angleFor(rel);
-      const x = C + Math.cos(a) * 160,
-        y = C + Math.sin(a) * 160;
-      const active = seat === turn;
-      if (active) {
-        g.strokeStyle = 'rgba(231,194,125,0.9)';
-        g.lineWidth = 14;
-        g.beginPath();
-        g.arc(C, C, 225, a - 0.42, a + 0.42);
-        g.stroke();
-      }
-      g.save();
-      g.translate(x, y);
-      g.rotate(a - Math.PI / 2);
-      g.fillStyle = active ? '#f1d9a6' : '#b89a6a';
-      g.font = '600 64px Cinzel, Georgia, serif';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(seatWinds[seat], 0, 0);
-      if (seat === dealer) {
-        g.fillStyle = '#b3352a';
-        g.beginPath();
-        g.arc(0, 46, 9, 0, Math.PI * 2);
-        g.fill();
-      }
-      g.restore();
-    }
-    g.fillStyle = '#efe6d2';
-    g.font = '700 120px "Noto Serif SC", serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText('東南西北'[WINDS.indexOf(prevailing)], C, C - 6);
-    g.font = '600 22px Manrope, sans-serif';
-    g.fillStyle = '#c8a46a';
-    g.fillText('NEWS', C, C + 72);
-    this.compass.tex.needsUpdate = true;
+    const side = (seat: number) => (seat >= 0 && seat < seatWinds.length ? quadrantOf(seat, this.humanSeat, seatWinds.length) : -1);
+    const sits = [0, 1, 2, 3].map((q) => seatWinds.findIndex((_, seat) => side(seat) === q));
+    const wind = (q: number) => (sits[q] < 0 ? -1 : WINDS.indexOf(seatWinds[sits[q]]));
+    this.disc.show({ winds: [wind(0), wind(1), wind(2), wind(3)], round: WINDS.indexOf(prevailing), dealer: side(dealer), turn: side(turn) });
   }
 
   // ------------------------------------------------------------ camera
@@ -3077,10 +2984,13 @@ export class TableRenderer {
 
     for (const t of this.tiles.values()) t.tipOk = false;
     let drawnMark = -1;
-    // Racks stand at the occupied seats; yours hides while your hand lives in the 2D tray.
+    const reveal = new Set([...(opts.reveal ?? []), ...devRevealAll(n), ...(this.revealAll ? Array.from({ length: n }, (_, i) => i) : [])]);
+    // Racks stand at the occupied seats. Yours stays away while your hand lives in the 2D tray, and is set down
+    // on the table when that hand is laid open on it.
     const occupied = [false, false, false, false];
     for (let seat = 0; seat < n; seat++) occupied[this.quad(seat)] = true;
-    this.racks.setVisible(occupied, !this.tray);
+    const trayed = this.tray && (this.watchOnly || !reveal.has(this.humanSeat));
+    this.racks.setVisible(occupied, !trayed, this.reducedMotion || this.speed === 'minimal');
 
     // Wall
     const liveStart = state.drawnFromFront;
@@ -3106,7 +3016,6 @@ export class TableRenderer {
 
     const phase = state.phase;
     const drawnId = phase.kind === 'turn' && phase.drawn ? phase.drawn.id : -1;
-    const reveal = new Set([...(opts.reveal ?? []), ...devRevealAll(n), ...(this.revealAll ? Array.from({ length: n }, (_, i) => i) : [])]);
     let lastDiscard: THREE.Vector3 | null = null;
     // The most recent discard still lying in a river gets a glow and a marker.
     let lastDiscardId = -1;
@@ -3151,7 +3060,7 @@ export class TableRenderer {
       for (let i = 0; i < xs.length; i++) xs[i] -= mid;
       const rack = human && !shown && !this.tray;
       const rel = this.quad(seat);
-      if (rel === 0 && !this.tray) this.racks.fitHuman({ scale: human ? scale : HAND_SCALE, z: HAND_Z, tw: TW, th: TH, td: TD }, Math.max(xs.length ? xs[xs.length - 1] - xs[0] : 0, 12 * TW * HAND_SCALE) + TW * (human ? scale : HAND_SCALE));
+      if (rel === 0 && !trayed) this.racks.fitHuman({ scale: human ? scale : HAND_SCALE, z: HAND_Z, tw: TW, th: TH, td: TD }, Math.max(xs.length ? xs[xs.length - 1] - xs[0] : 0, 12 * TW * HAND_SCALE) + TW * (human ? scale : HAND_SCALE));
       // Revealed opponent hands lie face up on their rack's step, side by side, turned to face the table.
       const flatStep = TW + 0.012;
       // In the deal a flower lands at the end of its player's rack like any dealt tile, then, once the deal is
@@ -3286,7 +3195,7 @@ export class TableRenderer {
       // centre and turned to read upright from your seat. A long row shrinks a
       // little to stay on its ledge.
       if (rel === 0) this.ledgeIds = [];
-      if (rel === 0 && !this.tray) {
+      if (rel === 0 && !trayed) {
         const flowers = pl.flowers ?? [];
         this.ledgeIds = [...pl.melds.flatMap((m) => m.tiles.map((x) => x.id)), ...flowers.map((f) => f.id)];
         const room = this.racks.humanLength - 0.3;
@@ -3443,7 +3352,7 @@ export class TableRenderer {
             const g = this.place(seat, new THREE.Vector3(x, 0.023, z), new THREE.Quaternion(), ds);
             this.marks.ghost(this.faceTexture(it.ghost.kind, redIds.has(it.ghost.id)), g.pos, faceUp, TW * ds * 0.94, TH * ds * 0.94);
             const corner = new THREE.Vector3((TW * ds) / 2 - 0.035, 0, (-TH * ds) / 2 + 0.035).applyQuaternion(this.seatQuat(this.humanSeat));
-            this.marks.arrow(g.pos.clone().add(corner).setY(0.03), new THREE.Vector3(0, 0, 1).applyQuaternion(this.seatQuat(it.ghost.by)), 0.075);
+            this.marks.arrow(g.pos.clone().add(corner).setY(0.022), new THREE.Vector3(0, 0, 1).applyQuaternion(this.seatQuat(it.ghost.by)), 0.075);
             return;
           }
           const t = this.tiles.get(it.tile.id)!;
@@ -3510,7 +3419,7 @@ export class TableRenderer {
         this.moveTo(t, pose, 'discard', now, base, 0);
         t.tipOk = true;
         placed.add(t.id);
-        if (list.length > 1) this.marks.chip(list.length, new THREE.Vector3(x + (TW * BOARD_SCALE) / 2 - 0.04, TD * BOARD_SCALE + 0.028, z + (TH * BOARD_SCALE) / 2 - 0.05).applyQuaternion(q), q);
+        if (list.length > 1) this.marks.chip(list.length, new THREE.Vector3(x + (TW * BOARD_SCALE) / 2 - 0.04, TD * BOARD_SCALE + 0.021, z + (TH * BOARD_SCALE) / 2 - 0.05).applyQuaternion(q), q);
       }
       if (spot) {
         const t = this.tiles.get(spot.tile.id)!;
@@ -3526,7 +3435,7 @@ export class TableRenderer {
         // The arrow sits on the thrower's side of the tile and points at it.
         const from = new THREE.Vector3(0, 0, 1).applyQuaternion(this.seatQuat(spot.seat));
         const reach = Math.abs(from.dot(new THREE.Vector3(1, 0, 0).applyQuaternion(q))) > 0.5 ? (TW * SPOT_SCALE) / 2 + 0.16 : (TH * SPOT_SCALE) / 2 + 0.14;
-        this.marks.arrow(pose.pos.clone().addScaledVector(from, reach).setY(0.03), from.clone().negate(), 0.1);
+        this.marks.arrow(pose.pos.clone().addScaledVector(from, reach).setY(0.02), from.clone().negate(), 0.1);
       }
     }
     this.marks.end();
@@ -3687,6 +3596,8 @@ export class TableRenderer {
   }
 
   private static pipLocal = new THREE.Vector3();
+  private static lean = new THREE.Vector3();
+  private static up = new THREE.Vector3(0, 1, 0);
 
   /** Keep the drawn-tile pip floating just over its tile, wherever the tile goes. */
   private updateDrawnPip(now: number) {
@@ -3694,11 +3605,11 @@ export class TableRenderer {
     const show = !!t && t.loc === 'hand' && t.group.visible && this.view !== 'orbit';
     this.drawnPip.visible = show;
     if (!show) return;
-    const p = TableRenderer.pipLocal.set(0, TH / 2 + 0.085 + Math.sin(now * 2.6) * 0.012, 0);
+    const p = TableRenderer.pipLocal.set(0, TH / 2 + 0.03 + Math.sin(now * 2.6) * 0.012, 0);
     t.group.localToWorld(p);
     this.drawnPip.position.copy(p);
     this.drawnPip.quaternion.copy(t.group.quaternion);
-    this.drawnPip.rotateY(now * 0.9);
+    this.drawnPip.scale.setScalar(0.75);
   }
 
   /**
@@ -3947,6 +3858,7 @@ export class TableRenderer {
     }
     this.machine.update(now);
     if (this.wallMarks.update(now)) this.wake(150);
+    if (this.racks.update(dt)) this.wake(150);
 
     // Camera
     if (this.view === 'orbit') {
@@ -4003,7 +3915,9 @@ export class TableRenderer {
       const dx = p.x - this.camera.position.x,
         dz = p.z - this.camera.position.z;
       const reach = (0.5 * TH + 0.05) / Math.max(1e-3, Math.hypot(dx, dz));
-      this.marker.position.set(p.x + dx * reach, p.y + 0.24 + Math.sin(now * 3) * 0.015, p.z + dz * reach);
+      this.marker.position.set(p.x + dx * reach, p.y + TD / 2 + 0.05 + Math.sin(now * 3) * 0.015, p.z + dz * reach);
+      // It leans back, so that you see its side and its point also from above.
+      this.marker.quaternion.setFromUnitVectors(TableRenderer.up, TableRenderer.lean.set(0, 1, 0).applyQuaternion(this.camera.quaternion).lerp(TableRenderer.up, 0.25).normalize());
     }
     this.room.update(now, dt, this.camera, this.view === 'orbit' || !!this.walk, calmFx, this.seatChairs());
     this.backdrop.update(dt, now);

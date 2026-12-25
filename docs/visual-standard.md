@@ -1,24 +1,30 @@
 # The new visual standard: carved tiles and lit rooms
 
-How the new look of the December 2026 upscale is built, for whoever does the next tile set or room. So far
-it covers **Classic Ivory** and the **Private Club**. Everything else is still drawn the older way (last section).
+How the new look of the December 2026 upscale is built, for whoever does the next tile set, table or room. It covers
+**all 22 tile sets, all 18 tables, all 8 racks**, the small pieces and the dice, and one room, the **Private Club**.
+The other rooms, their floors, rugs and side tables among them, are still drawn the older way (last section).
 
 ![Before on the left, the new standard on the right](pictures/private-club-pilot.jpg)
 
 The idea behind all of it: nothing big on the screen is a picture of itself. A tile face is a map of distances to its
-cut edges, a floor is one plank of walnut cut a hundred ways, a rug is a plan of its knots. The shader works out the
-rest at whatever size it is seen, so it stays sharp close up and asks for less memory than the pictures it replaces.
+cut edges, jade is worked out from the spot inside the block, a floor is one plank of walnut cut a hundred ways, a rug
+is a plan of its knots. The shader does the rest at whatever size it is seen, so it stays sharp close up and asks for
+less memory than the pictures it replaces.
 
 ## Limits
 
 | | Limit | Now | How to check |
 | --- | --- | --- | --- |
-| Texture memory at the table | 150 MB iPad and phone, 250 MB desktop | 141, 218 (before: 206, 504) | `node perf/gpu-memory.cjs ipad` |
-| Draws in play | 150 | 64 to 67 (before: about 530) | `node perf/match-shot.cjs out.png ipad` |
-| Shading | about 1.3 times the older look | 1.3 to 1.45 | `node perf/frame-cost.cjs medium`, against an older checkout on another port |
+| Texture memory at the table | 150 MB iPad and phone, 250 MB desktop | whatever is worn: 95 phone, 143 iPad, 210 desktop (before: up to 237 and 454) | `WEAR=all node perf/gpu-memory.cjs ipad` |
+| Draws in play | 150 | 50 to 70 (before: up to 532) | `node perf/match-shot.cjs out.png ipad` |
+| Shading at the seat | about 1.3 times the older look, 1.45 at most | 0.9 as drawn; 1.4 on an iPhone or iPad, whose chips skip hidden things by themselves (Home: 1.8 and 2.7, to come down with the rooms) | `node perf/frame-cost.cjs medium 5312 5311`, the first an older checkout |
 | Sharpness at the seat | 1 texel per screen pixel on floor, rug and cloth; 1.5 on tiles | floor 1.4 iPad, 2.3 desktop, 0.9 phone; tiles about 3 | |
+| The page itself | 2.1 MB compressed | 2.05 (2.09 before the new look) | `npm run build:artifact`, then `gzip -9 -c dist-artifact/index.html \| wc -c`. Models in the page go through `scripts/blender/pack.mjs`: the table's came down from 175 KB to 42 |
 | One room | 4 MB to download, after the page | 3.6 MB, scans included | `du -cb public/scans/* public/rooms/<id>*.webp`, and `cat public/rooms/<id>*.json \| gzip \| wc -c` (hosts send JSON compressed) |
 | Frame rate | 60 on the owner's iPad and phone | only a real device can say | open the page with `#speed` at the end |
+
+The three `perf/` checks take `WEAR=jade,calcutta-club,rack-jade`, a tile set, a table and a rack to wear, and the match picture
+takes `TIER=low`, a weak device.
 
 Textures are not in a compressed format (KTX2). The limits are met without, and it would add a decoder of its own to
 the first download and soften the thin cuts of the tiles.
@@ -31,15 +37,22 @@ the first download and soften the thin cuts of the tiles.
 | `scripts/tiles/masters.py` | cuts them into maps: `public/tilesets/carved/*.webp` and `src/render/carvedCells.gen.ts` |
 | `src/render/carvedFaces.ts` | loads the maps and lays out a face: labels, suit marks, red fives, high contrast |
 | `src/render/carvedTiles.ts` | the block, the shader that cuts the face and lights the groove, and one draw for all tiles |
-| `src/render/tileFaces.ts` | `CARVED_LOOKS`: a set's inks, body, back and seam. The same tiles in menus, lessons and mini-games |
+| `src/render/carvedLooks.ts` | `CARVED_LOOKS`: what each set is cut from, its inks, its frame and its back |
+| `src/render/tileStuff.ts` | the stuffs: ivory, bone, jade, malachite, marble, obsidian, amethyst, glass, pearl, porcelain, lacquer, gold, wood, bamboo |
+| `scripts/tiles/backs.py` | draws the back of every set: `public/tilesets/carved/backs/`. Some run on from tile to tile along a wall |
+| `scripts/tiles/grounds.cjs` | what a set's flat faces are drawn on in the menus, taken from the same shader: `public/tilesets/carved/grounds/` |
+| `src/render/tileFaces.ts` | the same tiles in menus, lessons and mini-games |
 | `scripts/blender/carved_tile.py` | the same cut as real geometry, for the Atelier picture |
 
 ```bash
-# the maps (45 s; numpy, scipy, Pillow)
+# the faces' maps (45 s; numpy, scipy, Pillow), and the backs, all or some
 python scripts/tiles/masters.py
-# the Atelier picture (6 minutes on 4 CPUs; vite on port 5311, Blender's bpy)
-node perf/tiles3d/capture.cjs OUT dump-carved classic-ivory 18,4,34
-python scripts/blender/tile_render.py OUT classic-ivory out.png show:lacquer:18,4,34 1280 704 128
+python scripts/tiles/backs.py public/tilesets/carved/backs jade walnut
+# after a change to a stuff or to a set's face or frame (vite on port 5311)
+node scripts/tiles/grounds.cjs jade
+# the Atelier pictures, all or some: stage and tiles of each are listed there (6 minutes each on 4 CPUs, far less on
+# a graphics card: CYCLES_GPU=METAL; vite on port 5311; BLENDER is a Blender 5 or a python with bpy)
+node scripts/blender/atelier.mjs OUT classic-ivory
 ```
 
 Each face is drawn twice: once for a tile near the camera, once heavier for one that is small on the screen. **Both
@@ -47,8 +60,37 @@ must sit on the same spot**, or a letter is cut off where one fades into the oth
 Inks keep their own colour under the lamp (`uInkTop`), and white must measure white: look at the numbers in a picture,
 not only at the picture.
 
-To give another set the carved faces, add it to `CARVED_SETS` (`carvedFaces.ts`) and `CARVED_LOOKS`, and take its
-Atelier picture.
+The cubes of Mahjong Dimensions are the same material (`cube` in `carvedMaterial`) with a face on each of their six
+sides, and the other mini-games lay out the same tiles.
+
+A new set needs an entry in the catalogue and in `CARVED_LOOKS`, a back, a ground if its face is not plain ivory, and
+its Atelier picture. Keep a stuff calm on the face (`calm` in its function): the symbols are what a player reads, and
+`test/carved-looks.test.ts` holds every ink to a contrast. A tile lying face down is drawn from its place alone
+(`placeGrain`), so that no vein in the stone ever tells one tile from another.
+
+## Tables, racks and small pieces
+
+| File | What it does |
+| --- | --- |
+| `scripts/table/fields.py`, `bands.py`, `pieces.py`, `sheet.py` | draw what is pressed into the cloths, the borders, inlays and engravings, and the small pieces |
+| `scripts/table/ornament.py` | packs one sheet of distances for each table, each rack and the pieces: `public/tables/`, `public/racks/` |
+| `src/render/tableOrnament.ts` | loads the sheets and reads them in the shader |
+| `src/render/tableDress.ts`, `tableCloth.ts`, `joinery.ts` | how each table is dressed; its cloth; its timber, lacquer, marble, leather, gold leaf and metal |
+| `src/render/rackDress.ts`, `rackShape.ts`, `moulding.ts` | how each rack is dressed; its shape, planed from a cross-section |
+| `src/render/pieces.ts`, `dice.ts` | wind disc, pointer, tokens, chips, sticks, coins; dice cut from the tiles' own stuff |
+| `src/render/polish.ts` | what flat polish mirrors, for tables, racks, pieces, dice and tiles |
+| `src/render/drawOrder.ts` | what is drawn first: the near things, so that nothing is worked out behind them |
+| `src/render/wardrobe.ts` | changes a dress once the new one's pictures are here |
+| `src/dev/shopStudio.ts`, `scripts/shop/` | the Atelier's pictures of tables and racks |
+
+```bash
+python scripts/table/ornament.py public ocean rack-jade pieces     # sheets, all or some (numpy, scipy, Pillow)
+node scripts/shop/take.mjs ocean rack-jade                         # their shop pictures, after any change to their look
+```
+
+What Mei says of a table or a rack in the shop is recorded (`src/cosmetics/pitch.ts`), so its look must match her words.
+The numbers that the drawing programs and the game share are held together by `test/table-dress.test.ts` and
+`test/small-pieces.test.ts`.
 
 ## Lit rooms
 
@@ -89,7 +131,13 @@ Copy the results into `public/rooms/`, add the room to `LIT_ROOMS` (`litRoom.ts`
 - Two textures share memory on the card only while they come from one source, with the same settings, and one of them
   stays alive. The table keeps a loan of the walnut scan (`useScan`) so that the room and the table share it.
 - In GLSL `cast` is a reserved word, and `#if` must start its own line.
-- A flat polished top seen from above mirrors the ceiling and turns grey: `FLAT_IOR` in `tableLook.ts`.
+- A flat polished top seen steeply mirrors the lamp from end to end, and dark stone, lacquer and glazed inks turn grey:
+  `polish.ts`. From the seat held sideways nothing shows, so look at every new stuff on a device held upright
+  (`ipadp`, `phone`) as well.
+- What costs most is seldom what shows most. Three things made a frame at the table twice as long and none of them could
+  be seen: the floor and the room worked out behind the table (`drawOrder.ts`), a material worked out and then painted
+  over with another, and round edges cut into strips narrower than a pixel, each of which costs as much as whole pixels
+  do (`LEAST` in `moulding.ts`, `CarvedTiles.seen`). After any change to a shader or a shape compare it with the last one.
 - `.bin`, `.glb` and `.ktx2` files are not served on public claude.ai pages. Models go into JSON (`packed.ts`).
 - A page on claude.ai may fetch only its own files. A `data:` address works everywhere else and fails there, without a
   word on the screen: the regulars' models carry their buffer in one, so `castModel.ts` unpacks it itself.
@@ -105,5 +153,5 @@ Copy the results into `public/rooms/`, add the room to `LIT_ROOMS` (`litRoom.ts`
 ## The older way
 
 The other rooms are one baked picture each (`rooms.py`, `room_build.py`, `src/render/bakedRoom.ts`; after a bake run
-`fill_overlaps.py`), and the other sets are painted faces on Blender's tile (`tileFaces.ts`, `tileMesh.gen.ts`).
-Both stay in place until their turn comes, and as what appears when the new files do not load.
+`fill_overlaps.py`). Painted tile faces on Blender's plain tile (`tileFaces.ts`, `tileMesh.gen.ts`) are what appears
+when a set's maps do not load, and a table or rack without its sheet is dressed without its ornament.

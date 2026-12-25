@@ -53,12 +53,12 @@ export const SEASON_TILE_SETS: TileSetStyle[] = [
 // ---------------------------------------------------------------- table cloths
 
 export const SEASON_TABLES: TableStyle[] = [
-  { id: seasonTableId('hongkong'), felt: '#123a3a', rim: '#4a2a18', rimGloss: 0.6 },
-  { id: seasonTableId('tokyo'), felt: '#232a4a', rim: '#5a1a14', rimGloss: 0.75 },
-  { id: seasonTableId('dubai'), felt: '#6a3a2a', rim: '#c9a24a', rimGloss: 0.85 },
-  { id: seasonTableId('taipei'), felt: '#5a1610', rim: '#1a0e08', rimGloss: 0.7 },
-  { id: seasonTableId('singapore'), felt: '#2e2245', rim: '#e3dccb', rimGloss: 0.8 },
-  { id: seasonTableId('hanoi'), felt: '#1f2a22', rim: '#120c08', rimGloss: 0.9 },
+  { id: seasonTableId('hongkong'), felt: '#123a3a', rim: '#7b4a28' },
+  { id: seasonTableId('tokyo'), felt: '#1f2747', rim: '#74160e' },
+  { id: seasonTableId('dubai'), felt: '#6a3a2a', rim: '#d39a7d' },
+  { id: seasonTableId('taipei'), felt: '#5a1610', rim: '#2c1510' },
+  { id: seasonTableId('singapore'), felt: '#14432c', rim: '#bfb9ab' },
+  { id: seasonTableId('hanoi'), felt: '#2a2f24', rim: '#8d1a10' },
 ];
 
 // ---------------------------------------------------------------- frames

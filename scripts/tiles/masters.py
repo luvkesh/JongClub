@@ -101,21 +101,24 @@ def moved(a, b):
 
 def cut(job):
     i, cell = job
-    near = apart(plates(cell, False))
+    return i, *maps(apart(plates(cell, False)), plates(cell, True), cell)
+
+
+def maps(near, far, name):
+    """What is stored of a drawing: the distances of the near one, the cover of the far one, whose ink each texel is, and the box it fills."""
     union = np.zeros((H, W), bool)
     for m in near.values():
         union |= m
     d = np.where(union, nd.distance_transform_edt(union) - 0.5, 0.5 - nd.distance_transform_edt(~union))
     d = shrink(d, NEAR) / NEAR
     sdf = np.clip((d - RANGE[0]) / (RANGE[1] - RANGE[0]) * 255 + 0.5, 0, 255).astype(np.uint8)
-    far = plates(cell, True)
     cover = np.zeros((H, W), bool)
     for m in far.values():
         cover |= m
     # The game fades from one drawing to the other: where they part, a letter would be doubled or cut off.
     shift, ends = moved(union, cover)
     if shift > 1.5 or ends > 3:
-        print(f'{cell}: the heavy drawing is off its place, by {shift:.1f} texels, its ends by {ends:.1f}')
+        print(f'{name}: the heavy drawing is off its place, by {shift:.1f} texels, its ends by {ends:.1f}')
     cover = (shrink(cover.astype(np.float32), FAR) * 255 + 0.5).astype(np.uint8)
     # Which ink a texel belongs to: the nearest one, from the near plate and, where it has none close by, the far one.
     best = None
@@ -131,7 +134,7 @@ def cut(job):
             best = np.minimum(best, q)
     ys, xs = np.nonzero(union)
     box = (int(xs.min()) // 6, int(ys.min()) // 6, int(xs.max()) // 6 + 1, int(ys.max()) // 6 + 1)
-    return i, sdf, cover, ids, box
+    return sdf, cover, ids, box
 
 
 def grey(a, path, q):
