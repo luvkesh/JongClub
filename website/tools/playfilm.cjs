@@ -1,12 +1,12 @@
 // The Play chapter's film (website/video/play*.mp4): a real India Rules hand, filmed in the game on a fake clock.
-//   npx vite --port 5311 &  then  node website/tools/playfilm.cjs FRAMES_DIR [seconds=14] [warm discards=6] [seed=7]
-//   python3 website/tools/cine/encode.py FRAMES_DIR play 30 0 26 28
+//   npx vite --port 5311 &  then  node website/tools/playfilm.cjs FRAMES_DIR [seconds=13] [warm discards=1] [seed=5]
+//   python3 website/tools/playfilm-encode.py FRAMES_DIR   (seeds differ run to run: retry another seed when a hand ends too soon)
 // Every timer, animation frame and clock in the page runs on Playwright's fake clock, stepped one film frame at a time,
 // so the game keeps its own pace however slowly software drawing goes. You play as a newcomer: hints on, and your
 // discard follows a short think.
 const pw = require('/opt/node-tools/node_modules/playwright');
 const fs = require('fs');
-const [dir, secs = '14', warm = '6', seed = '7'] = process.argv.slice(2);
+const [dir, secs = '13', warm = '1', seed = '5'] = process.argv.slice(2);
 const FPS = 30, W = 960, H = 480, DPR = 2;
 fs.mkdirSync(dir, { recursive: true });
 
@@ -85,6 +85,7 @@ fs.mkdirSync(dir, { recursive: true });
   await page.evaluate(() => (window.jongclub.table.renderer.render = window.__draw));
   await tick(500, 300);
 
+  const cdp = await ctx.newCDPSession(page);
   const frames = Math.round(+secs * FPS), step = 1000 / FPS;
   const t0 = Date.now();
   let endAt = -1;
@@ -93,13 +94,19 @@ fs.mkdirSync(dir, { recursive: true });
     const s = await act(42);
     // A win ends the film a second and a half later, once the camera has gone to the winner; under ten seconds is too short.
     if (s.over && endAt < 0) {
-      if (f < 10 * FPS - 45) { console.log(`the hand ended at frame ${f}: try another seed`); process.exit(3); }
+      if (f < 9 * FPS - 45) { console.log(`the hand ended at frame ${f}: try another seed`); process.exit(3); }
       endAt = f + 45;
       console.log(`the hand ended at frame ${f}`);
     }
     if (f === endAt) break;
-    await tick(step);
-    await page.screenshot({ path: `${dir}/f${String(f).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 93, scale: 'device' });
+    // The game draws on every animation frame (60 a second); only the last before the picture is drawn.
+    await page.evaluate(() => (window.jongclub.table.renderer.render = () => {}));
+    await tick(step - 17);
+    await page.evaluate(() => (window.jongclub.table.renderer.render = window.__draw));
+    await tick(17);
+    // Straight from the compositor: Playwright's own screenshot waits on an animation frame the fake clock never gives.
+    const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 93 });
+    fs.writeFileSync(`${dir}/f${String(f).padStart(5, '0')}.jpg`, Buffer.from(data, 'base64'));
     if (f % 30 === 0) console.log(`frame ${f}/${frames}, ${s.n} discards, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   }
   await b.close();
