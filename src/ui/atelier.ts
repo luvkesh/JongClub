@@ -6,7 +6,7 @@ import { avatarSvg } from '../cosmetics/avatar';
 import { showTileSetArt } from '../render/tileRenders';
 import { roomArt } from '../render/roomArt';
 import { rackPreview } from '../render/rackPreview';
-import { tablePreview } from '../render/tablePreview';
+import { shopPicture } from '../render/shopArt';
 import { avatarPortraitUrl } from '../render/avatar3d';
 import { effectPreview } from '../render/effectArt';
 import { CATALOG, VARIATION_TABLE, type Cosmetic, type CosmeticCategory, type Loadout } from '../cosmetics/catalog';
@@ -110,8 +110,8 @@ export function preview(ctx: AppCtx, c: Cosmetic): HTMLElement {
       return picture('tiles-prev', () => rackPreview(c.id), `linear-gradient(160deg, ${a}, ${b})`);
     }
     case 'table':
-      // The real table in miniature, laid for a game with your tiles.
-      return picture('table-prev', () => tablePreview(c.id), `radial-gradient(60% 50% at 50% 55%, color-mix(in srgb, ${a} 80%, black), #0a0d0b)`);
+      // The real table, laid for a game.
+      return picture('table-prev', () => shopPicture('tables', c.id), `radial-gradient(60% 50% at 50% 55%, color-mix(in srgb, ${a} 80%, black), #0a0d0b)`);
     case 'environment': {
       // The real room, photographed in the game.
       const el = h('div', { class: 'item-prev env real-prev', style: { height: 'auto', aspectRatio: '480 / 264', background: '#0b0f0d center / cover no-repeat' } });

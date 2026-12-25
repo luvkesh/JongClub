@@ -3,7 +3,7 @@
 // side, and four legs on brass-shod hoof feet. tableMesh.gen.ts carries the mesh with ambient
 // occlusion baked per vertex, so the mouldings keep their depth under any room's light.
 //
-// Shared by the table in play (table3d.ts) and its Atelier picture (tablePreview.ts).
+// Shared by the table in play (table3d.ts) and its Atelier picture (scripts/shop).
 
 import * as THREE from 'three';
 import { TABLE_MESH, TABLE_MESH_SCALE, type PackedPart } from './tableMesh.gen';
@@ -46,25 +46,6 @@ let cache: Record<TablePartName, THREE.BufferGeometry> | undefined;
 /** The table's three geometries (shared: never dispose them). */
 export function tableGeometry() {
   return (cache ??= { wood: unpack(TABLE_MESH.wood), trim: unpack(TABLE_MESH.trim), brass: unpack(TABLE_MESH.brass) });
-}
-
-/**
- * The table's own copy of a shared material (the racks and lamps use the originals without baked
- * shade). Call `sync` after the original's finish changes.
- */
-export function shadedCopy<M extends THREE.Material>(source: M) {
-  const m = source.clone() as M;
-  m.vertexColors = true;
-  const sync = () => {
-    // A copy brings the finish but not the shader that goes with it (a timber scan, surfaces.ts): take that off too.
-    if (m.customProgramCacheKey() !== source.customProgramCacheKey()) m.dispose();
-    m.onBeforeCompile = source.onBeforeCompile;
-    m.customProgramCacheKey = source.customProgramCacheKey;
-    m.copy(source);
-    m.vertexColors = true;
-    m.needsUpdate = true;
-  };
-  return { material: m, sync };
 }
 
 /** The table as a group of three meshes in the given finishes (materials must have vertexColors on). */

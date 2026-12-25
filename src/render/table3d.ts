@@ -10,12 +10,10 @@ import { backCells } from './carvedLooks';
 import { CarvedMaps, CarvedTiles, carvedGeometry, carvedMaterial, ownGrain, placeGrain } from './carvedTiles';
 import type { GameState } from '../engine/state';
 import { TILE_ID_COUNT, kindOfTileId, WINDS, compareTiles, type HandSort, type Tile, type Wind } from '../engine/tiles';
-import { feltMotif } from './feltPattern';
 import { ContactShade } from './contactShade';
-import { baize } from './surfaces';
-import { FLAT_IOR, finishRim, hasTimber, timberRim } from './tableLook';
-import { releaseScan, useScan } from './scans';
-import { buildTableModel, shadedCopy } from './tableModel';
+import { TableFinish, TABLE_DRESSES } from './tableDress';
+import { FLAT_IOR } from './joinery';
+import { buildTableModel } from './tableModel';
 import { TILE_SET, carvedLook, drawFace, dropFace, faceDetail, faceUrl, mix, setFaceDetail, setTileSet as setFaceSet, warmFaceUrls } from './tileFaces';
 import { handTileScale, reduceMotionSetting } from './tileAccess';
 import { environmentStyle, tableStyle, type AvatarSpec, type EnvironmentStyle } from '../cosmetics/catalog';
@@ -353,21 +351,16 @@ export class TableRenderer {
   private lastDiscardId = -1;
   private faceTex = new Map<string, THREE.CanvasTexture>();
   private feltMat!: THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial;
-  private weaveFelt!: ReturnType<typeof baize>;
   private contact!: ContactShade;
-  private feltColor = '';
-  private feltMotif = '';
   private sticks: THREE.Group[] = [];
   private racks!: Racks;
   // Cosmetics: tile set, table, environment, effects, avatars.
   private backMat!: THREE.MeshPhysicalMaterial;
   private rimMat!: THREE.MeshPhysicalMaterial;
-  /** The inlay line along the rim and the trim on the apron: brass, or dark lacquer on a gilded rim. */
+  /** The metal of that frame, for the racks too. */
   private trimMat!: THREE.MeshStandardMaterial;
-  /** The table's own copies of the rim, trim and brass finishes, carrying its baked shade. */
-  private tableWood!: ReturnType<typeof shadedCopy<THREE.MeshPhysicalMaterial>>;
-  private tableTrim!: ReturnType<typeof shadedCopy<THREE.MeshStandardMaterial>>;
-  private tableBrass!: ReturnType<typeof shadedCopy<THREE.MeshStandardMaterial>>;
+  /** Dresses cloth, frame and metal as the table that is worn (tableDress.ts). */
+  private finish!: TableFinish;
   private hemi!: THREE.HemisphereLight;
   private keyLight!: THREE.SpotLight;
   private fillLight!: THREE.DirectionalLight;
@@ -381,8 +374,6 @@ export class TableRenderer {
   private fx: Effects;
   private envId = '';
   private tableId = '';
-  /** The table is made of the walnut scan and has it on loan. */
-  private timbered = false;
   private figures: (SeatFigure | CastFigure | null)[] = [null, null, null, null];
   /** Sculpted models of the regulars that exist (castModel.ts); filled once the manifest is read. */
   private castModels: Record<string, CastModelEntry> = {};
@@ -696,26 +687,24 @@ export class TableRenderer {
   }
 
   private buildTable() {
-    // Lacquered table: a waisted table with a brass-strung rim, cusped aprons and hoof feet.
-    const wood = new THREE.MeshPhysicalMaterial({ color: '#3b2416', roughness: 0.42, metalness: 0.05, clearcoat: 0.6, clearcoatRoughness: 0.2 });
-    this.rimMat = wood;
-    const brass = this.room.brass;
-    this.trimMat = new THREE.MeshStandardMaterial({ color: '#c9a46a', metalness: 1, roughness: 0.3 });
-    // The table itself is Blender's model (tableModel.ts), in its own copies of the finishes so the
-    // baked shade in its mouldings does not reach the racks.
-    this.tableWood = shadedCopy(wood);
-    this.tableTrim = shadedCopy(this.trimMat);
-    this.tableBrass = shadedCopy(brass);
-    this.scene.add(buildTableModel(this.tableWood.material, this.tableTrim.material, this.tableBrass.material));
+    // The table is Blender's model (tableModel.ts): a waisted table with a strung rim, cusped aprons and hoof feet.
+    // It carries its own baked shade, which the racks cut from the same wood do not have.
+    const polished = () => new THREE.MeshPhysicalMaterial({ roughness: 0.34, metalness: 0, clearcoat: 0.65, clearcoatRoughness: 0.09 });
+    const metal = () => new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.2, envMapIntensity: 1.35 });
+    const wood = polished(), trim = metal(), brass = metal();
+    for (const m of [wood, trim, brass]) m.vertexColors = true;
+    this.scene.add(buildTableModel(wood, trim, brass));
+    this.rimMat = polished();
+    // The racks lie flat under the ceiling: seen from above, a full polish mirrors it and turns dark wood grey.
+    this.rimMat.ior = FLAT_IOR;
+    this.trimMat = metal();
 
-    // Felt: each variation brings its own colour (Classic Green, Tokyo Night).
-    // Velvet sheen on the felt only where the GPU has room for it: the felt covers most of the screen.
+    // Velvet sheen on the cloth only where the GPU has room for it: it covers most of the screen.
     this.feltMat =
       this.q.tier === 'high'
         ? new THREE.MeshPhysicalMaterial({ roughness: 0.92, sheen: 0.35, sheenRoughness: 0.7, envMapIntensity: 0.4 })
         : new THREE.MeshStandardMaterial({ roughness: 0.92, envMapIntensity: 0.4 });
-    this.weaveFelt = baize(this.feltMat, FELT, this.q.paint === 2 ? 1024 : 512);
-    this.setFelt('#17402f');
+    this.finish = new TableFinish({ cloth: this.feltMat, wood, trim, brass, rackWood: this.rimMat, rackTrim: this.trimMat }, FELT / 2, this.halfPictures, this.renderer.capabilities.getMaxAnisotropy());
     const felt = new THREE.Mesh(new THREE.BoxGeometry(FELT, 0.04, FELT), this.feltMat);
     felt.position.y = -0.0;
     felt.receiveShadow = true;
@@ -725,7 +714,6 @@ export class TableRenderer {
 
     // Tile racks at every seat (racks.ts): the table's own wood until a rack is equipped from The Atelier.
     this.racks = new Racks(this.rimMat, this.trimMat, this.q.tier, Math.min(8, this.renderer.capabilities.getMaxAnisotropy()));
-    this.racks.setFelt(this.feltColor);
     this.racks.fitHuman({ scale: HAND_SCALE, z: HAND_Z, tw: TW, th: TH, td: TD }, 14 * (TW * HAND_SCALE + 0.012));
     this.scene.add(this.racks.group);
 
@@ -796,17 +784,6 @@ export class TableRenderer {
         n++;
       }
     for (let i = n; i < this.edgeBars.length; i++) this.edgeBars[i].visible = false;
-  }
-
-  /** The cloth in a variation's colour, with the table's motif and its gold-thread border (surfaces.ts). */
-  setFelt(color: string) {
-    const motif = feltMotif(this.tableId);
-    if (color === this.feltColor && motif === this.feltMotif) return;
-    this.feltColor = color;
-    this.feltMotif = motif;
-    this.racks?.setFelt(color);
-    this.weaveFelt(color, motif);
-    if (this.feltMat instanceof THREE.MeshPhysicalMaterial) this.feltMat.sheenColor.set(mix(color, '#dfe8d8', 0.3));
   }
 
   private buildTiles() {
@@ -1090,31 +1067,13 @@ export class TableRenderer {
     this.racks.setStyle(id);
   }
 
-  /** Equip a table (catalog TABLES id): felt colour plus rim colour and finish. */
+  /** Equip a table (catalog TABLES id): its cloth, its frame and its metal. */
   setTableStyle(id: string) {
-    const t = tableStyle(id);
-    this.tableId = t.id;
-    this.setFelt(t.felt);
-    finishRim(this.rimMat, this.trimMat, t);
-    this.tableWood.sync();
-    this.tableTrim.sync();
-    const half = this.halfPictures;
-    if (!hasTimber(t.id)) {
-      if (this.timbered) releaseScan('walnut', half);
-      this.timbered = false;
-      return;
-    }
-    void useScan('walnut', half, this.renderer.capabilities.getMaxAnisotropy()).then(
-      (walnut) => {
-        const worn = this.tableId === t.id;
-        if (worn) timberRim(t.id, walnut, this.tableWood.material, this.rimMat);
-        // The table keeps one loan while it is made of timber, so the room's walnut is the same picture on the
-        // graphics card. This loan is one too many if it has one already, or changed while the timber was on its way.
-        if (!worn || this.timbered) releaseScan('walnut', half);
-        if (worn) this.timbered = true;
-      },
-      () => {},
-    );
+    this.tableId = tableStyle(id).id;
+    const { cloth } = TABLE_DRESSES[this.tableId];
+    this.racks.setFelt(cloth.c);
+    if (this.feltMat instanceof THREE.MeshPhysicalMaterial) this.feltMat.sheenColor.set(mix(cloth.c, '#dfe8d8', 0.3));
+    void this.finish.wear(this.tableId);
   }
 
   /** Phones and tablets hold the big pictures at half size (litRoom.ts does the same). */

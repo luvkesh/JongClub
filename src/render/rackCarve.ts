@@ -5,7 +5,7 @@
 // lights on better devices. Used by rackLook.ts.
 
 import * as THREE from 'three';
-import { FLAT_IOR } from './tableLook';
+import { FLAT_IOR } from './joinery';
 
 export type CarveMotif = 'fret' | 'cloud' | 'coin' | 'wave' | 'vine';
 
