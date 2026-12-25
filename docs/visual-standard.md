@@ -15,12 +15,15 @@ less memory than the pictures it replaces.
 
 | | Limit | Now | How to check |
 | --- | --- | --- | --- |
-| Texture memory at the table | 150 MB iPad and phone, 250 MB desktop | 141, 218 (before: 206, 504) | `node perf/gpu-memory.cjs ipad` |
-| Draws in play | 150 | 64 to 67 (before: about 530) | `node perf/match-shot.cjs out.png ipad` |
+| Texture memory at the table | 150 MB iPad and phone, 250 MB desktop | whatever is worn: 95 phone, 143 iPad, 210 desktop (before: up to 237 and 454) | `WEAR=all node perf/gpu-memory.cjs ipad` |
+| Draws in play | 150 | 50 to 70 (before: up to 532) | `node perf/match-shot.cjs out.png ipad` |
 | Shading | about 1.3 times the older look | 1.3 to 1.45 | `node perf/frame-cost.cjs medium`, against an older checkout on another port |
 | Sharpness at the seat | 1 texel per screen pixel on floor, rug and cloth; 1.5 on tiles | floor 1.4 iPad, 2.3 desktop, 0.9 phone; tiles about 3 | |
 | One room | 4 MB to download, after the page | 3.6 MB, scans included | `du -cb public/scans/* public/rooms/<id>*.webp`, and `cat public/rooms/<id>*.json \| gzip \| wc -c` (hosts send JSON compressed) |
 | Frame rate | 60 on the owner's iPad and phone | only a real device can say | open the page with `#speed` at the end |
+
+All three checks take `WEAR=jade,calcutta-club,rack-jade`, a tile set, a table and a rack to wear, and the match picture
+takes `TIER=low`, a weak device.
 
 Textures are not in a compressed format (KTX2). The limits are met without, and it would add a decoder of its own to
 the first download and soften the thin cuts of the tiles.
@@ -56,6 +59,9 @@ must sit on the same spot**, or a letter is cut off where one fades into the oth
 Inks keep their own colour under the lamp (`uInkTop`), and white must measure white: look at the numbers in a picture,
 not only at the picture.
 
+The cubes of Mahjong Dimensions are the same material (`cube` in `carvedMaterial`) with a face on each of their six
+sides, and the other mini-games lay out the same tiles.
+
 A new set needs an entry in the catalogue and in `CARVED_LOOKS`, a back, a ground if its face is not plain ivory, and
 its Atelier picture. Keep a stuff calm on the face (`calm` in its function): the symbols are what a player reads, and
 `test/carved-looks.test.ts` holds every ink to a contrast. A tile lying face down is drawn from its place alone
@@ -71,6 +77,7 @@ its Atelier picture. Keep a stuff calm on the face (`calm` in its function): the
 | `src/render/tableDress.ts`, `tableCloth.ts`, `joinery.ts` | how each table is dressed; its cloth; its timber, lacquer, marble, leather, gold leaf and metal |
 | `src/render/rackDress.ts`, `rackShape.ts`, `moulding.ts` | how each rack is dressed; its shape, planed from a cross-section |
 | `src/render/pieces.ts`, `dice.ts` | wind disc, pointer, tokens, chips, sticks, coins; dice cut from the tiles' own stuff |
+| `src/render/polish.ts` | what flat polish mirrors, for tables, racks, pieces, dice and tiles |
 | `src/render/wardrobe.ts` | changes a dress once the new one's pictures are here |
 | `src/dev/shopStudio.ts`, `scripts/shop/` | the Atelier's pictures of tables and racks |
 
@@ -122,7 +129,9 @@ Copy the results into `public/rooms/`, add the room to `LIT_ROOMS` (`litRoom.ts`
 - Two textures share memory on the card only while they come from one source, with the same settings, and one of them
   stays alive. The table keeps a loan of the walnut scan (`useScan`) so that the room and the table share it.
 - In GLSL `cast` is a reserved word, and `#if` must start its own line.
-- A flat polished top seen from above mirrors the ceiling and turns grey: `FLAT_IOR` in `joinery.ts`.
+- A flat polished top seen steeply mirrors the lamp from end to end, and dark stone, lacquer and glazed inks turn grey:
+  `polish.ts`. From the seat held sideways nothing shows, so look at every new stuff on a device held upright
+  (`ipadp`, `phone`) as well.
 - `.bin`, `.glb` and `.ktx2` files are not served on public claude.ai pages. Models go into JSON (`packed.ts`).
 - A page on claude.ai may fetch only its own files. A `data:` address works everywhere else and fails there, without a
   word on the screen: the regulars' models carry their buffer in one, so `castModel.ts` unpacks it itself.
