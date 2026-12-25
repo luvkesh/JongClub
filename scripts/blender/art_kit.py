@@ -11,6 +11,8 @@ import skia
 from PIL import Image, ImageFilter
 
 TAU = 2 * math.pi
+HERE = os.path.dirname(os.path.abspath(__file__))
+FONTS = os.environ.get('ROOM_FONTS', os.path.join(HERE, 'fonts'))     # NAME.ttf (letters.py cuts them down to the letters used)
 
 
 def argb(c, a=1.0):
@@ -75,6 +77,38 @@ def walk(path, n):
     for i in range(n + 1):
         pos, tan = m.getPosTan(ln * i / n)
         out.append((pos.x(), pos.y(), math.atan2(tan.y(), tan.x()), i / n))
+    return out
+
+
+_faces = {}
+
+
+def _face(name):
+    if name not in _faces:
+        _faces[name] = skia.Typeface.MakeFromFile(os.path.join(FONTS, name + '.ttf'))
+    return _faces[name]
+
+
+def letters(text, font, size, x=0.0, y=0.0, down=False, gap=0.0, mid=True):
+    """Writing as one shape. Across: it stands on the line `y`, its middle at `x` (its start without `mid`). `down`: one
+    letter under the other from `y`, each middle at `x`. `gap` is the space between two, in letters. `font` may name
+    several: each letter comes from the first that has it."""
+    set_ = []
+    for c in text:
+        f = next((skia.Font(_face(n), size) for n in font.split() if c in ' \u3000' or _face(n).unicharToGlyph(ord(c))), None)
+        assert f, f'{font} has no {c} ({text})'
+        g = f.unicharToGlyph(ord(c))
+        set_.append((f.getPath(g) or skia.Path(), f.getWidths([g])[0]))
+    out = skia.Path()
+    at = x - ((sum(w for _, w in set_) + gap * size * (len(set_) - 1)) / 2 if mid and not down else 0)
+    for i, (q, w) in enumerate(set_):
+        q = skia.Path(q)
+        if down:
+            q.offset(x - w / 2, y + size * 0.87 + i * size * (1 + gap))
+        else:
+            q.offset(at, y)
+            at += w + gap * size
+        out.addPath(q)
     return out
 
 
@@ -420,4 +454,4 @@ def sheet(pics, at, w, h, path, quality=90, alpha=True):
     return im
 
 
-__all__ = ['Pen', 'argb', 'tone', 'blend', 'spline', 'poly', 'walk', 'grown', 'spread', 'shelves', 'regions', 'sheet', 'skia', 'math', 'random', 'np', 'Image', 'ImageFilter', 'TAU', 'os']
+__all__ = ['Pen', 'letters', 'argb', 'tone', 'blend', 'spline', 'poly', 'walk', 'grown', 'spread', 'shelves', 'regions', 'sheet', 'skia', 'math', 'random', 'np', 'Image', 'ImageFilter', 'TAU', 'os']

@@ -40,9 +40,12 @@ describe('signature venues', () => {
     for (const id of LIT_ROOMS) {
       expect(ENVIRONMENTS.some((e) => e.id === id)).toBe(true);
       const at = (name: string) => new URL(`../public/rooms/${id}${name}`, import.meta.url);
-      const room = JSON.parse(readFileSync(at('.room.json'), 'utf8')) as { groups: { slot: string }[] };
+      const room = JSON.parse(readFileSync(at('.room.json'), 'utf8')) as { groups: { slot: string }[]; bare?: boolean; cold?: boolean; plan?: number };
       const slots = new Set(room.groups.map((g) => g.slot));
-      const needs = ['.set.json', '-light.webp', '-fire.webp', '-floor.webp', '-floor-fire.webp', '-rug.webp', '-view.webp'];
+      const needs = ['.set.json', '-light.webp', '-floor.webp', '-view.webp'];
+      if (!room.cold) needs.push('-fire.webp', '-floor-fire.webp');
+      if (!room.bare) needs.push('-rug.webp');
+      if (room.plan) needs.push('-plan.webp');
       if (slots.has('art') || slots.has('paint')) needs.push('-art.webp');
       if (slots.has('paint')) needs.push('-art-a.webp');
       if (slots.has('books')) needs.push('-books.webp');

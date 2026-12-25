@@ -24,7 +24,7 @@ import lit_build as L         # noqa: E402
 from lit_kit import FLOOR_Y, M, X, Build  # noqa: E402
 from lit_rooms import AGED, BRASS, DEEP, WOOD, cyma, round_  # noqa: E402
 
-MEAN = {'walnut': '#623d20', 'leather': '#845441', 'cloth': '#a1a1a1', 'marble': '#254134', 'silk': '#194532'}
+MEAN = {'walnut': '#623d20', 'leather': '#845441', 'cloth': '#a1a1a1', 'marble': '#254134', 'silk': '#194532', 'timber': '#dcbb91'}
 
 
 def dyed(slot, color, rough=1.0, **kw):
@@ -267,6 +267,60 @@ def chair():
     return B
 
 
+class Bench:
+    """Enough of a Room for the parts of lit_parts.py: the game lights furniture itself, so lamps are left out."""
+
+    def __init__(self, B):
+        self.P = self.S = B
+        self.rnd = random.Random(3)
+
+    def lamp(self, *a):
+        pass
+
+    def halo(self, *a):
+        pass
+
+
+def turned(B, F, path, bits, seg=12):
+    """Turned work along a line, straight or bent. Each bit is (length, radii at even steps along it, finish)."""
+    P = [Vector(p) for p in path]
+    run = [0.0]
+    for a, b in zip(P, P[1:]):
+        run.append(run[-1] + (b - a).length)
+    k = run[-1] / sum(b[0] for b in bits)
+
+    def at(s):
+        i = max(0, min(len(P) - 2, int(np.searchsorted(run, s, 'right')) - 1))
+        t = (s - run[i]) / max(1e-9, run[i + 1] - run[i])
+        a = (P[i] - P[i - 1]).normalized() if i else (P[1] - P[0]).normalized()
+        b = (P[i + 1] - P[i]).normalized()
+        c = (P[i + 2] - P[i + 1]).normalized() if i < len(P) - 2 else b
+        return P[i].lerp(P[i + 1], t), (a.lerp(b, min(1, 0.5 + t)) if t < 0.5 else b.lerp(c, t - 0.5)).normalized()
+    s0 = 0.0
+    for ln, radii, m in bits:
+        ln *= k
+        n = len(radii) - 1
+        rows = []
+        for i, r in enumerate(radii):
+            o, t = at(s0 + ln * i / n)
+            u = t.cross(Vector((0, 0, 1)) if abs(t.z) < 0.8 else Vector((1, 0, 0))).normalized()
+            v = t.cross(u)
+            lean = (radii[min(i + 1, n)] - radii[max(i - 1, 0)]) / (ln / n * (min(i + 1, n) - max(i - 1, 0)))
+            rows.append([(o + (u * math.cos(a) + v * math.sin(a)) * r, u * math.cos(a) + v * math.sin(a) - t * lean) for a in (2 * math.pi * j / seg for j in range(seg))])
+        for p, q in zip(rows, rows[1:]):
+            for j in range(seg):
+                e = (j + 1) % seg
+                B.poly(m, F, [p[j][0], p[e][0], q[e][0], q[j][0]], [p[j][1], p[e][1], q[e][1], q[j][1]])
+        s0 += ln
+
+
+def disc(B, F, m, r0, r1, y, n=36, uvk=1.6):
+    for i in range(n):
+        a, b = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+        P = [(r1 * math.cos(a), y, r1 * math.sin(a)), (r1 * math.cos(b), y, r1 * math.sin(b))] + ([(r0 * math.cos(b), y, r0 * math.sin(b)), (r0 * math.cos(a), y, r0 * math.sin(a))] if r0 else [(0, y, 0)])
+        B.poly(m, F, P, (0, 1, 0), [(p[0] * uvk + 0.7, p[2] * uvk + 2.2) for p in P])
+
+
 CHAIR_R, CHAIR_SCALE, SIDE_D = 5.74, 0.8, 5.95     # as in chairs.ts and sideTables.ts
 GOLD = M('plain', '#d9b260', 0.32, 1.0)
 WINE = dyed('leather', '#571c1d', 0.9)
@@ -416,7 +470,7 @@ def side_table():
 
 SET = dict(chair=chair, side=side_table, ware=ware)
 # Where each room's furniture is built. Each file has a SET: chair, side and ware, and may have a lamp for over the table.
-FILES = {'private-club': 'lit_set', 'jaipur': 'lit_haveli_set'}
+FILES = {'private-club': 'lit_set', 'jaipur': 'lit_haveli_set', 'hk-teahouse': 'lit_teahouse_set'}
 
 
 def pieces(room_id):
@@ -430,7 +484,7 @@ def says(room_id):
 
 def sheets_of(room_id, tex):
     """The room's drawings, for what is printed or inlaid on its furniture."""
-    art = {'jaipur': 'jaipur-art'}.get(room_id)
+    art = {'jaipur': 'jaipur-art', 'hk-teahouse': 'hk-teahouse-art'}.get(room_id)
     return dict(art=art) if art and os.path.exists(os.path.join(tex, art + '.webp')) else {}
 
 

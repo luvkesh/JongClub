@@ -325,7 +325,57 @@ def sheesh(src, size=1024):
     return c, n, small(rough), 3.4
 
 
-MADE = {'walnut': walnut, 'marble': marble, 'leather': leather, 'cloth': cloth, 'silk': silk, 'pale': pale, 'plaster': plaster, 'sheesh': sheesh}
+def timber(src, size=1024):
+    """A pale, straight-grained softwood, as hinoki: left as it is for a Japanese room, stained for teak and red lacquer."""
+    c, n, r = scan(src, 'Wood092', size, flat=90, turn=True)
+    y = lum(c)
+    # The one knot would show at every repeat: clean grain from further along the board is laid over it, and over the cracks.
+    v = (np.arange(size, dtype=np.float32) + 0.5) / size
+    near = lambda a, b: np.abs((a - b + 0.5) % 1 - 0.5)
+    u, w = np.meshgrid(v, v)
+    knot = np.clip(1.6 - np.hypot(near(u, 0.605) / 0.075, near(w, 0.905) / 0.05), 0, 1)
+    crack = np.clip((0.86 - y / blur(y, 14)) / 0.10, 0, 1)
+    m = np.maximum(knot, np.clip(blur(np.maximum(crack, np.roll(crack, 2, 1)), 2.2) * 2.2, 0, 1))[..., None]
+    far = lambda a: np.roll(a, size // 3, 1)
+    c, n = c * (1 - m) + far(c) * m, n * (1 - m) + far(n) * m
+    y = lum(c)
+    y = y / y.mean()
+    hue = c / np.maximum(lum(c)[..., None], 1e-3)
+    hue = hue / hue.mean((0, 1)) * 0.5 + 0.5
+    pale = np.array([0.86, 0.735, 0.565], np.float32)
+    return np.clip(pale * (y ** 1.25)[..., None] * hue, 0, 1), n * 0.8, np.clip(0.42 + (r - r.mean()) * 0.8, 0, 1), 5.6
+
+
+def glaze(src, size=1024):
+    """Hand-glazed wall tiles, eight by eight, white: a wall's own tint makes them green, blue or turquoise."""
+    S, k = size, 8
+    v = (np.arange(S, dtype=np.float32) + 0.5) / S * k
+    x, y = np.meshgrid(v, v)
+    i, j = np.floor(x).astype(int), np.floor(y).astype(int)
+    u, w = x - i - 0.5, y - j - 0.5
+    rnd = np.random.default_rng(9)
+    per = lambda lo, hi: rnd.uniform(lo, hi, (k, k)).astype(np.float32)[j, i]
+    f = rnd.random((S, S)).astype(np.float32) - 0.5
+    noise = lambda r: (lambda b: b / b.std())(blur(f, r))
+    slow, mid, fine = noise(38), noise(9), noise(1.4)
+    # a tile's edge wanders a little, as it does when it is cut by hand
+    q = np.maximum(np.abs(u), np.abs(w)) + 0.004 * mid
+    round_ = np.hypot(np.maximum(np.abs(u) - 0.40, 0), np.maximum(np.abs(w) - 0.40, 0))
+    d = np.maximum(q - 0.468, round_ - 0.070)                      # outside its edge above zero
+    body = np.clip(-d / 0.012, 0, 1)
+    pool = np.clip(1 + d / 0.085, 0, 1) ** 2                        # the glaze gathers inside the raised edge
+    tone = per(0.88, 1.04) * (1 + 0.035 * slow + 0.02 * mid) * (1 - 0.16 * pool)
+    rim = np.exp(-((d + 0.018) / 0.012) ** 2)                        # and runs thin over it
+    tone = tone + 0.10 * rim
+    hue = np.stack([per(0.95, 1.05), np.ones_like(tone), per(0.95, 1.05)], -1)
+    grout = np.stack([0.60 + 0.03 * fine, 0.585 + 0.03 * fine, 0.55 + 0.03 * fine], -1)
+    c = (0.90 * tone)[..., None] * hue * body[..., None] + grout * (1 - body[..., None])
+    h = 0.050 * np.sqrt(np.clip(-d / 0.05, 0, 1)) + 0.0045 * slow + 0.0022 * mid + per(-0.020, 0.020) * u + per(-0.020, 0.020) * w
+    h = np.where(d < 0, h, -0.012 + 0.002 * fine)
+    return np.clip(c, 0, 1), height_normal(blur(h, 0.8), S / k), np.clip(0.085 + 0.02 * np.abs(mid) + 0.7 * (1 - body), 0, 1), 2.6
+
+
+MADE = {'walnut': walnut, 'marble': marble, 'leather': leather, 'cloth': cloth, 'silk': silk, 'pale': pale, 'plaster': plaster, 'sheesh': sheesh, 'timber': timber, 'glaze': glaze}
 
 
 def main(src, out, names):

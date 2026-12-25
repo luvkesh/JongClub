@@ -1180,8 +1180,8 @@ export class Room {
     floorMat.envMapIntensity = 1;
     layFloor(floorMat, room);
     wool.envMapIntensity = 0.15;
-    knotted(wool, room.rug, room, 7.5);
-    this.rug.visible = true;
+    if (room.rug) knotted(wool, room.rug, room, 7.5);
+    this.rug.visible = !!room.rug;
   }
 
   /** The pendant, the floor and the rug as shapes that shine, for a room to be mirrored with (LitRoom.reflect). */
@@ -1204,8 +1204,8 @@ export class Room {
     };
     const { light, half, top } = room.floor;
     const floor = lying(half, FLOOR_Y, em(new THREE.Color(floorTone(room)).multiplyScalar(top), THREE.DoubleSide, light));
-    const rug = lying(7.5, FLOOR_Y + 0.02, em(new THREE.Color('#ffffff').multiplyScalar(top * 0.5), THREE.DoubleSide, room.rug));
-    return [under, shade, floor, rug];
+    const rug = room.rug ? [lying(7.5, FLOOR_Y + 0.02, em(new THREE.Color('#ffffff').multiplyScalar(top * 0.5), THREE.DoubleSide, room.rug))] : [];
+    return [under, shade, floor, ...rug];
   }
 
   private placeDust(now: number) {

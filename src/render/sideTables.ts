@@ -82,6 +82,8 @@ interface Look {
   gilt?: boolean;
   /** A second glaze: round the belly of the fine cups and inside the rim of their saucers. */
   glaze?: string;
+  /** The fine lines on them, where those are not cobalt. */
+  line?: string;
 }
 
 const LOOKS: Record<ChairKind, Look> = {
@@ -92,7 +94,7 @@ const LOOKS: Record<ChairKind, Look> = {
   // Black lacquer drum table with a gold band, white-and-gold porcelain.
   deco: { frame: '#101012', frameRough: 0.3, top: '#0c0c0e', topRough: 0.18, metal: '#d8b46a', metalRough: 0.22, round: true, legs: 'pedestal', pot: 'yixing', potColor: '#f6f3ec', potMetal: 0, potRough: 0.22, cup: '#f6f3ec', tea: '#9a6a22', side: 'sweets', accent: '#1f6a6a' },
   // Teak tea-house table with a stacked bamboo steamer.
-  teahouse: { frame: '#5a3420', frameRough: 0.55, top: '#6a4028', topRough: 0.5, metal: '#b88a4a', metalRough: 0.4, round: false, legs: 'straight', pot: 'yixing', potColor: '#7a3a22', potMetal: 0, potRough: 0.55, cup: '#f2f0ea', tea: '#6a3a12', side: 'steamer', accent: '#c8a46a' },
+  teahouse: { frame: '#5a3420', frameRough: 0.55, top: '#6a4028', topRough: 0.5, metal: '#b88a4a', metalRough: 0.4, round: false, legs: 'straight', pot: 'yixing', potColor: '#7a3a22', potMetal: 0, potRough: 0.55, cup: '#f4f2ea', tea: '#8a4a16', side: 'steamer', accent: '#c8a46a', line: '#1f6a4c' },
   // Parlour: black lacquer, chrome, a cast-iron tetsubin and dark glazed cups of green tea.
   parlour: { frame: '#141418', frameRough: 0.3, top: '#1a1a20', topRough: 0.25, metal: '#dfe4ea', metalRough: 0.18, round: false, legs: 'straight', pot: 'tetsubin', potColor: '#2a2a2c', potMetal: 0.6, potRough: 0.5, cup: '#5a3a2a', tea: '#7a8a3a', side: 'caddy', accent: '#2a3a5a' },
   // Majlis: a beaten brass tray on a carved octagonal stand, a dallah, finjan cups and dates.
@@ -243,7 +245,7 @@ function fineCup(look: Look) {
   const belly = look.glaze ?? look.cup;
   const body = glazed(
     [[0, 0.004], [0.019, 0.004], [0.02, 0], [0.024, 0], [0.0245, 0.0065], [0.028, 0.0085], [0.0375, 0.0165], [0.0428, 0.0275], [0.0448, 0.0385], [0.0453, 0.0415], [0.0464, 0.0475], [0.0462, 0.0486], [0.0452, 0.0482], [0.0436, 0.037], [0.0405, 0.026], [0.034, 0.0155], [0.02, 0.0095], [0, 0.0085]],
-    40, look.cup, { 4: COBALT, 5: belly, 6: belly, 8: COBALT },
+    40, look.cup, { 4: look.line ?? COBALT, 5: belly, 6: belly, 8: look.line ?? COBALT },
   );
   const tea = painted(new THREE.CircleGeometry(0.0432, 40).rotateX(-Math.PI / 2).translate(0, 0.0365, 0), look.tea);
   const g = merge([body, tea], true)!;
@@ -253,7 +255,7 @@ function fineCup(look: Look) {
 
 /** Its saucer, with a well for the foot. */
 function fineSaucer(look: Look) {
-  const g = glazed([[0, 0.002], [0.03, 0.002], [0.032, 0], [0.036, 0], [0.05, 0.004], [0.072, 0.0105], [0.0735, 0.0118], [0.0725, 0.0128], [0.069, 0.0118], [0.0665, 0.0109], [0.05, 0.007], [0.034, 0.0052], [0.031, 0.0036], [0, 0.0036]], 48, look.cup, { 8: COBALT, 9: look.glaze ?? look.cup });
+  const g = glazed([[0, 0.002], [0.03, 0.002], [0.032, 0], [0.036, 0], [0.05, 0.004], [0.072, 0.0105], [0.0735, 0.0118], [0.0725, 0.0128], [0.069, 0.0118], [0.0665, 0.0109], [0.05, 0.007], [0.034, 0.0052], [0.031, 0.0036], [0, 0.0036]], 48, look.cup, { 8: look.line ?? COBALT, 9: look.glaze ?? look.cup });
   g.scale(S, S, S);
   return g;
 }

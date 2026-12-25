@@ -19,6 +19,8 @@ export const SCANS = {
   pale: { units: 4.4, mean: '#d1cfca', rough: 0.154 },
   plaster: { units: 4.0, mean: '#dbdbdb', rough: 0.62 },
   sheesh: { units: 3.4, mean: '#d5c3a5', rough: 0.539 },
+  timber: { units: 5.6, mean: '#dcbb91', rough: 0.42 },
+  glaze: { units: 2.6, mean: '#d0d0cf', rough: 0.207 },
 } as const;
 
 export type ScanId = keyof typeof SCANS;

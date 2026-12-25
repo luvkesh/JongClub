@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from mathutils import Matrix, Vector
 from mathutils.geometry import tessellate_polygon
 
-from lit_kit import FLOOR_Y, T8, M, X, Build
+from lit_kit import FLOOR_Y, T8, M, X, Build, hexc
 
 A = 18.0          # how far the eight walls stand from the table
 HW = A * T8       # half the width of each
@@ -20,6 +20,13 @@ def wall(k):
     yaw = k * math.pi / 4
     n = Vector((math.sin(yaw), 0, math.cos(yaw)))
     return X(Matrix.Translation(-n * A) @ Matrix.Rotation(yaw, 4, 'Y'))
+
+
+def side(k, a):
+    """Wall k of a square room, `a` from its middle: 0 is the one you face, 2 on your left, 4 behind you, 6 on your right."""
+    yaw = k * math.pi / 4
+    n = Vector((math.sin(yaw), 0, math.cos(yaw)))
+    return X(Matrix.Translation(-n * a) @ Matrix.Rotation(yaw, 4, 'Y'))
 
 
 # ------------------------------------------------------------ finishes
@@ -66,6 +73,8 @@ class Room:
         self.D = Build('map', seed + 3)     # painting and inlay that lies on S and shares its light
         self.rnd = random.Random(seed + 2)
         self.lights, self.glows, self.flames, self.waters = [], [], [], []
+        self.gels, self.steams, self.shafts, self.wets = [], [], [], []
+        self.rains = []
         self.moves = [None]                 # how each part moves: [None, dict(...), ...]; see moving()
 
     # ------------------------------------------------------------ parts
@@ -73,7 +82,9 @@ class Room:
     @contextmanager
     def moving(self, **how):
         """Everything made inside this moves as one: kind='swing' (about `at` along `axis`, `amp` radians, a `beat` in
-        seconds), kind='spin' (about `at` along `axis`, one turn in `beat`) or kind='far' (stands still, far away)."""
+        seconds), kind='spin' (about `at` along `axis`, one turn in `beat`), kind='pass' (made at one end of its way, it
+        runs `along` in `go` seconds, once every `beat`; both ends lie out of sight) or kind='far' (stands still, far
+        away)."""
         n = next((i for i, m in enumerate(self.moves) if m == how), None)
         if n is None:
             n = len(self.moves)
@@ -111,6 +122,36 @@ class Room:
 
     def area(self, X, p, to, color, power, sx, sy, fire=False):
         self.lights.append(dict(kind='AREA', at=X(p), to=X(to), color=color, power=power, size=(sx, sy), fire=fire, x=X.d((1, 0, 0))))
+
+    def sun(self, to, color='#ffe3bd', power=6.0, width=0.6):
+        """The sun, shining along `to`. `power` is what a square metre that faces it gets, `width` how wide it looks, in
+        degrees: a wider one has softer shadows."""
+        self.lights.append(dict(kind='SUN', at=Vector((0, 0, 0)), to=Vector(to), color=color, power=power, width=width, fire=False))
+
+    def gel(self, X, pts, color):
+        """A pane of coloured glass as the lamps and the sun see it: what falls through takes its colour. It is never seen
+        itself, so a face that glows stands in the same place."""
+        self.gels.append(([tuple(X(p)) for p in pts], hexc(color)))
+
+    def steam(self, X, p, h=2.0, w=0.6, k=1.0):
+        """Steam that rises `h` from `p`, `w` wide where it is widest; `k` is how thick it is."""
+        q = X(p)
+        self.steams.append((q.x, q.y, q.z, h, w, k))
+
+    def shaft(self, X, corner, across, up, to, k=1.0, color='#ffe9c8', row=1, bars=(1, 1), post=0.0, glass=2.0):
+        """The air lit by the sun behind a `row` of windows: from its `corner`, `across` and `up` along its sides, all the
+        way along `to` (in the room's own directions). `bars` says into how many lights each window is cut each way, `post`
+        what share of its width the post on either side takes, `glass` from what share of its height the lights are coloured."""
+        self.shafts.append((*X(corner), *X.d(across), *X.d(up), *to, k, color, row, *bars, post, glass))
+
+    def wet(self, X, corner, across, up, k=1.0):
+        """A window with the rain on it: drops that sit, gather and run, over glass fogged by `k`. Outside it is dark, and
+        the room's `view` sheet is what the drops show upside down."""
+        self.wets.append((*X(corner), *X.d(across), *X.d(up), k))
+
+    def rain(self, x0, x1, y0, y1, z0, z1, k=1.0):
+        """Rain falling in a box of air, `k` times a steady shower."""
+        self.rains.append((x0, x1, y0, y1, z0, z1, k))
 
     def halo(self, X, p, size, color='#ffb866', lively=0.0):
         """`lively` is how much a small flame's light trembles."""

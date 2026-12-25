@@ -4,14 +4,16 @@
 // pieces, and the fire's own share kept apart so that it can flicker. Polish, brass and marble mirror the room.
 //
 //   rooms/<id>.room.json         the shapes, by material, packed and base64 (see write() in lit_build.py)
-//   rooms/<id>-light.webp        the light map, <id>-fire.webp the fire's share of it
+//   rooms/<id>-light.webp        the light map, <id>-fire.webp the fire's share of it, where anything burns
 //   rooms/<id>-floor.webp        the same two for the floor (<id>-floor-fire.webp)
-//   rooms/<id>-rug.webp          the rug, one flat colour a knot (surfaces.ts)
+//   rooms/<id>-rug.webp          the rug, one flat colour a knot (surfaces.ts), where there is one
+//   rooms/<id>-plan.webp         a mosaic floor, one flat colour a tile, where there is one
 //   rooms/<id>-art.webp ...      paintings, book spines, and what is outside the windows; where the walls themselves are
 //                                painted or inlaid, <id>-art-a.webp says how much of each place is (black: bare wall)
 //   rooms/<id>.set.json          its chair, its side table and what stands on that, perhaps its lamp (furniture.ts)
 
 import * as THREE from 'three';
+import { airsOf, type Airs } from './airs';
 import { DRAWN } from './drawOrder';
 import { Piece, type PieceFile } from './furniture';
 import { bytes, octets, shorts, triangles } from './packed';
@@ -43,7 +45,7 @@ interface Group {
   index: number;
 }
 
-interface RoomFile {
+interface RoomFile extends Airs {
   id: string;
   scale: number;
   /** What full brightness stands for in the light maps: the lamps', the fire's and the floor's. */
@@ -54,13 +56,19 @@ interface RoomFile {
   floorHalf: number;
   /** Radius, floor and ceiling of the space its polish mirrors, where they are not the usual. */
   shell?: [radius: number, floor: number, ceiling: number];
-  /** `lively`: how much the glow trembles, 0 for a lamp behind glass, about 1 for a bare flame. */
-  glows: [x: number, y: number, z: number, size: number, color: string, lively?: number][];
-  flames: [x: number, y: number, z: number, height: number][];
-  /** What moves: it swings `amp` radians each way about a line through `at`, or turns round it, one beat in `beat` seconds. */
-  moves?: { kind: 'swing' | 'spin' | 'far'; at?: [number, number, number]; axis?: [number, number, number]; amp?: number; beat?: number }[];
-  /** Jets of water: where, how high they rise, how far down they fall and how far out. */
-  waters?: [x: number, y: number, z: number, rise: number, fall: number, out: number][];
+  /** How far from the middle its polish still mirrors what is there, where that is more than the usual. */
+  reach?: number;
+  /** It has no rug on its floor. */
+  bare?: boolean;
+  /** Nothing in it burns, so there is no picture of a fire's light. */
+  cold?: boolean;
+  /** Half the width of <id>-plan.webp on the floor: a mosaic, one dot of the picture a tile. */
+  plan?: number;
+  /**
+   * What moves: it swings `amp` radians each way about a line through `at`, or turns round it, one beat in `beat` seconds; or
+   * it passes, `along` its way in `go` seconds, and is out of sight for the rest of the beat.
+   */
+  moves?: { kind: 'swing' | 'spin' | 'pass' | 'far'; at?: [number, number, number]; axis?: [number, number, number]; amp?: number; beat?: number; along?: [number, number, number]; go?: number }[];
   /** The picture beyond the windows, for water to mirror: its distance, how far it runs to each side (radians), its foot and its top. */
   sky?: [radius: number, wide: number, foot: number, top: number];
   groups: Group[];
@@ -72,7 +80,7 @@ export type RoomSet = Record<'chair' | 'side' | 'ware', Piece> & { lamp?: Piece 
 export interface LitRoom {
   id: string;
   group: THREE.Group;
-  floor: { light: THREE.Texture; fire: THREE.Texture; half: number; top: number; fireTop: number; fireColor: THREE.Color };
+  floor: { light: THREE.Texture; fire: THREE.Texture; half: number; top: number; fireTop: number; fireColor: THREE.Color; plan?: { map: THREE.Texture; half: number } };
   /** The fire's present strength, about 1. */
   fire: { value: number };
   /** The room's radius, floor and ceiling, and the point its reflections were drawn from. */
@@ -81,7 +89,7 @@ export interface LitRoom {
   /** Where its lamps are: x, y, z. */
   lamps: number[][];
   scans: Map<string, Scan>;
-  rug: THREE.Texture;
+  rug: THREE.Texture | null;
   /** Its own chair, side table, what stands on the side tables and, where it has one, the lamp over the table. */
   set?: RoomSet;
   /** The room as polished things in it see it, drawn from `eye`. Also gives the room its own reflections. */
@@ -322,113 +330,6 @@ void main() {
   gl_FragColor.rgb += (grain(gl_FragCoord.xy) - 0.5) / 255.0;
 }`;
 
-/** Soft light round every lamp, all in one draw: the bloom a lens would give it. */
-const HALO_VERT = /* glsl */ `
-attribute vec4 at;
-attribute vec3 tone;
-attribute float lively;
-uniform float uTime;
-varying vec2 vAt;
-varying vec3 vTone;
-void main() {
-  vAt = position.xy;
-  // A bare flame breathes, each in its own time.
-  float t = uTime + dot(at.xyz, vec3(3.7, 1.9, 5.3));
-  vTone = tone * (1.0 + lively * (0.13 * sin(t * 5.1) * sin(t * 2.7 + 1.0) + 0.09 * sin(t * 11.3) * sin(t * 3.9)));
-  vec4 p = viewMatrix * vec4(at.xyz, 1.0);
-  p.xy += position.xy * at.w * 0.5;
-  // Far enough toward the player to clear the lampshade it surrounds.
-  p.z += at.w * 0.45;
-  gl_Position = projectionMatrix * p;
-}`;
-const HALO_FRAG = /* glsl */ `
-varying vec2 vAt;
-varying vec3 vTone;
-uniform float uLevel;
-void main() {
-  float d = 1.0 - min(length(vAt), 1.0);
-  gl_FragColor = vec4(vTone * (d * d * d * 0.55 + d * d * 0.1) * uLevel, 1.0);
-  #include <colorspace_fragment>
-}`;
-
-/** The fire: sheets of flame that climb, fold over each other and tear off at the top. */
-const FLAME_VERT = /* glsl */ `
-attribute vec4 at;
-varying vec2 vAt;
-varying float vSeed;
-void main() {
-  vAt = position.xy;
-  vSeed = fract(at.x * 3.7 + at.z * 1.9 + at.w * 5.3) * 40.0;
-  vec3 c = at.xyz;
-  vec3 look = cameraPosition - c;
-  vec2 f = normalize(look.xz + vec2(1e-4));
-  vec3 p = c + vec3(f.y, 0.0, -f.x) * position.x * at.w * 0.7 + vec3(0.0, (position.y * 0.5 + 0.5) * at.w * 1.5, 0.0);
-  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
-}`;
-const FLAME_FRAG = /* glsl */ `
-varying vec2 vAt;
-varying float vSeed;
-uniform float uTime;
-uniform float uLevel;
-float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-float fbm(vec2 p) {
-  float v = 0.0, a = 0.5;
-  for (int i = 0; i < 4; i++) { v += a * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3; a *= 0.5; }
-  return v;
-}
-void main() {
-  float y = vAt.y * 0.5 + 0.5;
-  float t = uTime * 1.25;
-  vec2 p = vec2(vAt.x * 1.7 + vSeed, y * 1.9);
-  // The air folds the flame: slow and wide low down, quick and fine toward the tips.
-  vec2 fold = vec2(fbm(p * 1.6 - vec2(0.0, t * 1.5)), fbm(p * 1.6 + vec2(5.2, -t * 1.7))) - 0.47;
-  float x = vAt.x + fold.x * (0.35 + 1.15 * y);
-  float n = fbm(vec2(x * 2.6 + vSeed, y * 1.7 - t * 2.1) + fold * 1.4);
-  // Tongues rise to different heights across the hearth.
-  float reach = 0.5 + 0.5 * noise(vec2(x * 2.3 + vSeed * 1.7, t * 0.9));
-  float side = 1.0 - smoothstep(0.18, 0.92, abs(x) + 0.16 * y);
-  float v = side * (1.12 - y / (0.34 + 0.62 * reach)) + (n - 0.5) * (0.75 + 1.1 * y);
-  v *= smoothstep(0.0, 0.1, y) * smoothstep(0.98, 0.62, y) * smoothstep(1.0, 0.8, abs(vAt.x));
-  float a = clamp(v, 0.0, 1.0);
-  // Embers' red at the thin edges, through orange, to the pale yellow heart low down.
-  vec3 c = vec3(0.95, 0.17, 0.014) * smoothstep(0.02, 0.5, a) + vec3(0.6, 0.32, 0.06) * smoothstep(0.22, 0.75, a) + vec3(0.42, 0.42, 0.24) * smoothstep(0.55, 1.0, a) * (1.0 - 0.6 * y);
-  gl_FragColor = vec4(c * uLevel, 1.0);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`;
-
-/** Falling water: drops thrown from the nozzle that rise, turn over and fall, each round its own side of the bowl. */
-const WATER_VERT = /* glsl */ `
-attribute vec4 at;
-attribute vec4 way;
-uniform float uTime;
-uniform float uPixels;
-varying float vLit;
-void main() {
-  // way: which way it goes, how far out for its size, when it sets off. position: how high it rises, how far it falls, how far out.
-  float peak = sqrt(position.x) / (sqrt(position.x) + sqrt(position.x + position.y));
-  float s = fract(way.w + uTime * 0.62);
-  float y = position.x * (1.0 - (s - peak) * (s - peak) / (peak * peak));
-  float r = position.z * way.z * s;
-  vec4 p = viewMatrix * vec4(at.xyz + vec3(cos(way.x) * r, y, sin(way.x) * r), 1.0);
-  gl_Position = projectionMatrix * p;
-  gl_PointSize = clamp(uPixels * at.w * (0.6 + 0.8 * way.y) / -p.z, 1.0, 9.0);
-  vLit = (0.35 + 0.65 * way.y) * smoothstep(0.0, 0.05, s) * smoothstep(1.0, 0.86, s);
-}`;
-const WATER_FRAG = /* glsl */ `
-varying float vLit;
-uniform float uLevel;
-void main() {
-  vec2 d = gl_PointCoord * 2.0 - 1.0;
-  float a = max(0.0, 1.0 - dot(d, d));
-  gl_FragColor = vec4(vec3(0.86, 0.82, 0.95) * (a * a * vLit * 0.42 * uLevel), 1.0);
-}`;
-
 function geometry(g: Group, buf: Uint8Array) {
   const geo = new THREE.BufferGeometry();
   const place = new THREE.InterleavedBuffer(shorts(buf, g.pos, g.n, 4), 4);
@@ -442,43 +343,6 @@ function geometry(g: Group, buf: Uint8Array) {
   geo.setIndex(new THREE.BufferAttribute(triangles(buf, g.index, g.tris, g.n), 1));
   // The whole room surrounds the player: never culled, so it needs no bounds.
   return geo;
-}
-
-/** Every jet's drops, in one draw. */
-function drops(waters: NonNullable<RoomFile['waters']>, each: number, material: THREE.ShaderMaterial) {
-  const place: number[] = [], way: number[] = [], jet: number[] = [];
-  let seed = 7;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (const [x, y, z, rise, fall, out] of waters)
-    for (let i = 0; i < each; i++) {
-      place.push(x, y, z, 0.05);
-      way.push(rnd() * Math.PI * 2, rnd(), 0.35 + 0.65 * Math.sqrt(rnd()), rnd());
-      jet.push(rise, fall, out);
-    }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(jet, 3));
-  g.setAttribute('at', new THREE.Float32BufferAttribute(place, 4));
-  g.setAttribute('way', new THREE.Float32BufferAttribute(way, 4));
-  const p = new THREE.Points(g, material);
-  p.frustumCulled = false;
-  p.onBeforeRender = (renderer, _scene, camera) => {
-    material.uniforms.uPixels.value = renderer.domElement.height * (camera as THREE.PerspectiveCamera).projectionMatrix.elements[5] * 0.5;
-  };
-  return p;
-}
-
-/** Four-cornered cards that face the player, one for each of `at` (x, y, z, size). */
-function cards(at: number[][], tones: string[] | null, material: THREE.ShaderMaterial, lively?: number[]) {
-  const g = new THREE.InstancedBufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
-  g.setIndex([0, 1, 2, 0, 2, 3]);
-  g.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(at.flat()), 4));
-  if (tones) g.setAttribute('tone', new THREE.InstancedBufferAttribute(new Float32Array(tones.flatMap((t) => new THREE.Color(t).toArray())), 3));
-  if (lively) g.setAttribute('lively', new THREE.InstancedBufferAttribute(new Float32Array(lively), 1));
-  g.instanceCount = at.length;
-  const m = new THREE.Mesh(g, material);
-  m.frustumCulled = false;
-  return m;
 }
 
 const grey = (d: ImageData) => {
@@ -497,7 +361,7 @@ function fireTexture(d: ImageData) {
 }
 
 /** How deep each scan's relief is; and book spines a little lighter than the lamps leave them, so they can be told apart from across the room. */
-const DETAIL: Partial<Record<Slot, { bump?: number; gain?: number }>> = { walnut: { bump: 0.7 }, marble: { bump: 0.15 }, silk: { bump: 0.35 }, books: { gain: 1.6 }, pale: { bump: 0.15 }, plaster: { bump: 0.8 } };
+const DETAIL: Partial<Record<Slot, { bump?: number; gain?: number }>> = { walnut: { bump: 0.7 }, marble: { bump: 0.15 }, silk: { bump: 0.35 }, books: { gain: 1.6 }, pale: { bump: 0.15 }, plaster: { bump: 0.8 }, timber: { bump: 0.7 }, glaze: { bump: 0.8 } };
 
 /** How many flames a mirror or a pool gives back. */
 const SPARKS = 8;
@@ -532,6 +396,7 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
     return dataTexture(new Uint8Array(d.data.buffer), d.width, d.height, THREE.RGBAFormat, { srgb: true, repeat, anisotropy: Math.min(8, anisotropy) });
   };
   const fires = async (name: string, w: number) => {
+    if (spec.cold) return dataTexture(new Uint8Array(1), 1, 1, THREE.RedFormat, {});
     const d = await pixels(asset('rooms', `${id}-${name}.webp`), w);
     return dataTexture(fireTexture(d), d.width, d.height, THREE.RedFormat, {});
   };
@@ -550,12 +415,13 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
     return dataTexture(new Uint8Array(d.data.buffer), d.width, d.height, THREE.RGBAFormat, { srgb: true, anisotropy: Math.min(8, anisotropy) });
   };
   const names = [...slots].filter((s): s is ScanId => s in SCANS);
-  const [light, fireMap, floorLight, floorFire, rug, art, books, view, ...scans] = await Promise.all([
+  const [light, fireMap, floorLight, floorFire, rug, plan, art, books, view, ...scans] = await Promise.all([
     sheet('light', 2048 * k),
     fires('fire', 1024 * k),
     sheet('floor', 1024 * k),
     fires('floor-fire', 512 * k),
-    sheet('rug', 1024),
+    spec.bare ? null : sheet('rug', 1024),
+    spec.plan ? sheet('plan', 512) : null,
     slots.has('art') || slots.has('paint') ? drawings() : null,
     slots.has('books') ? sheet('books', 2048 * k) : null,
     slots.has('view') ? sheet('outside', spec.sky ? 2048 : 2048 * k) : null,
@@ -582,7 +448,7 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
   const group = new THREE.Group();
   const buf = bytes(spec.data);
   const materials: THREE.ShaderMaterial[] = [];
-  const moving: { mesh: THREE.Mesh; at: THREE.Vector3; axis: THREE.Vector3; amp: number; beat: number; spin: boolean }[] = [];
+  const moving: { mesh: THREE.Mesh; at: THREE.Vector3; axis: THREE.Vector3; amp: number; beat: number; spin: boolean; go: number }[] = [];
   for (const g of spec.groups) {
     const s = scan.get(g.slot);
     const picture = s?.color ?? pictures[g.slot] ?? null;
@@ -640,7 +506,7 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
     // The view and the lamps go last: most of them stand behind something. Paint comes before every glow and mist, and what
     // is cut out of a picture (a spray of flowers, a tree) after the paint on the walls behind it.
     mesh.renderOrder = g.slot === 'paint' ? (g.lit === 'map' ? -9 : -8) : g.lit === 'none' ? DRAWN.view : g.lit === 'map' ? DRAWN.walls : DRAWN.walls + 1;
-    if (moves) moving.push({ mesh, at: new THREE.Vector3(...(moves.at ?? [0, 0, 0])), axis: new THREE.Vector3(...(moves.axis ?? [0, 1, 0])), amp: moves.amp ?? 0, beat: moves.beat ?? 6, spin: moves.kind === 'spin' });
+    if (moves) moving.push({ mesh, at: new THREE.Vector3(...(moves.at ?? [0, 0, 0])), axis: new THREE.Vector3(...(moves.along ?? moves.axis ?? [0, 1, 0])), amp: moves.amp ?? 0, beat: moves.beat ?? 6, spin: moves.kind === 'spin', go: moves.kind === 'pass' ? moves.go ?? 10 : 0 });
     group.add(mesh);
   }
   const still = moving.map((m) => m.mesh.matrix.clone());
@@ -648,20 +514,18 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
   /** Puts everything that moves where it is at `now`; at rest it hangs as it was lit. */
   const sway = (now: number) =>
     moving.forEach((m, i) => {
+      if (m.go) {
+        // It sets out now and then, and waits out of sight.
+        const s = Math.min(1, ((now % m.beat) + m.beat) % m.beat / m.go);
+        m.mesh.matrix.makeTranslation(m.axis.x * s, m.axis.y * s, m.axis.z * s).multiply(still[i]);
+        m.mesh.matrixWorldNeedsUpdate = true;
+        return;
+      }
       turn.makeRotationAxis(m.axis, m.spin ? (now / m.beat) * Math.PI * 2 : m.amp * Math.sin((now / m.beat) * Math.PI * 2));
       m.mesh.matrix.makeTranslation(m.at).multiply(turn).multiply(away.makeTranslation(-m.at.x, -m.at.y, -m.at.z)).multiply(still[i]);
       m.mesh.matrixWorldNeedsUpdate = true;
     });
-  const add = (vertexShader: string, fragmentShader: string) =>
-    new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { uTime: shared.uTime, uLevel: shared.uLevel }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  const airs: (THREE.Mesh | THREE.Points)[] = [];
-  if (spec.glows.length) airs.push(cards(spec.glows.map((g) => g.slice(0, 4) as number[]), spec.glows.map((g) => g[4]), add(HALO_VERT, HALO_FRAG), spec.glows.map((g) => g[5] ?? 0)));
-  if (spec.flames.length) airs.push(cards(spec.flames, null, add(FLAME_VERT, FLAME_FRAG)));
-  if (spec.waters?.length && q.props) {
-    const m = add(WATER_VERT, WATER_FRAG);
-    m.uniforms = { ...m.uniforms, uPixels: { value: 500 } };
-    airs.push(drops(spec.waters, q.tier === 'high' ? 420 : 260, m));
-  }
+  const airs = airsOf(spec, q, shared);
   for (const a of airs) {
     a.renderOrder = -7;
     group.add(a);
@@ -678,7 +542,7 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
     id,
     group,
     set: own,
-    floor: { light: floorLight, fire: floorFire, half: spec.floorHalf, top: spec.floor, fireTop: spec.fire, fireColor: shared.uFireColor.value },
+    floor: { light: floorLight, fire: floorFire, half: spec.floorHalf, top: spec.floor, fireTop: spec.fire, fireColor: shared.uFireColor.value, ...(plan ? { plan: { map: plan, half: spec.plan! } } : {}) },
     fire: shared.uFire,
     level: shared.uLevel,
     lamps: spec.glows.map((g) => g.slice(0, 3) as number[]),
@@ -688,7 +552,7 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
     rug,
     reflect(renderer, extras, eye) {
       const cube = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
-      const cam = new THREE.CubeCamera(0.2, 60, cube);
+      const cam = new THREE.CubeCamera(0.2, spec.reach ?? 60, cube);
       cam.position.copy(eye);
       const scene = new THREE.Scene();
       const parent = group.parent;
@@ -729,7 +593,7 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
       for (const o of group.children) (o as THREE.Mesh).geometry.dispose();
       for (const m of materials) m.dispose();
       for (const a of airs) (a.material as THREE.Material).dispose();
-      for (const t of [light, fireMap, floorLight, floorFire, rug, art, books, view]) t?.dispose();
+      for (const t of [light, fireMap, floorLight, floorFire, rug, plan, art, books, view]) t?.dispose();
       for (const n of names) releaseScan(n, half);
       mirror?.dispose();
     },

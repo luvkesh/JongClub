@@ -1,8 +1,8 @@
 // The floor and the rug of a lit room, composed in the shader. They fill much of the view in play, more than any one
 // picture could cover sharply, so neither is one. Every plank of a wooden floor is cut from the walnut scan with its
-// own grain, tone and polish, every slab of a palace's from the marble; the rug is a plan of its knots, one colour
-// each, that stays a crisp weave however close the camera comes. Both take the room's light (litRoom.ts) under the
-// table's own lamp.
+// own grain, tone and polish, every slab of a palace's from the marble; a mosaic is laid to a plan of its tiles and the
+// rug to a plan of its knots, one colour each, which stay crisp however close the camera comes. All take the room's
+// light (litRoom.ts) under the table's own lamp.
 
 import * as THREE from 'three';
 import type { LitRoom } from './litRoom';
@@ -200,14 +200,62 @@ void main() {`,
   m.needsUpdate = true;
 }
 
-/** Each lit room's own floor. */
-export function layFloor(m: THREE.MeshStandardMaterial, room: LitRoom) {
-  if (room.id === 'jaipur') inlaid(m, room.scans.get('pale')!, room, [18, 21.567]);
-  else parquet(m, room.scans.get('walnut')!, room);
+/**
+ * Small porcelain tiles laid to a plan: `map` holds one colour for every tile, `half` is its half width in the world.
+ * No two tiles are quite the same white, sit quite level or are worn alike; the joints between them are cement.
+ */
+export function mosaic(m: THREE.MeshStandardMaterial, map: THREE.Texture, half: number, room: LitRoom) {
+  const n = (map.image as { width: number }).width;
+  m.onBeforeCompile = (shader) => {
+    shared(shader, room);
+    Object.assign(shader.uniforms, { uPlan: { value: map } });
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'uniform sampler2D uPlan;\nfloat tileRough;\nvec3 tileN;\nvoid main() {')
+      .replace(
+        '#include <map_fragment>',
+        /* glsl */ `{
+  vec2 k = (vAt.xz * ${(0.5 / half).toFixed(6)} + 0.5) * ${n.toFixed(1)};
+  vec2 kx = dFdx(k), ky = dFdy(k), w = max(abs(kx) + abs(ky), vec2(1e-4));
+  // Flat colour inside a tile, blended only over the width of a pixel at its edge.
+  vec2 seam = floor(k + 0.5);
+  vec2 at = seam + clamp((k - seam) / w, -0.5, 0.5);
+  vec3 c = textureGrad(uPlan, at / ${n.toFixed(1)}, kx / ${n.toFixed(1)}, ky / ${n.toFixed(1)}).rgb;
+  vec2 id = floor(k), f = fract(k) - 0.5, e = 0.5 - abs(f);
+  float near = 1.0 - smoothstep(0.3, 0.9, max(w.x, w.y));
+  // The joints, each its share of a pixel once it is thinner than one.
+  const float HW = 0.052;
+  vec2 j = clamp((HW - e) / w + 0.5, 0.0, 1.0) * min(vec2(1.0), 2.0 * HW / w + 0.04);
+  float joint = 1.0 - (1.0 - j.x) * (1.0 - j.y);
+  float h = hash1(id);
+  // Where feet go the glaze is duller; one box of tiles came a shade warmer than the next.
+  vec2 g = k / 17.0, gi = floor(g), gf = fract(g);
+  gf = gf * gf * (3.0 - 2.0 * gf);
+  float worn = mix(mix(hash1(gi), hash1(gi + vec2(1.0, 0.0)), gf.x), mix(hash1(gi + vec2(0.0, 1.0)), hash1(gi + vec2(1.0, 1.0)), gf.x), gf.y);
+  c *= 1.0 + (h - 0.5) * 0.17 * near;
+  c *= mix(vec3(1.03, 1.0, 0.95), vec3(0.96, 1.0, 1.02), worn) * (0.95 + 0.07 * worn);
+  c = mix(c, vec3(0.20, 0.185, 0.16), joint * 0.82);
+  diffuseColor.rgb *= c;
+  tileRough = mix(0.30 + 0.16 * worn + 0.12 * hash1(id + 13.0) * near, 0.9, joint);
+  vec2 tip = (hash2(id + 29.0) - 0.5) * 0.026 * near + f * f * f * 0.5 * near;
+  tileN = normalize(vec3(tip.x, 1.0, tip.y));
+}`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = tileRough * roughness;')
+      .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(tileN, 0.0)).xyz);');
+  };
+  m.customProgramCacheKey = () => `mosaic-${n}-${half}`;
+  m.needsUpdate = true;
 }
 
-/** The floor's colour from afar, which is all that anything polished mirrors of it. */
-export const floorTone = (room: LitRoom) => (room.id === 'jaipur' ? '#cdb8a2' : SCANS.walnut.mean);
+/** Each lit room's own floor, and its colour from afar, which is all that anything polished mirrors of it. */
+const FLOORS: Record<string, { lay: (m: THREE.MeshStandardMaterial, room: LitRoom) => void; tone: string }> = {
+  'private-club': { lay: (m, room) => parquet(m, room.scans.get('walnut')!, room), tone: SCANS.walnut.mean },
+  jaipur: { lay: (m, room) => inlaid(m, room.scans.get('pale')!, room, [18, 21.567]), tone: '#cdb8a2' },
+  'hk-teahouse': { lay: (m, room) => mosaic(m, room.floor.plan!.map, room.floor.plan!.half, room), tone: '#a89f88' },
+};
+const floorOf = (room: LitRoom) => FLOORS[room.id] ?? FLOORS['private-club'];
+export const layFloor = (m: THREE.MeshStandardMaterial, room: LitRoom) => floorOf(room).lay(m, room);
+export const floorTone = (room: LitRoom) => floorOf(room).tone;
 
 /** Wool and silk: `plan` holds one colour for every knot of the rug, `half` its half width in the world. */
 export function knotted(m: THREE.MeshStandardMaterial, plan: THREE.Texture, room: LitRoom, half: number) {

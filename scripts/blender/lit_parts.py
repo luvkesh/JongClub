@@ -88,6 +88,19 @@ def niche(R, X, out, z, deep, m, back, edge=0.05, B=None):
     return B.face(back, X, out, z - deep)
 
 
+def pictures(places):
+    """How a room sets down the pictures of its sheet, which lie at `places`: pic(B, V, name, x0, x1, y0, y1, z) puts one on a
+    flat piece of its own; `at` takes a share of it. `back`: on the far side too."""
+    def pic(B, V, name, x0, x1, y0, y1, z=0.0, rough=0.6, back=False, tint='#ffffff', dens=1.0, slot='art', at=(0, 0, 1, 1), nrm=(0, 0, 1), emit=0.0):
+        u0, v0, u1, v1 = places[name]
+        u0, v0, u1, v1 = u0 + (u1 - u0) * at[0], v0 + (v1 - v0) * at[1], u0 + (u1 - u0) * at[2], v0 + (v1 - v0) * at[3]
+        m = M(slot, tint, rough, dens=dens, emit=emit)
+        B.poly(m, V, [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], nrm, [(u0, v0), (u1, v0), (u1, v1), (u0, v1)])
+        if back:
+            B.poly(m, V, [(x0, y0, z - 0.01), (x1, y0, z - 0.01), (x1, y1, z - 0.01), (x0, y1, z - 0.01)], (0, 0, -1), [(u1, v0), (u0, v0), (u0, v1), (u1, v1)])
+    return pic
+
+
 # ------------------------------------------------------------ pierced screens
 
 def star_cross(x0, x1, y0, y1, s):
