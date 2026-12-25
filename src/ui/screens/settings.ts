@@ -18,6 +18,7 @@ import { installField } from '../../pwa/installField';
 import { tr } from '../../i18n';
 import { icon } from '../icons';
 import { languageField } from '../../i18n/languageField';
+import { lookField } from '../lookField';
 import type { App } from '../app';
 
 const SETTINGS_KEY = 'jongclub.settings.v1';
@@ -128,11 +129,12 @@ export function showSettings(app: App) {
       id: 'general',
       icon: 'sliders',
       name: tr('General'),
-      note: tr('Language and animations'),
+      note: tr('Language, look and animations'),
       body: () => [
         sub(
           '',
           tip(languageField(() => !!app.match || !!app.replay), tr('Changes every menu, button and message. Lessons and Mei’s voice stay in English. The club reloads to switch; at a table, the change waits until you leave.')),
+          tip(lookField(), tr('Light or dark menus and panels. Match my device follows your phone or computer, which often turns dark at night.')),
           tip(
             seg('anim', tr('Animations'), [['minimal', tr('Minimal')], ['classic', tr('Classic')], ['cinematic', tr('Cinematic')]], s.speed, (v) => ((s.speed = v), (app.table.speed = v)), {
               minimal: tr('Fastest. Tiles snap into place, players barely pause, and the shuffle machine, rolling dice, win sparkle and camera moves are left out.'),

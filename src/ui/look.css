@@ -1,0 +1,36 @@
+/* The look picker (lookField.ts): option cards from design/ui.css, each with a small picture of
+   its theme. Every picture is an island (data-theme), so it shows the real tokens of that theme. */
+
+.look-field { gap: 10px; }
+.look-label { font: inherit; }
+.look-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); container-type: inline-size; }
+.look-choice { padding: 10px 10px 12px; gap: 8px; }
+.look-choice::after { top: 16px; inset-inline-end: 16px; }
+.look-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.look-name .choice-ico { width: 30px; height: 30px; }
+.look-name .choice-ico .ico { width: 16px; height: 16px; }
+.look-name .choice-t { font-size: 15px; min-width: 0; }
+
+.look-art { display: flex; height: 70px; margin: 0; }
+.look-pane { position: relative; flex: 1; min-width: 0; overflow: hidden; background: var(--bg); }
+.look-pane > i { position: absolute; display: block; }
+.la-bar { left: 0; right: 0; top: 0; height: 10px; background: var(--panel-solid); border-bottom: 1px solid var(--line); }
+.la-title { top: 18px; left: 9px; width: 46%; height: 5px; border-radius: 3px; background: var(--fg); opacity: 0.85; }
+.la-rule { top: 28px; left: 9px; width: 30%; height: 1px; background: var(--gold); }
+.la-card {
+  bottom: 8px; left: 9px; width: calc(50% - 13px); height: 26px; border-radius: 4px;
+  background: var(--surface-solid); border: 1px solid var(--line); box-shadow: 0 3px 8px var(--shade-30);
+}
+.la-card-2 { left: auto; right: 9px; }
+.la-card::before { content: ''; position: absolute; left: 6px; top: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--gold-hi); }
+.la-btn { position: absolute; right: 5px; bottom: 5px; width: 22px; height: 7px; border-radius: var(--r-pill); background: var(--metal-face); }
+/* Match my device: the two themes side by side, split on a slant. */
+.look-auto .look-pane[data-theme='dark'] { clip-path: polygon(0 0, 62% 0, 38% 100%, 0 100%); flex: none; width: 100%; }
+.look-auto .look-pane[data-theme='light'] { position: absolute; inset: 0; clip-path: polygon(62% 0, 100% 0, 100% 100%, 38% 100%); }
+.look-auto { position: relative; }
+
+/* Narrow: the cards keep their pictures and names; the line under them goes. */
+@container (max-width: 430px) {
+  .look-choice .choice-d { display: none; }
+  .look-name .choice-ico { display: none; }
+}

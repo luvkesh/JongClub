@@ -10,21 +10,68 @@ const read = (u: URL): string => readFileSync(u, 'utf8');
 const tokens = read(at('design/tokens.css'));
 const ICONS: string[] = readdirSync(at('design/icons')).filter((f: string) => f.endsWith('.svg'));
 
+/** The token file's four blocks (palette, dark roles, light roles, worked-out shades), by selector. */
+function blocks(): Record<string, string> {
+  const out: Record<string, string> = {};
+  const css = tokens.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) out[m[1].trim().replace(/\s+/g, ' ')] = m[2];
+  return out;
+}
+const PALETTE = ':root';
+const DARK = ":root, [data-theme='dark']";
+const LIGHT = "[data-theme='light']";
+const SHADES = ':root, [data-theme]';
+const names = (block: string) => [...block.matchAll(/^\s*(--[a-z0-9-]+)\s*:/gm)].map((m) => m[1]);
+
 describe('design tokens', () => {
-  test('every channel token matches its colour', () => {
-    const hex = Object.fromEntries([...tokens.matchAll(/^\s*--([a-z0-9-]+):\s*#([0-9a-f]{6})\s*;/gim)].map((m) => [m[1], m[2]]));
-    const channels = [...tokens.matchAll(/^\s*--([a-z0-9-]+)-rgb:\s*(\d+) (\d+) (\d+)\s*;/gm)];
-    expect(channels.length).toBeGreaterThan(10);
-    for (const [, name, r, g, b] of channels) {
-      const h = hex[name];
-      expect(h, `--${name}`).toBeTruthy();
-      expect([r, g, b].map(Number), `--${name}-rgb`).toEqual([0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)));
+  const b = blocks();
+
+  test('the file has the palette, both themes and the worked-out shades, and nothing else', () => {
+    expect(Object.keys(b).sort()).toEqual([PALETTE, SHADES, DARK, LIGHT].sort());
+  });
+
+  test('each token is defined once in its block', () => {
+    for (const [sel, body] of Object.entries(b)) {
+      const n = names(body);
+      expect(n.filter((x, i) => n.indexOf(x) !== i), sel).toEqual([]);
     }
   });
 
-  test('each token is defined once', () => {
-    const names = [...tokens.matchAll(/^\s*(--[a-z0-9-]+):/gm)].map((m) => m[1]);
-    expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
+  test('the dark and light themes give every role a value, and only roles', () => {
+    const dark = names(b[DARK]).sort();
+    const light = names(b[LIGHT]).sort();
+    expect(dark.length).toBeGreaterThan(60);
+    expect(light).toEqual(dark);
+    // A fixed material (palette) is never also a role, or a theme could quietly repaint it.
+    const palette = new Set(names(b[PALETTE]));
+    expect(dark.filter((n) => palette.has(n))).toEqual([]);
+    expect(names(b[SHADES]).filter((n) => palette.has(n) || dark.includes(n))).toEqual([]);
+  });
+
+  test('every channel token matches its colour, in each theme', () => {
+    const hexes = (body: string) => Object.fromEntries([...body.matchAll(/^\s*--([a-z0-9-]+):\s*#([0-9a-f]{6})\s*;/gim)].map((m) => [m[1], m[2]]));
+    const palette = hexes(b[PALETTE]);
+    let count = 0;
+    for (const sel of [PALETTE, DARK, LIGHT]) {
+      const hex = { ...palette, ...hexes(b[sel]) };
+      for (const [, name, r, g, bl] of b[sel].matchAll(/^\s*--([a-z0-9-]+)-rgb:\s*(\d+) (\d+) (\d+)\s*;/gm)) {
+        const h = hex[name];
+        if (!h) continue; // a channel with no hex twin (a shadow or glow tint)
+        count++;
+        expect([r, g, bl].map(Number), `${sel} --${name}-rgb`).toEqual([0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)));
+      }
+    }
+    expect(count).toBeGreaterThan(30);
+  });
+
+  test('the browser bar colours in theme.ts and index.html are each theme’s page colour', () => {
+    const bg = (sel: string) => /--bg:\s*(#[0-9a-f]{6})/i.exec(b[sel])?.[1];
+    const themeTs = read(at('src/ui/theme.ts'));
+    const page = read(at('index.html'));
+    for (const [t, sel] of [['dark', DARK], ['light', LIGHT]] as const) {
+      expect(themeTs, t).toContain(`${t}: '${bg(sel)}'`);
+      expect(page.toLowerCase(), t).toContain(String(bg(sel)).toLowerCase());
+    }
   });
 });
 

@@ -108,7 +108,8 @@ export function profileScreen(ctx: AppCtx) {
   const where = locationPicker(ctx);
   const hero = h(
     'header',
-    { class: 'pf-hero' },
+    // The hero is a painted room in both themes, so its words stay ivory.
+    { class: 'pf-hero', 'data-theme': 'dark' },
     h(
       'div',
       { class: 'pf-avatar' },

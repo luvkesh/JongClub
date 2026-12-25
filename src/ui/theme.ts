@@ -67,7 +67,7 @@ export function setThemePref(pref: ThemePref): Theme {
   }
   // A quick cross-fade, unless the player asked for less motion.
   const root = document.documentElement;
-  if (!matchMediaSafe('(prefers-reduced-motion: reduce)') && !root.classList.contains('reduce-motion')) {
+  if (!matchMediaSafe('(prefers-reduced-motion: reduce)') && !root.classList.contains('a11y-reduce-motion')) {
     root.classList.add('theme-fade');
     window.setTimeout(() => root.classList.remove('theme-fade'), 420);
   }

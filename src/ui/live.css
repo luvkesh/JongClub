@@ -9,7 +9,7 @@
 .live-intro { display: flex; align-items: center; gap: var(--s3); min-width: 0; flex: 1 1 260px; }
 .live-ico { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-strong); color: var(--gold-hi); }
 .live-ico .ico { width: 22px; height: 22px; }
-.live-t { margin: 0; font: 600 19px/1.25 var(--display-clear); color: var(--ivory); }
+.live-t { margin: 0; font: 600 19px/1.25 var(--display-clear); color: var(--fg); }
 .live-d { margin: 2px 0 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
 .live-bar .live-actions { margin: 0; flex: 0 1 auto; gap: var(--s2); }
 .live-bar .btn { gap: 8px; }
@@ -56,8 +56,8 @@
   position: absolute; z-index: var(--z-controls, 20); left: 50%; transform: translateX(-50%);
   top: 34%; max-width: calc(100% - 24px);
   display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 999px;
-  background: var(--surface-solid, var(--panel-solid)); border: 1px solid var(--gold); color: var(--ivory);
-  font-size: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); pointer-events: none;
+  background: var(--surface-solid, var(--panel-solid)); border: 1px solid var(--gold); color: var(--fg);
+  font-size: 14px; box-shadow: 0 8px 24px var(--shade-45); pointer-events: none;
 }
 .conn-banner[hidden] { display: none; }
 .conn-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--gold-hi); flex: none; animation: conn-pulse 1.2s ease-in-out infinite; }
