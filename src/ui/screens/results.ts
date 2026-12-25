@@ -1,5 +1,6 @@
 // The end of a game: results and rewards, sharing, and the spectator's end card.
 
+import { resultsRoad } from '../progress/road';
 import { tablePlacement } from '../../club/placement';
 import { placementCell } from '../placementUi';
 import { narrator } from '../../audio/voice';
@@ -119,6 +120,7 @@ export function showResults(app: App, summary: MatchSummary, standings: { name: 
       { class: 'res-panel' },
       h('ul', { class: 'breakdown' }, ...rewards.breakdown.map((b) => h('li', {}, h('span', {}, b.label), h('span', { class: 'num' }, `+${fmt(b.points)}`)))),
       rewards.unlocked.length ? h('div', { class: 'unlocked' }, ...rewards.unlocked.map((id) => h('span', { class: 'chip' }, h('i', { class: 'dm', 'aria-hidden': 'true' }), ACHIEVEMENTS.find((a) => a.id === id)?.name ?? id))) : null,
+      resultsRoad(app.ctx(), rewards),
       ...extra,
       tourney ?? '',
     ),

@@ -4,6 +4,7 @@
 
 import { DEFAULT_AVATAR, SKIN_TONES, type AvatarSpec } from './catalog';
 import { SEASON_FRAME_RINGS } from './seasonal';
+import { RANK_FRAME_RINGS, rankFrameStones } from './rankFrames';
 import { tr } from '../i18n';
 
 let uid = 0;
@@ -37,6 +38,7 @@ export const FRAMES: Record<string, [string, string, string]> = {
   'frame-master': ['#d9b45c', '#fff1c9', '#7a5a2c'],
   'frame-champion': ['#c8a46a', '#f1dcae', '#5a4321'],
   ...SEASON_FRAME_RINGS,
+  ...RANK_FRAME_RINGS,
 };
 
 const COLOR_KEYS = new Set(['hairColor', 'outfitColor', 'eyeColor', 'wearColor']);
@@ -556,6 +558,15 @@ function frameRing(fid: string, f: [string, string, string], id: string, R: numb
           out.push(`<ellipse cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" rx="2.5" ry="1" transform="rotate(${rot.toFixed(1)} ${x.toFixed(2)} ${y.toFixed(2)})" fill="${off > 0 ? '#3f8a62' : '#2f7a5c'}"/>`);
         }
       }
+    }
+  } else if (fid.startsWith('frame-rank-')) {
+    // A Club Road rank: stones set along the top of the ring, one more for each rank.
+    const n = rankFrameStones(fid);
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.34;
+      const x = 50 + Math.cos(a) * mid,
+        y = 50 + Math.sin(a) * mid;
+      out.push(`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="1.5" fill="#d9b45c"/>`, `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="1" fill="${f[1]}"/>`);
     }
   }
   return out.join('');

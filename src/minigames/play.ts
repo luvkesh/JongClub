@@ -2,6 +2,7 @@
 // (stats, tools, toasts) and the host the game talks to, ticks the clock, and
 // on finish shows the result sheet and pays Jong Points.
 
+import { CLUB_XP, grantXp } from '../progression/clubRoad';
 import * as THREE from 'three';
 import { Rng, randomSeed } from '../engine/rng';
 import { sound } from '../audio/sound';
@@ -561,6 +562,8 @@ export class MiniPlay {
     const pay = payout(this.def, result, this.start.level, !!this.start.daily, this.payDay());
     const p = this.app.profile;
     p.jongPoints += pay.paid;
+    // Club XP too, capped each day (progression/clubRoad.ts); a win is worth the full amount.
+    grantXp(p, 'mini', result.won ? CLUB_XP.mini : CLUB_XP.mini / 2);
     this.app.saveProfile();
     if (result.won) {
       const c = this.board.bounds(true).getCenter(new THREE.Vector3());

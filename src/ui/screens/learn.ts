@@ -1,5 +1,6 @@
 // Learn screen: the Mahjong Academy's lesson player and level list.
 
+import { CLUB_XP, grantXp } from '../../progression/clubRoad';
 import { saveProfile, unlock } from '../../progression/profile';
 import { VARIATION_SHEETS } from '../../club/variationSheets';
 import { ACADEMY_ORDER, LESSONS, OPTIONAL_LESSONS, lessonPlayer } from '../academy';
@@ -143,7 +144,7 @@ export function learnScreen(app: App) {
     labels: app.settings.labels,
     practiceLabel: cta,
     onPassed: () => {
-      if (!app.profile.lessonsDone.includes(id)) (app.profile.lessonsDone.push(id), addSeasonXp('lesson', SEASON_XP.lesson));
+      if (!app.profile.lessonsDone.includes(id)) (app.profile.lessonsDone.push(id), addSeasonXp('lesson', SEASON_XP.lesson), grantXp(app.profile, 'lesson', CLUB_XP.lesson));
       if (id === 'basics') unlock(app.profile, 'student');
       if (academyComplete(app.profile.lessonsDone)) unlock(app.profile, 'student-of-the-game');
       saveProfile(app.profile);
