@@ -9,7 +9,11 @@ const [out, discards = '10', seed = '3'] = process.argv.slice(2);
 devices.DEVICES.site = { w: 960, h: 480, dpr: 3.75, tier: 'high' };
 (async () => {
   const b = await pw.chromium.launch({ args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const { page, play, step } = await devices.playOn(b, 'site', '5311', () => localStorage.setItem('jongclub.site.hints', '1'));
+  const { page, play, step } = await devices.playOn(b, 'site', '5311', () => {
+    localStorage.setItem('jongclub.site.hints', '1');
+    // The website is dark: the game's dark theme, whatever the machine prefers.
+    localStorage.setItem('jongclub.theme.v1', 'dark');
+  });
   // The deal: another seed than the speed tests' one, for a hand still going when the picture is taken.
   await page.evaluate((seed) => { const app = window.jongclub, go = app.startMatch.bind(app); app.startMatch = (c, o) => go(c, { ...o, seed }); }, +seed);
   const n = await play(+discards);
@@ -18,6 +22,8 @@ devices.DEVICES.site = { w: 960, h: 480, dpr: 3.75, tier: 'high' };
   await step(40);
   await page.waitForTimeout(800);
   await step(20);
+  // Let passing remarks (Mei's tea) fade before the picture.
+  for (let i = 0; i < 4; i++) { await step(40); await page.waitForTimeout(400); }
   await page.screenshot({ path: out, scale: 'device' });
   console.log(`${n} discards, ${out}`);
   await b.close();
