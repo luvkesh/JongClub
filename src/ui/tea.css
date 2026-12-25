@@ -6,7 +6,7 @@
 .tea-targets { display: flex; flex-wrap: wrap; gap: 6px; }
 .tea-btn {
   min-height: 34px; padding: 6px 12px; border-radius: 999px; cursor: pointer;
-  border: 1px solid var(--line); background: transparent; color: var(--ivory);
+  border: 1px solid var(--line); background: transparent; color: var(--fg);
   font: 400 13px/1 var(--ui); transition: background-color 0.15s, border-color 0.15s;
 }
 .tea-btn:hover:not(:disabled), .tea-btn:focus-visible { background: rgb(var(--gold-rgb) / 0.12); border-color: var(--line-strong); }

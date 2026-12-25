@@ -385,7 +385,7 @@ export function boardDiagram(focus: 'seats' | 'wall' | 'centre' | 'turns') {
   const seat = (w: string, pos: string, you = false) => h('div', { class: `bd-seat bd-${pos} ${focus === 'seats' ? 'on' : ''}`, style: focus === 'turns' ? `--t:${'ESWN'.indexOf(w)}` : null }, h('b', {}, w), h('span', {}, you ? tr('You') : pos === 'top' ? tr('Across') : pos === 'left' ? tr('Left') : tr('Right')));
   const board = h(
     'div',
-    { class: `board-diagram focus-${focus}`, role: 'img', 'aria-label': tr('Four seats around the table, the wall, and the discards in the middle') },
+    { class: `board-diagram focus-${focus}`, 'data-theme': 'dark', role: 'img', 'aria-label': tr('Four seats around the table, the wall, and the discards in the middle') },
     // Seats run counter-clockwise from East: South on your right, West across, North on your left.
     seat('W', 'top'),
     seat('N', 'left'),

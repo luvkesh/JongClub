@@ -6,14 +6,14 @@
 /* ------------------------------------------------------------ countdown ring */
 .hud .timer {
   position: relative; width: 46px; height: 46px; flex: 0 0 46px; border: 0; border-radius: 50%;
-  display: grid; place-items: center; background: rgb(var(--ink-rgb) / 0.82); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  display: grid; place-items: center; background: rgb(var(--bg-rgb) / 0.82); box-shadow: 0 6px 18px var(--shade-45);
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
 }
 .hud .timer[hidden] { display: none; }
 .hud .timer svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 .hud .timer .t-track { fill: none; stroke: rgb(var(--gold-rgb) / 0.16); stroke-width: 1.5; }
 .hud .timer .t-arc { fill: none; stroke: var(--gold-hi); stroke-width: 2; stroke-linecap: round; transition: stroke 0.6s ease; }
-.hud .timer .t-num { position: relative; font: 500 15px/1 var(--ui); font-variant-numeric: tabular-nums lining-nums; color: var(--ivory); letter-spacing: 0.02em; }
+.hud .timer .t-num { position: relative; font: 500 15px/1 var(--ui); font-variant-numeric: tabular-nums lining-nums; color: var(--fg); letter-spacing: 0.02em; }
 /* The last seconds warm to a soft amber, never a flashing red. */
 .hud .timer.low .t-arc { stroke: var(--warn); }
 .hud .timer.low .t-num { color: var(--warn); }
@@ -37,19 +37,19 @@
 .wb-word {
   position: relative; display: inline-flex; align-items: flex-start; gap: 14px;
   font: italic 500 clamp(52px, 9vw, 92px)/1.05 var(--display-clear); letter-spacing: 0.01em;
-  background: linear-gradient(180deg, #fff6df 18%, #e9cd93 58%, #b48a4e); -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 6px 24px rgba(0, 0, 0, 0.9));
+  background: var(--metal-text); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 6px 24px var(--shade-90));
   clip-path: inset(0 100% 0 0);
 }
 .wb-seal {
-  -webkit-text-fill-color: #fbe9dd; color: #fbe9dd; background: #9e2f22; font: 400 22px/1 'Ma Shan Zheng', 'Noto Serif SC', 'Songti SC', serif;
+  -webkit-text-fill-color: var(--ivory); color: var(--ivory); background: var(--seal-red); font: 400 22px/1 'Ma Shan Zheng', 'Noto Serif SC', 'Songti SC', serif;
   font-style: normal; padding: 6px 5px; border-radius: 4px; writing-mode: vertical-rl; letter-spacing: 0.06em;
-  box-shadow: inset 0 0 0 2px rgba(251, 233, 221, 0.35), 0 4px 14px rgba(0, 0, 0, 0.5); margin-top: 14px; opacity: 0;
+  box-shadow: inset 0 0 0 2px rgb(var(--ivory-rgb) / 0.35), 0 4px 14px var(--shade-50); margin-top: 14px; opacity: 0;
 }
-.wb-sub { margin-top: 8px; font: italic 400 17px var(--display-clear); color: var(--ivory); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95); opacity: 0; }
-.wb-hand { margin-top: 10px; display: inline-flex; gap: 14px; align-items: baseline; padding: 6px 16px; border-radius: 999px; background: rgb(var(--ink-rgb) / 0.72); border: 1px solid var(--line); opacity: 0; }
+.wb-sub { margin-top: 8px; font: italic 400 17px var(--display-clear); color: var(--fg); text-shadow: 0 2px 12px rgb(var(--halo-rgb) / 0.95); opacity: 0; }
+.wb-hand { margin-top: 10px; display: inline-flex; gap: 14px; align-items: baseline; padding: 6px 16px; border-radius: 999px; background: rgb(var(--bg-rgb) / 0.72); border: 1px solid var(--line); opacity: 0; }
 .wb-name { font: 500 13px var(--ui); letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--gold-hi); }
-.wb-pts { font: 600 16px var(--ui); font-variant-numeric: tabular-nums lining-nums; color: var(--ivory); }
+.wb-pts { font: 600 16px var(--ui); font-variant-numeric: tabular-nums lining-nums; color: var(--fg); }
 
 .win-banner.on .wb-stroke { animation: wb-fade 0.7s 0.15s ease-out forwards; }
 .win-banner.on .wb-word { animation: wb-brush 1.1s 0.25s cubic-bezier(0.45, 0.05, 0.25, 1) forwards; }
@@ -79,19 +79,19 @@
 
 /* ------------------------------------------------------------ table helpers */
 /* Tiles in your tray that match the latest discard: a quiet jade underline. */
-.tray-tile.match { box-shadow: 0 0 0 2px rgb(var(--jade-hi-rgb) / 0.75), 0 4px 10px rgba(0, 0, 0, 0.4); border-radius: 6px; }
+.tray-tile.match { box-shadow: 0 0 0 2px rgb(var(--jade-hi-rgb) / 0.75), 0 4px 10px var(--shade-40); border-radius: 6px; }
 
 /* Waiting on: the tiles that complete your hand, with copies left. */
 .waits {
   display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 12px; border-radius: 999px;
-  background: rgb(var(--ink-rgb) / 0.8); border: 1px solid rgb(var(--jade-hi-rgb) / 0.45); pointer-events: auto;
+  background: rgb(var(--bg-rgb) / 0.8); border: 1px solid rgb(var(--jade-hi-rgb) / 0.45); pointer-events: auto;
   backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
 }
 .waits[hidden] { display: none; }
 .waits .w-label { font: 500 10.5px var(--ui); letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--jade-hi); }
 .waits .w-tile { display: inline-flex; align-items: center; gap: 3px; }
 .waits .w-tile .tile2d.mini { width: 22px; }
-.waits .w-tile b { font: 600 12px var(--ui); font-variant-numeric: tabular-nums; color: var(--ivory); }
+.waits .w-tile b { font: 600 12px var(--ui); font-variant-numeric: tabular-nums; color: var(--fg); }
 .waits .w-tile.dead { opacity: 0.45; }
 .waits .w-tile.dead b { color: var(--down); }
 
@@ -113,7 +113,7 @@
 /* Keyboard shortcut list. */
 .keys-sheet { width: min(460px, 100%); }
 .keys-table { width: 100%; border-collapse: collapse; margin: 8px 0 4px; }
-.keys-table td { padding: 8px 6px; border-top: 1px solid var(--line-soft); font-size: 14px; color: var(--ivory); }
+.keys-table td { padding: 8px 6px; border-top: 1px solid var(--line-soft); font-size: 14px; color: var(--fg); }
 .keys-table td:first-child { white-space: nowrap; width: 1%; padding-right: 16px; }
 .keys-table kbd {
   display: inline-block; min-width: 24px; padding: 3px 7px; margin-right: 4px; text-align: center;
@@ -126,8 +126,8 @@
 /* Hand status is a quiet line, not another pill. */
 .hud .hand-status {
   background: none; border: 0; padding: 0 4px; border-radius: 0;
-  font-size: 12px; letter-spacing: 0.02em; color: var(--ivory); opacity: 0.86;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.8);
+  font-size: 12px; letter-spacing: 0.02em; color: var(--fg); opacity: 0.86;
+  text-shadow: 0 1px 2px rgb(var(--halo-rgb) / 0.95), 0 0 10px rgb(var(--halo-rgb) / 0.8);
 }
 /* The latest-discard callout always fits its box. */
 .hud .last-discard { max-width: calc(100vw - 2 * var(--gutter)); box-sizing: border-box; }
@@ -149,8 +149,8 @@
 .hud-drawer .view-controls, .hud-drawer > .drawer-sec > :not(.drawer-cap) { flex-direction: row; position: static; }
 .hud-drawer .drawer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .hud-drawer .drawer-item {
-  min-height: 40px; padding: 0 10px; border-radius: var(--r); border: 1px solid var(--line); background: rgb(var(--ink-rgb) / 0.6);
-  color: var(--ivory); font: 500 13px var(--ui); text-align: left; cursor: pointer; overflow-wrap: anywhere;
+  min-height: 40px; padding: 0 10px; border-radius: var(--r); border: 1px solid var(--line); background: rgb(var(--bg-rgb) / 0.6);
+  color: var(--fg); font: 500 13px var(--ui); text-align: left; cursor: pointer; overflow-wrap: anywhere;
 }
 .hud-drawer .drawer-item.on { border-color: var(--gold); color: var(--gold-hi); }
 .hud-drawer .drawer-item:hover { border-color: var(--gold-hi); }
@@ -215,7 +215,7 @@
 
 /* Landscape phones: the status line sits right over your exposed sets, so it gets a dark backing to stay readable. */
 @media (max-height: 500px) and (min-aspect-ratio: 85/100) {
-  .hud .hand-status { background: rgb(var(--ink-rgb) / 0.8); border-radius: 8px; padding: 3px 8px; opacity: 1; }
+  .hud .hand-status { background: rgb(var(--bg-rgb) / 0.8); border-radius: 8px; padding: 3px 8px; opacity: 1; }
 }
 
 /* ------------------------------------------------------------ landscape phones (iPhone and Android held sideways)
@@ -284,7 +284,7 @@
 .bot-tabs { display: flex; align-items: stretch; gap: 2px; margin-top: 8px; padding: 2px; border-radius: 999px; border: 1px solid var(--line); background: var(--sunken); }
 .bot-tabs button { border: 1px solid transparent; background: none; color: var(--muted); cursor: pointer; font: 500 12px/1.2 var(--ui); letter-spacing: 0.01em; border-radius: 999px; min-height: 30px; }
 .bot-tab { flex: 1 1 auto; padding: 4px 8px; white-space: nowrap; }
-.bot-tab:hover, .bot-step:hover { color: var(--ivory); }
+.bot-tab:hover, .bot-step:hover { color: var(--fg); }
 .bot-tab.on { color: var(--gold-hi); border-color: rgb(var(--gold-rgb) / 0.4); background: linear-gradient(180deg, rgb(var(--gold-hi-rgb) / 0.18), rgb(var(--gold-rgb) / 0.1)); }
 .bot-step { flex: none; width: 28px; font-size: 16px !important; }
 .bot-tab-s { display: none; }
@@ -325,7 +325,7 @@
 /* Phones upright: a small chip pinned to the right edge under the menu, off the rivers: the tile and its name.
    The rest of the line stays for screen readers. */
 @media (max-aspect-ratio: 85/100) {
-  .hud .last-discard { left: auto; right: var(--gutter); top: calc(env(safe-area-inset-top, 0px) + 60px); transform: none; flex-direction: column; gap: 3px; padding: 4px 4px 3px; max-width: 64px; border-radius: 9px; box-shadow: var(--hi), 0 4px 14px rgba(0, 0, 0, 0.45); }
+  .hud .last-discard { left: auto; right: var(--gutter); top: calc(env(safe-area-inset-top, 0px) + 60px); transform: none; flex-direction: column; gap: 3px; padding: 4px 4px 3px; max-width: 64px; border-radius: 9px; box-shadow: var(--hi), 0 4px 14px var(--shade-45); }
   .hud:has(.round-extra:not(:empty)) .last-discard { top: calc(env(safe-area-inset-top, 0px) + 60px); }
   .hud .last-discard .tile2d { width: 28px; }
   .hud .last-discard .ld-text { align-items: center; gap: 0; }
@@ -335,7 +335,7 @@
 }
 
 /* The 2D hand tray (phones) reads as your tile rack: the tiles stand on a wooden ledge with a brass edge. */
-.tray { padding-bottom: 14px !important; border-radius: 10px 10px 6px 6px; background: linear-gradient(to bottom, transparent calc(100% - 16px), #6b4528 calc(100% - 16px), #3b2416 calc(100% - 5px), #21140a 100%); box-shadow: inset 0 -12px 0 -11px rgb(var(--gold-rgb) / 0.6); }
+.tray { padding-bottom: 14px !important; border-radius: 10px 10px 6px 6px; background: linear-gradient(to bottom, transparent calc(100% - 16px), var(--wood-hi) calc(100% - 16px), var(--wood) calc(100% - 5px), var(--wood-lo) 100%); box-shadow: inset 0 -12px 0 -11px rgb(var(--gold-rgb) / 0.6); }
 
 /* ------------------------------------------------------------ performance */
 /* Nothing over the live table blurs what is behind it. The table is redrawn every frame, so a
@@ -362,7 +362,9 @@
 .round-emblem .ico { width: 17px; height: 17px; }
 .round-text { min-width: 0; }
 /* Your turn: one strip, emblem, "Your turn · Tap a tile to discard". */
-.btn.turn-strip { display: inline-flex; align-items: center; gap: 10px; opacity: 1; border-color: var(--line-strong); background: rgb(var(--ink-rgb) / 0.86); color: var(--ivory); letter-spacing: 0.08em; }
+/* Not a button to press, a plate that says whose turn it is: solid glass in either theme. */
+.actions .btn.turn-strip:disabled { opacity: 1; }
+.btn.turn-strip { display: inline-flex; align-items: center; gap: 10px; opacity: 1; border-color: var(--line-strong); background: var(--panel); color: var(--fg); letter-spacing: 0.08em; box-shadow: var(--hi), var(--shadow-1); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .btn.turn-strip .ico { width: 17px; height: 17px; color: var(--gold-hi); }
 .btn.turn-strip b { color: var(--gold-hi); font-weight: 600; letter-spacing: 0.16em; }
 .btn.turn-strip .ts-dot { color: var(--gold-lo); }
@@ -428,13 +430,13 @@
 .jongbot.compact .bot-row { display: flex; align-items: center; min-width: 0; }
 .jongbot.compact .bot-more {
   display: flex; align-items: center; gap: 9px; min-width: 0; min-height: 40px; padding: 0 6px 0 14px; flex: 1 1 auto;
-  background: none; border: 0; color: var(--ivory); cursor: pointer; text-align: start; font: inherit;
+  background: none; border: 0; color: var(--fg); cursor: pointer; text-align: start; font: inherit;
 }
 .jongbot.compact .bot-mark { color: var(--gold-hi); font-size: 11px; flex: none; }
 .jongbot.compact .bot-line { margin: 0; font-size: 15px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.jongbot.compact .bot-warn-dot { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--down, #e0876f); color: #1a0f0b; font: 700 12px/1 var(--ui); }
+.jongbot.compact .bot-warn-dot { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--down); color: var(--bg); font: 700 12px/1 var(--ui); }
 .jongbot.compact .bot-say { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin-inline-end: 1px; border: 0; border-radius: 50%; background: none; color: var(--gold-hi); cursor: pointer; }
-.jongbot.compact .bot-say:hover, .jongbot.compact .bot-more:hover .bot-line { color: #fff6e0; }
+.jongbot.compact .bot-say:hover, .jongbot.compact .bot-more:hover .bot-line { color: var(--fg-strong); }
 .jongbot.compact .bot-say .ico { width: 19px; height: 19px; }
 .jongbot .bot-head { display: flex; align-items: center; gap: 8px; }
 .jongbot .bot-less { margin-inline-start: auto; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; background: none; color: var(--gold-hi); cursor: pointer; font-size: 15px; line-height: 1; }
@@ -484,7 +486,7 @@
   .hud .seat-1:has(> .seat-sets), .hud .seat-3:has(> .seat-sets) { border-radius: 16px; min-width: 112px; }
   .seat-set { display: inline-flex; gap: 1px; }
   .seat-sets .tile2d.mini, .seat-back { width: 13px; border-radius: 2px; }
-  .seat-back { display: block; aspect-ratio: 3 / 4; background: linear-gradient(180deg, var(--jade), #1f5a46); box-shadow: inset 0 0 0 1px rgba(232, 203, 146, 0.35); }
+  .seat-back { display: block; aspect-ratio: 3 / 4; background: linear-gradient(180deg, var(--jade), var(--tile-back-deep)); box-shadow: inset 0 0 0 1px rgb(var(--spark-rgb) / 0.35); }
 }
 /* Landscape phones too: while JongBot's card names your discard, the plain "Your turn" bar over the middle of the table steps aside. */
 @media (max-height: 500px) and (min-aspect-ratio: 85/100) {
@@ -539,8 +541,8 @@
 /* The table's face-up tiles: flat pictures mapped onto their 3D faces (TableRenderer.updateRiver2d), as clear as your hand. */
 .river-2d { position: absolute; width: 100%; height: 100%; overflow: hidden; pointer-events: none; z-index: 1; }
 .river-2d[hidden] { display: none; }
-.river-2d img { position: absolute; left: 0; top: 0; width: 60px; height: 80px; display: block; border-radius: 6px / 6px; background: var(--ivory); transform-origin: 0 0; backface-visibility: hidden; box-shadow: inset 0 0 0 0.5px rgba(80, 60, 30, 0.25); }
-.river-2d img.last { box-shadow: 0 0 0 2px var(--gold-hi, #e8cb92), 0 0 10px 2px rgba(232, 203, 146, 0.55); }
+.river-2d img { position: absolute; left: 0; top: 0; width: 60px; height: 80px; display: block; border-radius: 6px / 6px; background: var(--ivory); transform-origin: 0 0; backface-visibility: hidden; box-shadow: inset 0 0 0 0.5px rgb(var(--wood-rgb) / 0.25); }
+.river-2d img.last { box-shadow: 0 0 0 2px var(--gold-hi, var(--metal-400)), 0 0 10px 2px rgb(var(--spark-rgb) / 0.55); }
 
 /* Mei's guide can fold into her portrait (coach.ts Hide); tapping the portrait opens it again. */
 .coach button.narrator { border: 0; padding: 0; cursor: default; }
@@ -565,40 +567,40 @@
   /* Just under the top player's plate, on its own dark pill: over the plate it ran through the name and score. */
   .hud .toast, .hud:has(> .coach:not([hidden])) .toast {
     top: calc(var(--talk-top, 120px) + 30px); width: max-content; max-width: calc(100vw - 2 * var(--gutter));
-    padding: 7px 18px 8px; border-radius: 14px; background: rgb(var(--ink-rgb) / 0.9); border: 1px solid var(--line-strong); box-shadow: var(--shadow-1);
+    padding: 7px 18px 8px; border-radius: 14px; background: rgb(var(--bg-rgb) / 0.9); border: 1px solid var(--line-strong); box-shadow: var(--shadow-1);
   }
   .hud .toast-main { font-size: 22px; }
   .hud .toast-sub { font-size: 13px; margin-top: 4px; }
 }
 /* JongBot passport planner (India Rules passport rounds). */
-.jongbot .bot-pp { margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(201, 162, 74, 0.35); }
+.jongbot .bot-pp { margin-top: 8px; padding-top: 6px; border-top: 1px solid rgb(var(--gold-rgb) / 0.35); }
 .jongbot .bot-pp-title { font: 600 12px/1.2 var(--ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold-hi); margin-bottom: 4px; }
 .jongbot .bot-pp-row { margin: 6px 0; }
 .jongbot .bot-pp-name { font-size: 13px; line-height: 1.3; }
-.jongbot .bot-pp-away { margin-inline-start: 8px; font-size: 11.5px; color: #cbbd9c; }
+.jongbot .bot-pp-away { margin-inline-start: 8px; font-size: 11.5px; color: var(--muted); }
 .jongbot .bot-pp-tiles { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
 .jongbot .bot-pp-piece { display: inline-flex; gap: 1px; }
 .jongbot .bot-pp-piece img { width: 20px; height: auto; }
-.jongbot .bot-pp-piece img.need { opacity: 0.35; outline: 1px dashed rgba(243, 230, 196, 0.7); outline-offset: -1px; border-radius: 2px; }
-.jongbot .bot-pp-left { font-size: 11.5px; color: #cbbd9c; margin-top: 2px; }
+.jongbot .bot-pp-piece img.need { opacity: 0.35; outline: 1px dashed rgb(var(--fg-rgb) / 0.7); outline-offset: -1px; border-radius: 2px; }
+.jongbot .bot-pp-left { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
 .jongbot .bot-keep .bot-why { display: block; }
 /* Passport rounds: the passports you can make; tap one to set it aside on your rack. */
 .pp-pick { flex-basis: 100%; min-width: 0; max-width: 100%; display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; margin-top: 4px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .pp-pick::-webkit-scrollbar { display: none; }
 .pp-pick[hidden] { display: none; }
 .pp-pick .pp-label { font: 600 11px/1 var(--ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold-hi); }
-.pp-pick .pp-chip { display: inline-flex; align-items: baseline; gap: 6px; min-height: 32px; padding: 4px 12px; border-radius: 16px; border: 1px solid rgba(201, 162, 74, 0.45); background: rgb(var(--ink-rgb) / 0.72); color: #f3e6c4; font: 500 12.5px/1.2 var(--ui); cursor: pointer; flex: none; max-width: 260px; white-space: nowrap; }
+.pp-pick .pp-chip { display: inline-flex; align-items: baseline; gap: 6px; min-height: 32px; padding: 4px 12px; border-radius: 16px; border: 1px solid rgb(var(--gold-rgb) / 0.45); background: rgb(var(--bg-rgb) / 0.72); color: var(--fg); font: 500 12.5px/1.2 var(--ui); cursor: pointer; flex: none; max-width: 260px; white-space: nowrap; }
 .pp-pick .pp-chip .pp-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pp-pick .pp-label { flex: none; }
-.pp-pick .pp-chip.on { background: linear-gradient(180deg, #e3c37a, #b88c3c); color: var(--gold-ink); border-color: #f0d79a; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+.pp-pick .pp-chip.on { background: var(--metal-fill); color: var(--gold-ink); border-color: var(--metal-200); box-shadow: 0 2px 8px var(--shade-40); }
 .pp-pick .pp-away { font-size: 11px; opacity: 0.8; }
 
 /* India Rules passport rounds: gold edge on your passport tiles, red edge on tiles that feed a shown passport. */
-.tray-tile.pp img { box-shadow: 0 0 0 2px rgba(232, 168, 48, 0.9), 0 4px 10px rgba(0, 0, 0, 0.4); border-radius: 6px; }
-.tray-tile.risk img { box-shadow: 0 0 0 2px rgba(212, 85, 63, 0.9), 0 4px 10px rgba(0, 0, 0, 0.4); border-radius: 6px; }
-.seat-pp { display: flex; align-items: center; gap: 5px; max-width: 190px; margin-top: 2px; font: 600 11px/1.25 var(--ui); color: #f0c9a0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tray-tile.pp img { box-shadow: 0 0 0 2px rgb(var(--spark-rgb) / 0.9), 0 4px 10px var(--shade-40); border-radius: 6px; }
+.tray-tile.risk img { box-shadow: 0 0 0 2px rgb(var(--red-rgb) / 0.9), 0 4px 10px var(--shade-40); border-radius: 6px; }
+.seat-pp { display: flex; align-items: center; gap: 5px; max-width: 190px; margin-top: 2px; font: 600 11px/1.25 var(--ui); color: var(--amber); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .seat-pp-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.seat-pp-tag { flex: none; padding: 1px 5px; border-radius: 4px; background: rgba(212, 85, 63, 0.28); border: 1px solid rgba(212, 85, 63, 0.6); color: #ffd9c9; font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; }
+.seat-pp-tag { flex: none; padding: 1px 5px; border-radius: 4px; background: rgb(var(--red-rgb) / 0.16); border: 1px solid rgb(var(--red-rgb) / 0.6); color: var(--red); font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; }
 @media (max-width: 600px) { .seat-pp { max-width: 120px; font-size: 10px; } }
 /* Upright phones: the side plates are a narrow column, so the read stacks inside it instead of running
    past the plate and off the screen edge ("LIKELY Like Nu…" cut at the right edge). */
@@ -606,7 +608,7 @@
   .hud .seat-1 .seat-pp, .hud .seat-3 .seat-pp { max-width: 100%; flex-direction: column; align-items: flex-start; gap: 2px; white-space: normal; }
   .hud .seat-1 .seat-pp-name, .hud .seat-3 .seat-pp-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: break-word; hyphens: auto; line-height: 1.15; }
 }
-.jongbot .bot-call { margin-top: 6px; padding: 5px 8px; border-inline-start: 3px solid var(--gold-hi); background: rgba(201, 162, 74, 0.12); border-radius: 4px; font-size: 12.5px; line-height: 1.35; }
+.jongbot .bot-call { margin-top: 6px; padding: 5px 8px; border-inline-start: 3px solid var(--gold-hi); background: rgb(var(--gold-rgb) / 0.12); border-radius: 4px; font-size: 12.5px; line-height: 1.35; }
 /* Your sets at the left of the tray's extras line, set-aside flowers at the right, so the two never merge. */
 .tray-extras > .tray-sets { margin-right: auto; }
 .tray-extras > .tray-bonus:not(.tray-sets) { margin-left: auto; }

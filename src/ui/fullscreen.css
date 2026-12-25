@@ -6,7 +6,7 @@
   box-shadow: var(--shadow-2);
 }
 .fs-hint-head { display: flex; align-items: center; gap: 10px; }
-.fs-hint-head h3 { margin: 0; font: 600 19px/1.2 var(--display-clear); color: var(--ivory); }
+.fs-hint-head h3 { margin: 0; font: 600 19px/1.2 var(--display-clear); color: var(--fg); }
 .fs-hint-ico { color: var(--gold); display: inline-flex; }
 .fs-hint-ico .ico { width: 22px; height: 22px; }
 .fs-hint p { margin: 0; font: 400 14px/1.45 var(--ui); color: var(--text); }

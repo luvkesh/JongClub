@@ -3,6 +3,8 @@
 // sideways page scroll. Run it before every publish:
 //   npx vite --port 5311 &   then   node scripts/check-layout.mjs [baseUrl]
 // LAYOUT_LANG=ar (or hi, ja, zh-Hans, zh-Hant) checks the same screens in that language.
+// LAYOUT_THEME=light or dark picks the look (otherwise the browser's own, which is light here).
+// Two entries are not screens: "settings" opens Settings over Home, "welcome" the first-visit welcome.
 // Exits 1 when something overflows, listing screen, size and the element.
 import { createRequire } from 'node:module';
 
@@ -17,27 +19,35 @@ try {
 const base = process.argv[2] || 'http://127.0.0.1:5311/';
 const SIZES = { desktop: [1440, 900], laptop: [1280, 800], 'ipad-land': [1180, 820], 'ipad-port': [820, 1180], phone: [390, 844], 'small-phone': [360, 740] };
 // Screens, with an optional step: open the first item pop-over, or switch tab.
-const SCREENS = (process.env.SCREENS || 'home,play,learn,club,collection,collection>view,atelier,atelier>view,profile,daily,minigames,store,road').split(',');
+const SCREENS = (process.env.SCREENS || 'home,play,learn,club,collection,collection>view,atelier,atelier>view,profile,daily,minigames,store,road,settings,welcome').split(',');
 // Boxes whose contents must stay inside them.
-const BOXES = '.cc-card, .card, .iv-card, .lux-card, .cc-strip, .cc-top, .pf-hero, .tile-card, .ec-card, .ec-item, .ec-bundle, .ec-pack, .ec-day, .ec-daily, .cr-home, .cr-head, .cr-node, .cr-feat';
+const BOXES = '.cc-card, .card, .iv-card, .lux-card, .cc-strip, .cc-top, .pf-hero, .tile-card, .ec-card, .ec-item, .ec-bundle, .ec-pack, .ec-day, .ec-daily, .cr-home, .cr-head, .cr-node, .cr-feat, .choice';
 
 const problems = [];
 const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 for (const [size, [w, hh]] of Object.entries(SIZES)) {
   const touch = w < 1000;
   const ctx = await b.newContext({ viewport: { width: w, height: hh }, hasTouch: touch, isMobile: w < 500 });
-  await ctx.addInitScript((lang) => {
+  await ctx.addInitScript(([lang, theme]) => {
     try {
       localStorage.setItem('jongclub.quality.v1', 'low');
-      localStorage.setItem('jongclub.onboarded', '1');
+      // ?welcome=1 opens the page as a first visit, so the welcome shows.
+      if (location.search.includes('welcome=1')) localStorage.removeItem('jongclub.onboarded');
+      else localStorage.setItem('jongclub.onboarded', '1');
       if (lang) localStorage.setItem('jongclub.lang.v1', lang);
+      if (theme) localStorage.setItem('jongclub.theme.v1', theme);
     } catch {}
-  }, process.env.LAYOUT_LANG || '');
+  }, [process.env.LAYOUT_LANG || '', process.env.LAYOUT_THEME || '']);
   const pg = await ctx.newPage();
   for (const s of SCREENS) {
     const [scr, step] = s.split('>');
-    await pg.goto(base + '#' + scr, { timeout: 120000 });
+    if (scr === 'welcome') await pg.goto(`${base}?welcome=1&r=${Math.random()}`, { timeout: 120000 });
+    else await pg.goto(base + '#' + (scr === 'settings' ? 'home' : scr), { timeout: 120000 });
     await pg.waitForTimeout(3500);
+    if (scr === 'settings') {
+      await pg.evaluate(() => window.jongclub?.openSettings());
+      await pg.waitForTimeout(1200);
+    }
     if (step === 'view') {
       await pg.evaluate(() => document.querySelector('.cc-card')?.click());
       await pg.waitForTimeout(1500);
