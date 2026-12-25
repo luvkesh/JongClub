@@ -19,6 +19,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { EnvironmentStyle } from '../cosmetics/catalog';
 import { CHAIR_FOR_ROOM, type ChairKind } from './chairs';
+import { DiceFinish, dieGeometry } from './dice';
+import { ingotGeometry, purseCoinGeometry } from './pieces';
 import type { Piece } from './furniture';
 import type { QualitySpec } from './quality';
 
@@ -28,7 +30,7 @@ export const SIDE_TOP = -0.42;
 /** Corner table centres sit this far out along both axes (the main table's half-width is 4.85). */
 const D = 5.95;
 /** Felt height for the dice roll. */
-const FELT = 0.0;
+const FELT = 0.02;
 /** Die edge (1.75x the first 0.2, user 2026-12-11: "the dice are too small"). */
 const DS = 0.35;
 /** The dice tray grows with the dice. */
@@ -75,28 +77,27 @@ interface Look {
   tea: string;
   side: Side;
   accent: string;
-  dice: string;
   /** Gilt bands on the pot's shoulder, foot and lid. */
   gilt?: boolean;
 }
 
 const LOOKS: Record<ChairKind, Look> = {
   // Rosewood with a brass inlay line, a jade-glazed pot with gilt bands and a blue-and-white caddy.
-  plain: { frame: '#3a2216', frameRough: 0.42, top: '#2c1910', topRough: 0.35, metal: '#c9a46a', metalRough: 0.32, round: false, legs: 'straight', pot: 'yixing', potColor: '#1d4a3a', potMetal: 0, potRough: 0.14, gilt: true, cup: '#f4efe4', tea: '#8a5a1e', side: 'caddy', accent: '#2c5d8a', dice: '#f3ead6' },
+  plain: { frame: '#3a2216', frameRough: 0.42, top: '#2c1910', topRough: 0.35, metal: '#c9a46a', metalRough: 0.32, round: false, legs: 'straight', pot: 'yixing', potColor: '#1d4a3a', potMetal: 0, potRough: 0.14, gilt: true, cup: '#f4efe4', tea: '#8a5a1e', side: 'caddy', accent: '#2c5d8a' },
   // Carved huanghuali with horse-hoof feet, celadon cups and a cinnabar caddy.
-  carved: { frame: '#2a160c', frameRough: 0.4, top: '#3a1e10', topRough: 0.32, metal: '#c9a46a', metalRough: 0.3, round: false, legs: 'hoof', pot: 'yixing', potColor: '#6e3220', potMetal: 0, potRough: 0.5, cup: '#cfe0cf', tea: '#9a6a22', side: 'caddy', accent: '#7a1a14', dice: '#f3ead6' },
+  carved: { frame: '#2a160c', frameRough: 0.4, top: '#3a1e10', topRough: 0.32, metal: '#c9a46a', metalRough: 0.3, round: false, legs: 'hoof', pot: 'yixing', potColor: '#6e3220', potMetal: 0, potRough: 0.5, cup: '#cfe0cf', tea: '#9a6a22', side: 'caddy', accent: '#7a1a14' },
   // Black lacquer drum table with a gold band, white-and-gold porcelain.
-  deco: { frame: '#101012', frameRough: 0.3, top: '#0c0c0e', topRough: 0.18, metal: '#d8b46a', metalRough: 0.22, round: true, legs: 'pedestal', pot: 'yixing', potColor: '#f6f3ec', potMetal: 0, potRough: 0.22, cup: '#f6f3ec', tea: '#9a6a22', side: 'sweets', accent: '#1f6a6a', dice: '#f6f3ec' },
+  deco: { frame: '#101012', frameRough: 0.3, top: '#0c0c0e', topRough: 0.18, metal: '#d8b46a', metalRough: 0.22, round: true, legs: 'pedestal', pot: 'yixing', potColor: '#f6f3ec', potMetal: 0, potRough: 0.22, cup: '#f6f3ec', tea: '#9a6a22', side: 'sweets', accent: '#1f6a6a' },
   // Teak tea-house table with a stacked bamboo steamer.
-  teahouse: { frame: '#5a3420', frameRough: 0.55, top: '#6a4028', topRough: 0.5, metal: '#b88a4a', metalRough: 0.4, round: false, legs: 'straight', pot: 'yixing', potColor: '#7a3a22', potMetal: 0, potRough: 0.55, cup: '#f2f0ea', tea: '#6a3a12', side: 'steamer', accent: '#c8a46a', dice: '#f3ead6' },
+  teahouse: { frame: '#5a3420', frameRough: 0.55, top: '#6a4028', topRough: 0.5, metal: '#b88a4a', metalRough: 0.4, round: false, legs: 'straight', pot: 'yixing', potColor: '#7a3a22', potMetal: 0, potRough: 0.55, cup: '#f2f0ea', tea: '#6a3a12', side: 'steamer', accent: '#c8a46a' },
   // Parlour: black lacquer, chrome, a cast-iron tetsubin and dark glazed cups of green tea.
-  parlour: { frame: '#141418', frameRough: 0.3, top: '#1a1a20', topRough: 0.25, metal: '#dfe4ea', metalRough: 0.18, round: false, legs: 'straight', pot: 'tetsubin', potColor: '#2a2a2c', potMetal: 0.6, potRough: 0.5, cup: '#5a3a2a', tea: '#7a8a3a', side: 'caddy', accent: '#2a3a5a', dice: '#f3ead6' },
+  parlour: { frame: '#141418', frameRough: 0.3, top: '#1a1a20', topRough: 0.25, metal: '#dfe4ea', metalRough: 0.18, round: false, legs: 'straight', pot: 'tetsubin', potColor: '#2a2a2c', potMetal: 0.6, potRough: 0.5, cup: '#5a3a2a', tea: '#7a8a3a', side: 'caddy', accent: '#2a3a5a' },
   // Majlis: a beaten brass tray on a carved octagonal stand, a dallah, finjan cups and dates.
-  majlis: { frame: '#3a2414', frameRough: 0.5, top: '#c9a050', topRough: 0.3, topMetal: 1, metal: '#d0a050', metalRough: 0.3, round: true, legs: 'octagon', pot: 'dallah', potColor: '#d0a050', potMetal: 1, potRough: 0.28, cup: '#f4efe4', tea: '#a8742a', side: 'dates', accent: '#4a2412', dice: '#f4efe4' },
+  majlis: { frame: '#3a2414', frameRough: 0.5, top: '#c9a050', topRough: 0.3, topMetal: 1, metal: '#d0a050', metalRough: 0.3, round: true, legs: 'octagon', pot: 'dallah', potColor: '#d0a050', potMetal: 1, potRough: 0.28, cup: '#f4efe4', tea: '#a8742a', side: 'dates', accent: '#4a2412' },
   // Penthouse: white marble on a gold pedestal, fine white porcelain, pink macarons.
-  luxe: { frame: '#e6c271', frameMetal: 1, frameRough: 0.22, top: '#f1eee8', topRough: 0.18, metal: '#e6c271', metalRough: 0.18, round: true, legs: 'pedestal', pot: 'yixing', potColor: '#fbfaf7', potMetal: 0, potRough: 0.2, cup: '#fbfaf7', tea: '#b07a2a', side: 'sweets', accent: '#e0a8b0', dice: '#fbfaf7' },
+  luxe: { frame: '#e6c271', frameMetal: 1, frameRough: 0.22, top: '#f1eee8', topRough: 0.18, metal: '#e6c271', metalRough: 0.18, round: true, legs: 'pedestal', pot: 'yixing', potColor: '#fbfaf7', potMetal: 0, potRough: 0.2, cup: '#fbfaf7', tea: '#b07a2a', side: 'sweets', accent: '#e0a8b0' },
   // Forbidden City: cinnabar lacquer, gold mounts, a gold teapot.
-  throne: { frame: '#7a140c', frameRough: 0.32, top: '#8a1a10', topRough: 0.25, metal: '#f0c45a', metalRough: 0.2, round: false, legs: 'hoof', pot: 'yixing', potColor: '#e2b24a', potMetal: 1, potRough: 0.25, cup: '#f6f1e6', tea: '#9a6a22', side: 'caddy', accent: '#e2b24a', dice: '#f6eedc' },
+  throne: { frame: '#7a140c', frameRough: 0.32, top: '#8a1a10', topRough: 0.25, metal: '#f0c45a', metalRough: 0.2, round: false, legs: 'hoof', pot: 'yixing', potColor: '#e2b24a', potMetal: 1, potRough: 0.25, cup: '#f6f1e6', tea: '#9a6a22', side: 'caddy', accent: '#e2b24a' },
 };
 
 // ------------------------------------------------------------ small builders
@@ -284,87 +285,6 @@ function cornerMatrix(q: number) {
 
 const toWorld = (q: number, x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyMatrix4(cornerMatrix(q));
 
-// ------------------------------------------------------------ textures
-
-function canvas(size: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  return [c, c.getContext('2d')!];
-}
-
-/** A gold cash coin's face: a raised rim, a square hole and four characters (招財進寶). */
-function coinFace(): THREE.Texture {
-  const [c, g] = canvas(128);
-  const gr = g.createRadialGradient(54, 50, 6, 64, 64, 64);
-  gr.addColorStop(0, '#fff1b8');
-  gr.addColorStop(0.55, '#e6b84e');
-  gr.addColorStop(1, '#a8781e');
-  g.fillStyle = gr;
-  g.fillRect(0, 0, 128, 128);
-  g.strokeStyle = 'rgba(90,56,10,0.7)';
-  g.lineWidth = 5;
-  g.beginPath();
-  g.arc(64, 64, 57, 0, Math.PI * 2);
-  g.stroke();
-  g.fillStyle = '#3a2408';
-  g.fillRect(52, 52, 24, 24);
-  g.strokeStyle = 'rgba(255,236,170,0.8)';
-  g.lineWidth = 3;
-  g.strokeRect(48, 48, 32, 32);
-  g.fillStyle = 'rgba(96,60,12,0.85)';
-  g.font = 'bold 26px "Songti SC","Noto Serif SC","SimSun",serif';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  const chars = ['招', '進', '財', '寶'];
-  const at = [
-    [64, 30],
-    [64, 99],
-    [98, 64],
-    [30, 64],
-  ];
-  chars.forEach((ch, i) => g.fillText(ch, at[i][0], at[i][1]));
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
-/** Die faces in BoxGeometry order (+x, -x, +y, -y, +z, -z) = 2, 5, 1, 6, 3, 4. Red one and four, as on Chinese dice. */
-const FACE_VALUES = [2, 5, 1, 6, 3, 4];
-const PIPS: Record<number, [number, number][]> = {
-  1: [[0.5, 0.5]],
-  2: [[0.28, 0.28], [0.72, 0.72]],
-  3: [[0.26, 0.26], [0.5, 0.5], [0.74, 0.74]],
-  4: [[0.28, 0.28], [0.72, 0.28], [0.28, 0.72], [0.72, 0.72]],
-  5: [[0.26, 0.26], [0.74, 0.26], [0.5, 0.5], [0.26, 0.74], [0.74, 0.74]],
-  6: [[0.28, 0.24], [0.72, 0.24], [0.28, 0.5], [0.72, 0.5], [0.28, 0.76], [0.72, 0.76]],
-};
-function dieFace(v: number, body: string, trim: string): THREE.Texture {
-  const [c, g] = canvas(128);
-  g.fillStyle = body;
-  g.fillRect(0, 0, 128, 128);
-  // Gilded edge.
-  g.strokeStyle = trim;
-  g.globalAlpha = 0.85;
-  g.lineWidth = 6;
-  g.strokeRect(5, 5, 118, 118);
-  g.globalAlpha = 1;
-  const red = v === 1 || v === 4;
-  for (const [x, y] of PIPS[v]) {
-    const r = v === 1 ? 19 : 11;
-    const gr = g.createRadialGradient(x * 128 - 2, y * 128 - 2, 1, x * 128, y * 128, r);
-    gr.addColorStop(0, red ? '#e0483a' : '#2a3550');
-    gr.addColorStop(1, red ? '#8e1a12' : '#0c1222');
-    g.fillStyle = gr;
-    g.beginPath();
-    g.arc(x * 128, y * 128, r, 0, Math.PI * 2);
-    g.fill();
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
-}
-
 /** The turn that brings face value v to the top. */
 function topFace(v: number) {
   const q = new THREE.Quaternion();
@@ -415,13 +335,10 @@ export class SideTables {
   private potMat = new THREE.MeshPhysicalMaterial({ color: '#7a3a22', roughness: 0.55, clearcoat: 0.3 });
   private porcelainMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.22, clearcoat: 0.6, clearcoatRoughness: 0.1 });
   private accentMat = new THREE.MeshStandardMaterial({ color: '#2c5d8a', roughness: 0.4 });
-  private gold = new THREE.MeshStandardMaterial({ color: '#f6cf6a', metalness: 1, roughness: 0.3, envMapIntensity: 2.2, emissive: '#3a2600' });
-  private coinFaceMat: THREE.MeshStandardMaterial;
   private coins: THREE.InstancedMesh;
   private ingots: THREE.InstancedMesh;
   private dice: THREE.Mesh[] = [];
-  private diceMats: THREE.MeshStandardMaterial[] = [];
-  private diceTex: THREE.Texture[] = [];
+  private diceFinish: DiceFinish;
   private diceCount = 3;
   private diceHome: THREE.Vector3[] = [];
   private diceRest: THREE.Quaternion[] = [];
@@ -442,22 +359,19 @@ export class SideTables {
   private now = 0;
   private dirty = true;
 
-  constructor(q: QualitySpec, glow: THREE.Texture) {
+  constructor(q: QualitySpec, glow: THREE.Texture, gold: THREE.Material) {
     this.group.add(this.statics);
-    this.coinFaceMat = new THREE.MeshStandardMaterial({ map: coinFace(), metalness: 0.45, roughness: 0.36, envMapIntensity: 2.2, emissive: '#2a1c00' });
-    const coinGeo = new THREE.CylinderGeometry(0.115, 0.115, 0.03, 28);
-    this.coins = new THREE.InstancedMesh(coinGeo, [this.gold, this.coinFaceMat, this.coinFaceMat], 4 * STACKS * STACK);
+    this.coins = new THREE.InstancedMesh(purseCoinGeometry(0.115, 0.03), gold, 4 * STACKS * STACK);
     this.coins.count = 0;
     this.coins.frustumCulled = false;
-    this.ingots = new THREE.InstancedMesh(this.ingotGeometry(), this.gold, 4 * MAX_INGOTS);
+    this.ingots = new THREE.InstancedMesh(ingotGeometry(), gold, 4 * MAX_INGOTS);
     this.ingots.count = 0;
     this.ingots.frustumCulled = false;
     this.group.add(this.coins, this.ingots);
 
-    const dieGeo = new RoundedBoxGeometry(DS, DS, DS, 3, DS * 0.16);
-    for (let f = 0; f < 6; f++) this.diceMats.push(new THREE.MeshStandardMaterial({ roughness: 0.32, metalness: 0 }));
+    this.diceFinish = new DiceFinish(q.tier === 'low', DS);
     for (let i = 0; i < 3; i++) {
-      const m = new THREE.Mesh(dieGeo, this.diceMats);
+      const m = new THREE.Mesh(dieGeometry(DS, q.tier === 'high' ? 4 : 3, i), this.diceFinish.material);
       m.castShadow = true;
       this.dice.push(m);
       this.diceRest.push(new THREE.Quaternion());
@@ -478,29 +392,6 @@ export class SideTables {
     }
     this.build('plain');
     this.setDiceCount(3);
-  }
-
-  /** A yuanbao: a boat of gold with its ends turned up and a dome amidships, about 0.23 long. */
-  private ingotGeometry() {
-    // Ovals from the foot up to the rim, in over it, down to the deck and up the dome: length, width, height, and how far the ends rise.
-    const ovals = [[0, 0, 0, 0], [0.034, 0.02, 0, 0], [0.041, 0.026, 0.004, 0.002], [0.056, 0.037, 0.02, 0.012], [0.071, 0.044, 0.035, 0.032], [0.079, 0.0465, 0.042, 0.046], [0.0785, 0.045, 0.0455, 0.049], [0.074, 0.0415, 0.044, 0.045], [0.062, 0.036, 0.036, 0.022], [0.043, 0.031, 0.033, 0.006], [0.0365, 0.029, 0.0365, 0.001], [0.031, 0.0255, 0.049, 0], [0.018, 0.015, 0.0575, 0], [0, 0, 0.06, 0]];
-    const N = 28;
-    const pos: number[] = [], idx: number[] = [];
-    ovals.forEach(([a, b, y, rise], j) => {
-      for (let i = 0; i < N; i++) {
-        const t = (i / N) * Math.PI * 2, c = Math.cos(t);
-        pos.push(a * c, y + rise * Math.abs(c) ** 2.6, b * Math.sin(t));
-        if (!j) continue;
-        const p = (j - 1) * N + i, q = (j - 1) * N + ((i + 1) % N);
-        idx.push(p, p + N, q, q, p + N, q + N);
-      }
-    });
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setIndex(idx);
-    g.computeVertexNormals();
-    g.scale(1.45, 1.45, 1.45);
-    return g;
   }
 
   /** Dress the side tables for a room. */
@@ -583,13 +474,6 @@ export class SideTables {
       this.group.add(m);
     }
 
-    // Dice: this room's ivory with a trim in its metal.
-    this.diceTex.forEach((t) => t.dispose());
-    this.diceTex = FACE_VALUES.map((v) => dieFace(v, L.dice, L.metal));
-    this.diceMats.forEach((m, i) => {
-      m.map = this.diceTex[i];
-      m.needsUpdate = true;
-    });
     this.placeDiceHome();
     this.layoutPurses(true);
   }
@@ -791,7 +675,8 @@ export class SideTables {
       const y0 = SIDE_TOP + 0.035;
       for (let k = 0; k < ingots; k++) {
         const pos = new THREE.Vector3(AT.purse.x - 0.3 + k * 0.2, y0, AT.purse.y + 0.17).applyMatrix4(corner);
-        quat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (q * Math.PI) / 2 + (k % 2 ? 0.08 : -0.06));
+        // Side by side, their bows to the seat.
+        quat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), ((q + 1) * Math.PI) / 2 + (k % 2 ? 0.08 : -0.06));
         this.ingots.setMatrixAt(ii++, m.compose(pos, quat, one));
       }
       // The coin being added drops onto its stack as the purse grows.
@@ -814,6 +699,11 @@ export class SideTables {
   }
 
   // ------------------------------------------------------------ dice
+
+  /** The dice are cut from the same stuff as the tiles. */
+  setTileSet(id: string) {
+    this.diceFinish.wear(id);
+  }
 
   setDiceCount(n: number) {
     this.diceCount = Math.max(2, Math.min(3, n));

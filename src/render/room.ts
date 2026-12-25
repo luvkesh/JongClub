@@ -947,7 +947,7 @@ export class Room {
   readonly lacquer: THREE.MeshPhysicalMaterial;
   readonly brass: THREE.MeshStandardMaterial;
 
-  constructor(q: QualitySpec) {
+  constructor(q: QualitySpec, gold: THREE.Material) {
     this.brass = new THREE.MeshStandardMaterial({ color: '#c9a46a', metalness: 1, roughness: 0.32 });
     this.lacquer = new THREE.MeshPhysicalMaterial({ color: '#16100c', roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.12 });
 
@@ -1025,7 +1025,7 @@ export class Room {
     this.group.add(this.chairs);
     this.venue = new VenueProps(q);
     this.group.add(this.venue.group);
-    this.sides = new SideTables(q, softGlow());
+    this.sides = new SideTables(q, softGlow(), gold);
     this.group.add(this.sides.group);
   }
 

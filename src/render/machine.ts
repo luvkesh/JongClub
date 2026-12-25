@@ -5,6 +5,10 @@
 // tiles along the timeline it returns.
 
 import * as THREE from 'three';
+import { columnGeometry, holeRimGeometry } from './pieces';
+
+/** How wide the opening is, from its middle. */
+const HOLE = 0.78;
 
 /** Seconds into the sequence (at speed factor 1) for each beat. */
 const BEATS = {
@@ -39,27 +43,36 @@ const smooth = (a: number, b: number, t: number) => {
 
 export class ShuffleMachine {
   readonly group = new THREE.Group();
-  /** The dark opening around the centre column. */
+  /** The dark opening round the centre column, and its rim. */
   private hole: THREE.Mesh;
+  private rim: THREE.Mesh;
   private column: THREE.Mesh;
+  /** Where the centre panel stands when the table is at rest. */
+  private rest: number;
   /** Four dark slots in the felt that the walls rise out of. */
   private slots: THREE.Mesh[] = [];
   private t0 = -1;
   private k = 1;
 
   constructor(
-    /** The centre panel (the compass), lifted while the table runs. */
+    /** The centre panel (the wind disc), lifted while the table runs. */
     private panel: THREE.Object3D,
+    /** What the column and the rim are turned from, and how round they are. */
+    metal: THREE.Material,
+    fine: number,
     slotLength: number,
     slotZ: number,
     slotDepth: number,
   ) {
     const dark = new THREE.MeshBasicMaterial({ color: '#050605', transparent: true, opacity: 0, depthWrite: false });
-    this.hole = new THREE.Mesh(new THREE.PlaneGeometry(1.56, 1.56), dark);
+    this.rest = panel.position.y;
+    this.hole = new THREE.Mesh(new THREE.CircleGeometry(HOLE, 64), dark);
     this.hole.rotation.x = -Math.PI / 2;
     this.hole.position.y = 0.023;
     this.hole.renderOrder = 1;
-    this.column = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 1, 24), new THREE.MeshStandardMaterial({ color: '#c9a46a', metalness: 0.9, roughness: 0.3 }));
+    this.rim = new THREE.Mesh(holeRimGeometry(HOLE, fine), metal);
+    this.rim.position.y = 0.02;
+    this.column = new THREE.Mesh(columnGeometry(fine), metal);
     for (let q = 0; q < 4; q++) {
       const slot = new THREE.Mesh(new THREE.PlaneGeometry(slotLength, slotDepth), dark.clone());
       slot.rotation.x = -Math.PI / 2;
@@ -69,7 +82,7 @@ export class ShuffleMachine {
       slot.renderOrder = 1;
       this.slots.push(slot);
     }
-    this.group.add(this.hole, this.column, ...this.slots);
+    this.group.add(this.hole, this.rim, this.column, ...this.slots);
     this.group.visible = false;
   }
 
@@ -93,8 +106,8 @@ export class ShuffleMachine {
   stop() {
     this.t0 = -1;
     this.group.visible = false;
-    this.panel.position.y = 0.04;
-    this.panel.rotation.y = Math.PI / 2;
+    this.panel.position.y = this.rest;
+    this.panel.rotation.y = 0;
   }
 
   /** Where tiles head for: a random spot inside the opening. */
@@ -113,14 +126,17 @@ export class ShuffleMachine {
     }
     const open = smooth(0, BEATS.openEnd, t) * (1 - smooth(BEATS.closeStart, BEATS.closeEnd, t));
     const lift = 0.7 * open;
-    this.panel.position.y = 0.04 + lift;
+    this.panel.position.y = this.rest + lift;
     // The wash: the panel turns slowly while the tiles tumble inside.
-    this.panel.rotation.y = Math.PI / 2 + smooth(0.2, BEATS.slotsClose, t) * Math.PI * 2;
+    this.panel.rotation.y = smooth(0.2, BEATS.slotsClose, t) * Math.PI * 2;
     this.column.visible = lift > 0.01;
     this.column.scale.set(1, Math.max(0.01, lift), 1);
-    this.column.position.y = lift / 2;
+    this.column.position.y = this.rest;
     (this.hole.material as THREE.MeshBasicMaterial).opacity = 0.92 * open;
     this.hole.scale.setScalar(0.3 + 0.7 * open);
+    // The rim stays under the disc until the opening is wider than that.
+    this.rim.scale.set(this.hole.scale.x, 1, this.hole.scale.x);
+    this.rim.visible = open > 0.02;
     const slot = smooth(BEATS.slotsOpen, BEATS.riseStart, t) * (1 - smooth(BEATS.slotsClose - 0.12, BEATS.slotsClose, t));
     for (const s of this.slots) (s.material as THREE.MeshBasicMaterial).opacity = 0.85 * slot;
   }

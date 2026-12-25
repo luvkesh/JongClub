@@ -5,6 +5,7 @@
 A table has one sheet of four squares, 512 texels a side and a world unit wide: what is pressed into the middle of
 its cloth; the bands (the cloth's border, the inlay of the frame, the ring round the wind disc, the engraving of the
 corner mounts); the corner of the border; the corner of the middle panel. A rack has the square of bands alone.
+The small pieces of every table (the wind disc, chips, tokens and coins) share one more sheet, tables/pieces (pieces.py).
 tables/<table>.webp and racks/<rack>.webp hold the distances to the nearest edge, <name>-inks.webp whose ink each
 texel is nearest to. Read by src/render/tableOrnament.ts, whose numbers must agree with BANDS here.
 """
@@ -19,24 +20,31 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bands  # noqa: E402
 import fields  # noqa: E402
+import pieces  # noqa: E402
 import sheet  # noqa: E402
 
 N = 512
 # Where each band starts on its square, in texels from the top.
 BANDS = {'border': 0, 'frame': 152, 'ring': 224, 'mount': 288}
+# The sheet of the small pieces, which every table shares.
+PIECES = 'pieces'
 
 
 def draw(name):
     rack = name in bands.RACKS
-    look = bands.RACKS[name] if rack else bands.LOOKS[name]
     n = 1 if rack else 4
     dist, ink = np.zeros((n, N, N), np.uint8), np.zeros((n, N, N), np.uint8)
 
-    def lay(k, y, plate):
+    def lay(k, y, plate, x=0):
         d, i = sheet.maps(plate)
         h, w = d.shape
-        dist[k, y : y + h, :w], ink[k, y : y + h, :w] = d, i
+        dist[k, y : y + h, x : x + w], ink[k, y : y + h, x : x + w] = d, i
 
+    if name == PIECES:
+        for k, x, y, plate in pieces.squares():
+            lay(k, y, plate, x)
+        return name, dist, ink
+    look = bands.RACKS[name] if rack else bands.LOOKS[name]
     for band, plate in (('border', bands.d_border), ('frame', bands.d_frame), ('ring', bands.d_ring), ('mount', bands.d_mount)):
         lay(0 if rack else 1, BANDS[band], plate(look))
     if not rack:
@@ -57,7 +65,7 @@ def save(a, path, **how):
 
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../public')
-    names = sys.argv[2:] or [*bands.LOOKS, *bands.RACKS]
+    names = sys.argv[2:] or [*bands.LOOKS, *bands.RACKS, PIECES]
     for folder in ('tables', 'racks'):
         os.makedirs(f'{out}/{folder}', exist_ok=True)
     with Pool(os.cpu_count()) as p:

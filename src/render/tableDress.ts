@@ -143,8 +143,11 @@ export interface DressedParts {
 export class TableFinish {
   private wardrobe: Wardrobe;
 
-  /** `feltHalf`: from the middle of the cloth to its edge. `half`: hold big pictures at half size (phones and tablets). */
-  constructor(m: DressedParts, feltHalf: number, half: boolean, anisotropy: number) {
+  /**
+   * `feltHalf`: from the middle of the cloth to its edge. `half`: hold big pictures at half size (phones and tablets).
+   * `also` is told which table's dress is on whenever it changes.
+   */
+  constructor(m: DressedParts, feltHalf: number, half: boolean, anisotropy: number, also?: (id: string) => void) {
     const cloth = clothMaterial(m.cloth, feltHalf), wood = frameMaterial(m.wood, 'table'), trim = metalMaterial(m.trim, 'strings'), brass = metalMaterial(m.brass, 'mounts');
     this.wardrobe = new Wardrobe(
       (id, { sheet, walnut }) => {
@@ -153,6 +156,7 @@ export class TableFinish {
         wood.wear(look.frame, sheet, walnut);
         trim.wear(look.metal);
         brass.wear(look.metal, sheet);
+        also?.(id);
       },
       half,
       anisotropy,

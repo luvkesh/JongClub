@@ -3,6 +3,7 @@
 // change animates naturally (draws slide, discards arc, calls regroup).
 
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import './thrift';
 import { tileGeometry } from './tileShape';
 import { backReady, carvedLayer, isCarved, loadBack } from './carvedFaces';
@@ -12,7 +13,6 @@ import type { GameState } from '../engine/state';
 import { TILE_ID_COUNT, kindOfTileId, WINDS, compareTiles, type HandSort, type Tile, type Wind } from '../engine/tiles';
 import { ContactShade } from './contactShade';
 import { TableFinish, TABLE_DRESSES } from './tableDress';
-import { FLAT_IOR } from './joinery';
 import { buildTableModel } from './tableModel';
 import { TILE_SET, carvedLook, drawFace, dropFace, faceDetail, faceUrl, mix, setFaceDetail, setTileSet as setFaceSet, warmFaceUrls } from './tileFaces';
 import { handTileScale, reduceMotionSetting } from './tileAccess';
@@ -34,6 +34,7 @@ import { quadrantOf } from './seatLayout';
 import { SideTables, START_UNITS, purseUnits } from './sideTables';
 import { ShuffleMachine } from './machine';
 import { WallMarkers } from './wallMarkers';
+import { Pieces, WindDisc, pointerGeometry, stickGeometry } from './pieces';
 import { HAND_LEAN, HAND_RAISE, MY_LEDGE, MY_LEDGE_NORMAL, OPP_RACK, Racks, SHELF_NORMAL, myLedgeHeight, shelfHeight } from './racks';
 import './tilePicture';
 import { BOARD_NEAR, BOARD_SCALE, DiscardMarks, SPOT_BELOW, SPOT_SCALE, SPOT_X, boardPos, boardSlot, discardLayoutFor, type DiscardLayout, type DiscardSetting } from './discardMarks';
@@ -310,7 +311,9 @@ export class TableRenderer {
   private tiles = new Map<number, TileObj>();
   private raycaster = new THREE.Raycaster();
   private pointer = new THREE.Vector2(-9, -9);
-  private compass!: { canvas: HTMLCanvasElement; tex: THREE.CanvasTexture };
+  /** The small things of brass and jade: the wind disc, the pointer, tokens, chips and sticks. */
+  private pieces!: Pieces;
+  private disc!: WindDisc;
   private machine!: ShuffleMachine;
   private marker!: THREE.Mesh;
   /** The tile the marker points at. */
@@ -352,7 +355,7 @@ export class TableRenderer {
   private faceTex = new Map<string, THREE.CanvasTexture>();
   private feltMat!: THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial;
   private contact!: ContactShade;
-  private sticks: THREE.Group[] = [];
+  private sticks: THREE.Mesh[] = [];
   private racks!: Racks;
   // Cosmetics: tile set, table, environment, effects, avatars.
   private backMat!: THREE.MeshPhysicalMaterial;
@@ -545,7 +548,8 @@ export class TableRenderer {
     this.backdrop.onBaked = (room) => this.room.setBakedLight(room);
     this.backdrop.env = this.scene.environment;
     this.backdrop.onLit = (room) => this.setLitRoom(room);
-    this.room = new Room(this.q);
+    this.pieces = new Pieces(this.q.tier, this.renderer.capabilities.getMaxAnisotropy());
+    this.room = new Room(this.q, this.pieces.gold);
     this.scene.add(this.room.group);
     this.buildLights();
     this.buildTable();
@@ -697,7 +701,7 @@ export class TableRenderer {
         ? new THREE.MeshPhysicalMaterial({ roughness: 0.92, sheen: 0.35, sheenRoughness: 0.7, envMapIntensity: 0.4 })
         : new THREE.MeshStandardMaterial({ roughness: 0.92, envMapIntensity: 0.4 });
     const anisotropy = this.renderer.capabilities.getMaxAnisotropy();
-    this.finish = new TableFinish({ cloth: this.feltMat, wood, trim, brass }, FELT / 2, this.halfPictures, anisotropy);
+    this.finish = new TableFinish({ cloth: this.feltMat, wood, trim, brass }, FELT / 2, this.halfPictures, anisotropy, (id) => this.pieces.wear(id));
     const felt = new THREE.Mesh(new THREE.BoxGeometry(FELT, 0.04, FELT), this.feltMat);
     felt.position.y = -0.0;
     felt.receiveShadow = true;
@@ -711,22 +715,20 @@ export class TableRenderer {
     this.scene.add(this.racks.group);
 
     // Riichi sticks: one per seat, laid in front of the discards when declared.
-    const stickMat = new THREE.MeshStandardMaterial({ color: '#f4efe4', roughness: 0.4 });
-    const dotMat = new THREE.MeshStandardMaterial({ color: '#b3262b', roughness: 0.4 });
+    const stick = stickGeometry(0.9, 0.034, 0.074, this.pieces.fine);
     for (let i = 0; i < 4; i++) {
-      const g = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.025, 0.07), stickMat);
-      const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.03, 16), dotMat);
-      body.castShadow = true;
-      g.add(body, dot);
-      g.visible = false;
-      this.scene.add(g);
-      this.sticks.push(g);
+      const m = new THREE.Mesh(stick, this.pieces.material);
+      m.castShadow = true;
+      m.visible = false;
+      this.scene.add(m);
+      this.sticks.push(m);
     }
 
     // Last-discard marker
-    this.marker = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.17, 24), new THREE.MeshStandardMaterial({ color: '#e7c27d', emissive: '#c8a46a', emissiveIntensity: 0.8, metalness: 0.6, roughness: 0.3 }));
-    this.marker.rotation.x = Math.PI;
+    const bob = pointerGeometry(this.pieces.fine);
+    this.marker = new THREE.Mesh(bob, this.pieces.material);
+    this.marker.scale.setScalar(1.25);
+    this.marker.castShadow = true;
     this.marker.visible = false;
     this.scene.add(this.marker);
     // A soft gold frame glowing on the felt around the latest discard (it follows the tile).
@@ -735,23 +737,21 @@ export class TableRenderer {
     this.lastRing.visible = false;
     this.lastRing.renderOrder = 2;
     this.scene.add(this.lastRing);
-    this.marks = new DiscardMarks(this.scene);
-    this.wallMarks = new WallMarkers(this.scene);
+    this.marks = new DiscardMarks(this.scene, this.pieces);
+    this.wallMarks = new WallMarkers(this.scene, this.pieces);
 
-    // Freshly drawn tile: a small brass lozenge floating over it.
-    const pip = new THREE.OctahedronGeometry(0.055, 0);
-    pip.scale(1, 1.5, 0.45);
-    this.drawnPip = new THREE.Mesh(pip, new THREE.MeshStandardMaterial({ color: '#f1d18f', emissive: '#d9a64e', emissiveIntensity: 0.9, metalness: 0.7, roughness: 0.28 }));
+    // Freshly drawn tile: a smaller one floating over it.
+    this.drawnPip = new THREE.Mesh(bob, this.pieces.material);
     this.drawnPip.visible = false;
     this.scene.add(this.drawnPip);
   }
 
   /** Passport rounds: a bar along the foot of each marked tile's face on your rack (gold: your passport; red: risky). */
   private edgeBars: THREE.Mesh[] = [];
-  private edgeGeo = new THREE.BoxGeometry(TW * 0.84, 0.034, 0.01);
+  private edgeGeo = new RoundedBoxGeometry(TW * 0.84, 0.034, 0.016, 3, 0.0079);
   private edgeMats = {
     pp: new THREE.MeshStandardMaterial({ color: '#f0cf7a', emissive: '#d9a64e', emissiveIntensity: 0.7, metalness: 0.75, roughness: 0.3 }),
-    risk: new THREE.MeshStandardMaterial({ color: '#e0644c', emissive: '#c8432e', emissiveIntensity: 0.8, metalness: 0.2, roughness: 0.45 }),
+    risk: new THREE.MeshPhysicalMaterial({ color: '#cf3a24', emissive: '#b8301c', emissiveIntensity: 0.55, metalness: 0, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05 }),
   };
   private static edgeLocal = new THREE.Vector3();
   private updateEdgeBars() {
@@ -1044,6 +1044,7 @@ export class TableRenderer {
   /** Equip a tile set (catalog TILE_SETS id): faces, body and back colour, gloss and translucency. Purely visual. */
   setTileSet(id: string) {
     setFaceSet(id);
+    this.room.sides.setTileSet(TILE_SET.id);
     this.setCarved(isCarved(TILE_SET.id));
     if (this.carved) {
       // Its back may still be on the way: the lotus stands in until it is here.
@@ -1533,88 +1534,24 @@ export class TableRenderer {
   }
 
   private buildCompass() {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 512;
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.06, 64), [
-      new THREE.MeshStandardMaterial({ color: '#2b1c12', roughness: 0.4 }),
-      new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.32, metalness: 0, ior: FLAT_IOR }),
-      new THREE.MeshStandardMaterial({ color: '#2b1c12' }),
-    ]);
-    disc.position.y = 0.04;
-    disc.rotation.y = Math.PI / 2;
-    disc.receiveShadow = true;
-    this.scene.add(disc);
-    this.compass = { canvas, tex };
-    this.machine = new ShuffleMachine(disc, 18 * TW + 0.1, WALL_Z, TH + 0.08);
+    this.disc = new WindDisc(this.pieces);
+    this.disc.group.position.y = 0.02;
+    this.scene.add(this.disc.group);
+    this.machine = new ShuffleMachine(this.disc.group, this.pieces.material, this.pieces.fine, 18 * TW + 0.1, WALL_Z, TH + 0.08);
     this.scene.add(this.machine.group);
     this.drawCompass(['E', 'S', 'W', 'N'], 'E', 0, -1);
   }
 
-  /** Centre compass: each seat's wind faces that seat; prevailing wind in the middle. */
+  /** The wind disc: each seat's wind faces that seat, and the prevailing wind stands in the middle. */
   drawCompass(seatWinds: Wind[], prevailing: Wind, dealer: number, turn: number) {
-    // Layout runs on every hover and drag step; only repaint when something changed.
     this.turnSeat = turn;
     const key = `${seatWinds.join('')}|${prevailing}|${dealer}|${turn}|${this.humanSeat}`;
     if (key === this.compassKey) return;
     this.compassKey = key;
-    const g = this.compass.canvas.getContext('2d')!;
-    const S = 512,
-      C = S / 2;
-    g.clearRect(0, 0, S, S);
-    g.fillStyle = '#1a120c';
-    g.fillRect(0, 0, S, S);
-    g.strokeStyle = '#c8a46a';
-    g.lineWidth = 6;
-    g.beginPath();
-    g.arc(C, C, 236, 0, Math.PI * 2);
-    g.stroke();
-    g.lineWidth = 1.5;
-    g.beginPath();
-    g.arc(C, C, 214, 0, Math.PI * 2);
-    g.stroke();
-    // Rotation: canvas "up" maps to -z (away from the human). The cylinder
-    // top UVs are rotated, so draw relative positions accordingly.
-    const angleFor = (rel: number) => Math.PI / 2 + rel * (-Math.PI / 2); // rel0 bottom, rel1 right
-    for (let seat = 0; seat < seatWinds.length; seat++) {
-      const rel = quadrantOf(seat, this.humanSeat, seatWinds.length);
-      const a = angleFor(rel);
-      const x = C + Math.cos(a) * 160,
-        y = C + Math.sin(a) * 160;
-      const active = seat === turn;
-      if (active) {
-        g.strokeStyle = 'rgba(231,194,125,0.9)';
-        g.lineWidth = 14;
-        g.beginPath();
-        g.arc(C, C, 225, a - 0.42, a + 0.42);
-        g.stroke();
-      }
-      g.save();
-      g.translate(x, y);
-      g.rotate(a - Math.PI / 2);
-      g.fillStyle = active ? '#f1d9a6' : '#b89a6a';
-      g.font = '600 64px Cinzel, Georgia, serif';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(seatWinds[seat], 0, 0);
-      if (seat === dealer) {
-        g.fillStyle = '#b3352a';
-        g.beginPath();
-        g.arc(0, 46, 9, 0, Math.PI * 2);
-        g.fill();
-      }
-      g.restore();
-    }
-    g.fillStyle = '#efe6d2';
-    g.font = '700 120px "Noto Serif SC", serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillText('東南西北'[WINDS.indexOf(prevailing)], C, C - 6);
-    g.font = '600 22px Manrope, sans-serif';
-    g.fillStyle = '#c8a46a';
-    g.fillText('NEWS', C, C + 72);
-    this.compass.tex.needsUpdate = true;
+    const side = (seat: number) => (seat >= 0 && seat < seatWinds.length ? quadrantOf(seat, this.humanSeat, seatWinds.length) : -1);
+    const sits = [0, 1, 2, 3].map((q) => seatWinds.findIndex((_, seat) => side(seat) === q));
+    const wind = (q: number) => (sits[q] < 0 ? -1 : WINDS.indexOf(seatWinds[sits[q]]));
+    this.disc.show({ winds: [wind(0), wind(1), wind(2), wind(3)], round: WINDS.indexOf(prevailing), dealer: side(dealer), turn: side(turn) });
   }
 
   // ------------------------------------------------------------ camera
@@ -3407,7 +3344,7 @@ export class TableRenderer {
             const g = this.place(seat, new THREE.Vector3(x, 0.023, z), new THREE.Quaternion(), ds);
             this.marks.ghost(this.faceTexture(it.ghost.kind, redIds.has(it.ghost.id)), g.pos, faceUp, TW * ds * 0.94, TH * ds * 0.94);
             const corner = new THREE.Vector3((TW * ds) / 2 - 0.035, 0, (-TH * ds) / 2 + 0.035).applyQuaternion(this.seatQuat(this.humanSeat));
-            this.marks.arrow(g.pos.clone().add(corner).setY(0.03), new THREE.Vector3(0, 0, 1).applyQuaternion(this.seatQuat(it.ghost.by)), 0.075);
+            this.marks.arrow(g.pos.clone().add(corner).setY(0.022), new THREE.Vector3(0, 0, 1).applyQuaternion(this.seatQuat(it.ghost.by)), 0.075);
             return;
           }
           const t = this.tiles.get(it.tile.id)!;
@@ -3474,7 +3411,7 @@ export class TableRenderer {
         this.moveTo(t, pose, 'discard', now, base, 0);
         t.tipOk = true;
         placed.add(t.id);
-        if (list.length > 1) this.marks.chip(list.length, new THREE.Vector3(x + (TW * BOARD_SCALE) / 2 - 0.04, TD * BOARD_SCALE + 0.028, z + (TH * BOARD_SCALE) / 2 - 0.05).applyQuaternion(q), q);
+        if (list.length > 1) this.marks.chip(list.length, new THREE.Vector3(x + (TW * BOARD_SCALE) / 2 - 0.04, TD * BOARD_SCALE + 0.021, z + (TH * BOARD_SCALE) / 2 - 0.05).applyQuaternion(q), q);
       }
       if (spot) {
         const t = this.tiles.get(spot.tile.id)!;
@@ -3490,7 +3427,7 @@ export class TableRenderer {
         // The arrow sits on the thrower's side of the tile and points at it.
         const from = new THREE.Vector3(0, 0, 1).applyQuaternion(this.seatQuat(spot.seat));
         const reach = Math.abs(from.dot(new THREE.Vector3(1, 0, 0).applyQuaternion(q))) > 0.5 ? (TW * SPOT_SCALE) / 2 + 0.16 : (TH * SPOT_SCALE) / 2 + 0.14;
-        this.marks.arrow(pose.pos.clone().addScaledVector(from, reach).setY(0.03), from.clone().negate(), 0.1);
+        this.marks.arrow(pose.pos.clone().addScaledVector(from, reach).setY(0.02), from.clone().negate(), 0.1);
       }
     }
     this.marks.end();
@@ -3651,6 +3588,8 @@ export class TableRenderer {
   }
 
   private static pipLocal = new THREE.Vector3();
+  private static lean = new THREE.Vector3();
+  private static up = new THREE.Vector3(0, 1, 0);
 
   /** Keep the drawn-tile pip floating just over its tile, wherever the tile goes. */
   private updateDrawnPip(now: number) {
@@ -3658,11 +3597,11 @@ export class TableRenderer {
     const show = !!t && t.loc === 'hand' && t.group.visible && this.view !== 'orbit';
     this.drawnPip.visible = show;
     if (!show) return;
-    const p = TableRenderer.pipLocal.set(0, TH / 2 + 0.085 + Math.sin(now * 2.6) * 0.012, 0);
+    const p = TableRenderer.pipLocal.set(0, TH / 2 + 0.03 + Math.sin(now * 2.6) * 0.012, 0);
     t.group.localToWorld(p);
     this.drawnPip.position.copy(p);
     this.drawnPip.quaternion.copy(t.group.quaternion);
-    this.drawnPip.rotateY(now * 0.9);
+    this.drawnPip.scale.setScalar(0.75);
   }
 
   /**
@@ -3967,7 +3906,9 @@ export class TableRenderer {
       const dx = p.x - this.camera.position.x,
         dz = p.z - this.camera.position.z;
       const reach = (0.5 * TH + 0.05) / Math.max(1e-3, Math.hypot(dx, dz));
-      this.marker.position.set(p.x + dx * reach, p.y + 0.24 + Math.sin(now * 3) * 0.015, p.z + dz * reach);
+      this.marker.position.set(p.x + dx * reach, p.y + TD / 2 + 0.05 + Math.sin(now * 3) * 0.015, p.z + dz * reach);
+      // It leans back, so that you see its side and its point also from above.
+      this.marker.quaternion.setFromUnitVectors(TableRenderer.up, TableRenderer.lean.set(0, 1, 0).applyQuaternion(this.camera.quaternion).lerp(TableRenderer.up, 0.25).normalize());
     }
     this.room.update(now, dt, this.camera, this.view === 'orbit' || !!this.walk, calmFx, this.seatChairs());
     this.backdrop.update(dt, now);

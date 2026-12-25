@@ -5,9 +5,8 @@
 
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { Stock, lightUp, walk, type P2, type Spot, type Step as BaseStep } from './moulding';
 import { BANDS, SHEET } from './tableOrnament';
-
-type P2 = readonly [number, number];
 
 /** What a piece is made of. The first four are one mesh, told apart in its shader by these numbers. */
 export type Part = 'wood' | 'cheek' | 'second' | 'gem' | 'metal' | 'lining';
@@ -20,27 +19,13 @@ export const BAND_ORDER: BandName[] = ['ledge', 'front', 'ring', 'cheek'];
 /** Where on its band the ornament of a cheek starts: past the part that turns a table's corner. */
 export const CHEEK_FROM = 0.36;
 
-interface Step {
-  to: P2;
-  /** The corner at its end is rounded, or hollowed, this much. */
-  r?: number;
-  /** The run is an arc that stands out (or, below 0, lies in) this far. */
-  bulge?: number;
+interface Step extends BaseStep {
   part?: Part;
   band?: BandName;
   /** The band's top edge lies where the run starts. */
   down?: boolean;
 }
 
-/** A point of a moulding, which way its surface faces, how far along the moulding it is and how much light reaches it. */
-interface Spot {
-  z: number;
-  y: number;
-  nz: number;
-  ny: number;
-  s: number;
-  light: number;
-}
 interface Run {
   part: Part;
   band?: BandName;
@@ -51,111 +36,9 @@ interface Run {
 /** Round corners get this many flats to a quarter turn. */
 export type Fine = 2 | 3 | 4;
 
-/**
- * Walks a cross-section: up its inner side, over the top, down its outer side. What is solid lies to the right.
- * `z` runs away from the middle of the table and `y` up, or any two axes that lie to each other as these do.
- */
-function moulding(start: P2, steps: Step[], fine: Fine): Run[] {
-  const n = steps.length;
-  const at = [start, ...steps.map((s) => s.to)];
-  const dir = (i: number): P2 => {
-    const [z, y] = [at[i + 1][0] - at[i][0], at[i + 1][1] - at[i][1]];
-    const l = Math.hypot(z, y) || 1;
-    return [z / l, y / l];
-  };
-  const runs: Run[] = [];
-  let from = start;
-  let s = 0;
-  const spot = (z: number, y: number, nz: number, ny: number): Spot => ({ z, y, nz, ny, s: 0, light: 1 });
-  const push = (step: Step, spots: Spot[], band: boolean) => {
-    let last: Spot | undefined;
-    for (const p of spots) {
-      if (last) s += Math.hypot(p.z - last.z, p.y - last.y);
-      p.s = s;
-      last = p;
-    }
-    runs.push({ part: step.part ?? 'wood', band: band ? step.band : undefined, down: step.down, spots });
-  };
-  for (let i = 0; i < n; i++) {
-    const step = steps[i];
-    const d = dir(i);
-    const r = i < n - 1 ? (step.r ?? 0) : 0;
-    let end: P2 = step.to;
-    let turn = 0;
-    let cut = 0;
-    if (r > 0) {
-      const e = dir(i + 1);
-      turn = Math.atan2(d[0] * e[1] - d[1] * e[0], d[0] * e[0] + d[1] * e[1]);
-      cut = r * Math.tan(Math.abs(turn) / 2);
-      end = [step.to[0] - d[0] * cut, step.to[1] - d[1] * cut];
-    }
-    if (step.bulge) {
-      // An arc over the chord from here to there.
-      const c = Math.hypot(end[0] - from[0], end[1] - from[1]);
-      const h = Math.abs(step.bulge), R = (c * c) / 8 / h + h / 2, half = 2 * Math.atan2(h, c / 2), out = Math.sign(step.bulge);
-      const N: P2 = [-d[1], d[0]];
-      const m: P2 = [(from[0] + end[0]) / 2 + N[0] * out * (h - R), (from[1] + end[1]) / 2 + N[1] * out * (h - R)];
-      const k = Math.max(2, Math.ceil((half * 2) / (Math.PI / 2) * fine));
-      const spots: Spot[] = [];
-      for (let j = 0; j <= k; j++) {
-        const a = half * ((2 * j) / k - 1);
-        const q: P2 = [N[0] * Math.cos(a) * out + d[0] * Math.sin(a), N[1] * Math.cos(a) * out + d[1] * Math.sin(a)];
-        spots.push(spot(m[0] + q[0] * R, m[1] + q[1] * R, q[0] * out, q[1] * out));
-      }
-      push(step, spots, false);
-    } else {
-      const l = Math.hypot(end[0] - from[0], end[1] - from[1]);
-      if (l > 1e-5) {
-        // Light falls off quickly into a corner, so long runs have a few more points near their ends.
-        const cuts = [0, ...[0.012, 0.04, 0.09].filter((c) => c < l * 0.45)];
-        const ts = [...cuts, ...cuts.map((c) => l - c).reverse()].map((c) => c / l);
-        push(step, ts.map((t) => spot(from[0] + (end[0] - from[0]) * t, from[1] + (end[1] - from[1]) * t, -d[1], d[0])), true);
-      }
-    }
-    if (r > 0 && Math.abs(turn) > 0.01) {
-      const out = turn < 0 ? 1 : -1;
-      const N: P2 = [-d[1], d[0]];
-      const m: P2 = [end[0] - N[0] * r * out, end[1] - N[1] * r * out];
-      const k = Math.max(1, Math.ceil((Math.abs(turn) / (Math.PI / 2)) * fine));
-      const spots: Spot[] = [];
-      for (let j = 0; j <= k; j++) {
-        const a = (turn * j) / k, c = Math.cos(a), w = Math.sin(a);
-        const q: P2 = [N[0] * c - N[1] * w, N[0] * w + N[1] * c];
-        spots.push(spot(m[0] + q[0] * r * out, m[1] + q[1] * r * out, q[0], q[1]));
-      }
-      push(step, spots, false);
-      from = [spots[k].z, spots[k].y];
-    } else from = end;
-  }
-  return runs;
-}
-
-/** How much of the sky each spot of a moulding sees past the rest of it and the cloth it stands on. */
-function lightUp(runs: Run[], cloth = 0.02) {
-  const walls: [number, number, number, number][] = [[-9, cloth, 9, cloth]];
-  for (const r of runs) for (let i = 1; i < r.spots.length; i++) walls.push([r.spots[i - 1].z, r.spots[i - 1].y, r.spots[i].z, r.spots[i].y]);
-  const FAR = 0.17, RAYS = 11;
-  for (const r of runs)
-    for (const p of r.spots) {
-      const oz = p.z + p.nz * 1.5e-3, oy = p.y + p.ny * 1.5e-3;
-      let sum = 0, all = 0;
-      for (let k = 0; k < RAYS; k++) {
-        const a = ((k + 0.5) / RAYS - 0.5) * 2.9, c = Math.cos(a), s = Math.sin(a);
-        const dz = p.nz * c - p.ny * s, dy = p.nz * s + p.ny * c;
-        let t = FAR;
-        for (const [az, ay, bz, by] of walls) {
-          const ez = bz - az, ey = by - ay, det = dz * ey - dy * ez;
-          if (Math.abs(det) < 1e-9) continue;
-          const u = ((az - oz) * ey - (ay - oy) * ez) / det, v = ((az - oz) * dy - (ay - oy) * dz) / det;
-          if (u > 1e-4 && u < t && v >= 0 && v <= 1) t = u;
-        }
-        sum += c * Math.min(1, t / FAR) ** 0.7;
-        all += c;
-      }
-      p.light = 0.34 + 0.66 * (sum / all);
-    }
-  return runs;
-}
+/** A cross-section with what each of its runs is made of. `z` runs away from the middle of the table and `y` up. */
+const moulding = (start: P2, steps: Step[], fine: Fine): Run[] =>
+  walk(start, steps, fine).map(({ step, is, spots }) => ({ part: step.part ?? 'wood', band: is === 'flat' ? step.band : undefined, down: step.down, spots }));
 
 const spotsOf = (runs: Run[]) => {
   const out: Spot[] = [];
@@ -167,57 +50,8 @@ const spotsOf = (runs: Run[]) => {
   return out;
 };
 
-/** Collects triangles for one mesh. */
-class Stock {
-  private pos: number[] = [];
-  private nor: number[] = [];
-  private uv: number[] = [];
-  private col: number[] = [];
-  private band: number[] = [];
-  private idx: number[] = [];
-
-  /** `b`: where on its band the spot lies (across, along), which band (-1: none), and what it is made of. */
-  spot(p: THREE.Vector3, n: THREE.Vector3, uv: P2, light: number, b: readonly [number, number, number, number]) {
-    this.pos.push(p.x, p.y, p.z);
-    this.nor.push(n.x, n.y, n.z);
-    this.uv.push(uv[0], uv[1]);
-    this.col.push(light, light, light);
-    this.band.push(...b);
-    return this.pos.length / 3 - 1;
-  }
-
-  /** A triangle, turned so that it faces the way its corners do. */
-  tri(a: number, b: number, c: number) {
-    const v = (i: number, k: number) => this.pos[i * 3 + k];
-    const ux = v(b, 0) - v(a, 0), uy = v(b, 1) - v(a, 1), uz = v(b, 2) - v(a, 2), wx = v(c, 0) - v(a, 0), wy = v(c, 1) - v(a, 1), wz = v(c, 2) - v(a, 2);
-    const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
-    if (nx * nx + ny * ny + nz * nz < 1e-16) return;
-    let k = 0;
-    for (const i of [a, b, c]) k += nx * this.nor[i * 3] + ny * this.nor[i * 3 + 1] + nz * this.nor[i * 3 + 2];
-    if (k >= 0) this.idx.push(a, b, c);
-    else this.idx.push(a, c, b);
-  }
-
-  quad(a: number, b: number, c: number, d: number) {
-    this.tri(a, b, c);
-    this.tri(a, c, d);
-  }
-
-  get empty() {
-    return !this.idx.length;
-  }
-
-  geometry() {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
-    g.setAttribute('band', new THREE.Float32BufferAttribute(this.band, 4));
-    g.setIndex(this.idx);
-    return g;
-  }
-}
+/** The triangles of one mesh. Its colour is the light that reaches it; `band`: where on its band a spot lies (across, along), which band (-1: none), and what it is made of. */
+const stock = () => new Stock({ uv: 2, color: 3, band: 4 });
 
 /** World units to a unit of a band's sheet, when the band is `deep` high; stretched a little so that it ends past a whole emblem. */
 function fit(name: BandName, deep: number, half: number) {
@@ -227,11 +61,12 @@ function fit(name: BandName, deep: number, half: number) {
 }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const grey = (light: number) => [light, light, light] as const;
 
 class Builder {
-  readonly wood = new Stock();
-  readonly metal = new Stock();
-  readonly lining = new Stock();
+  readonly wood = stock();
+  readonly metal = stock();
+  readonly lining = stock();
 
   constructor(
     readonly fine: Fine,
@@ -256,7 +91,7 @@ class Builder {
         const p = r.spots[0], q = r.spots[r.spots.length - 1];
         const rows = [-half, 0, half].map((x) =>
           [0, 0.5, 1].map((t) =>
-            S.spot(V(x, p.y + (q.y - p.y) * t, p.z + (q.z - p.z) * t), V(0, p.ny, p.nz), [x, len * t], 1, [half - Math.abs(x), len * (t === 0.5 ? 0.5 : 0), 0, 0]),
+            S.spot(V(x, p.y + (q.y - p.y) * t, p.z + (q.z - p.z) * t), V(0, p.ny, p.nz), [x, len * t], grey(1), [half - Math.abs(x), len * (t === 0.5 ? 0.5 : 0), 0, 0]),
           ),
         );
         for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) S.quad(rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]);
@@ -269,7 +104,7 @@ class Builder {
       const rows = xs.map(([x, dim]) =>
         r.spots.map((p) => {
           const t = len ? (p.s - a) / len : 0;
-          return S.spot(V(x, p.y, p.z), V(0, p.ny, p.nz), [x, p.s], p.light * dim, [f ? x * f.along : 0, band ? ((r.down ? t : 1 - t) * band[1]) / SHEET : 0, kind, this.no(r.part)]);
+          return S.spot(V(x, p.y, p.z), V(0, p.ny, p.nz), [x, p.s], grey(p.light * dim), [f ? x * f.along : 0, band ? ((r.down ? t : 1 - t) * band[1]) / SHEET : 0, kind, this.no(r.part)]);
         }),
       );
       for (let i = 0; i < rows.length - 1; i++) for (let j = 0; j < r.spots.length - 1; j++) S.quad(rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]);
@@ -285,7 +120,7 @@ class Builder {
     const ring = spotsOf(outline);
     const path = spotsOf(moulding([0, -0.007], [{ to: [0, 0], r: 0.0069 }, { to: [0.053, 0], r: 0.007 }, { to: [0.053, -0.02], r: 0.004 }, { to: [0.0475, -0.027] }], this.fine));
     const none = [0, 0, -1, no] as const;
-    const at = (p: Spot, q: Spot) => S.spot(V(sx * (x + q.z), p.y + p.ny * q.y, p.z + p.nz * q.y), V(sx * q.nz, p.ny * q.ny, p.nz * q.ny), [p.z, p.y], p.light * (q.y < -0.02 ? 0.82 : 1), none);
+    const at = (p: Spot, q: Spot) => S.spot(V(sx * (x + q.z), p.y + p.ny * q.y, p.z + p.nz * q.y), V(sx * q.nz, p.ny * q.ny, p.nz * q.ny), [p.z, p.y], grey(p.light * (q.y < -0.02 ? 0.82 : 1)), none);
     const grid = path.map((q) => ring.map((p) => at(p, q)));
     for (let i = 0; i < path.length - 1; i++) for (let j = 0; j < ring.length - 1; j++) S.quad(grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]);
     // The two flat faces.
@@ -295,7 +130,7 @@ class Builder {
       [path[path.length - 1], sx],
     ] as const) {
       const flat = ring.map((p) => new THREE.Vector2(p.z + p.nz * q.y, p.y + p.ny * q.y));
-      const ids = flat.map((p) => S.spot(V(sx * (x + q.z), p.y, p.x), V(n, 0, 0), [p.x, p.y], n === sx ? 0.94 : 0.8, n === sx ? [(p.x - mid[0]) / scale, (mid[1] - p.y) / scale + deep / 2, 3, no] : none));
+      const ids = flat.map((p) => S.spot(V(sx * (x + q.z), p.y, p.x), V(n, 0, 0), [p.x, p.y], grey(n === sx ? 0.94 : 0.8), n === sx ? [(p.x - mid[0]) / scale, (mid[1] - p.y) / scale + deep / 2, 3, no] : none));
       for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(flat, [])) S.tri(ids[a], ids[b], ids[c]);
     }
   }
@@ -316,7 +151,7 @@ class Builder {
               foot.clone().addScaledVector(axis, p.z).addScaledVector(out, p.y),
               axis.clone().multiplyScalar(p.nz).addScaledVector(out, p.ny).normalize(),
               [p.y, i / flats],
-              p.light,
+              grey(p.light),
               r.band ? [i / flats, ((r.down ? p.s - a : len - (p.s - a)) / len) * (RACK_BANDS.ring[1] / SHEET), 2, no] : [0, 0, -1, no],
             ),
           ),
@@ -334,7 +169,7 @@ class Builder {
     const round = Array.from({ length: p.count }, (_, i) => p.getY(i) + p.getZ(i));
     g.rotateX(-lean);
     const ids: number[] = [];
-    for (let i = 0; i < p.count; i++) ids.push(S.spot(V(p.getX(i) + x, p.getY(i) + at[1], p.getZ(i) + at[0]), V(n.getX(i), n.getY(i), n.getZ(i)), [p.getX(i), round[i]], 0.8, [0, 0, -1, this.no(part)]));
+    for (let i = 0; i < p.count; i++) ids.push(S.spot(V(p.getX(i) + x, p.getY(i) + at[1], p.getZ(i) + at[0]), V(n.getX(i), n.getY(i), n.getZ(i)), [p.getX(i), round[i]], grey(0.8), [0, 0, -1, this.no(part)]));
     const ix = g.index;
     for (let i = 0; i < (ix ? ix.count : p.count); i += 3) S.tri(ids[ix ? ix.getX(i) : i], ids[ix ? ix.getX(i + 1) : i + 1], ids[ix ? ix.getX(i + 2) : i + 2]);
     g.dispose();
