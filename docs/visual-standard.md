@@ -19,10 +19,11 @@ less memory than the pictures it replaces.
 | Draws in play | 150 | 50 to 70 (before: up to 532) | `node perf/match-shot.cjs out.png ipad` |
 | Shading at the seat | about 1.3 times the older look, 1.45 at most | 0.9 as drawn; 1.4 on an iPhone or iPad, whose chips skip hidden things by themselves (Home: 1.8 and 2.7, to come down with the rooms) | `node perf/frame-cost.cjs medium 5312 5311`, the first an older checkout |
 | Sharpness at the seat | 1 texel per screen pixel on floor, rug and cloth; 1.5 on tiles | floor 1.4 iPad, 2.3 desktop, 0.9 phone; tiles about 3 | |
+| The page itself | 2.1 MB compressed | 2.05 (2.09 before the new look) | `npm run build:artifact`, then `gzip -9 -c dist-artifact/index.html \| wc -c`. Models in the page go through `scripts/blender/pack.mjs`: the table's came down from 175 KB to 42 |
 | One room | 4 MB to download, after the page | 3.6 MB, scans included | `du -cb public/scans/* public/rooms/<id>*.webp`, and `cat public/rooms/<id>*.json \| gzip \| wc -c` (hosts send JSON compressed) |
 | Frame rate | 60 on the owner's iPad and phone | only a real device can say | open the page with `#speed` at the end |
 
-All three checks take `WEAR=jade,calcutta-club,rack-jade`, a tile set, a table and a rack to wear, and the match picture
+The three `perf/` checks take `WEAR=jade,calcutta-club,rack-jade`, a tile set, a table and a rack to wear, and the match picture
 takes `TIER=low`, a weak device.
 
 Textures are not in a compressed format (KTX2). The limits are met without, and it would add a decoder of its own to
