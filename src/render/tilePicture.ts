@@ -1,7 +1,7 @@
 // Atelier and season portraits of a tile set, in real 3D: the table's own tile
 // geometry and materials (body and back finishes, engraved faces with their
 // relief and foil, clear coat) under studio light, rendered once into an image
-// on the offscreen renderer the rack previews use. Registered with tileFaces,
+// on a small offscreen renderer (previewRenderer.ts). Registered with tileFaces,
 // whose painted portrait stays as the fallback.
 
 import * as THREE from 'three';
@@ -9,7 +9,7 @@ import { isCarved } from './carvedFaces';
 import { CarvedPieces } from './carvedTiles';
 import { carvedLook, currentTileSet, drawBackOnce, drawBodyOnce, drawFaceOnce, mix, setTilePicture3d, withTileSet } from './tileFaces';
 import { BUMP, FINISH, apply, faceCoat, faceCoatRough, shadeBody } from './tileMaterials';
-import { previewRenderer } from './rackPreview';
+import { previewRenderer } from './previewRenderer';
 import { TD, TH, tileGeometry } from './tileShape';
 
 /** Red dragon, a five of dots and a nine of characters stand; one more lies face down to show the back. */

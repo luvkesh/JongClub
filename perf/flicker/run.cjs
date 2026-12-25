@@ -1,4 +1,5 @@
-// node run.cjs OUT [W H] ; env VARIANTS=base,nodecal,... 
+// node run.cjs OUT [W H]: the racks while the camera creeps round the table, for metric.py. Env: VARIANTS=base,norack,nometal,...
+// RACK, ENV, PORT, Q (quality tier), N (pictures), STEP, R, Y (the camera's step, distance and height), MATCH (ms of play first).
 const pw = require('/opt/node-tools/node_modules/playwright');
 const fs = require('fs');
 const [out, W = '1280', H = '720'] = process.argv.slice(2);
@@ -10,7 +11,7 @@ const variants = (process.env.VARIANTS || 'base').split(',');
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   page.on('pageerror', (e) => console.log('PAGEERR', e.message));
   await page.addInitScript((q) => localStorage.setItem('jongclub.quality.v1', q), process.env.Q || 'high');
-  await page.goto('http://localhost:5311/', { timeout: 300000, waitUntil: 'commit' });
+  await page.goto(`http://localhost:${process.env.PORT || 5311}/`, { timeout: 300000, waitUntil: 'commit' });
   await page.waitForFunction(() => window.jongclub && window.jongclub.table, null, { timeout: 300000 });
   await page.waitForTimeout(8000); await page.evaluate((e)=>Object.assign(window,e), {__R: process.env.R, __Y: process.env.Y, __STEP: process.env.STEP, __ENV: process.env.ENV, __RACK: process.env.RACK});
   if (process.env.MATCH) {
@@ -30,15 +31,11 @@ const variants = (process.env.VARIANTS || 'base').split(',');
         if (!o.isMesh) return;
         const slot = o.userData.rackSlot;
         const mats = Array.isArray(o.material) ? o.material : [o.material];
-        if (v === 'nodecal' && (slot === 'frieze' || slot === 'panel')) set(o, 'visible', false);
-        if (v === 'notrim' && slot === 'trim') set(o, 'visible', false);
+        if (v === 'nometal' && slot === 'metal') set(o, 'visible', false);
         if (v === 'rough' && slot) for (const m of mats) { if ('clearcoatRoughness' in m) set(m, 'clearcoatRoughness', Math.max(0.25, m.clearcoatRoughness)); set(m, 'roughness', Math.max(0.4, m.roughness)); }
         if (v === 'nocoat' && slot) for (const m of mats) if ('clearcoat' in m) set(m, 'clearcoat', 0);
         if (v === 'norack' && slot) set(o, 'visible', false);
-        const lin = mats[0] && mats[0].sheen > 0 && mats[0].roughness >= 0.9 && o.geometry.attributes.position.count < 60;
-        if (v === 'noline' && lin) set(o, 'visible', false);
-        if (v === 'nosheen' && lin) set(mats[0], 'sheen', 0);
-        if (v === 'lift' && lin) { const g = o.geometry; const p = g.attributes.position; const nn = g.attributes.normal; restore.push(() => { for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) - 0.004 * nn.getY(i)); p.needsUpdate = true; }); for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + 0.004 * nn.getY(i)); p.needsUpdate = true; }
+        if (v === 'noline' && slot === 'lining') set(o, 'visible', false);
         if (v === 'noshadow') set(o, 'receiveShadow', false);
       });
       window.__restore = restore;

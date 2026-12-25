@@ -1,6 +1,6 @@
 // Tile racks, as at a club table: every seat's hand stands on a rack, in the
-// style equipped from The Atelier (cosmetics/racks.ts; materials in
-// rackLook.ts). All four racks match, as a set does at a club table.
+// style equipped from The Atelier. All four racks match, as a set does at a club
+// table. rackShape.ts is their geometry, rackDress.ts what they are made of.
 // Your own rack holds the hand leaning back toward you. Each opponent's rack
 // has a raised step for the standing hand and, in front of it, a shallow
 // sloped shelf where their called sets (and flowers) are laid out, high enough
@@ -8,10 +8,10 @@
 // read from your seat at every camera angle.
 
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { rackStyle, type RackStyle } from '../cosmetics/racks';
-import { disposeRackMaterials, rackMaterials, type RackMaterials } from './rackLook';
+import { TABLE_RACK, rackId } from '../cosmetics/racks';
+import { FLAT_IOR } from './joinery';
+import { RackFinish, type RackMaterials } from './rackDress';
+import { handRack, oppRack, type Fine, type HandShape, type RackMeshes, type RackPlan } from './rackShape';
 import type { QualityTier } from './quality';
 
 /** Your hand leans back toward you at this angle (radians about the rack's long axis). */
@@ -79,242 +79,6 @@ export function shelfHeight(z: number) {
 /** The shelf's surface normal in the seat's local frame: up, leaning toward the centre. */
 export const SHELF_NORMAL = new THREE.Vector3(0, Math.cos(OPP_RACK.slope), -Math.sin(OPP_RACK.slope));
 
-/** The opponent rack's cross-section (shelf lip, slope, hand step), in shape coordinates (-z, y). */
-function oppShape() {
-  const R = OPP_RACK;
-  const lipY = R.shelfY + 0.035;
-  const pts: [number, number][] = [
-    [R.z0, 0.02],
-    [R.z0, lipY - 0.012],
-    [R.z0 + 0.012, lipY],
-    [R.shelfZ - 0.006, lipY],
-    [R.shelfZ, R.shelfY],
-    // stepY is the shelf's height at stepZ, so one point turns the corner. Listing it twice made a
-    // zero-length edge that skewed the bevel: the shelf's top then rose off parallel (+12 mm at the lip,
-    // +17 mm at the step) and buried the lining and the carved band, which flickered through it.
-    [R.stepZ, R.stepY],
-    [R.z1 - 0.02, R.stepY],
-    [R.z1, R.stepY - 0.02],
-    [R.z1, 0.02],
-  ];
-  return new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(-z, y)));
-}
-
-/** The profile's bevel (oppExtrude's default grow) and how far above it the shelf's lining and carved bands sit. */
-const OPP_BEVEL = 0.012;
-/** Height of the bevelled wood's top above shelfHeight(), straight up. */
-const OPP_BEVEL_RISE = OPP_BEVEL / Math.cos(OPP_RACK.slope);
-/**
- * Clear gaps over that wood: wide enough that the depth buffer always tells the two surfaces apart at
- * table distance (1.5 mm made a stripe that pulsed as the camera moved), too thin to see as a step.
- */
-const LINING_LIFT = OPP_BEVEL_RISE + 0.003;
-const BAND_LIFT = OPP_BEVEL_RISE + 0.002;
-
-/** The profile extruded along the table edge, `length` long and centred; `grow` widens the outline (end caps). */
-function oppExtrude(length: number, grow = OPP_BEVEL, bevel = 0.025) {
-  const geo = new THREE.ExtrudeGeometry(oppShape(), { depth: length, bevelEnabled: true, bevelThickness: bevel, bevelSize: grow, bevelSegments: 2, steps: 1, curveSegments: 4 });
-  geo.translate(0, 0, -length / 2);
-  // Shape (x, y, extrusion) -> seat (extrusion, y, -x).
-  geo.rotateY(Math.PI / 2);
-  return geo;
-}
-
-type Slot = 'body' | 'accent' | 'trim' | 'lining' | 'stone' | 'gem' | 'frieze' | 'panel';
-const SLOTS: Slot[] = ['body', 'accent', 'trim', 'lining', 'stone', 'gem', 'frieze', 'panel'];
-/** Carved decals keep their own UVs (one ornament repeat per unit of u). */
-const DECALS: Slot[] = ['frieze', 'panel'];
-type Parts = Record<Slot, THREE.BufferGeometry[]>;
-const noParts = (): Parts => ({ body: [], accent: [], trim: [], lining: [], stone: [], gem: [], frieze: [], panel: [] });
-
-/** A box of the given size centred at (x, y, z), optionally rounded. */
-function box(w: number, h: number, d: number, x: number, y: number, z: number, r = 0) {
-  const g = r > 0 ? new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2, h / 2, d / 2) * 0.999) : new THREE.BoxGeometry(w, h, d);
-  g.translate(x, y, z);
-  return g;
-}
-
-/** A dome (rivet or cabochon) facing `dir` ('-z' toward the table centre, '+z' toward the player, '+x'/'-x' outward). */
-function dome(r: number, x: number, y: number, z: number, dir: '-z' | '+z' | '+x' | '-x', seg: number) {
-  const g = new THREE.SphereGeometry(r, seg, Math.max(3, seg >> 1), 0, Math.PI * 2, 0, Math.PI / 2);
-  if (dir === '-z') g.rotateX(-Math.PI / 2);
-  else if (dir === '+z') g.rotateX(Math.PI / 2);
-  else if (dir === '+x') g.rotateZ(-Math.PI / 2);
-  else g.rotateZ(Math.PI / 2);
-  g.translate(x, y, z);
-  return g;
-}
-
-/** A carved decal `w` x `h` centred at (x, y, z), facing toward the player (+z) or the centre (-z), its ornament repeated `n` times along it. */
-function decal(w: number, h: number, x: number, y: number, z: number, facing: '+z' | '-z', n: number) {
-  const g = new THREE.PlaneGeometry(w, h);
-  const uv = g.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * n);
-  if (facing === '-z') g.rotateY(Math.PI);
-  g.translate(x, y, z);
-  return g;
-}
-
-/** A carved band `w` long and `d` deep lying on a surface that rises toward +z at `slope` radians, centred at (x, y, z). */
-function decalFlat(w: number, d: number, x: number, y: number, z: number, slope: number) {
-  const g = new THREE.PlaneGeometry(w, d / Math.cos(slope));
-  const uv = g.attributes.uv;
-  const n = Math.max(1, Math.round(w / (d * 4)));
-  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * n);
-  g.rotateX(-Math.PI / 2 - slope);
-  g.translate(x, y, z);
-  return g;
-}
-
-/** A cast medallion on a rack's end: a disc, a raised ring, four bosses and a centre boss (or cabochon). */
-function medallion(P: Parts, st: RackStyle, sx: number, x: number, y: number, z: number, r: number, seg: number) {
-  const disc = new THREE.CylinderGeometry(r, r, 0.008, seg * 2);
-  disc.rotateZ(Math.PI / 2);
-  disc.translate(x + sx * 0.004, y, z);
-  P.trim.push(disc);
-  const ring = new THREE.TorusGeometry(r * 0.86, 0.0065, 6, seg * 2);
-  ring.rotateY(Math.PI / 2);
-  ring.translate(x + sx * 0.008, y, z);
-  P.trim.push(ring);
-  const dir = sx > 0 ? '+x' : '-x';
-  for (const a of [0.25, 0.75, 1.25, 1.75]) P.trim.push(dome(r * 0.13, x + sx * 0.008, y + Math.sin(a * Math.PI) * r * 0.52, z + Math.cos(a * Math.PI) * r * 0.52, dir, seg));
-  (st.gem ? P.gem : P.trim).push(dome(r * 0.3, x + sx * 0.008, y, z, dir, seg));
-}
-
-/** Cast corner brackets (an L of metal) at the four corners of a front face spanning x in ±half, y in [y0, y1], at depth z. */
-function brackets(P: Parts, half: number, y0: number, y1: number, z: number, arm: number) {
-  for (const sx of [-1, 1])
-    for (const [y, sy] of [
-      [y0, 1],
-      [y1, -1],
-    ]) {
-      P.trim.push(box(0.016, arm, 0.007, sx * (half - 0.008), y + (sy * arm) / 2, z, 0.003));
-      P.trim.push(box(arm, 0.016, 0.007, sx * (half - arm / 2), y + sy * 0.008, z, 0.003));
-    }
-}
-
-/**
- * Box-projected UVs in the rack's own frame, so one painted grain runs the
- * length of every piece: one texture repeat covers 2 x 0.5 world units.
- */
-function boxUV(geo: THREE.BufferGeometry) {
-  const p = geo.attributes.position,
-    n = geo.attributes.normal;
-  const uv = new Float32Array(p.count * 2);
-  for (let i = 0; i < p.count; i++) {
-    const ax = Math.abs(n.getX(i)),
-      ay = Math.abs(n.getY(i)),
-      az = Math.abs(n.getZ(i));
-    const x = p.getX(i),
-      y = p.getY(i),
-      z = p.getZ(i);
-    let u: number, v: number;
-    if (ay >= ax && ay >= az) (u = x), (v = z);
-    else if (az >= ax) (u = x), (v = y);
-    else (u = z * 0.25), (v = y);
-    uv[i * 2] = u / 2;
-    uv[i * 2 + 1] = v / 0.5;
-  }
-  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-}
-
-function merge(geos: THREE.BufferGeometry[], keepUV = false) {
-  if (keepUV) {
-    const out = mergeGeometries(geos)!;
-    for (const g of geos) g.dispose();
-    return out;
-  }
-  const flat = geos.map((g) => {
-    const f = g.index ? g.toNonIndexed() : g;
-    for (const k of Object.keys(f.attributes)) if (k !== 'position' && k !== 'normal') f.deleteAttribute(k);
-    if (!f.attributes.normal) f.computeVertexNormals();
-    boxUV(f);
-    if (f !== g) g.dispose();
-    return f;
-  });
-  const out = mergeGeometries(flat)!;
-  for (const f of flat) f.dispose();
-  return out;
-}
-
-/** The pieces of an opponent rack `length` long, in the seat's local frame. */
-function oppRackParts(st: RackStyle, length: number, seg: number): Parts {
-  const R = OPP_RACK;
-  const P = noParts();
-  const lipY = R.shelfY + 0.035;
-  const front = R.z0 - 0.012; // the lip's front face, toward the table centre
-  const half = length / 2;
-  const body = oppExtrude(length);
-  body.computeVertexNormals();
-  P.body.push(body);
-  // Felt (or suede, velvet, leather) laid into the sloped shelf, inside a fine border of the wood.
-  if (st.lining || st.body === 'table') {
-    const z0 = R.shelfZ + 0.135,
-      z1 = R.stepZ - 0.125;
-    const zc = (z0 + z1) / 2;
-    const pl = new THREE.PlaneGeometry(length - 0.5, (z1 - z0) / Math.cos(R.slope));
-    pl.rotateX(-Math.PI / 2 - R.slope);
-    pl.translate(0, shelfHeight(zc) + LINING_LIFT, zc);
-    P.lining.push(pl);
-  }
-  // Carved bands in the wood either side of the lining, seen from every seat.
-  for (const [a, b] of [
-    [R.shelfZ + 0.014, R.shelfZ + 0.12],
-    [R.stepZ - 0.11, R.stepZ - 0.008],
-  ]) {
-    const zc = (a + b) / 2;
-    P.frieze.push(decalFlat(length - 0.3, b - a, 0, shelfHeight(zc) + BAND_LIFT, zc, R.slope));
-  }
-  // A front band in the second wood, for two-tone racks.
-  if (st.accent) P.accent.push(box(length, lipY - 0.03, 0.014, 0, (lipY + 0.03) / 2 + 0.005, front - 0.006, 0.005));
-  const face = st.accent ? front - 0.013 : front;
-  // Stringing: metal lines along the lip top and the front face.
-  P.trim.push(box(length - 0.06, 0.007, 0.014, 0, lipY + 0.014, R.z0 + 0.01));
-  if (st.stringing === 2) {
-    P.trim.push(box(length - 0.06, 0.01, 0.006, 0, lipY - 0.022, face - 0.002));
-    P.trim.push(box(length - 0.06, 0.01, 0.006, 0, 0.045, face - 0.002));
-    P.trim.push(box(length - 0.06, 0.007, 0.012, 0, R.stepY + 0.014, R.z1 - 0.02));
-  }
-  // Cast end caps, a little proud of the profile all round.
-  if (st.caps) {
-    for (const sx of [-1, 1]) {
-      const cap = oppExtrude(0.04, 0.026, 0.012);
-      cap.translate(sx * (half + 0.045), 0, 0);
-      cap.computeVertexNormals();
-      P.trim.push(cap);
-    }
-  }
-  // A cast medallion on each end, on the cap or on the wood.
-  for (const sx of [-1, 1]) medallion(P, st, sx, sx * (half + (st.caps ? 0.077 : 0.025)), 0.24, 3.6, 0.075, seg);
-  const midY = (lipY + 0.03) / 2 + 0.005;
-  // Brass rivets along the front, as on a trunk.
-  if (st.studs) {
-    const n = Math.max(4, Math.round(length / 0.24));
-    for (let i = 0; i < n; i++) {
-      const x = -half + 0.12 + ((length - 0.24) * i) / (n - 1);
-      P.trim.push(dome(0.013, x, lipY - 0.03, face, '-z', seg));
-      P.trim.push(dome(0.013, x, 0.06, face, '-z', seg));
-    }
-  }
-  // Carved panels along the whole front, one per stone cartouche where there are stones.
-  const panels = Math.max(3, Math.round(length / 0.75));
-  const py0 = 0.085,
-    py1 = lipY - 0.05;
-  P.panel.push(decal(length, py1 - py0, 0, (py0 + py1) / 2, face - 0.0015, '-z', panels));
-  brackets(P, half, 0.03, lipY - 0.01, face - 0.003, 0.1);
-  // Stone cartouches set in metal bezels along the front.
-  if (st.cartouche) {
-    const n = panels;
-    const w = Math.min(0.32, length / n - 0.3);
-    for (let i = 0; i < n; i++) {
-      const x = -half + ((i + 0.5) * length) / n;
-      P.trim.push(box(w + 0.03, 0.105, 0.01, x, midY, face - 0.003, 0.004));
-      P.stone.push(box(w, 0.08, 0.014, x, midY, face - 0.006, 0.012));
-    }
-  }
-  return P;
-}
-
 export interface HumanRackFit {
   /** Your hand tiles' scale. */
   scale: number;
@@ -326,178 +90,85 @@ export interface HumanRackFit {
   td: number;
 }
 
-/**
- * Your rack: a base the tile bottoms rest on, a backrest along the lower part of
- * the tiles' backs, and a tile-stop rail on your side, with the style's lining,
- * stringing, caps and inlays. Built to the hand's scale.
- */
-function humanRackParts(st: RackStyle, f: HumanRackFit, length: number, seg: number, withLedge = true): Parts {
-  const P = noParts();
-  const s = f.scale;
-  const h = (f.th * s) / 2,
-    d = (f.td * s) / 2;
-  const up = new THREE.Vector3(0, Math.cos(HAND_LEAN), -Math.sin(HAND_LEAN));
-  const n = new THREE.Vector3(0, Math.sin(HAND_LEAN), Math.cos(HAND_LEAN));
-  const c = new THREE.Vector3(0, h + 0.03 + HAND_RAISE, f.z);
-  const backBottom = c.clone().addScaledVector(up, -h).addScaledVector(n, -d);
-  const frontBottom = c.clone().addScaledVector(up, -h).addScaledVector(n, d);
-  const baseTop = backBottom.y + 0.005;
-  const half = length / 2;
-  const z0 = backBottom.z - 0.16,
-    z1 = frontBottom.z + 0.1;
-  P.body.push(box(length, baseTop - 0.02, z1 - z0, 0, (baseTop + 0.02) / 2, (z0 + z1) / 2, 0.02));
-  const restH = f.th * s * 0.5,
-    restT = 0.05;
-  const rest = new RoundedBoxGeometry(length, restH, restT, 2, 0.018);
-  rest.rotateX(-HAND_LEAN);
-  const rp = backBottom.clone().addScaledVector(up, restH / 2).addScaledVector(n, -restT / 2 - 0.004);
-  rest.translate(0, rp.y, rp.z);
-  P.body.push(rest);
-  // The tile-stop rail on your side.
-  const railH = 0.12,
-    railD = 0.075,
-    railY = baseTop - 0.01 + railH / 2,
-    railZ = z1 - railD / 2;
-  (st.accent ? P.accent : P.body).push(box(length, railH, railD, 0, railY, railZ, 0.02));
-  const railTop = railY + railH / 2;
-  // Lining on the base, between the backrest and the rail, where the tiles stand.
-  if (st.lining || st.body === 'table') {
-    const lz0 = backBottom.z + 0.01,
-      lz1 = z1 - railD - 0.008;
-    const pl = new THREE.PlaneGeometry(length - 0.12, lz1 - lz0);
-    pl.rotateX(-Math.PI / 2);
-    pl.translate(0, baseTop + 0.002, (lz0 + lz1) / 2);
-    P.lining.push(pl);
-  }
-  // Stringing along the rail's top, and a second line low on its face.
-  P.trim.push(box(length - 0.08, 0.008, 0.016, 0, railTop + 0.001, railZ));
-  if (st.stringing === 2) P.trim.push(box(length - 0.08, 0.01, 0.006, 0, railY - railH * 0.36, z1 + 0.002));
-  if (st.caps) {
-    for (const sx of [-1, 1]) {
-      P.trim.push(box(0.05, railH + 0.016, railD + 0.016, sx * (half + 0.012), railY, railZ, 0.008));
-      P.trim.push(box(0.05, baseTop - 0.02 + 0.012, z1 - z0 + 0.012, sx * (half + 0.012), (baseTop + 0.02) / 2, (z0 + z1) / 2, 0.008));
-      if (st.gem) P.gem.push(dome(0.022, sx * (half + 0.037), railY, railZ, sx > 0 ? '+x' : '-x', seg));
-    }
-  }
-  // The carved frieze along the rail's face, between cast corner brackets.
-  const fh = 0.076;
-  P.frieze.push(decal(length - 0.2, fh, 0, railY + 0.006, z1 + 0.0015, '+z', Math.max(1, Math.round((length - 0.2) / (fh * 4)))));
-  brackets(P, half, railY - railH / 2 + 0.008, railTop - 0.008, z1 + 0.003, 0.07);
-  if (st.studs) {
-    const k = Math.max(6, Math.round(length / 0.22));
-    for (let i = 0; i < k; i++) P.trim.push(dome(0.012, -half + 0.12 + ((length - 0.24) * i) / (k - 1), railY + 0.012, z1 + 0.001, '+z', seg));
-  }
-  if (st.cartouche) {
-    const k = Math.max(3, Math.round(length / 0.75));
-    const w = Math.min(0.3, length / k - 0.3);
-    for (let i = 0; i < k; i++) {
-      const x = -half + ((i + 0.5) * length) / k;
-      P.trim.push(box(w + 0.026, 0.06, 0.008, x, railY + 0.008, z1 + 0.003, 0.004));
-      P.stone.push(box(w, 0.042, 0.012, x, railY + 0.008, z1 + 0.006, 0.01));
-    }
-  }
-  if (withLedge) {
-    // The set ledge: a lectern-like block in front of your hand, its surface
-    // falling toward you, with a lip at the low edge so sets sit square.
-    const L = MY_LEDGE;
-    const zb = z0 + 0.02;
-    const zLip = zb - 0.05;
-    const yLow = myLedgeHeight(zLip);
-    const pts: [number, number][] = [
-      [L.z0, 0.02],
-      [L.z0, L.y0 - 0.014],
-      [L.z0 + 0.014, L.y0],
-      [L.z0 + 0.03, L.y0],
-      [zLip, yLow],
-      [zLip, yLow + 0.045],
-      [zb, yLow + 0.045],
-      [zb, 0.02],
-    ];
-    const shape = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(-z, y)));
-    const lg = new THREE.ExtrudeGeometry(shape, { depth: length, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.01, bevelSegments: 2, steps: 1, curveSegments: 4 });
-    lg.translate(0, 0, -length / 2);
-    lg.rotateY(Math.PI / 2);
-    lg.computeVertexNormals();
-    P.body.push(lg);
-    // Lining laid into the ledge.
-    if (st.lining || st.body === 'table') {
-      const a = L.z0 + 0.145,
-        b = zLip - 0.03;
-      const zc = (a + b) / 2;
-      const pl = new THREE.PlaneGeometry(length - 0.4, (b - a) / Math.cos(L.tilt));
-      pl.rotateX(-Math.PI / 2 + L.tilt);
-      pl.translate(0, myLedgeHeight(zc) + 0.012, zc);
-      P.lining.push(pl);
-    }
-    // A carved band along the ledge's front, between the stringing and the lining.
-    const fa = L.z0 + 0.03,
-      fb = L.z0 + 0.13;
-    P.frieze.push(decalFlat(length - 0.3, fb - fa, 0, myLedgeHeight((fa + fb) / 2) + 0.0115, (fa + fb) / 2, -L.tilt));
-    // Stringing along the ledge's front edge and its lip.
-    P.trim.push(box(length - 0.06, 0.008, 0.014, 0, L.y0 + 0.012, L.z0 + 0.012));
-    P.trim.push(box(length - 0.06, 0.007, 0.012, 0, yLow + 0.057, zLip + 0.025));
-    if (st.caps) {
-      for (const sx of [-1, 1]) {
-        const cap = new THREE.ExtrudeGeometry(shape, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.022, bevelSegments: 2, steps: 1, curveSegments: 4 });
-        cap.translate(0, 0, -0.02);
-        cap.rotateY(Math.PI / 2);
-        cap.translate(sx * (half + 0.04), 0, 0);
-        cap.computeVertexNormals();
-        P.trim.push(cap);
-      }
-    }
-  }
-  return P;
+/** Your rack's measures, cut to the hand: a base the tiles' feet rest on and a board along the lower half of their backs. */
+function handShape(f: HumanRackFit, length: number, ledge: boolean): HandShape {
+  const h = (f.th * f.scale) / 2,
+    d = (f.td * f.scale) / 2;
+  // The hand leans back: up along a tile, and out of its face.
+  const up = [Math.cos(HAND_LEAN), -Math.sin(HAND_LEAN)],
+    out = [Math.sin(HAND_LEAN), Math.cos(HAND_LEAN)];
+  const foot = (s: number) => ({ y: h + 0.03 + HAND_RAISE - up[0] * h + out[0] * d * s, z: f.z - up[1] * h + out[1] * d * s });
+  const back = foot(-1),
+    front = foot(1);
+  const rest = f.th * f.scale * 0.5,
+    thick = 0.05;
+  return {
+    ledge: ledge ? { z0: MY_LEDGE.z0, y0: MY_LEDGE.y0, tilt: MY_LEDGE.tilt } : null,
+    z0: back.z - 0.16,
+    z1: front.z + 0.1,
+    top: back.y + 0.005,
+    back: back.z,
+    rest: { h: rest, t: thick, at: [back.z + (up[1] * rest) / 2 - out[1] * (thick / 2 + 0.004), back.y + (up[0] * rest) / 2 - out[0] * (thick / 2 + 0.004)], lean: HAND_LEAN },
+    length,
+  };
 }
 
-/** Merge parts into one mesh per material and add them to `into`. */
-function addParts(into: THREE.Group, P: Parts, mats: RackMaterials) {
-  for (const slot of SLOTS) {
-    if (!P[slot].length) continue;
-    const m = new THREE.Mesh(merge(P[slot], DECALS.includes(slot)), mats[slot]);
-    m.castShadow = slot === 'body' || slot === 'accent';
-    m.receiveShadow = true;
-    if (DECALS.includes(slot)) m.renderOrder = 1;
-    m.userData.rackSlot = slot;
-    into.add(m);
-  }
+/** The materials racks are made of, before they are dressed. */
+export function rackMaterials(tier: QualityTier): RackMaterials {
+  const m = {
+    wood: new THREE.MeshPhysicalMaterial({ clearcoat: 0.65 }),
+    metal: new THREE.MeshStandardMaterial({ metalness: 1, envMapIntensity: 1.35 }),
+    lining: tier === 'high' ? new THREE.MeshPhysicalMaterial({ roughness: 0.92, sheen: 0.3, sheenRoughness: 0.7, envMapIntensity: 0.4 }) : new THREE.MeshStandardMaterial({ roughness: 0.92, envMapIntensity: 0.4 }),
+  };
+  // Seen from above, a full polish mirrors the ceiling and turns dark wood grey.
+  m.wood.ior = FLAT_IOR;
+  // The shade in the hollows of their mouldings is kept in the corners' colours.
+  for (const k of Object.values(m)) k.vertexColors = true;
+  return m;
 }
 
-function clearGroup(g: THREE.Group) {
-  for (const c of [...g.children]) {
-    g.remove(c);
-    (c as THREE.Mesh).geometry?.dispose();
-  }
-}
-
-/** A rack on its own (for previews): an opponent's rack or yours, `length` long. */
-export function rackSegment(st: RackStyle, mats: RackMaterials, kind: 'opp' | 'human', length: number, fit?: HumanRackFit) {
+/** Your rack or an opponent's as three meshes in the given materials. */
+export function rackMesh(parts: RackMeshes, mats: RackMaterials) {
   const g = new THREE.Group();
-  addParts(g, kind === 'opp' ? oppRackParts(st, length, 12) : humanRackParts(st, fit!, length, 12, false), mats);
+  for (const slot of ['wood', 'metal', 'lining'] as const) {
+    if (!parts[slot].attributes.position.count) continue;
+    const m = new THREE.Mesh(parts[slot], mats[slot]);
+    m.castShadow = slot === 'wood';
+    m.receiveShadow = true;
+    m.userData.rackSlot = slot;
+    g.add(m);
+  }
   return g;
 }
+
+const freed = (g: THREE.Group) => {
+  for (const c of g.children) (c as THREE.Mesh).geometry.dispose();
+  g.clear();
+};
+const asKey = (p: RackPlan) => `${p.castCheeks}${p.studs}${p.gem}${p.second}`;
 
 export class Racks {
   readonly group = new THREE.Group();
   /** One rack per screen quadrant (0 yours, 1 right, 2 across, 3 left). */
   private quads: THREE.Group[] = [];
   private human = new THREE.Group();
-  private opp = new THREE.Group();
   private humanKey = '';
   /** Your rack's current length (its set ledge runs the same length). */
   humanLength = 6;
   private fit: { f: HumanRackFit; width: number } | null = null;
-  private style: RackStyle = rackStyle('rack-table');
   private mats: RackMaterials;
-  private felt = '#17402f';
+  private finish: RackFinish;
+  private plan: RackPlan | null = null;
+  private style = TABLE_RACK;
+  private tableId = 'classic-green';
 
+  /** `half`: hold big pictures at half size (phones and tablets). */
   constructor(
-    private wood: THREE.Material,
-    private trim: THREE.Material,
-    private tier: QualityTier = 'high',
-    private aniso = 4,
+    private tier: QualityTier,
+    half: boolean,
+    anisotropy: number,
   ) {
-    this.mats = this.makeMats();
+    this.mats = rackMaterials(tier);
     for (let q = 0; q < 4; q++) {
       const g = new THREE.Group();
       g.rotation.y = (q * Math.PI) / 2;
@@ -505,73 +176,58 @@ export class Racks {
       this.group.add(g);
     }
     this.quads[0].add(this.human);
-    this.buildOpp();
+    this.finish = new RackFinish(this.mats, (plan) => this.cut(plan), half, anisotropy);
+    this.dress();
   }
 
-  private makeMats() {
-    return rackMaterials(this.style, this.tier, { wood: this.wood, trim: this.trim, felt: this.felt }, this.aniso);
+  private get fine(): Fine {
+    return this.tier === 'low' ? 2 : this.tier === 'medium' ? 3 : 4;
   }
 
-  private get seg() {
-    return this.tier === 'low' ? 6 : 10;
-  }
-
-  /** Opponent racks share one set of merged meshes, instanced into the three quadrants. */
-  private buildOpp() {
-    clearGroup(this.opp);
-    addParts(this.opp, oppRackParts(this.style, OPP_RACK.length, this.seg), this.mats);
+  /** Cuts all four racks to a plan. The three across from you share their geometry. */
+  private cut(plan: RackPlan) {
+    if (this.plan && asKey(plan) === asKey(this.plan)) return;
+    this.plan = plan;
+    freed(this.quads[1]);
+    const parts = oppRack(OPP_RACK, plan, this.fine);
     for (let q = 1; q < 4; q++) {
-      const g = this.quads[q];
-      for (const c of [...g.children]) g.remove(c);
-      for (const m of this.opp.children as THREE.Mesh[]) {
-        const copy = new THREE.Mesh(m.geometry, m.material);
-        copy.castShadow = m.castShadow;
-        copy.receiveShadow = m.receiveShadow;
-        copy.renderOrder = m.renderOrder;
-        copy.userData.rackSlot = m.userData.rackSlot;
-        g.add(copy);
-      }
+      this.quads[q].clear();
+      this.quads[q].add(...rackMesh(parts, this.mats).children);
     }
-  }
-
-  /** Equip a rack (cosmetics/racks.ts id). Rebuilds the four racks; cheap, only on change. */
-  setStyle(id: string) {
-    const st = rackStyle(id);
-    if (st.id === this.style.id) return;
-    this.style = st;
-    disposeRackMaterials(this.mats);
-    this.mats = this.makeMats();
-    this.buildOpp();
     this.humanKey = '';
     if (this.fit) this.fitHuman(this.fit.f, this.fit.width);
+  }
+
+  private dress() {
+    void this.finish.wear(this.style, this.tableId);
+  }
+
+  /** Equip racks (cosmetics/racks.ts id). They change when their pictures are here. */
+  setStyle(id: string) {
+    this.style = rackId(id);
+    this.dress();
   }
 
   get styleId() {
-    return this.style.id;
+    return this.style;
   }
 
-  /** The table's felt changed: the table-matched rack lines its ledges in a deeper shade of it. */
-  setFelt(color: string) {
-    if (color === this.felt) return;
-    this.felt = color;
-    if (this.style.lining) return;
-    disposeRackMaterials(this.mats);
-    this.mats = this.makeMats();
-    this.buildOpp();
-    this.humanKey = '';
-    if (this.fit) this.fitHuman(this.fit.f, this.fit.width);
+  /** The table changed: the free racks are cut from its wood and lined with its cloth. */
+  setTable(id: string) {
+    this.tableId = id;
+    this.dress();
   }
 
   /** Rebuild your rack for the hand's scale and length (cheap; only when they change). */
   fitHuman(f: HumanRackFit, handWidth: number) {
     this.fit = { f, width: handWidth };
-    const length = Math.max(4.6, Math.min(8.2, handWidth + 0.6));
-    const key = `${f.scale.toFixed(3)}:${f.z}:${length.toFixed(1)}`;
-    if (key === this.humanKey) return;
+    const length = Math.round(Math.max(4.6, Math.min(8.2, handWidth + 0.6)) * 10) / 10;
+    const key = `${f.scale.toFixed(3)}:${f.z}:${length}`;
+    if (key === this.humanKey || !this.plan) return;
     this.humanKey = key;
-    this.humanLength = Math.round(length * 10) / 10;
-    clearGroup(this.human);
-    addParts(this.human, humanRackParts(this.style, f, Math.round(length * 10) / 10, this.seg), this.mats);
+    this.humanLength = length;
+    freed(this.human);
+    this.human.add(...rackMesh(handRack(handShape(f, length, true), this.plan, this.fine), this.mats).children);
   }
 
   /** Which quadrants have a rack (a three-seat table leaves one empty), and whether yours shows. */

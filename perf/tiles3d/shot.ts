@@ -7,7 +7,7 @@ import { UI_FACE_SCALE, carvedLook, drawBackOnce, drawBodyOnce, drawFace, drawFa
 import { CARVE_H, CARVE_W, CUT_H, CUT_MIN, CUT_SPAN, CUT_W, FAR_H, FAR_W, FLAT_FRAMED, GROOVE, groundReady, layFace, loadBack, loadCarved, loadGround } from '../../src/render/carvedFaces';
 import { CARVED_LOOKS, backCells } from '../../src/render/carvedLooks';
 import { CARVED_R, CarvedMaps, SEAM, carvedGeometry, carvedMaterial } from '../../src/render/carvedTiles';
-import { previewRenderer } from '../../src/render/rackPreview';
+import { previewRenderer } from '../../src/render/previewRenderer';
 import { FINISH } from '../../src/render/tileMaterials';
 import { TD, TH, TW } from '../../src/render/tileShape';
 

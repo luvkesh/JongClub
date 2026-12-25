@@ -2,11 +2,10 @@
 // metal it wears. The drawings that go with them are in public/tables (scripts/table); the materials that put it all
 // together are tableCloth.ts and joinery.ts. Each table is what Mei says of it in the shop (cosmetics/pitch.ts).
 
-import * as THREE from 'three';
+import type * as THREE from 'three';
 import { frameMaterial, metalMaterial, type FrameLook, type Inlay, type MetalLook } from './joinery';
-import { releaseScan, useScan, type Scan } from './scans';
 import { clothMaterial, type ClothLook } from './tableCloth';
-import { releaseSheet, useSheet } from './tableOrnament';
+import { Wardrobe } from './wardrobe';
 
 export interface TableDress {
   cloth: ClothLook;
@@ -14,15 +13,15 @@ export interface TableDress {
   metal: MetalLook;
 }
 
-const BRASS: MetalLook = { c: '#d2a964', rough: 0.2, patina: '#4a3216', age: 0.35 };
+export const BRASS: MetalLook = { c: '#d2a964', rough: 0.2, patina: '#4a3216', age: 0.35 };
 const OLD_BRASS: MetalLook = { c: '#b98f4e', rough: 0.32, patina: '#3b3020', age: 1 };
-const SILVER: MetalLook = { c: '#d6d8dc', rough: 0.17, patina: '#3b3d42', age: 0.3 };
-const GOLD: MetalLook = { c: '#e9bd62', rough: 0.17, patina: '#6a3f12', age: 0.25 };
+export const SILVER: MetalLook = { c: '#d6d8dc', rough: 0.17, patina: '#3b3d42', age: 0.3 };
+export const GOLD: MetalLook = { c: '#e9bd62', rough: 0.17, patina: '#6a3f12', age: 0.25 };
 const ROSE_GOLD: MetalLook = { c: '#dfa283', rough: 0.19, patina: '#5c2c1c', age: 0.25 };
 
-const metal = (c: string): Inlay => ({ c, as: 'metal' });
-const shell = (c: string): Inlay => ({ c, as: 'shell' });
-const wood = (c: string): Inlay => ({ c });
+export const metal = (c: string): Inlay => ({ c, as: 'metal' });
+export const shell = (c: string): Inlay => ({ c, as: 'shell' });
+export const wood = (c: string): Inlay => ({ c });
 const GILT = metal('#d9ad5e'),
   WHITE_METAL = metal('#d3d6da');
 
@@ -138,82 +137,29 @@ export interface DressedParts {
   wood: THREE.MeshPhysicalMaterial;
   trim: THREE.MeshStandardMaterial;
   brass: THREE.MeshStandardMaterial;
-  /** The same frame and metal for racks cut from the table's own wood. */
-  rackWood?: THREE.MeshPhysicalMaterial;
-  rackTrim?: THREE.MeshStandardMaterial;
 }
-
-/** The pictures a dress needs, on loan. */
-interface Pictures {
-  id: string;
-  sheet?: THREE.DataArrayTexture;
-  walnut?: Scan;
-}
-
-/** How long a table waits for its pictures before it stands there without them. */
-const PATIENCE = 1500;
 
 /** The materials of one table, dressed as the table that is worn. */
 export class TableFinish {
-  private cloth;
-  private wood;
-  private trim;
-  private brass;
-  private rackWood;
-  private rackTrim;
-  private id = '';
-  private pictures: Pictures = { id: '' };
+  private wardrobe: Wardrobe;
 
-  /** `half`: hold big pictures at half size (phones and tablets). */
-  constructor(
-    m: DressedParts,
-    feltHalf: number,
-    private half: boolean,
-    private anisotropy: number,
-  ) {
-    this.cloth = clothMaterial(m.cloth, feltHalf);
-    this.wood = frameMaterial(m.wood, 'table');
-    this.trim = metalMaterial(m.trim, false);
-    this.brass = metalMaterial(m.brass, true);
-    this.rackWood = m.rackWood && frameMaterial(m.rackWood, 'rack');
-    this.rackTrim = m.rackTrim && metalMaterial(m.rackTrim, false);
+  /** `feltHalf`: from the middle of the cloth to its edge. `half`: hold big pictures at half size (phones and tablets). */
+  constructor(m: DressedParts, feltHalf: number, half: boolean, anisotropy: number) {
+    const cloth = clothMaterial(m.cloth, feltHalf), wood = frameMaterial(m.wood, 'table'), trim = metalMaterial(m.trim, 'strings'), brass = metalMaterial(m.brass, 'mounts');
+    this.wardrobe = new Wardrobe(
+      (id, { sheet, walnut }) => {
+        const look = TABLE_DRESSES[id];
+        cloth.wear(look.cloth, sheet);
+        wood.wear(look.frame, sheet, walnut);
+        trim.wear(look.metal);
+        brass.wear(look.metal, sheet);
+      },
+      half,
+      anisotropy,
+    );
   }
 
-  /**
-   * Puts a table's dress on. The table before keeps its own until the new one's pictures are here; the first table,
-   * and one whose pictures are late or never come, stands there without a drawing.
-   */
-  async wear(id: string) {
-    if (!(id in TABLE_DRESSES)) id = 'classic-green';
-    if (id === this.id) return;
-    const first = !this.id;
-    this.id = id;
-    if (first) this.dress({ id });
-    const late = first ? 0 : window.setTimeout(() => this.id === id && this.dress({ id }), PATIENCE);
-    const [sheet, walnut] = await Promise.all([
-      useSheet(id, this.anisotropy).catch(() => undefined),
-      TABLE_DRESSES[id].frame.stuff === 'walnut' ? useScan('walnut', this.half, this.anisotropy).catch(() => undefined) : undefined,
-    ]);
-    window.clearTimeout(late);
-    const got: Pictures = { id, sheet, walnut };
-    if (this.id !== id) return this.giveBack(got);
-    this.dress(got);
-    this.giveBack(this.pictures);
-    this.pictures = got;
-  }
-
-  private giveBack(p: Pictures) {
-    if (p.sheet) releaseSheet(p.id);
-    if (p.walnut) releaseScan('walnut', this.half);
-  }
-
-  private dress(p: Pictures) {
-    const look = TABLE_DRESSES[p.id];
-    this.cloth.wear(look.cloth, p.sheet);
-    this.wood.wear(look.frame, p.sheet, p.walnut);
-    this.trim.wear(look.metal);
-    this.brass.wear(look.metal, p.sheet);
-    this.rackWood?.wear(look.frame, undefined, p.walnut);
-    this.rackTrim?.wear(look.metal);
+  wear(id: string) {
+    return this.wardrobe.wear(id, { of: 'tables', id, scanned: TABLE_DRESSES[id].frame.stuff === 'walnut' });
   }
 }

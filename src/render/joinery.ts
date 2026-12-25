@@ -5,16 +5,18 @@
 
 import * as THREE from 'three';
 import type { Scan } from './scans';
-import { BANDS, INLAY, MOUNT, ORNAMENT_HEAD, SHEET, blankSheet } from './tableOrnament';
+import { BAND_ORDER, CHEEK_FROM, RACK_BANDS, type BandName } from './rackShape';
+import { BANDS, BAND_SQUARE, INLAY, MOUNT, ORNAMENT_HEAD, SHEET, blankSheet, type SheetOf } from './tableOrnament';
 import { STUFF, STUFF_HEAD, stuffNoise } from './tileStuff';
 
 export type FrameStuff = 'timber' | 'walnut' | 'lacquer' | 'leaf' | 'nero' | 'marble' | 'terrazzo' | 'leather';
 
-/** What is let into the frame: its colour, and whether it is metal, mother of pearl or eggshell set in lacquer. */
+/** What is let into the frame: its colour, and whether it is metal, mother of pearl, eggshell set in lacquer or jade. */
 export interface Inlay {
   c: string;
-  as?: 'metal' | 'shell' | 'eggshell';
+  as?: 'metal' | 'shell' | 'eggshell' | 'jade';
 }
+const INLAY_AS = { metal: 1, shell: 2, eggshell: 3, jade: 4 } as const;
 
 export interface FrameLook {
   stuff: FrameStuff;
@@ -33,6 +35,24 @@ export interface FrameLook {
   nails?: boolean;
   /** A row of saddle stitches along the outer edge. */
   stitch?: string;
+}
+
+/** How a band of a rack is worked. */
+export interface Cut {
+  /** World units its drawing stands out over a ground that is cut away; 0 lies flush, below 0 is cut in. */
+  relief: number;
+  /** For each ink, whether it is let in as the stuff of that ink (1) or carved from the rack itself (0). */
+  inks: readonly [number, number, number, number];
+  /** Every line in this ink, whatever the sheet says. */
+  only?: number;
+}
+
+/** What a rack has that a table's frame has not. */
+export interface RackWork {
+  cuts: Record<BandName, Cut>;
+  /** The three colours of the second wood, and its grain. */
+  second?: readonly [string, string, string];
+  gem?: string;
 }
 
 export interface MetalLook {
@@ -162,9 +182,33 @@ const pieceOfTable = /* glsl */ `
   float piece = (leg ? 7.0 : side ? 2.0 : 0.0) + (leg ? sx + sz * 2.0 : side ? sx * 0.5 : sz * 0.5);`;
 
 const pieceOfRack = /* glsl */ `
-  // A rack lies along its own x. Its two ends are the ends of the board.
-  vec3 X = vec3(0.0, 0.0, 1.0), Y = vec3(1.0, 0.0, 0.0), Z = vec3(0.0, 1.0, 0.0);
-  float piece = 11.0;`;
+  // A rack lies along its own x; the grain of its cheeks runs from front to back.
+  int part = int(vBand.w + 0.5), kind = int(floor(vBand.z + 0.5));
+  vec3 X = part == 1 ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0), Y = part == 1 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0), Z = part == 1 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+  float piece = part == 1 ? (p.x < 0.0 ? 13.0 : 14.0) : part == 2 ? 17.0 : 11.0;`;
+
+/** The rows of a rack's four bands on its sheet, from where and how deep, in units of the sheet. */
+const RACK_ROWS = `const vec2 ROWS[4] = vec2[4](${BAND_ORDER.map((b) => `vec2(${f(RACK_BANDS[b][0] / SHEET)}, ${f(RACK_BANDS[b][1] / SHEET)})`).join(', ')});`;
+
+/**
+ * Finds the drawing under a spot of a rack: `at` on its band, `gx` and `gy` how that changes over a pixel, and which
+ * way the band runs over the piece (T along it, B across it, each a unit of the sheet long).
+ */
+const ON_BAND = /* glsl */ `
+  vec2 at = vBand.xy;
+  if (kind == 3) {
+    // A cheek is drawn once and seen twice, from its middle to either side.
+    float s = at.x < 0.0 ? -1.0 : 1.0;
+    at.x = at.x * s + ${f(CHEEK_FROM)};
+    gx.x *= s;
+    gy.x *= s;
+  }
+  float det = gx.x * gy.y - gx.y * gy.x;
+  det = abs(det) < 1e-14 ? 1e-14 : det;
+  vec3 T = kind < 0 ? vec3(1.0, 0.0, 0.0) : (dx * gy.y - dy * gx.y) / det, B = kind < 0 ? vec3(0.0, 1.0, 0.0) : (dy * gx.x - dx * gy.x) / det;
+  float unit = max(length(T), 1e-3);
+  vec2 rows = ROWS[max(kind, 0)];
+  bool banded = kind >= 0 && at.y > 0.0 && at.y < rows.y;`;
 
 /**
  * Makes `m` the frame of a table, or a rack cut from the same stuff. Everything that differs from look to look is
@@ -180,12 +224,17 @@ export function frameMaterial(m: THREE.MeshPhysicalMaterial, of: 'table' | 'rack
     uInlay: { value: [0, 1, 2, 3].map(() => new THREE.Color()) },
     uInlayAs: { value: [0, 0, 0, 0] },
     uStitch: { value: new THREE.Color() },
+    uSquare: { value: 0 },
+    uCut: { value: BAND_ORDER.map(() => new THREE.Vector2(0, -1)) },
+    uLay: { value: BAND_ORDER.map(() => new THREE.Vector4()) },
+    uSecond: { value: [new THREE.Color(), new THREE.Color(), new THREE.Color()] },
+    uGem: { value: new THREE.Color() },
     uWood: { value: null as THREE.Texture | null },
     uLean: { value: null as THREE.Texture | null },
     uWoodMean: { value: new THREE.Color() },
     uWoodRough: { value: 1 },
     // World units a unit of the mesh's uv covers, along the grain and across it.
-    uPerUv: { value: of === 'table' ? new THREE.Vector2(2.6, 1.3) : new THREE.Vector2(2, 0.5) },
+    uPerUv: { value: of === 'table' ? new THREE.Vector2(2.6, 1.3) : new THREE.Vector2(1, 1) },
   };
   let look: FrameLook | null = null;
   let scanned = false;
@@ -195,8 +244,8 @@ export function frameMaterial(m: THREE.MeshPhysicalMaterial, of: 'table' | 'rack
     Object.assign(shader.uniforms, u);
     const stuff = look!.stuff === 'walnut' ? 'timber' : look!.stuff;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vIn;\nvarying vec3 vInN;\nvarying vec2 vRound;\nuniform vec2 uPerUv;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvIn = position;\nvInN = normal;\nvRound = uv * uPerUv;');
+      .replace('#include <common>', `#include <common>\nvarying vec3 vIn;\nvarying vec3 vInN;\nvarying vec2 vRound;\nuniform vec2 uPerUv;${of === 'rack' ? '\nattribute vec4 band;\nvarying vec4 vBand;' : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvIn = position;\nvInN = normal;\nvRound = uv * uPerUv;${of === 'rack' ? '\nvBand = band;' : ''}`);
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
@@ -215,9 +264,45 @@ uniform sampler2D uLean;
 uniform vec3 uWoodMean;
 uniform float uWoodRough;
 float frameRough, frameMetal, frameCoat;
-vec3 frameBend;
+vec3 frameBend, frameGlow;
 ${STUFF_HEAD}
 ${ORNAMENT_HEAD}
+#ifdef OF_RACK
+varying vec4 vBand;
+uniform float uSquare;
+uniform vec2 uCut[4];
+uniform vec4 uLay[4];
+uniform vec3 uSecond[3];
+uniform vec3 uGem;
+${RACK_ROWS}
+// How high a drawing stands d texels inside its edge: its shoulders are rounded.
+float raised(float d) { float t = 1.0 - clamp((d + 1.5) / 5.5, 0.0, 1.0); return 1.0 - t * t; }
+#endif
+// What lies at p in one of the inks, let into something of colour c: q is p in the piece's own axes.
+vec3 inkOf(int who, vec3 c, vec3 p, vec3 q, vec3 n, vec3 e, float px, out float metal, out float rough) {
+  float as = uInlayAs[who];
+  vec3 ink = uInlay[who];
+  metal = as > 0.5 && as < 1.5 ? SHEEN : 0.0;
+  rough = metal > 0.5 ? 0.26 : 0.4;
+  if (as > 3.5) {
+    // Jade: cloudy, and lit a little from within.
+    float cloud = nz(p * 2.4, log2(max(1.0, px * 154.0))).r * 0.6 + nz(p * 5.0 + 0.3, log2(max(1.0, px * 320.0))).g * 0.4;
+    ink *= mix(0.62, 1.32, smoothstep(0.36, 0.64, cloud));
+    rough = 0.2;
+  } else if (as > 1.5) {
+    vec4 v = nz(p * (as > 2.5 ? 4.6 : 2.0), log2(max(1.0, px * (as > 2.5 ? 300.0 : 128.0))));
+    if (as > 2.5) {
+      // Eggshell, pressed into the wet lacquer until it cracked.
+      ink = mix(c, ink * (0.86 + 0.2 * v.a), smoothstep(0.05, 0.05 + max(0.05, px * 24.0), v.b));
+    } else {
+      // Mother of pearl, whose colours turn with the light.
+      vec3 hue = cos(6.28319 * (v.r * 1.6 + (1.0 - abs(dot(n, e))) * 1.5 + vec3(0.0, 0.33, 0.67)));
+      ink *= 1.0 + hue * 0.2;
+    }
+    rough = 0.22;
+  } else if (metal < 0.5) ink *= 0.9 + 0.25 * nz(vec3(q.x * 9.0, q.y * 0.5, q.z * 9.0), log2(max(1.0, px * 570.0))).g;
+  return ink;
+}
 Skin stuff_(vec3 p, vec3 s, vec3 e, vec3 n, vec3 c0, vec3 c1, vec3 c2, float px, float calm) {
   vec4 g = uGrain;${JOINERY[stuff]}
 }`,
@@ -231,8 +316,16 @@ Skin stuff_(vec3 p, vec3 s, vec3 e, vec3 n, vec3 c0, vec3 c1, vec3 c2, float px,
   ${of === 'table' ? pieceOfTable : pieceOfRack}
   vec3 q = vec3(dot(p, X), dot(p, Y), dot(p, Z));
   vec3 cut = fract(sin(piece * vec3(12.9898, 78.233, 37.719)) * 43.7585) * 3.0;
-  Skin skin = stuff_(q, cut, vec3(dot(e, X), dot(e, Y), dot(e, Z)), vec3(dot(n, X), dot(n, Y), dot(n, Z)), uStuff[0], uStuff[1], uStuff[2], px, 0.0);
+  vec3 c0 = uStuff[0], c1 = uStuff[1], c2 = uStuff[2];
+  #ifdef OF_RACK
+  vec2 gx = dFdx(vBand.xy), gy = dFdy(vBand.xy);
+  if (part == 2) c0 = uSecond[0], c1 = uSecond[1], c2 = uSecond[2];
+  #endif
+  Skin skin = stuff_(q, cut, vec3(dot(e, X), dot(e, Y), dot(e, Z)), vec3(dot(n, X), dot(n, Y), dot(n, Z)), c0, c1, c2, px, 0.0);
   #ifdef SCANNED
+  #ifdef OF_RACK
+  if (part < 2)
+  #endif
   {
     // The walnut scan, laid along each piece and round its mouldings, stained to the first colour. The noise adds
     // the finest fibres, which a scan of a whole board is too coarse to hold.
@@ -246,7 +339,72 @@ Skin stuff_(vec3 p, vec3 s, vec3 e, vec3 n, vec3 c0, vec3 c1, vec3 c2, float px,
   frameRough = roughness * skin.rough;
   frameMetal = skin.metal;
   frameCoat = skin.coat;
+  frameGlow = vec3(0.0);
   vec3 c = skin.c;
+  #ifdef OF_RACK
+  {
+    ${ON_BAND}
+    vec2 how = uCut[max(kind, 0)];
+    vec2 d = NOTHING;
+    float rise = 1.0, deep = abs(how.x) * uDrawn, texel = px / unit * ${f(SHEET)};
+    if (banded) {
+      vec3 spot = vec3(at.x, at.y + rows.x, uSquare);
+      d = orn(spot, gx, gy);
+      if (how.x > 0.0) {
+        // It stands in relief. Where the ground is cut away the eye meets it a little further on.
+        rise = raised(d.x);
+        spot.xy -= vec2(dot(e, T), dot(e, B)) / (unit * unit) * deep * (1.0 - rise) / max(dot(e, n), 0.3);
+        spot.y = clamp(spot.y, rows.x + 0.004, rows.x + rows.y - 0.004);
+        d = orn(spot, gx, gy);
+        rise = raised(d.x);
+      }
+    }
+    vec2 hill = edgeOf(d.x, gx, gy);
+    if (d.x > -7.9 && uDrawn > 0.5) {
+      int who = how.y > -0.5 ? int(how.y + 0.5) : clamp(int(d.y + 0.5), 0, 3);
+      float w = max(0.35, texel * 0.6), on = smoothstep(-w, w, d.x), lay = on * uLay[max(kind, 0)][who];
+      float metal, rough;
+      vec3 ink = inkOf(who, c, p, q, n, e, px, metal, rough);
+      vec3 lean = (T * hill.x + B * hill.y) / unit;
+      // Seen from afar the slopes of the carving are smaller than a pixel, and even out.
+      float close = 1.0 - smoothstep(1.6, 5.0, texel);
+      if (how.x > 0.0) {
+        float t = clamp((d.x + 1.5) / 5.5, 0.0, 1.0), foot = exp(-max(-d.x - 0.5, 0.0) / 3.0);
+        frameBend = frameBend * mix(0.6, 1.0, rise) - lean * min(1.5, deep / unit * ${f(SHEET)} * 2.0 * (1.0 - t) / 5.5) * step(-1.5, d.x) * close;
+        // The ground is matted with a punch, and lies in the shade of what stands over it.
+        float dot_ = smoothstep(0.24, 0.1, nz(p * 7.0, log2(max(1.0, px * 448.0))).b) * (1.0 - rise);
+        c *= mix(0.58 - 0.28 * foot, 1.0, rise) * (1.0 - 0.3 * dot_);
+        ink *= mix(0.6, 1.0, rise);
+        frameRough *= mix(1.6, 1.0, rise);
+        frameCoat *= mix(0.3, 1.0, rise);
+      } else if (how.x < 0.0) {
+        // A cut with two sloping walls.
+        float t = clamp((d.x + 0.6) / 4.0, 0.0, 1.0);
+        frameBend += lean * min(1.3, deep / unit * ${f(SHEET)} * 2.0 * (1.0 - t) / 4.0) * step(-0.6, d.x) * close;
+        c *= 1.0 - 0.45 * on * (0.4 + 0.6 * t);
+      } else {
+        // Flush, with the knife line round each piece.
+        c *= 1.0 - 0.45 * (1.0 - on) * smoothstep(-3.5, -0.4, d.x);
+        frameBend *= 1.0 - on * 0.8;
+      }
+      c = mix(c, ink, lay);
+      frameMetal = mix(frameMetal, metal, lay);
+      frameRough = mix(frameRough, rough, lay);
+      frameCoat = mix(frameCoat, 1.0, lay);
+      if (uInlayAs[who] > 3.5) frameGlow = ink * 0.05 * lay;
+    }
+    if (part == 3) {
+      // A stone cut round and high, lit from within where the light leaves it.
+      float cloud = nz(p * 6.0, log2(max(1.0, px * 384.0))).r;
+      c = uGem * (0.75 + 0.5 * cloud);
+      frameBend = vec3(0.0);
+      frameRough = 0.06;
+      frameMetal = 0.0;
+      frameCoat = 1.0;
+      frameGlow = c * (0.12 + 0.3 * pow(1.0 - abs(dot(n, e)), 2.0));
+    }
+  }
+  #endif
   #ifdef OF_TABLE
   float far = max(a.x, a.z), near = min(a.x, a.z);
   if (p.y > -0.4) {
@@ -266,21 +424,8 @@ Skin stuff_(vec3 p, vec3 s, vec3 e, vec3 n, vec3 c0, vec3 c1, vec3 c2, float px,
       float w = max(0.35, px * ${f(SHEET * 0.6)});
       float on = smoothstep(-w, w, d.x) * uDrawn;
       int who = clamp(int(d.y + 0.5), 0, 3);
-      float as = uInlayAs[who];
-      vec3 ink = uInlay[who];
-      float metal = as > 0.5 && as < 1.5 ? 1.0 : 0.0, rough = metal > 0.5 ? 0.26 : 0.4;
-      if (as > 1.5) {
-        vec4 v = nz(p * (as > 2.5 ? 4.6 : 2.0), log2(max(1.0, px * (as > 2.5 ? 300.0 : 128.0))));
-        if (as > 2.5) {
-          // Eggshell, pressed into the wet lacquer until it cracked.
-          ink = mix(c, ink * (0.86 + 0.2 * v.a), smoothstep(0.05, 0.05 + max(0.05, px * 24.0), v.b));
-        } else {
-          // Mother of pearl, whose colours turn with the light.
-          vec3 hue = cos(6.28319 * (v.r * 1.6 + (1.0 - abs(dot(n, e))) * 1.5 + vec3(0.0, 0.33, 0.67)));
-          ink *= 1.0 + hue * 0.2;
-        }
-        rough = 0.22;
-      } else if (metal < 0.5) ink *= 0.9 + 0.25 * nz(vec3(q.x * 9.0, q.y * 0.5, q.z * 9.0), log2(max(1.0, px * 570.0))).g;
+      float metal, rough;
+      vec3 ink = inkOf(who, c, p, q, n, e, px, metal, rough);
       // The knife line round each piece.
       c *= 1.0 - 0.45 * (1.0 - on) * smoothstep(-3.5, -0.4, d.x) * uDrawn;
       #ifdef NAILS
@@ -317,20 +462,26 @@ Skin stuff_(vec3 p, vec3 s, vec3 e, vec3 n, vec3 c0, vec3 c1, vec3 c2, float px,
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(frameRough, 0.05, 1.0);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = frameMetal;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + normalMatrix * frameBend);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += frameGlow;')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= frameCoat;\n#endif');
     const defines = [
       scanned ? 'SCANNED' : '',
-      of === 'table' ? 'OF_TABLE' : '',
+      of === 'table' ? 'OF_TABLE' : 'OF_RACK',
       look!.nails ? 'NAILS' : '',
       look!.stitch ? 'STITCH' : '',
+      // Metal let into the upright faces of a rack is satin, so that it takes the lamps' own light as well.
+      `SHEEN ${f(of === 'rack' ? 0.68 : 1)}`,
       `JOINT ${f({ timber: 0.55, nero: 0.5, marble: 0.35, terrazzo: 0.4, leather: 0.6, lacquer: 0, leaf: 0 }[stuff])}`,
     ].filter(Boolean);
     shader.fragmentShader = defines.map((d) => `#define ${d}\n`).join('') + shader.fragmentShader;
   };
   m.customProgramCacheKey = key;
   return {
-    /** Dresses the piece. `sheet` brings the inlay, `walnut` the scan for looks made of it (until then a timber like it). */
-    wear(next: FrameLook, sheet?: THREE.DataArrayTexture, walnut?: Scan) {
+    /**
+     * Dresses the piece. `sheet` brings the inlay, `walnut` the scan for looks made of it (until then a timber like it).
+     * A rack also says how each of its bands is worked, and whose sheet it is.
+     */
+    wear(next: FrameLook, sheet?: THREE.DataArrayTexture, walnut?: Scan, rack?: RackWork & { sheetOf: SheetOf }) {
       const before = look ? key() : '';
       look = next;
       scanned = next.stuff === 'walnut' && !!walnut;
@@ -338,8 +489,17 @@ Skin stuff_(vec3 p, vec3 s, vec3 e, vec3 n, vec3 c0, vec3 c1, vec3 c2, float px,
       u.uGrain.value.set(...(next.grain ?? [0, 0, 0, 0]));
       next.inlay.forEach((x, i) => {
         u.uInlay.value[i].set(x.c);
-        u.uInlayAs.value[i] = x.as === 'metal' ? 1 : x.as === 'shell' ? 2 : x.as === 'eggshell' ? 3 : 0;
+        u.uInlayAs.value[i] = x.as ? INLAY_AS[x.as] : 0;
       });
+      if (rack) {
+        BAND_ORDER.forEach((b, i) => {
+          u.uCut.value[i].set(rack.cuts[b].relief, rack.cuts[b].only ?? -1);
+          u.uLay.value[i].set(...rack.cuts[b].inks);
+        });
+        (rack.second ?? next.c).forEach((c, i) => u.uSecond.value[i].set(c));
+        u.uGem.value.set(rack.gem ?? '#ffffff');
+        u.uSquare.value = BAND_SQUARE[rack.sheetOf];
+      }
       u.uStitch.value.set(next.stitch ?? '#000000');
       u.uOrn.value = sheet ?? blankSheet();
       u.uDrawn.value = sheet ? 1 : 0;
@@ -359,8 +519,8 @@ Skin stuff_(vec3 p, vec3 s, vec3 e, vec3 n, vec3 c0, vec3 c1, vec3 c2, float px,
   };
 }
 
-/** Makes `m` the metal of a table: its stringing, or (engraved) its corner mounts, shoes and drawer pulls. */
-export function metalMaterial(m: THREE.MeshStandardMaterial, engraved: boolean) {
+/** Makes `m` the metal of a table (its stringing, or its engraved corner mounts, shoes and drawer pulls) or of a rack. */
+export function metalMaterial(m: THREE.MeshStandardMaterial, of: 'strings' | 'mounts' | 'rack') {
   const u = {
     uNoise: { value: stuffNoise() },
     uOrn: { value: blankSheet() as THREE.DataArrayTexture },
@@ -368,12 +528,14 @@ export function metalMaterial(m: THREE.MeshStandardMaterial, engraved: boolean) 
     uMetal: { value: new THREE.Color() },
     uPatina: { value: new THREE.Color() },
     uAge: { value: 0 },
+    uSquare: { value: 0 },
   };
+  const rack = of === 'rack';
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vIn;\nvarying vec3 vInN;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvIn = position;\nvInN = normal;');
+      .replace('#include <common>', `#include <common>\nvarying vec3 vIn;\nvarying vec3 vInN;${rack ? '\nattribute vec4 band;\nvarying vec4 vBand;' : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvIn = position;\nvInN = normal;${rack ? '\nvBand = band;' : ''}`);
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
@@ -387,7 +549,12 @@ uniform float uAge;
 float metalRough, metalBare;
 vec3 metalBend;
 ${STUFF_HEAD}
-${ORNAMENT_HEAD}`,
+${ORNAMENT_HEAD}
+#ifdef OF_RACK
+varying vec4 vBand;
+uniform float uSquare;
+${RACK_ROWS}
+#endif`,
       )
       .replace(
         '#include <map_fragment>',
@@ -395,7 +562,12 @@ ${ORNAMENT_HEAD}`,
   vec3 p = vIn, n = normalize(vInN), dx = dFdx(p), dy = dFdy(p);
   float px = sqrt(max(dot(dx, dx), dot(dy, dy)));
   // Fine marks of the polishing cloth, a cloud of handling, and what has gathered in the hollows.
-  float rub = nz(abs(p.x) > abs(p.z) ? vec3(p.x * 13.0, p.y * 13.0, p.z * 0.5) : vec3(p.z * 13.0, p.y * 13.0, p.x * 0.5), log2(max(1.0, px * 830.0))).g - 0.5;
+  #ifdef OF_RACK
+  vec3 rubbed = abs(n.x) > 0.7 ? vec3(p.x * 13.0, p.y * 13.0, p.z * 0.5) : vec3(p.z * 13.0, p.y * 13.0, p.x * 0.5);
+  #else
+  vec3 rubbed = abs(p.x) > abs(p.z) ? vec3(p.x * 13.0, p.y * 13.0, p.z * 0.5) : vec3(p.z * 13.0, p.y * 13.0, p.x * 0.5);
+  #endif
+  float rub = nz(rubbed, log2(max(1.0, px * 830.0))).g - 0.5;
   float cloud = nz(p * 0.8, 0.0).r - 0.5;
   float old = uAge * (0.25 + 1.3 * max(0.0, cloud));
   #ifdef USE_COLOR
@@ -417,20 +589,40 @@ ${ORNAMENT_HEAD}`,
   float w = max(0.35, px * ${f(SHEET * 0.6)});
   old = max(old, smoothstep(-w, w, d.x) * uDrawn * mix(0.5, 0.95, clamp(d.x / 3.0, 0.0, 1.0)) * mix(0.8, 1.0, uAge));
   #endif
+  #ifdef OF_RACK
+  {
+    int kind = int(floor(vBand.z + 0.5));
+    vec2 gx = dFdx(vBand.xy), gy = dFdy(vBand.xy);
+    ${ON_BAND}
+    vec2 d = NOTHING;
+    if (banded) d = orn(vec3(at.x, at.y + rows.x, uSquare), gx, gy);
+    vec2 hill = edgeOf(d.x, gx, gy);
+    float texel = px / unit * ${f(SHEET)}, w = max(0.35, texel * 0.6), cut = smoothstep(-w, w, d.x) * uDrawn;
+    metalBend += (T * hill.x + B * hill.y) / unit * smoothstep(-1.2, 0.6, d.x) * exp(-max(d.x, 0.0) / 3.0) * 0.9 * uDrawn * (1.0 - smoothstep(1.6, 5.0, texel));
+    old = max(old, cut * mix(0.5, 0.95, clamp(d.x / 3.0, 0.0, 1.0)) * mix(0.8, 1.0, uAge));
+  }
+  #endif
   diffuseColor.rgb = mix(uMetal * (1.0 + rub * 0.12), uPatina, clamp(old, 0.0, 1.0));
   metalRough = roughness * (1.0 + rub * 0.6) + old * 0.3;
   metalBare = 1.0 - old * 0.35;
+  #ifdef OF_RACK
+  // The cheeks' flat faces are matted, and take the lamps' own light.
+  float flat_ = smoothstep(0.96, 0.995, abs(n.x));
+  metalRough += 0.16 * flat_;
+  metalBare *= 1.0 - 0.38 * flat_;
+  #endif
 }`,
       )
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(metalRough, 0.05, 1.0);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalBare;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + normalMatrix * metalBend);');
-    if (engraved) shader.fragmentShader = '#define ENGRAVED\n' + shader.fragmentShader;
+    if (of !== 'strings') shader.fragmentShader = `#define ${rack ? 'OF_RACK' : 'ENGRAVED'}\n` + shader.fragmentShader;
   };
-  m.customProgramCacheKey = () => `table-metal-${engraved}`;
+  m.customProgramCacheKey = () => `table-metal-${of}`;
   m.needsUpdate = true;
   return {
-    wear(look: MetalLook, sheet?: THREE.DataArrayTexture) {
+    wear(look: MetalLook, sheet?: THREE.DataArrayTexture, sheetOf: SheetOf = 'tables') {
+      u.uSquare.value = BAND_SQUARE[sheetOf];
       u.uMetal.value.set(look.c);
       u.uPatina.value.set(look.patina);
       u.uAge.value = look.age;

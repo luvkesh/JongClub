@@ -356,9 +356,6 @@ export class TableRenderer {
   private racks!: Racks;
   // Cosmetics: tile set, table, environment, effects, avatars.
   private backMat!: THREE.MeshPhysicalMaterial;
-  private rimMat!: THREE.MeshPhysicalMaterial;
-  /** The metal of that frame, for the racks too. */
-  private trimMat!: THREE.MeshStandardMaterial;
   /** Dresses cloth, frame and metal as the table that is worn (tableDress.ts). */
   private finish!: TableFinish;
   private hemi!: THREE.HemisphereLight;
@@ -688,23 +685,19 @@ export class TableRenderer {
 
   private buildTable() {
     // The table is Blender's model (tableModel.ts): a waisted table with a strung rim, cusped aprons and hoof feet.
-    // It carries its own baked shade, which the racks cut from the same wood do not have.
-    const polished = () => new THREE.MeshPhysicalMaterial({ roughness: 0.34, metalness: 0, clearcoat: 0.65, clearcoatRoughness: 0.09 });
     const metal = () => new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.2, envMapIntensity: 1.35 });
-    const wood = polished(), trim = metal(), brass = metal();
+    const wood = new THREE.MeshPhysicalMaterial({ roughness: 0.34, metalness: 0, clearcoat: 0.65, clearcoatRoughness: 0.09 }), trim = metal(), brass = metal();
+    // It carries its own baked shade.
     for (const m of [wood, trim, brass]) m.vertexColors = true;
     this.scene.add(buildTableModel(wood, trim, brass));
-    this.rimMat = polished();
-    // The racks lie flat under the ceiling: seen from above, a full polish mirrors it and turns dark wood grey.
-    this.rimMat.ior = FLAT_IOR;
-    this.trimMat = metal();
 
     // Velvet sheen on the cloth only where the GPU has room for it: it covers most of the screen.
     this.feltMat =
       this.q.tier === 'high'
         ? new THREE.MeshPhysicalMaterial({ roughness: 0.92, sheen: 0.35, sheenRoughness: 0.7, envMapIntensity: 0.4 })
         : new THREE.MeshStandardMaterial({ roughness: 0.92, envMapIntensity: 0.4 });
-    this.finish = new TableFinish({ cloth: this.feltMat, wood, trim, brass, rackWood: this.rimMat, rackTrim: this.trimMat }, FELT / 2, this.halfPictures, this.renderer.capabilities.getMaxAnisotropy());
+    const anisotropy = this.renderer.capabilities.getMaxAnisotropy();
+    this.finish = new TableFinish({ cloth: this.feltMat, wood, trim, brass }, FELT / 2, this.halfPictures, anisotropy);
     const felt = new THREE.Mesh(new THREE.BoxGeometry(FELT, 0.04, FELT), this.feltMat);
     felt.position.y = -0.0;
     felt.receiveShadow = true;
@@ -713,7 +706,7 @@ export class TableRenderer {
     this.scene.add(this.contact.mesh);
 
     // Tile racks at every seat (racks.ts): the table's own wood until a rack is equipped from The Atelier.
-    this.racks = new Racks(this.rimMat, this.trimMat, this.q.tier, Math.min(8, this.renderer.capabilities.getMaxAnisotropy()));
+    this.racks = new Racks(this.q.tier, this.halfPictures, anisotropy);
     this.racks.fitHuman({ scale: HAND_SCALE, z: HAND_Z, tw: TW, th: TH, td: TD }, 14 * (TW * HAND_SCALE + 0.012));
     this.scene.add(this.racks.group);
 
@@ -1071,7 +1064,7 @@ export class TableRenderer {
   setTableStyle(id: string) {
     this.tableId = tableStyle(id).id;
     const { cloth } = TABLE_DRESSES[this.tableId];
-    this.racks.setFelt(cloth.c);
+    this.racks.setTable(this.tableId);
     if (this.feltMat instanceof THREE.MeshPhysicalMaterial) this.feltMat.sheenColor.set(mix(cloth.c, '#dfe8d8', 0.3));
     void this.finish.wear(this.tableId);
   }

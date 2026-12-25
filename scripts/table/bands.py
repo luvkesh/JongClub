@@ -188,6 +188,64 @@ def e_lotus(P, x, y, r, ink):
     F.lotus(P, ink, x, y + r * 0.5, r * 1.22, 0, GOLD if ink != GOLD else TONE)
 
 
+def e_coin(P, x, y, r, ink):
+    """An old coin: a square hole, and four marks round it."""
+    c = (x, y)
+    P.fill(ink, circle(x, y, r))
+    P.cut(circle(x, y, r * 0.8))
+    P.fill(ink, circle(x, y, r * 0.7))
+    P.cut(ngon(c, r * 0.4, 4, 45))
+    line(P, ink, ngon(c, r * 0.31, 4, 45), r * 0.09, True)
+    for a in (0, 90, 180, 270):
+        P.cut(leaf(polar(c, r * 0.44, a - 16), polar(c, r * 0.44, a + 16), r * 0.12, 0, 0.5))
+        P.cut(circle(*polar(c, r * 0.57, a), r * 0.045))
+
+
+def e_plaque(stone, bezel, cutter):
+    """A stone in a bezel, `cutter` carved into it."""
+
+    def draw(P, x, y, r, ink):
+        w, h = r * 1.62, r * 0.98
+        P.cut([(x - w - 1.2, y - h - 1.1), (x + w + 1.2, y - h - 1.1), (x + w + 1.2, y + h + 1.1), (x - w - 1.2, y + h + 1.1)])
+        shape = lambda k: at(spline([(-w + k, 0), (-w + 0.14 * r + k, -h * 0.62 + k * 0.5), (-w * 0.6, -h + k), (0, -h + k * 1.0 - r * 0.06), (w * 0.6, -h + k), (w - 0.14 * r - k, -h * 0.62 + k * 0.5), (w - k, 0), (w - 0.14 * r - k, h * 0.62 - k * 0.5), (w * 0.6, h - k), (0, h - k + r * 0.06), (-w * 0.6, h - k), (-w + 0.14 * r + k, h * 0.62 - k * 0.5)], closed=True, n=8), x, y, 1.0, 0)
+        P.fill(bezel, shape(0))
+        P.cut(shape(0.95))
+        P.fill(stone, shape(1.3))
+        cutter(Cutting(P), x, y, r * 0.66)
+
+    return draw
+
+
+class Cutting(Plate):
+    """What is drawn on it is cut out of the plate below."""
+
+    def __init__(self, P):
+        self.P, self.im = P, P.im
+
+    def _poly(self, im, pts, v):
+        self.P._poly(im, pts, 0 if v else v)
+
+    def _path(self, im, pts, w, v, closed=False):
+        self.P._path(im, pts, w, 0 if v else v, closed)
+
+
+def cut_plum(P, x, y, r):
+    F.sprig(P, TONE, (x - r * 0.2, y), r * 1.05, 0)
+
+
+def cut_ruyi(P, x, y, r):
+    for d in (90, 270):
+        a = math.radians(d)
+        F.ruyi(P, TONE, x + r * 0.34 * math.sin(a), y, r * 0.86, d, r * 0.1)
+
+
+def e_ruby(P, x, y, r, ink):
+    line(P, GOLD, circle(x, y, r), r * 0.16, True)
+    P.fill(FOURTH, circle(x, y, r * 0.74))
+    for a in range(0, 360, 45):
+        P.fill(ink, leaf(polar((x, y), r * 1.12, a), polar((x, y), r * 1.62, a), r * 0.44, 0, 0.4))
+
+
 # ------------------------------------------------------------ links: what runs between two emblems, from a to b
 
 
@@ -209,9 +267,9 @@ def l_vine(P, a, b, m, h, ink):
     P.stroke(ink, [(a + L * t, m - amp * math.sin(math.pi * n * t)) for t in np.linspace(0, 1, 24 * n)], [0.9, 1.25, 1.25, 0.9])
 
 
-def l_key(P, a, b, m, h, ink):
+def l_key(P, a, b, m, h, ink, n=0):
     L = b - a
-    n = max(1, round(L / (h * 0.62)))
+    n = n or max(1, round(L / (h * 0.62)))
     u = L / n
     t, w = h * 0.29, min(1.15, h * 0.075)
     for i in range(n):
@@ -219,6 +277,11 @@ def l_key(P, a, b, m, h, ink):
         line(P, ink, [(x, m + t), (x, m - t), (x + u * 0.8, m - t), (x + u * 0.8, m + t * 0.42), (x + u * 0.32, m + t * 0.42), (x + u * 0.32, m - t * 0.36), (x + u * 0.54, m - t * 0.36)], w)
         line(P, ink, [(x, m + t), (x + u, m + t)], w)
     line(P, ink, [(b, m + t), (b, m - t)], w)
+
+
+def l_key_pair(P, a, b, m, h, ink):
+    """Two upright keys, where there is less room."""
+    l_key(P, a, b, m, h, ink, 2)
 
 
 def l_lines(P, a, b, m, h, ink):
@@ -247,6 +310,23 @@ def l_wave(P, a, b, m, h, ink):
         P.stroke(ink, spline([(x - u * 0.12, m + s * 0.42), (x + u * 0.3, m + s * 0.26), (x + u * 0.46, m - s * 0.2), (x + u * 0.8, m - s * 0.42), (x + u * 1.04, m - s * 0.12), (x + u * 0.92, m + s * 0.1), (x + u * 0.74, m - s * 0.02), (x + u * 0.84, m - s * 0.14)]), [0.7, 1.25, 1.4, 1.2, 0.9, 0.6])
         P.fill(ink, circle(x + u * 0.36, m - s * 0.42, h * 0.032))
     line(P, ink, [(a, m + h * 0.31), (b, m + h * 0.31)], 0.8)
+
+
+def l_scales(P, a, b, m, h, ink):
+    """A sea of scales, wave upon wave, that fills the band between two round emblems."""
+    y0, y1 = m - h * 0.31, m + h * 0.31
+    n = max(1, round((b - a) / (h * 0.36)))
+    r = (b - a) / n / 2
+    for j in range(-1, 9):
+        for i in range(0, n + 1 - (j % 2)):
+            c = (a + (2 * i + (j % 2)) * r, y0 + j * r / 2 + r * 0.9)
+            P.cut(circle(*c, r + 0.15))
+            for k in (1.0, 0.66, 0.34):
+                line(P, ink, circle(*c, r * k - 0.35), 0.62, True)
+    o = r + 0.5
+    for q in ((a - o, y0 - 40, b + o, y0), (a - o, y1, b + o, y1 + 40), (a - o, y0 - 40, a, y1 + 40), (b, y0 - 40, b + o, y1 + 40)):
+        P.cut([(q[0], q[1]), (q[2], q[1]), (q[2], q[3]), (q[0], q[3])])
+    line(P, ink, [(a, y0), (b, y0), (b, y1), (a, y1)], 0.8, True)
 
 
 def l_cloud(P, a, b, m, h, ink):
@@ -357,7 +437,9 @@ def border(P, look, shifts=(0,)):
         ra, rb = look.get('ra', 8.2), look.get('rb', 6.0)
         for f in (1, -1):
             R = Through(Q, (lambda p: p) if f > 0 else (lambda p: (100 - p[0], p[1])))
-            look['link'](R, ra + 2.4, 50 - rb - 2.4, m, BORDER, ink)
+            # How far a wide emblem reaches along the band.
+            fa, fb = look.get('reach', (ra + 2.4, rb + 2.4))
+            look['link'](R, fa, 50 - fb, m, BORDER, ink)
         for x, r, e, i in ((0, ra, look['a'], look.get('ia', ink)), (100, ra, look['a'], look.get('ia', ink)), (50, rb, look['b'], look.get('ib', ink))):
             e(Q, x, m, r, i)
 
@@ -371,10 +453,15 @@ RAILS = ((2.0, GOLD, 1.25), (4.6, TONE, 0.6))
 
 def d_border(look):
     P = Cloth(100, BORDER, True)
-    border(P, look)
+    # Plaques interrupt the inner rail; all else stands between the rails.
+    wide = look.get('plaques')
+    if not wide:
+        border(P, look)
     for y, ink, w in RAILS:
         rail(P, ink, y, w)
         rail(P, ink, BORDER - y, w)
+    if wide:
+        border(P, look)
     return P
 
 
@@ -603,6 +690,11 @@ def d_frame(look):
     elif kind == 'waves':
         l_wave(P, 0, 50, m - 0.4, H * 1.15, A)
         l_wave(Through(P, lambda p: (100 - p[0], p[1])), 0, 50, m - 0.4, H * 1.15, A)
+        for x in (0, 50) if look.get('inlay_stop') else ():
+            # Where they meet from both sides stands the full moon.
+            P.cut([(x - 5.4, 1.5), (x + 5.4, 1.5), (x + 5.4, H - 1.5), (x - 5.4, H - 1.5)])
+            line(P, A, circle(x, m, 3.5), 0.7, True)
+            P.fill(A, circle(x, m, 1.9))
     elif kind == 'scales':
         r = 6.25
         for j in range(4):
@@ -645,6 +737,16 @@ def d_frame(look):
             l_leaves(P, a + 3.6, b - 3.6, m, H * 1.15, A)
         for x in (0, 50):
             petals(P, B, (x, m), 3.3, 5, 0.6, 90, 0.18)
+    elif kind == 'coins':
+        # Rings that run through one another, and the lens where two meet.
+        r, u = 4.35, 6.25
+        for i in range(16):
+            line(P, A, circle(u * (i + 0.5), m, r), 0.55, True)
+        for i in range(16):
+            h = math.sqrt(r * r - u * u / 4) - 0.45
+            P.fill(B, leaf((u * i, m - h), (u * i, m + h), (r - u / 2) * 2 - 0.9))
+        for i in range(16):
+            P.fill(A, ngon((u * (i + 0.5), m), 0.95, 4, 0))
     elif kind == 'plain':
         lines = ((2.0, 0.8), (H - 2.0, 0.8))
     for y, w in lines:
@@ -741,4 +843,16 @@ LOOKS = {
     'season-taipei': dict(a=e_plum, ia=THIRD, b=e_ruyi, link=l_key, band=GOLD, spray=TONE, corner='key', spray_emblem=e_plum, spray_r=12, ispray=THIRD, block=e_plum, iblock=THIRD, panel='step', panel_emblem=e_plum, ipanel=THIRD, ring='key', inlay='key', mount='key'),
     'season-singapore': dict(a=e_orchid, ia=THIRD, b=e_sprig, link=l_vine, band=GOLD, spray=TONE, corner='scroll', spray_emblem=e_orchid, spray_r=13, ispray=THIRD, block=e_sprig, panel='ogee', ipanel=THIRD, ring='leaves', inlay='leaves', mount='leaves'),
     'season-hanoi': dict(a=e_lotus, ia=THIRD, b=e_sprig, link=l_petals, band=GOLD, spray=TONE, corner='scroll', spray_emblem=e_lotus, spray_r=14, ispray=THIRD, block=e_sprig, panel='scoop', ipanel=THIRD, ring='petals', inlay='petals', inlay_inks=(GOLD, THIRD), mount='leaves'),
+}
+
+# What each rack wears: the fronts (the border's band), the ledges and the rail (the frame's), the medallions (the
+# ring's) and the cheeks (the mounts'). On a front TONE is what is carved from the rack's own wood.
+RACKS = {
+    'rack-walnut': dict(a=e_coin, b=e_coin, ra=10.4, rb=7.6, link=l_key, band=TONE, inlay='coins', mount='scroll', ring='petals'),
+    'rack-rosewood': dict(a=e_ruyi, b=e_ruyi, ra=10.6, rb=7.6, link=l_cloud, band=TONE, inlay='clouds', inlay_inks=(GOLD, GOLD), mount='scroll', ring='petals'),
+    'rack-trunk': dict(a=e_flower, b=e_clover, ra=10.2, rb=8.0, link=l_key, band=TONE, inlay='key', inlay_inks=(THIRD, THIRD), mount='key', ring='key'),
+    'rack-lacquer': dict(a=e_fan, b=e_hemp, ra=9.4, rb=8.6, link=l_scales, reach=(15.4, 10.4), band=GOLD, inlay='waves', inlay_stop=True, mount='wave', ring='waves'),
+    'rack-pearl': dict(plaques=True, a=e_plaque(THIRD, GOLD, cut_plum), b=e_plum, ib=FOURTH, ra=10.6, rb=7.4, link=l_vine, reach=(19.4, 8.6), band=GOLD, inlay='vine', mount='leaves', ring='leaves'),
+    'rack-jade': dict(plaques=True, a=e_plaque(THIRD, GOLD, cut_ruyi), b=e_clover, ra=10.6, rb=8.0, link=l_key_pair, reach=(19.6, 10.2), band=TONE, inlay='key', mount='key', ring='key'),
+    'rack-gilt': dict(plaques=True, a=e_plaque(THIRD, GOLD, cut_ruyi), b=e_ruby, ra=10.6, rb=5.6, link=l_cloud, reach=(19.4, 10.4), band=TONE, inlay='clouds', inlay_inks=(TONE, FOURTH), mount='scroll', ring='petals'),
 }

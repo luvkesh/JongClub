@@ -1,15 +1,18 @@
 // What is drawn on a table: the pattern pressed into its cloth, the borders sewn round it, the inlay of its frame
 // and the engraving of its corner mounts. Every table has one sheet (scripts/table/ornament.py), 512 texels to a
-// world unit. The sheet keeps no colours, only how far each spot is from the nearest edge and whose ink that is, so an
+// world unit, and every rack a smaller one with bands of its own. The sheet keeps no colours, only how far each spot is from the nearest edge and whose ink that is, so an
 // edge is as sharp as the screen can show however near the camera comes, and the shader can give it depth.
 
 import * as THREE from 'three';
 import { asset, pixels } from './scans';
 
-/** Texels a side of each square, and how many squares (the numbers of scripts/table/sheet.py and ornament.py). */
+/** Texels a side of each square, and how many squares a sheet has (the numbers of scripts/table/sheet.py and ornament.py). */
 export const SHEET = 512;
-const SQUARES = 4;
-/** Where each band starts on the second square, in texels, and how deep it is. */
+const SQUARES = { tables: 4, racks: 1 } as const;
+export type SheetOf = keyof typeof SQUARES;
+/** Which square has the bands. */
+export const BAND_SQUARE: Record<SheetOf, number> = { tables: 1, racks: 0 };
+/** Where each band starts on that square, in texels, and how deep it is. */
 export const BANDS = { border: [0, 144], frame: [152, 64], ring: [224, 56], mount: [288, 160] } as const;
 
 /**
@@ -24,11 +27,11 @@ export const RING = [0.65, 0.65 + BANDS.ring[1] / SHEET] as const;
 export const INLAY = [4.46, 4.46 + BANDS.frame[1] / SHEET] as const;
 export const MOUNT = { out: 4.8, in: 4.5, arm: 480 / SHEET } as const;
 
-/** A sheet with nothing on it, for a table whose own has not come. */
+/** A sheet with nothing on it, for a table or rack whose own has not come. */
 let blank: THREE.DataArrayTexture | undefined;
 export function blankSheet() {
   if (!blank) {
-    blank = new THREE.DataArrayTexture(new Uint8Array(SQUARES * 2), 1, 1, SQUARES);
+    blank = new THREE.DataArrayTexture(new Uint8Array(SQUARES.tables * 2), 1, 1, SQUARES.tables);
     blank.format = THREE.RGFormat;
     blank.unpackAlignment = 1;
     blank.needsUpdate = true;
@@ -38,16 +41,16 @@ export function blankSheet() {
 
 const held = new Map<string, { sheet: Promise<THREE.DataArrayTexture>; users: number }>();
 
-async function make(id: string, anisotropy: number) {
-  const [edge, ink] = await Promise.all([pixels(asset('tables', `${id}.webp`)), pixels(asset('tables', `${id}-inks.webp`))]);
-  const n = SHEET * SHEET * SQUARES;
-  if (edge.data.length !== n * 4 || ink.data.length !== n * 4) throw new Error(`the sheet of table ${id} has another size`);
+async function make(of: SheetOf, id: string, anisotropy: number) {
+  const [edge, ink] = await Promise.all([pixels(asset(of, `${id}.webp`)), pixels(asset(of, `${id}-inks.webp`))]);
+  const n = SHEET * SHEET * SQUARES[of];
+  if (edge.data.length !== n * 4 || ink.data.length !== n * 4) throw new Error(`the sheet of ${of}/${id} has another size`);
   const data = new Uint8Array(n * 2);
   for (let i = 0; i < n; i++) {
     data[i * 2] = edge.data[i * 4];
     data[i * 2 + 1] = ink.data[i * 4];
   }
-  const t = new THREE.DataArrayTexture(data, SHEET, SHEET, SQUARES);
+  const t = new THREE.DataArrayTexture(data, SHEET, SHEET, SQUARES[of]);
   t.format = THREE.RGFormat;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter;
@@ -59,22 +62,24 @@ async function make(id: string, anisotropy: number) {
   return t;
 }
 
-/** Borrows a table's sheet; give it back with `releaseSheet`. */
-export function useSheet(id: string, anisotropy: number) {
-  let e = held.get(id);
+/** Borrows the sheet of a table or a rack; give it back with `releaseSheet`. */
+export function useSheet(of: SheetOf, id: string, anisotropy: number) {
+  const key = `${of}/${id}`;
+  let e = held.get(key);
   if (!e) {
-    e = { sheet: make(id, anisotropy), users: 0 };
-    held.set(id, e);
-    e.sheet.catch(() => held.delete(id));
+    e = { sheet: make(of, id, anisotropy), users: 0 };
+    held.set(key, e);
+    e.sheet.catch(() => held.delete(key));
   }
   e.users++;
   return e.sheet;
 }
 
-export function releaseSheet(id: string) {
-  const e = held.get(id);
+export function releaseSheet(of: SheetOf, id: string) {
+  const key = `${of}/${id}`;
+  const e = held.get(key);
   if (!e || --e.users > 0) return;
-  held.delete(id);
+  held.delete(key);
   void e.sheet.then(
     (t) => t.dispose(),
     () => {},

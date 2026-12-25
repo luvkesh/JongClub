@@ -5,7 +5,6 @@
 import { avatarSvg } from '../cosmetics/avatar';
 import { showTileSetArt } from '../render/tileRenders';
 import { roomArt } from '../render/roomArt';
-import { rackPreview } from '../render/rackPreview';
 import { shopPicture } from '../render/shopArt';
 import { avatarPortraitUrl } from '../render/avatar3d';
 import { effectPreview } from '../render/effectArt';
@@ -105,10 +104,9 @@ export function preview(ctx: AppCtx, c: Cosmetic): HTMLElement {
     case 'tileSet':
       // The real set: faces, body layers and back, drawn by the tile renderer.
       return showTileSetArt(h('div', { class: 'item-prev tiles-prev real-prev', style: { height: 'auto', aspectRatio: '480 / 264', background: '#0b0f0d center / cover no-repeat' } }), c.id);
-    case 'rack': {
-      // The real rack, holding a few of your tiles.
-      return picture('tiles-prev', () => rackPreview(c.id), `linear-gradient(160deg, ${a}, ${b})`);
-    }
+    case 'rack':
+      // The real rack, holding a hand.
+      return picture('tiles-prev', () => shopPicture('racks', c.id), `linear-gradient(160deg, ${a}, ${b})`);
     case 'table':
       // The real table, laid for a game.
       return picture('table-prev', () => shopPicture('tables', c.id), `radial-gradient(60% 50% at 50% 55%, color-mix(in srgb, ${a} 80%, black), #0a0d0b)`);
