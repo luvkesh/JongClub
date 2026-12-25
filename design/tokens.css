@@ -5,35 +5,67 @@
    top of the website's stylesheet. The rules for using each token, and the components
    built from them, are in design/README.md.
 
-   One dark look by design: lacquer black-green, gold fittings, ivory type, jade felt. */
-:root {
-  color-scheme: dark;
+   Three layers:
+   1. PALETTE  fixed materials that look the same in every theme: gold metal and foil
+               (--metal-*), ivory, lacquer, ink, the website's emerald rooms.
+   2. ROLES    what a colour is for: page, panels, text, lines, the gold and jade inks,
+               status, depth. Each theme gives every role its own value.
+   3. THEMES   dark (the default: lacquer black-green, gold fittings, ivory type) and
+               light (porcelain and ivory paper, bronze fittings, jade-ink type).
+               <html data-theme="light"> switches the game; any element can carry
+               data-theme="dark" to stay dark inside a light page (words over the 3D room),
+               and every role is declared again there. The website never sets data-theme,
+               so it always shows the dark theme. */
 
-  /* colour */
+/* ---------------------------------------------------------------- 1. palette (fixed) */
+:root {
+  /* lacquer and ink: the dark materials */
   --ink: #090d0b;
   --lacquer: #0f1512;
-  --panel: rgba(16, 23, 19, 0.86);
-  --panel-solid: #121a16;
-  --raised: #17211c;
-  --sunken: #0b110e;
-  --line-soft: rgb(var(--gold-rgb) / 0.13);
-  --line: rgb(var(--gold-rgb) / 0.24);
-  --line-strong: rgb(var(--gold-rgb) / 0.5);
-  --gold: #c9a56b;
-  --gold-hi: #ead09a;
-  --gold-lo: #8f6d3c;
-  --gold-ink: #1d150a;
+  --ink-rgb: 9 13 11;
+  --lacquer-rgb: 15 21 18;
+  /* ivory: tile faces, paper, the light material */
   --ivory: #f2ead9;
-  --muted: #b0a792;
-  --faint: #8d8675;
-  --jade: #3f8a6d;
-  --jade-hi: #7cc7a0;
-  --cinnabar: #a93a2b;
-  --up: #86cfa6;
-  --down: #ea957e;
-  --warn: #e6c46b;
+  --ivory-rgb: 242 234 217;
+  --paper: #fffdf8;
+  --paper-rgb: 255 253 248;
+  --white-rgb: 255 255 255;
+  --black-rgb: 0 0 0;
 
-  /* the website's emerald rooms: deep green walls lit by lanterns */
+  /* Gold metal and foil: buttons cast in gold, medals, coins, foil lettering, the wordmark.
+     Metal stays metal in both themes; for gold-coloured words and lines use the --gold roles. */
+  --metal-50: #fff6e2;
+  --metal-100: #f6e2b8;
+  --metal-200: #f3dcab;
+  --metal-300: #ead09a;
+  --metal-400: #e8cb92;
+  --metal-500: #c9a56b;
+  --metal-600: #b48a4e;
+  --metal-700: #a07b45;
+  --metal-800: #8f6d3c;
+  --metal-900: #6f5228;
+  --metal-50-rgb: 255 246 226;
+  --metal-300-rgb: 234 208 154;
+  --metal-400-rgb: 232 203 146;
+  --metal-500-rgb: 201 165 107;
+  --metal-800-rgb: 143 109 60;
+  /* Words printed on gold metal (the primary button, foil plates). */
+  --gold-ink: #1d150a;
+  --gold-ink-rgb: 29 21 10;
+  /* The gold metal button, drawn once (components.css .btn.primary uses it). */
+  --metal-face: linear-gradient(180deg, var(--metal-300) 0%, #d2ae72 48%, var(--metal-600) 100%);
+  --metal-face-hover: linear-gradient(180deg, #f3dcab 0%, #dcb97c 48%, #bf9455 100%);
+  --metal-edge: var(--metal-700);
+
+  /* Tiles drawn in the interface (2D tiles, trays): the default set's body, inlay and back.
+     A tile set may set these on its own elements. */
+  --tile-body: #dddbd8;
+  --tile-metal: #e0b45c;
+  --tile-back: #0d5039;
+  --tile-side: #c9b893;
+  --tile-back-deep: #1f5a46;
+
+  /* the website's emerald rooms: deep green walls lit by lanterns (website only) */
   --felt: #08201a;
   --felt-2: #0a251d;
   --felt-3: #12352a;
@@ -42,27 +74,6 @@
   --text: #e3dccb;
   --card: linear-gradient(180deg, rgba(22, 56, 44, 0.72), rgba(8, 26, 20, 0.86));
   --card-edge: rgba(214, 178, 106, 0.42);
-
-  /* The same colours as channels, for see-through tints: rgb(var(--gold-rgb) / 0.24).
-     Keep each in step with its colour above (scripts/design/fold-colours.py --check verifies). */
-  --ink-rgb: 9 13 11;
-  --lacquer-rgb: 15 21 18;
-  --panel-solid-rgb: 18 26 22;
-  --raised-rgb: 23 33 28;
-  --sunken-rgb: 11 17 14;
-  --gold-rgb: 201 165 107;
-  --gold-hi-rgb: 234 208 154;
-  --gold-lo-rgb: 143 109 60;
-  --gold-ink-rgb: 29 21 10;
-  --ivory-rgb: 242 234 217;
-  --muted-rgb: 176 167 146;
-  --faint-rgb: 141 134 117;
-  --jade-rgb: 63 138 109;
-  --jade-hi-rgb: 124 199 160;
-  --cinnabar-rgb: 169 58 43;
-  --up-rgb: 134 207 166;
-  --down-rgb: 234 149 126;
-  --warn-rgb: 230 196 107;
   --felt-rgb: 8 32 26;
   --felt-2-rgb: 10 37 29;
   --felt-3-rgb: 18 53 42;
@@ -108,18 +119,161 @@
   /* Clear of the notch and rounded corners on a phone held sideways (index.html uses viewport-fit=cover). */
   --gutter: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
 
-  /* shape and depth */
+  /* shape */
   --r-sm: 4px;
   --r: 8px;
   --r-lg: 12px;
+  --r-xl: 18px;
+  --r-pill: 999px;
+  /* motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --t-fast: 0.15s;
+  --t: 0.22s;
+  --t-slow: 0.4s;
+  /* line icons (design/icons): one stroke weight everywhere */
+  --icon-stroke: 1.7;
+}
+
+/* ---------------------------------------------------------------- 2. roles, dark theme (the default) */
+:root, [data-theme='dark'] {
+  color-scheme: dark;
+  /* page and panels */
+  --bg: #090d0b;
+  --panel: rgba(16, 23, 19, 0.86);
+  --panel-solid: #121a16;
+  --raised: #17211c;
+  --sunken: #0b110e;
+  --bg-rgb: 9 13 11;
+  --panel-solid-rgb: 18 26 22;
+  --raised-rgb: 23 33 28;
+  --sunken-rgb: 11 17 14;
+  /* words */
+  --fg: #f2ead9;
+  --muted: #b0a792;
+  --faint: #8d8675;
+  --fg-rgb: 242 234 217;
+  --muted-rgb: 176 167 146;
+  --faint-rgb: 141 134 117;
+  /* Gold as ink: eyebrows, active tabs, icons, rules and frames. --gold-hi is the brightest
+     (most emphasis); --gold-lo the quietest. Gold METAL is --metal-* above. */
+  --gold: #c9a56b;
+  --gold-hi: #ead09a;
+  --gold-lo: #8f6d3c;
+  --gold-rgb: 201 165 107;
+  --gold-hi-rgb: 234 208 154;
+  --gold-lo-rgb: 143 109 60;
+  /* jade: ready, good, done; cinnabar: dealer, warnings that matter */
+  --jade: #3f8a6d;
+  --jade-hi: #7cc7a0;
+  --cinnabar: #a93a2b;
+  --jade-rgb: 63 138 109;
+  --jade-hi-rgb: 124 199 160;
+  --cinnabar-rgb: 169 58 43;
+  /* numbers going up or down, and a caution */
+  --up: #86cfa6;
+  --down: #ea957e;
+  --warn: #e6c46b;
+  --up-rgb: 134 207 166;
+  --down-rgb: 234 149 126;
+  --warn-rgb: 230 196 107;
+  /* Hues for labels that name a thing (teams, seats, pills); each reads on this theme's panels. */
+  --blue: #79acf0;
+  --red: #ef8a7f;
+  --green: #74ca95;
+  --rose: #f1c2cf;
+  --blue-rgb: 121 172 240;
+  --red-rgb: 239 138 127;
+  --green-rgb: 116 202 149;
+  --rose-rgb: 241 194 207;
+  /* lines: hairlines, frames and the single gold rule under headings */
+  --line-soft: rgb(var(--gold-rgb) / 0.13);
+  --line: rgb(var(--gold-rgb) / 0.24);
+  --line-strong: rgb(var(--gold-rgb) / 0.5);
+  /* Depth. Shadows: rgb(var(--shade-rgb) / calc(var(--shade-k) * 0.45)) keeps one shadow right in
+     both themes (the light theme's shadows are warm and softer). Text halos: rgb(var(--halo-rgb) / a)
+     (dark behind light words, light behind dark words). Sheens: rgb(var(--sheen-rgb) / a). */
+  --shade-rgb: 0 0 0;
+  --shade-k: 1;
+  --halo-rgb: 0 0 0;
+  --sheen-rgb: 234 208 154;
+  --glow-rgb: 255 240 210;
   --hi: inset 0 1px 0 rgb(var(--gold-hi-rgb) / 0.08);
   --shadow-1: 0 1px 0 rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.28);
   --shadow-2: 0 24px 70px rgba(0, 0, 0, 0.6), 0 2px 0 rgba(0, 0, 0, 0.4);
-  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  /* line icons (design/icons): one stroke weight everywhere */
-  --icon-stroke: 1.7;
+  /* Behind a dialog: the room dims and softens. */
+  --scrim: radial-gradient(120% 90% at 50% 40%, rgb(var(--bg-rgb) / 0.55), rgb(var(--bg-rgb) / 0.82));
   /* Fine grain, drawn inline so nothing external loads. */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.9 0 0 0 0 0.75 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --surface: linear-gradient(180deg, rgb(var(--gold-hi-rgb) / 0.035), rgb(var(--gold-hi-rgb) / 0) 42%), var(--grain), var(--panel);
-  --surface-solid: linear-gradient(180deg, rgb(var(--gold-hi-rgb) / 0.04), rgb(var(--gold-hi-rgb) / 0) 38%), var(--grain), var(--panel-solid);
+  --surface: linear-gradient(180deg, rgb(var(--sheen-rgb) / 0.035), rgb(var(--sheen-rgb) / 0) 42%), var(--grain), var(--panel);
+  --surface-solid: linear-gradient(180deg, rgb(var(--sheen-rgb) / 0.04), rgb(var(--sheen-rgb) / 0) 38%), var(--grain), var(--panel-solid);
+  /* Glass over the 3D room: the premium cards (luxCard), plates and console. */
+  --glass: linear-gradient(180deg, rgb(var(--glow-rgb) / 0.07), rgb(var(--glow-rgb) / 0) 38%), linear-gradient(180deg, rgba(16, 34, 28, 0.86), rgb(var(--bg-rgb) / 0.9));
+  --glass-hi: inset 0 1px 0 rgb(var(--glow-rgb) / 0.12);
+}
+
+/* ---------------------------------------------------------------- 3. roles, light theme */
+[data-theme='light'] {
+  color-scheme: light;
+  /* warm ivory paper, porcelain panels */
+  --bg: #f3eee4;
+  --panel: rgba(255, 253, 248, 0.9);
+  --panel-solid: #fffdf8;
+  --raised: #ffffff;
+  --sunken: #ece5d8;
+  --bg-rgb: 243 238 228;
+  --panel-solid-rgb: 255 253 248;
+  --raised-rgb: 255 255 255;
+  --sunken-rgb: 236 229 216;
+  /* jade-black ink; every text role reads at 4.5:1 or better on the panels */
+  --fg: #1c221e;
+  --muted: #5d5748;
+  --faint: #6f6858;
+  --fg-rgb: 28 34 30;
+  --muted-rgb: 93 87 72;
+  --faint-rgb: 111 104 88;
+  /* bronze: gold deep enough to read on ivory */
+  --gold: #85662d;
+  --gold-hi: #6a4f1e;
+  --gold-lo: #b8975f;
+  --gold-rgb: 133 102 45;
+  --gold-hi-rgb: 106 79 30;
+  --gold-lo-rgb: 184 151 95;
+  --jade: #2e7a58;
+  --jade-hi: #1d6446;
+  --cinnabar: #a5372a;
+  --jade-rgb: 46 122 88;
+  --jade-hi-rgb: 29 100 70;
+  --cinnabar-rgb: 165 55 42;
+  --up: #1d7a50;
+  --down: #a83f2b;
+  --warn: #8a5f0e;
+  --up-rgb: 29 122 80;
+  --down-rgb: 168 63 43;
+  --warn-rgb: 138 95 14;
+  --blue: #2f63a8;
+  --red: #b23c2e;
+  --green: #22744a;
+  --rose: #a43c62;
+  --blue-rgb: 47 99 168;
+  --red-rgb: 178 60 46;
+  --green-rgb: 34 116 74;
+  --rose-rgb: 164 60 98;
+  --line-soft: rgb(var(--gold-rgb) / 0.18);
+  --line: rgb(var(--gold-rgb) / 0.3);
+  --line-strong: rgb(var(--gold-rgb) / 0.55);
+  --shade-rgb: 74 56 28;
+  --shade-k: 0.42;
+  --halo-rgb: 255 253 248;
+  --sheen-rgb: 255 255 255;
+  --glow-rgb: 255 255 255;
+  --hi: inset 0 1px 0 rgb(255 255 255 / 0.9);
+  --shadow-1: 0 1px 0 rgb(74 56 28 / 0.06), 0 8px 24px rgb(74 56 28 / 0.1);
+  --shadow-2: 0 24px 64px rgb(74 56 28 / 0.2), 0 2px 0 rgb(74 56 28 / 0.06);
+  --scrim: radial-gradient(120% 90% at 50% 40%, rgb(52 42 24 / 0.26), rgb(52 42 24 / 0.48));
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.27 0 0 0 0 0.14 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --surface: linear-gradient(180deg, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0) 46%), var(--grain), var(--panel);
+  --surface-solid: linear-gradient(180deg, rgb(255 255 255 / 0.8), rgb(255 255 255 / 0) 42%), var(--grain), var(--panel-solid);
+  --glass: linear-gradient(180deg, rgb(255 255 255 / 0.92), rgb(255 255 255 / 0) 42%), linear-gradient(180deg, rgb(250 247 239 / 0.9), rgb(239 234 222 / 0.92));
+  --glass-hi: inset 0 1px 0 rgb(255 255 255 / 0.95);
 }

@@ -1,4 +1,5 @@
 import './style.css';
+import { applyTheme, watchSystemTheme } from './ui/theme';
 import './ui/headings.css';
 import { loadTileFonts, primeFaces, setFaceDetail, setTileSet } from './render/tileFaces';
 import { detectQuality, qualitySpec, tierFaceDetail } from './render/quality';
@@ -14,6 +15,9 @@ import { startProfileSync, syncProfileDown } from './progression/cloudSync';
 import { startReminders } from './ui/reminders';
 import { watchSpeedLink } from './dev/speedTest';
 
+// Light or dark, as chosen in Settings or by the device (index.html already set it before the first paint).
+applyTheme();
+watchSystemTheme();
 // Tile faces are drawn to canvas, so wait briefly for the CJK and UI fonts.
 installTooltips();
 // Opens with the saved account's profile, or as a guest: newcomers play first (src/auth).
