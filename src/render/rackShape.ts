@@ -33,7 +33,7 @@ interface Run {
   spots: Spot[];
 }
 
-/** Round corners get this many flats to a quarter turn. */
+/** Round corners get at most this many flats to a quarter turn. */
 export type Fine = 2 | 3 | 4;
 
 /** A cross-section with what each of its runs is made of. `z` runs away from the middle of the table and `y` up. */

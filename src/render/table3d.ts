@@ -8,11 +8,12 @@ import './thrift';
 import { tileGeometry } from './tileShape';
 import { backReady, carvedLayer, isCarved, loadBack } from './carvedFaces';
 import { backCells } from './carvedLooks';
-import { CarvedMaps, CarvedTiles, carvedGeometry, carvedMaterial, ownGrain, placeGrain } from './carvedTiles';
+import { CARVED_R, CarvedMaps, CarvedTiles, carvedMaterial, farGeometry, ownGrain, placeGrain } from './carvedTiles';
 import type { GameState } from '../engine/state';
 import { TILE_ID_COUNT, kindOfTileId, WINDS, compareTiles, type HandSort, type Tile, type Wind } from '../engine/tiles';
 import { ContactShade } from './contactShade';
 import { TableFinish, TABLE_DRESSES } from './tableDress';
+import { DRAWN } from './drawOrder';
 import { buildTableModel } from './tableModel';
 import { TILE_SET, carvedLook, drawFace, dropFace, faceDetail, faceUrl, mix, setFaceDetail, setTileSet as setFaceSet, warmFaceUrls } from './tileFaces';
 import { handTileScale, reduceMotionSetting } from './tileAccess';
@@ -705,6 +706,7 @@ export class TableRenderer {
     const felt = new THREE.Mesh(new THREE.BoxGeometry(FELT, 0.04, FELT), this.feltMat);
     felt.position.y = -0.0;
     felt.receiveShadow = true;
+    felt.renderOrder = DRAWN.cloth;
     this.scene.add(felt);
     this.contact = new ContactShade(0.02, FELT / 2);
     this.scene.add(this.contact.mesh);
@@ -838,7 +840,7 @@ export class TableRenderer {
       const keep = old?.maps.backCells === backCells(TILE_SET.id);
       if (old && keep) old.maps.lay(this.labels, TILE_SET.id);
       const maps = old && keep ? old.maps : new CarvedMaps(this.labels, Math.min(this.q.anisotropy, this.renderer.capabilities.getMaxAnisotropy()), TILE_SET.id);
-      const tiles = new CarvedTiles(TILE_ID_COUNT, carvedMaterial(maps, this.q.tier, carvedLook(), { contact: true }), carvedGeometry({ low: 3, medium: 4, high: 5 }[this.q.tier]));
+      const tiles = new CarvedTiles(TILE_ID_COUNT, carvedMaterial(maps, this.q.tier, carvedLook(), { contact: true }), farGeometry());
       if (old) this.scene.remove(old.tiles.mesh);
       old?.tiles.dispose();
       if (!keep) old?.maps.dispose();
@@ -876,7 +878,8 @@ export class TableRenderer {
 
   /** Copies every visible tile's place, face and glow into the carved batch. */
   private fillCarved() {
-    const c = this.carved?.tiles;
+    const c = this.carved?.tiles, eye = this.camera.position;
+    let near = 99;
     this.contact.begin();
     c?.begin();
     if (!this.tilesAway) for (const t of this.tiles.values()) {
@@ -885,8 +888,11 @@ export class TableRenderer {
       g.updateWorldMatrix(false, false);
       c?.add(g.matrixWorld, carvedLayer(t.kind, t.red), t.bodyMat.emissive, t.bodyMat.emissiveIntensity, t.loc === 'discard' ? DISCARD_FACE_LIFT : 0, -1, this.grainOf(t));
       this.contact.tile(g.matrixWorld);
+      near = Math.min(near, eye.distanceToSquared(g.position));
     }
     c?.end();
+    // The strip along the foot of a tall screen shows your hand larger than this.
+    c?.seen(this.splitOn ? 99 : (CARVED_R * this.pointScale) / Math.max(0.1, Math.sqrt(near) - TH / 2));
     this.contact.end();
   }
 

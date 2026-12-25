@@ -89,17 +89,22 @@ const JOINERY: Record<Exclude<FrameStuff, 'walnut'>, string> = {
     float d = clamp(0.3 + late * g.y + fibre * 0.75 + flame * 1.3 * (1.0 - end) + 0.25 * end, 0.0, 1.0);
     vec3 c = mix(c0, c1, d);
     // Streaks: whole bands of years that the tree laid down dark.
-    float dark = nz(vec3(ring * 2.6, q.y * 0.02, s.y), 0.0).g + (late - 0.4) * 0.1 + fibre * 0.12;
-    c = mix(c, c2, smoothstep(0.52, 0.62, dark) * g.z);
+    if (g.z > 0.0) {
+      float dark = nz(vec3(ring * 2.6, q.y * 0.02, s.y), 0.0).g + (late - 0.4) * 0.1 + fibre * 0.12;
+      c = mix(c, c2, smoothstep(0.52, 0.62, dark) * g.z);
+    }
     float pore = smoothstep(0.6, 0.72, nz(vec3(q.x * 13.0, q.y * 0.9, q.z * 13.0) + 0.6, log2(max(1.0, px * 830.0))).r) * (0.4 + 0.6 * late) * (1.0 - 0.7 * end);
     c = mix(c, c2, pore * 0.6);
     // Turned to the light, the fibres of a figured board shine in patches.
     c *= 1.0 + (nz(vec3(q.x * 0.7, q.y * 0.8, q.z * 0.7) + 0.8, 0.0).r - 0.5) * (0.5 + dot(e, vec3(0.3, 0.6, 0.0)));
     // Sun and salt open the soft wood between the rings into long checks, and leave it grey.
-    float check = nz(vec3(q.x * 5.0, q.y * 0.17, q.z * 5.0) + 0.3, log2(max(1.0, px * 320.0))).r;
-    float open = smoothstep(0.6, 0.64 + px * 4.0, check + (0.5 - late) * 0.09) * g.w * (1.0 - end);
-    c = mix(c, c2, open * 0.85);
-    c *= 1.0 + (0.5 - late) * 0.25 * g.w;
+    float check = 0.5;
+    if (g.w > 0.0) {
+      check = nz(vec3(q.x * 5.0, q.y * 0.17, q.z * 5.0) + 0.3, log2(max(1.0, px * 320.0))).r;
+      float open = smoothstep(0.6, 0.64 + px * 4.0, check + (0.5 - late) * 0.09) * g.w * (1.0 - end);
+      c = mix(c, c2, open * 0.85);
+      c *= 1.0 + (0.5 - late) * 0.25 * g.w;
+    }
     return Skin(c, 1.0 + pore * 0.5, 0.0, 1.0 - pore * 0.6, vec3((fibre * (0.05 + 0.6 * g.w) + (check - 0.5) * g.w * 0.7) * (1.0 - end), 0.0, 0.0), 1.0);`,
 
   // Coat upon coat, deepest seen straight on. Dust of gold is sown into the last of them, thicker in some places.
@@ -319,12 +324,11 @@ Skin stuff_(vec3 p, vec3 s, vec3 e, vec3 n, vec3 c0, vec3 c1, vec3 c2, float px,
   vec2 gx = dFdx(vBand.xy), gy = dFdy(vBand.xy);
   if (part == 2) c0 = uSecond[0], c1 = uSecond[1], c2 = uSecond[2];
   #endif
-  Skin skin = stuff_(q, cut, vec3(dot(e, X), dot(e, Y), dot(e, Z)), vec3(dot(n, X), dot(n, Y), dot(n, Z)), c0, c1, c2, px, 0.0);
+  bool scan = ${!scanned ? 'false' : of === 'table' ? 'true' : 'part < 2'};
+  Skin skin;
+  if (!scan) skin = stuff_(q, cut, vec3(dot(e, X), dot(e, Y), dot(e, Z)), vec3(dot(n, X), dot(n, Y), dot(n, Z)), c0, c1, c2, px, 0.0);
   #ifdef SCANNED
-  #ifdef OF_RACK
-  if (part < 2)
-  #endif
-  {
+  else {
     // The walnut scan, laid along each piece and round its mouldings, stained to the first colour. The noise adds
     // the finest fibres, which a scan of a whole board is too coarse to hold.
     vec4 wood = texture2D(uWood, vRound / ${f(3.4)});
@@ -351,26 +355,28 @@ Skin stuff_(vec3 p, vec3 s, vec3 e, vec3 n, vec3 c0, vec3 c1, vec3 c2, float px,
       if (how.x > 0.0) {
         // It stands in relief. Where the ground is cut away the eye meets it a little further on.
         rise = raised(d.x);
-        spot.xy -= vec2(dot(e, T), dot(e, B)) / (unit * unit) * deep * (1.0 - rise) / max(dot(e, n), 0.3);
-        spot.y = clamp(spot.y, rows.x + 0.004, rows.x + rows.y - 0.004);
-        d = orn(spot, gx, gy);
-        rise = raised(d.x);
+        if (rise < 1.0) {
+          spot.xy -= vec2(dot(e, T), dot(e, B)) / (unit * unit) * deep * (1.0 - rise) / max(dot(e, n), 0.3);
+          spot.y = clamp(spot.y, rows.x + 0.004, rows.x + rows.y - 0.004);
+          d = orn(spot, gx, gy);
+          rise = raised(d.x);
+        }
       }
     }
     vec2 hill = edgeOf(d.x, gx, gy);
     if (d.x > -7.9 && uDrawn > 0.5) {
       int who = how.y > -0.5 ? int(how.y + 0.5) : clamp(int(d.y + 0.5), 0, 3);
       float w = max(0.35, texel * 0.6), on = smoothstep(-w, w, d.x), lay = on * uLay[max(kind, 0)][who];
-      float metal, rough;
-      vec3 ink = inkOf(who, c, p, q, n, e, px, metal, rough);
-      vec3 lean = (T * hill.x + B * hill.y) / unit;
+      float metal = 0.0, rough = 1.0;
+      vec3 ink = c, lean = (T * hill.x + B * hill.y) / unit;
+      if (lay > 0.0) ink = inkOf(who, c, p, q, n, e, px, metal, rough);
       // Seen from afar the slopes of the carving are smaller than a pixel, and even out.
       float close = 1.0 - smoothstep(1.6, 5.0, texel);
       if (how.x > 0.0) {
         float t = clamp((d.x + 1.5) / 5.5, 0.0, 1.0), foot = exp(-max(-d.x - 0.5, 0.0) / 3.0);
         frameBend = frameBend * mix(0.6, 1.0, rise) - lean * min(1.5, deep / unit * ${f(SHEET)} * 2.0 * (1.0 - t) / 5.5) * step(-1.5, d.x) * close;
         // The ground is matted with a punch, and lies in the shade of what stands over it.
-        float dot_ = smoothstep(0.24, 0.1, nz(p * 7.0, log2(max(1.0, px * 448.0))).b) * (1.0 - rise);
+        float dot_ = rise < 1.0 ? smoothstep(0.24, 0.1, nz(p * 7.0, log2(max(1.0, px * 448.0))).b) * (1.0 - rise) : 0.0;
         c *= mix(0.58 - 0.28 * foot, 1.0, rise) * (1.0 - 0.3 * dot_);
         ink *= mix(0.6, 1.0, rise);
         frameRough *= mix(1.6, 1.0, rise);
@@ -422,8 +428,9 @@ Skin stuff_(vec3 p, vec3 s, vec3 e, vec3 n, vec3 c0, vec3 c1, vec3 c2, float px,
       float w = max(0.35, px * ${f(SHEET * 0.6)});
       float on = smoothstep(-w, w, d.x) * uDrawn;
       int who = clamp(int(d.y + 0.5), 0, 3);
-      float metal, rough;
-      vec3 ink = inkOf(who, c, p, q, n, e, px, metal, rough);
+      float metal = 0.0, rough = 1.0;
+      vec3 ink = c;
+      if (on > 0.0) ink = inkOf(who, c, p, q, n, e, px, metal, rough);
       // The knife line round each piece.
       c *= 1.0 - 0.45 * (1.0 - on) * smoothstep(-3.5, -0.4, d.x) * uDrawn;
       #ifdef NAILS

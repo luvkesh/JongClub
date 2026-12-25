@@ -34,10 +34,18 @@ export interface Run<S extends Step> {
 }
 
 /**
- * Walks a cross-section: up its inner side, over the top, down its outer side. What is solid lies to the right.
- * `z` runs outward and `y` up, or any two axes that lie to each other as these do. `fine`: flats to a quarter turn.
+ * How wide a flat should at least be, by how fine a piece is cut (`fine`: the most flats to a quarter turn). One that
+ * is narrower than a pixel shows nothing, and costs as much as a whole pixel or two.
  */
-export function walk<S extends Step>(start: P2, steps: readonly S[], fine: number): Run<S>[] {
+const LEAST: Record<number, number> = { 2: 0.012, 3: 0.008, 4: 0.004 };
+
+/**
+ * Walks a cross-section: up its inner side, over the top, down its outer side. What is solid lies to the right.
+ * `z` runs outward and `y` up, or any two axes that lie to each other as these do. `fine`: flats to a quarter turn;
+ * `least`: how wide each should at least be.
+ */
+export function walk<S extends Step>(start: P2, steps: readonly S[], fine: number, least = LEAST[fine] ?? 0): Run<S>[] {
+  const flats = (turn: number, r: number, min: number) => Math.max(min, Math.min(Math.ceil((turn / (Math.PI / 2)) * fine), least ? Math.round((turn * r) / least) : 99));
   const n = steps.length;
   const at = [start, ...steps.map((s) => s.to)];
   const dir = (i: number): P2 => {
@@ -92,7 +100,7 @@ export function walk<S extends Step>(start: P2, steps: readonly S[], fine: numbe
       const h = Math.abs(step.bulge), R = (c * c) / 8 / h + h / 2, half = 2 * Math.atan2(h, c / 2), out = Math.sign(step.bulge);
       const N: P2 = [-d[1], d[0]];
       const m: P2 = [(from[0] + end[0]) / 2 + N[0] * out * (h - R), (from[1] + end[1]) / 2 + N[1] * out * (h - R)];
-      const k = Math.max(2, Math.ceil((half * 2) / (Math.PI / 2) * fine));
+      const k = flats(half * 2, R, 2);
       const spots: Spot[] = [];
       for (let j = 0; j <= k; j++) {
         const a = half * ((2 * j) / k - 1);
@@ -104,7 +112,7 @@ export function walk<S extends Step>(start: P2, steps: readonly S[], fine: numbe
       const l = Math.hypot(end[0] - from[0], end[1] - from[1]);
       if (l > 1e-5) {
         // Light falls off quickly into a corner, so long runs have a few more points near their ends.
-        const cuts = [0, ...[0.012, 0.04, 0.09].filter((c) => c < l * 0.45)];
+        const cuts = [0, ...(least > 0.006 ? [0.02, 0.08] : [0.012, 0.04, 0.09]).filter((c) => c < l * 0.45)];
         const ts = [...cuts, ...cuts.map((c) => l - c).reverse()].map((c) => c / l);
         push(step, ts.map((t) => spot(from[0] + (end[0] - from[0]) * t, from[1] + (end[1] - from[1]) * t, -d[1], d[0])), 'flat');
       }
@@ -113,7 +121,7 @@ export function walk<S extends Step>(start: P2, steps: readonly S[], fine: numbe
       const out = turn < 0 ? 1 : -1;
       const N: P2 = [-d[1], d[0]];
       const m: P2 = [end[0] - N[0] * r * out, end[1] - N[1] * r * out];
-      const k = Math.max(1, Math.ceil((Math.abs(turn) / (Math.PI / 2)) * fine));
+      const k = flats(Math.abs(turn), r, 1);
       const spots: Spot[] = [];
       for (let j = 0; j <= k; j++) {
         const a = (turn * j) / k, c = Math.cos(a), w = Math.sin(a);

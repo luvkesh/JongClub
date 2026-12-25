@@ -27,7 +27,7 @@ const f = (v: number) => v.toFixed(5);
 
 /** A die with edges `size` long. `which`: its number, so that no two are cut from one spot of the stone. */
 export function dieGeometry(size: number, fine: number, which: number) {
-  const g = new RoundedBoxGeometry(size, size, size, fine + 1, size * 0.19);
+  const g = new RoundedBoxGeometry(size, size, size, fine, size * 0.19);
   g.deleteAttribute('uv');
   const n = g.attributes.position.count;
   const spot = [0.31 + which * 0.83, 1.7 - which * 0.47, 0.9 + which * 1.21];

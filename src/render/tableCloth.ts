@@ -226,9 +226,13 @@ float lined(float e, float w, float px) { return smoothstep(max(px, 0.0008) * 0.
   vec3 wool = texture2D(uNap, p * 0.85).rgb;
   float l = log2(max(1.0, px * 576.0));
   // The grain of the hide never comes round again: it is cut aslant through the noise.
-  vec3 at = vec3(p.x * 7.2 + p.y * 5.4, p.y * 7.2 - p.x * 5.4, p.x * 1.7 + p.y * 1.3);
-  float h = nz(at, l).b;
-  vec2 hide = vec2(nz(at + vec3(0.03, 0.0, 0.0), l).b, nz(at + vec3(0.0, 0.03, 0.0), l).b) - h;
+  float h = 0.0;
+  vec2 hide = vec2(0.0);
+  if (uHide > 0.5) {
+    vec3 at = vec3(p.x * 7.2 + p.y * 5.4, p.y * 7.2 - p.x * 5.4, p.x * 1.7 + p.y * 1.3);
+    h = nz(at, l).b;
+    hide = vec2(nz(at + vec3(0.03, 0.0, 0.0), l).b, nz(at + vec3(0.0, 0.03, 0.0), l).b) - h;
+  }
   float nearby = 1.0 - smoothstep(0.003, 0.009, px);
   // The rule stops short of the corners and steps in round them.
   float edge = min(vFrom.x, vFrom.y), rim = mix(edge, min(edge, length(vFrom) - 0.045), uHide);

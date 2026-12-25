@@ -29,9 +29,15 @@ const SIDES = [
 
 /**
  * The block: a box with every edge and corner rounded as part of one smooth skin, `m` steps from the middle of
- * an edge to its flat side. Flat sides are single quads, so a tile costs 588 triangles at m = 3.
+ * an edge to its flat side. Flat sides are single quads, so a tile costs 588 triangles at m = 3 and 972 at m = 4.
  */
 export const carvedGeometry = (m = 3) => skinOf([TW / 2, TH / 2, TD / 2], SIDES, m);
+/** The block at m = 4 for many tiles at once: 300 triangles each while they stand far off (CarvedTiles.seen). */
+export const farGeometry = () => {
+  const g = carvedGeometry(4);
+  g.userData.far = quads(SIDES.length, 4, 2);
+  return g;
+};
 
 /**
  * Half the side of a cube with a face on all six sides (Mahjong Dimensions), in units of a tile: just the room a face
@@ -58,12 +64,9 @@ function skinOf(size: readonly number[], sides: readonly (typeof SIDES)[number][
   const t: { a: number; s: number }[] = [];
   for (let i = 0; i <= m; i++) t.push({ a: -Math.PI / 4 + (Math.PI / 4) * (i / m), s: -1 });
   for (let i = 0; i <= m; i++) t.push({ a: (Math.PI / 4) * (i / m), s: 1 });
-  const n = t.length;
   const pos: number[] = [],
-    nor: number[] = [],
-    idx: number[] = [];
-  for (const [w, u, v, out] of sides) {
-    const base = pos.length / 3;
+    nor: number[] = [];
+  for (const [w, u, v, out] of sides)
     for (const q of t)
       for (const p of t) {
         const d = [0, 0, 0];
@@ -80,19 +83,26 @@ function skinOf(size: readonly number[], sides: readonly (typeof SIDES)[number][
           nor.push(d[k] / l);
         }
       }
-    for (let j = 0; j < n - 1; j++)
-      for (let i = 0; i < n - 1; i++) {
-        const a = base + j * n + i;
-        idx.push(a, a + 1, a + n + 1, a, a + n + 1, a + n);
-      }
-  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setIndex(idx);
+  g.setIndex(quads(sides.length, m));
   g.computeBoundingSphere();
   g.computeBoundingBox();
   return g;
+}
+
+/** The triangles of a skin with `sides` sides cut `m` steps fine, or every `step`th of them only. */
+function quads(sides: number, m: number, step = 1) {
+  const n = 2 * (m + 1), line = Array.from({ length: n }, (_, i) => i).filter((i) => (i % (m + 1)) % step === 0);
+  const idx: number[] = [];
+  for (let side = 0; side < sides; side++)
+    for (let j = 1; j < line.length; j++)
+      for (let i = 1; i < line.length; i++) {
+        const at = (x: number, y: number) => side * n * n + line[y] * n + line[x];
+        idx.push(at(i - 1, j - 1), at(i, j - 1), at(i, j), at(i - 1, j - 1), at(i, j), at(i - 1, j));
+      }
+  return new THREE.Uint16BufferAttribute(idx, 1);
 }
 
 // ------------------------------------------------------------ the maps on the graphics card
@@ -807,6 +817,7 @@ export class CarvedTiles {
   private n = 0;
   private moved = false;
   private changed = false;
+  private near?: THREE.BufferAttribute;
 
   constructor(max: number, material: THREE.MeshPhysicalMaterial, geometry = carvedGeometry()) {
     this.face = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(THREE.DynamicDrawUsage);
@@ -850,6 +861,18 @@ export class CarvedTiles {
     this.put(this.glow, i * 4 + 1, glow?.g ?? 1);
     this.put(this.glow, i * 4 + 2, glow?.b ?? 1);
     this.put(this.glow, i * 4 + 3, grain);
+  }
+
+  /**
+   * How large the nearest tile stands on the screen: `px`, the pixels that the rounding of its edges spans. Strips that
+   * are narrower than a pixel show nothing and cost as much as a whole one, so far off there are half as many.
+   */
+  seen(px: number) {
+    const g = this.mesh.geometry, far: THREE.BufferAttribute | undefined = g.userData.far;
+    if (!far) return;
+    this.near ??= g.index!;
+    const cut = px > 14 ? this.near : far;
+    if (g.index !== cut) g.setIndex(cut);
   }
 
   /** A cube, six of a batch made for them (cubeSideGeometry): its middle is where `at` puts it. The rest as in add(). */

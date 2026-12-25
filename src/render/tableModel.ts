@@ -6,6 +6,7 @@
 // Shared by the table in play (table3d.ts) and its Atelier picture (scripts/shop).
 
 import * as THREE from 'three';
+import { DRAWN } from './drawOrder';
 import { TABLE_MESH, TABLE_MESH_SCALE, type PackedPart } from './tableMesh.gen';
 
 export type TablePartName = 'wood' | 'trim' | 'brass';
@@ -54,6 +55,7 @@ export function buildTableModel(wood: THREE.Material, trim: THREE.Material, bras
   const group = new THREE.Group();
   const w = new THREE.Mesh(g.wood, wood);
   w.castShadow = w.receiveShadow = true;
+  w.renderOrder = DRAWN.frame;
   const t = new THREE.Mesh(g.trim, trim);
   const b = new THREE.Mesh(g.brass, brass);
   b.castShadow = true;

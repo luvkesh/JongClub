@@ -101,7 +101,7 @@ const DISC = {
 /** Its foot stands on y 0. The seat on the player's side is the first; the others follow to the right. */
 function discGeometry(fine: number) {
   const S = stock();
-  const flats = [0, 48, 72, 96, 128][fine] ?? 96;
+  const flats = [0, 48, 56, 80, 112][fine] ?? 80;
   const middle: Drawing = { square: WINDS.square, at: (x, z) => [0.25 + x, 0.25 + z], relief: -1 };
   const track: Drawing = { square: 0, at: (_x, _z, r, t) => [t * STRIPS.track[1], STRIPS.track[0] + r - 0.282], relief: 1 };
   const rim: Drawing = { square: 0, at: (_x, _z, r, t) => [t * STRIPS.rim[1], STRIPS.rim[0] + r - 0.5319], relief: -1 };
@@ -197,7 +197,7 @@ export function pointerGeometry(fine: number) {
     ),
     -1,
   );
-  turn(S, bob, 24 + fine * 4, { lift: 0.55 });
+  turn(S, bob, 16 + fine * 4, { lift: 0.55 });
   return S.geometry();
 }
 
@@ -224,7 +224,7 @@ export function tokenGeometry(which: 'front' | 'back' | 'seg', r: number, h: num
   const S = stock();
   const n = { front: FRONT, back: BACK, seg: PART }[which];
   const steps = COIN(r, h, which === 'seg' ? 'bone' : 'metal', face(n, r, which === 'seg' ? 0 : 1), which === 'front' ? r * 0.34 : undefined);
-  turn(S, lightUp(walk<Turn>([0, which === 'front' ? h * 1.18 : h * 0.8], steps, fine), 0), 24 + fine * 6, { ridges: 40 });
+  turn(S, lightUp(walk<Turn>([0, which === 'front' ? h * 1.18 : h * 0.8], steps, fine), 0), 16 + fine * 4, { ridges: 40 });
   return S.geometry();
 }
 
@@ -269,7 +269,7 @@ export function chipGeometry(sign: number | 'arrow', fine: number) {
   const S = stock();
   const [cx, cy] = cell(SIGNS, SIGN.indexOf(sign === 'arrow' ? '^' : String(sign)));
   const art: Drawing = { square: SIGNS.square, at: (x, z) => [cx + x * 0.118, cy + z * 0.118], relief: 1 };
-  turn(S, lightUp(walk<Turn>([0, 0.13], [{ to: [0.8, 0.13], of: 'enamel', art }, { to: [0.96, 0.14], bulge: 0.07, of: 'metal' }, { to: [1, 0.09], r: 0.02, of: 'metal' }, { to: [1, 0], of: 'metal' }], fine), 0), 28 + fine * 4, { lift: 0.25 });
+  turn(S, lightUp(walk<Turn>([0, 0.13], [{ to: [0.8, 0.13], of: 'enamel', art }, { to: [0.96, 0.14], bulge: 0.07, of: 'metal' }, { to: [1, 0.09], r: 0.02, of: 'metal' }, { to: [1, 0], of: 'metal' }], fine), 0), 16 + fine * 4, { lift: 0.25 });
   return S.geometry();
 }
 

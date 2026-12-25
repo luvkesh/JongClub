@@ -8,6 +8,7 @@ import type { EnvironmentStyle } from '../cosmetics/catalog';
 import { mix } from './tileFaces';
 import type { QualitySpec } from './quality';
 import { ChairSet } from './chairs';
+import { DRAWN } from './drawOrder';
 import type { BakedRoom } from './bakedRoom';
 import type { LitRoom } from './litRoom';
 import { knotted, parquet, plain } from './surfaces';
@@ -956,12 +957,14 @@ export class Room {
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = FLOOR_Y;
     floor.receiveShadow = true;
+    floor.renderOrder = DRAWN.floor;
     this.group.add(floor);
 
     this.rug = new THREE.Mesh(new THREE.PlaneGeometry(15, 15), new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: 0.2 }));
     this.rug.rotation.x = -Math.PI / 2;
     this.rug.position.y = FLOOR_Y + 0.01;
     this.rug.receiveShadow = true;
+    this.rug.renderOrder = DRAWN.rug;
     this.group.add(this.rug);
 
     const contact = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshBasicMaterial({ map: contactTexture(), transparent: true, depthWrite: false, opacity: 0.9 }));

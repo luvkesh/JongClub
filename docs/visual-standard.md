@@ -17,7 +17,7 @@ less memory than the pictures it replaces.
 | --- | --- | --- | --- |
 | Texture memory at the table | 150 MB iPad and phone, 250 MB desktop | whatever is worn: 95 phone, 143 iPad, 210 desktop (before: up to 237 and 454) | `WEAR=all node perf/gpu-memory.cjs ipad` |
 | Draws in play | 150 | 50 to 70 (before: up to 532) | `node perf/match-shot.cjs out.png ipad` |
-| Shading | about 1.3 times the older look | 1.3 to 1.45 | `node perf/frame-cost.cjs medium`, against an older checkout on another port |
+| Shading at the seat | about 1.3 times the older look, 1.45 at most | 0.9 as drawn; 1.4 on an iPhone or iPad, whose chips skip hidden things by themselves (Home: 1.8 and 2.7, to come down with the rooms) | `node perf/frame-cost.cjs medium 5312 5311`, the first an older checkout |
 | Sharpness at the seat | 1 texel per screen pixel on floor, rug and cloth; 1.5 on tiles | floor 1.4 iPad, 2.3 desktop, 0.9 phone; tiles about 3 | |
 | One room | 4 MB to download, after the page | 3.6 MB, scans included | `du -cb public/scans/* public/rooms/<id>*.webp`, and `cat public/rooms/<id>*.json \| gzip \| wc -c` (hosts send JSON compressed) |
 | Frame rate | 60 on the owner's iPad and phone | only a real device can say | open the page with `#speed` at the end |
@@ -78,6 +78,7 @@ its Atelier picture. Keep a stuff calm on the face (`calm` in its function): the
 | `src/render/rackDress.ts`, `rackShape.ts`, `moulding.ts` | how each rack is dressed; its shape, planed from a cross-section |
 | `src/render/pieces.ts`, `dice.ts` | wind disc, pointer, tokens, chips, sticks, coins; dice cut from the tiles' own stuff |
 | `src/render/polish.ts` | what flat polish mirrors, for tables, racks, pieces, dice and tiles |
+| `src/render/drawOrder.ts` | what is drawn first: the near things, so that nothing is worked out behind them |
 | `src/render/wardrobe.ts` | changes a dress once the new one's pictures are here |
 | `src/dev/shopStudio.ts`, `scripts/shop/` | the Atelier's pictures of tables and racks |
 
@@ -132,6 +133,10 @@ Copy the results into `public/rooms/`, add the room to `LIT_ROOMS` (`litRoom.ts`
 - A flat polished top seen steeply mirrors the lamp from end to end, and dark stone, lacquer and glazed inks turn grey:
   `polish.ts`. From the seat held sideways nothing shows, so look at every new stuff on a device held upright
   (`ipadp`, `phone`) as well.
+- What costs most is seldom what shows most. Three things made a frame at the table twice as long and none of them could
+  be seen: the floor and the room worked out behind the table (`drawOrder.ts`), a material worked out and then painted
+  over with another, and round edges cut into strips narrower than a pixel, each of which costs as much as whole pixels
+  do (`LEAST` in `moulding.ts`, `CarvedTiles.seen`). After any change to a shader or a shape compare it with the last one.
 - `.bin`, `.glb` and `.ktx2` files are not served on public claude.ai pages. Models go into JSON (`packed.ts`).
 - A page on claude.ai may fetch only its own files. A `data:` address works everywhere else and fails there, without a
   word on the screen: the regulars' models carry their buffer in one, so `castModel.ts` unpacks it itself.

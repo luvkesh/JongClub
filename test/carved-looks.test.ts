@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { CATALOG } from '../src/cosmetics/catalog';
 import { groundReady } from '../src/render/carvedFaces';
 import { CARVED_LOOKS, backCells } from '../src/render/carvedLooks';
-import { ownGrain, placeGrain } from '../src/render/carvedTiles';
+import { CarvedTiles, farGeometry, ownGrain, placeGrain } from '../src/render/carvedTiles';
 
 const at = (path: string) => new URL(`../${path}`, import.meta.url);
 const there = (path: string) => expect(existsSync(at(path)), path).toBe(true);
@@ -57,5 +57,34 @@ describe('where in its stone a tile was cut', () => {
     expect(new Set(grains).size).toBe(152);
     expect(Math.min(...grains)).toBeGreaterThan(0);
     expect(Math.max(...grains)).toBeLessThan(1);
+  });
+});
+
+describe('how finely a tile is cut', () => {
+  it('has as wide and as closed a skin far off as near by, with fewer strips to its round edges', () => {
+    const tiles = new CarvedTiles(1, new THREE.MeshPhysicalMaterial(), farGeometry());
+    const g = tiles.mesh.geometry, pos = g.getAttribute('position');
+    const skin = () => {
+      const box = new THREE.Box3(), edges = new Map<string, number>(), v = new THREE.Vector3();
+      const at = (i: number) => v.fromBufferAttribute(pos, i).toArray().map((x) => Math.round(x * 1e5)).join();
+      const ix = g.index!;
+      for (let i = 0; i < ix.count; i += 3)
+        for (const k of [0, 1, 2]) {
+          const [a, b] = [ix.getX(i + k), ix.getX(i + ((k + 1) % 3))];
+          box.expandByPoint(v.fromBufferAttribute(pos, a));
+          const key = [at(a), at(b)].sort().join('|');
+          edges.set(key, (edges.get(key) ?? 0) + 1);
+        }
+      return { triangles: ix.count / 3, size: box.getSize(new THREE.Vector3()).toArray().map((x) => x.toFixed(4)), open: [...edges.values()].filter((n) => n !== 2).length };
+    };
+    tiles.seen(30);
+    const near = skin();
+    tiles.seen(8);
+    const far = skin();
+    expect([near.triangles, far.triangles]).toEqual([972, 300]);
+    expect(far.size).toEqual(near.size);
+    expect([near.open, far.open]).toEqual([0, 0]);
+    tiles.seen(30);
+    expect(skin().triangles).toBe(972);
   });
 });
