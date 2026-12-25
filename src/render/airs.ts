@@ -1,5 +1,6 @@
-// What hangs in the air of a lit room (litRoom.ts): the glow round its lamps, flames, fountains, steam, and the sun coming
-// in through a window. All of it is light laid over the picture, so none of it hides anything, and each kind is one draw.
+// What hangs in the air of a lit room (litRoom.ts): the glow round its lamps, flames, fountains, steam, the sun coming in
+// through a window, rain outside it and rain on it. Each kind is one draw, laid over the picture, and none of it hides
+// what is drawn after it.
 
 import * as THREE from 'three';
 import type { QualitySpec } from './quality';
@@ -13,16 +14,20 @@ export interface Airs {
   /** Jets of water: where, how high they rise, how far down they fall and how far out. */
   waters?: [x: number, y: number, z: number, rise: number, fall: number, out: number][];
   /** Steam: where it rises from, how high, how wide it grows and how thick it is. */
-  steams?: [x: number, y: number, z: number, rise: number, wide: number, thick: number][];
+  steams?: [x: number, y: number, z: number, rise: number, wide: number, thick: number, tone?: string][];
   /**
    * Air lit by the sun behind a row of windows: a corner of the row, its two sides and the way the light falls (three
    * numbers each), how thick the air is, the light's colour, how many windows are in the row, into how many lights each is
    * cut across and up, how much of its width each post takes, and from what share of its height the glass is coloured.
    */
   shafts?: (number | string)[][];
+  /** Windows with the rain on them: a corner, its two sides (three numbers each), and how fogged the glass is. */
+  wets?: number[][];
+  /** Rain falling in a box of air: from and to across, up and along, and how hard. */
+  rains?: number[][];
 }
 
-type Shared = { uTime: THREE.IUniform<number>; uLevel: THREE.IUniform<number> };
+type Shared = { uTime: THREE.IUniform<number>; uLevel: THREE.IUniform<number>; envMap: THREE.IUniform<THREE.Texture | null> };
 
 /** Soft light round every lamp, all in one draw: the bloom a lens would give it. */
 const HALO_VERT = /* glsl */ `
@@ -135,26 +140,31 @@ void main() {
 const STEAM_VERT = /* glsl */ `
 attribute vec4 at;
 attribute vec4 puff;
+attribute vec3 tone;
 uniform float uTime;
 varying vec2 vAt;
 varying vec3 vRoll;
+varying vec3 vTone;
 void main() {
   vAt = position.xy;
+  vTone = tone;
   float s = fract(puff.x + uTime * 0.17), seed = puff.w;
   vec3 c = at.xyz;
-  c.y += at.w * s * (1.5 - 0.5 * s);
+  c.y += at.w * (s * (1.5 - 0.5 * s) - 0.05);
   // The air of the room takes it this way and that, the more the higher it is.
   c.x += puff.y * 0.55 * s * sin(uTime * 0.7 + seed + s * 4.0);
   c.z += puff.y * 0.45 * s * cos(uTime * 0.6 + seed * 1.7 + s * 3.0);
-  float turn = seed + s * 1.6, r = puff.y * (0.32 + 0.68 * s);
   vec4 p = viewMatrix * vec4(c, 1.0);
-  p.xy += mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * position.xy * r;
+  p.xy += position.xy * vec2(1.0, 1.4) * puff.y * (0.8 + 1.1 * s);
   gl_Position = projectionMatrix * p;
-  vRoll = vec3(seed * 3.7, uTime * 0.28 + seed, puff.z * smoothstep(0.0, 0.2, s) * (1.0 - s) * (1.0 - s));
+  vRoll = vec3(seed * 3.7, seed * 1.3 - uTime * 0.42, puff.z * smoothstep(0.0, 0.24, s) * (1.0 - s) * (1.0 - s) * (0.55 + 1.3 * s));
 }`;
+/** Steam by daylight, on the screen; a room lit otherwise gives its own. */
+const STEAM = '#e8ebe8';
 const STEAM_FRAG = /* glsl */ `
 varying vec2 vAt;
 varying vec3 vRoll;
+varying vec3 vTone;
 uniform float uLevel;
 float h(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float noise(vec2 p) {
@@ -165,10 +175,12 @@ float noise(vec2 p) {
 void main() {
   float d = 1.0 - dot(vAt, vAt);
   if (d <= 0.0) discard;
-  vec2 p = vAt * 1.5 + vRoll.xy;
-  p += (noise(p * 1.3) - 0.5) * 1.1;
-  float n = noise(p) * 0.6 + noise(p * 2.3 + 5.0) * 0.28 + noise(p * 5.1 + 9.0) * 0.12;
-  gl_FragColor = vec4(vec3(1.0, 0.97, 0.92) * (d * d * smoothstep(0.24, 0.82, n) * vRoll.z * uLevel), 1.0);
+  // Drawn out into wisps as it rises, each folded by the next.
+  vec2 p = vAt * vec2(1.7, 0.8) + vRoll.xy;
+  p.x += (noise(p * vec2(0.9, 1.5) + 3.0) - 0.5) * 1.5;
+  float n = noise(p) * 0.58 + noise(p * 2.1 + 5.0) * 0.29 + noise(p * 4.7 + 9.0) * 0.13;
+  // A veil, not a light: it hides a little of what is behind it.
+  gl_FragColor = vec4(vTone * uLevel, min(d * d * smoothstep(0.26, 0.86, n) * vRoll.z, 1.0));
 }`;
 
 /** One place in the air of a shaft, in the shaft's own measure (0 to 1 across, up and along): how much sun reaches it. */
@@ -263,16 +275,159 @@ void main() {
   gl_FragColor = vec4(uTone * vMote * (a * 0.55 * uLevel), 1.0);
 }`;
 
+/**
+ * Rain on a window at night. Every drop is a small lens that shows what is outside upside down, so each sparkles with the
+ * whole street; it looks that up in the room's own reflection picture (`envMap`). Some sit where they fell; some gather,
+ * run down in fits and starts, and wipe a track clear through the fog.
+ */
+const WET_VERT = /* glsl */ `
+attribute vec3 right;
+attribute vec4 pane;
+varying vec4 vPane;
+varying vec3 vRight;
+varying vec3 vRay;
+void main() {
+  vPane = pane;
+  vRight = right;
+  vec4 world = modelMatrix * vec4(position, 1.0);
+  vRay = world.xyz - cameraPosition;
+  gl_Position = projectionMatrix * viewMatrix * world;
+}`;
+const WET_FRAG = /* glsl */ `
+varying vec4 vPane;
+varying vec3 vRight;
+varying vec3 vRay;
+uniform float uTime;
+uniform float uLevel;
+#ifdef USE_ENVMAP
+uniform sampler2D envMap;
+#include <cube_uv_reflection_fragment>
+#endif
+vec3 h(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+  q += dot(q, q.yxz + 33.33);
+  return fract((q.xxy + q.yzz) * q.zyx);
+}
+float soft(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h(i).x, h(i + vec2(1.0, 0.0)).x, f.x), mix(h(i + vec2(0.0, 1.0)).x, h(i + vec2(1.0, 1.0)).x, f.x), f.y);
+}
+/** One drop of radius r, d away from us: where on it we are (-1 to 1), and how much of the pixel it covers. One smaller than a pixel is a fainter pixel. */
+vec3 drop(vec2 d, float r, float px) {
+  float b = max(r, px * 0.75), a = min(0.9, px / b);
+  return vec3(d / b, (1.0 - smoothstep(1.0 - a, 1.0 + a, length(d) / b)) * min(1.0, r * r / (b * b)));
+}
+/** Those that sit: each grows slowly until another takes it along. */
+vec3 sit(vec2 p, float size, float px, float seed) {
+  vec2 q = p / size, id = floor(q);
+  vec3 r = h(id + seed);
+  float life = fract(uTime * (0.008 + 0.016 * r.z) + r.x * 5.0 + r.y * 3.0);
+  float big = (0.08 + 0.25 * r.z * r.z) * smoothstep(0.0, 0.3, life) * (1.0 - smoothstep(0.985, 1.0, life)) * step(0.42, fract(r.x * 7.3 + r.y * 3.7));
+  vec2 d = fract(q) - 0.5 - (r.xy - 0.5) * 0.5;
+  // None is quite round.
+  d = vec2(d.x + d.y * (r.x - 0.5) * 0.5, d.y * (0.78 + 0.2 * r.y));
+  return drop(d * size, big * size, px);
+}
+/** Those that run, each in its own lane, and the track one leaves: clear of fog and of other drops, beaded with its own. */
+vec3 run(vec2 p, float wide, float px, float seed, out float track) {
+  float lane = floor(p.x / wide);
+  vec3 r = h(vec2(lane, seed));
+  float tall = 2.6 + 2.2 * r.x;
+  // It creeps, stops, and lets go.
+  float t = uTime * (0.05 + 0.07 * r.y) + r.z * 20.0;
+  t += 0.10 * sin(t * 6.2831853) + 0.03 * sin(t * 12.5663706 + 1.0);
+  float y = p.y / tall + t, cell = floor(y);
+  vec3 s = h(vec2(lane * 3.1 + seed, cell));
+  // The way down is fixed on the glass: the next drop takes it too.
+  float mid = (lane + 0.5) * wide + wide * (0.19 * sin(p.y * 1.7 + r.x * 6.28) + 0.08 * sin(p.y * 4.3 + r.y * 6.28) + 0.04 * sin(p.y * 9.7 + r.z * 6.28));
+  float dx = p.x - mid, dy = (y - cell - 0.16) * tall, here = step(0.22, s.z);
+  float rad = 0.028 + 0.028 * s.x;
+  vec3 head = drop(vec2(dx, dy * (dy > 0.0 ? 0.5 : 0.9)), rad * here, px);
+  float gone = smoothstep(0.0, 0.12, dy) * (1.0 - smoothstep(0.30 * tall, 0.80 * tall, dy)) * here;
+  float thin = rad * mix(0.75, 0.34, smoothstep(0.0, 0.8 * tall, dy));
+  track = gone * (1.0 - smoothstep(thin - px * 0.5, thin + px + 0.004, abs(dx)));
+  float n = p.y / 0.15;
+  vec3 b = h(vec2(lane * 1.7 + seed, floor(n)));
+  vec3 bead = drop(vec2(dx - (b.x - 0.5) * thin, (fract(n) - 0.5 - (b.y - 0.5) * 0.5) * 0.15), thin * (0.3 + 0.6 * b.z) * gone * step(0.3, b.z), px);
+  return bead.z > head.z ? bead : head;
+}
+void main() {
+#ifndef USE_ENVMAP
+  discard;
+#else
+  vec2 p = vPane.xy;
+  float px = 0.5 * length(fwidth(p));
+  float t0, t1;
+  vec3 a = run(p, 0.62, px, 3.0, t0), b = run(p + vec2(0.31, 1.3), 0.45, px, 8.0, t1);
+  float wiped = max(t0, t1);
+  vec3 m = a.z > b.z ? a : b;
+  vec3 c = sit(p, 0.29, px, 1.0);
+  c.z *= 1.0 - wiped;
+  if (c.z > m.z) m = c;
+  c = sit(p + 7.7, 0.13, px, 5.0);
+  c.z *= 1.0 - wiped;
+  if (c.z > m.z) m = c;
+#ifdef FINE
+  c = sit(p + 3.1, 0.068, px, 9.0);
+  c.z *= 1.0 - wiped;
+  if (c.z > m.z) m = c;
+#endif
+  vec3 ray = normalize(vRay);
+  float k = min(1.0, dot(m.xy, m.xy));
+  vec3 seen = textureCubeUV(envMap, normalize(ray - (vRight * m.x + vec3(0.0, m.y, 0.0)) * 1.2), 0.14).rgb;
+  // Round its edge the light is lost inside it; the lamps of the room stand small in its face.
+  seen = seen * (1.9 - 1.6 * k * k) + vec3(1.0, 0.86, 0.66) * (0.20 * (1.0 - smoothstep(0.05, 0.22, length(m.xy - vec2(-0.32, 0.42)))));
+  // Breath and warm air fog the glass, the most along the sill.
+  float low = 1.0 - vPane.z;
+  float fog = vPane.w * (0.10 + 0.16 * soft(p * vec2(0.55, 0.8) + 4.0) + 0.30 * low * low * low) * (1.0 - 0.85 * wiped) * (1.0 - m.z);
+  vec3 haze = textureCubeUV(envMap, ray, 0.5).rgb * 1.3;
+  float cover = fog + m.z * 0.92;
+  gl_FragColor = vec4((haze * fog + seen * (m.z * 0.92)) / max(cover, 1e-4) * uLevel, cover);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+#endif
+}`;
+
+/** Rain on its way down: thin streaks, a little across the wind. */
+const RAIN_VERT = /* glsl */ `
+attribute vec4 at;
+attribute vec3 box;
+uniform float uTime;
+uniform float uPixels;
+varying float vAlong;
+varying float vLit;
+void main() {
+  const vec3 WAY = vec3(-0.0995, -0.9935, 0.0547);
+  float fall = 14.0 + 7.0 * at.w;
+  vec3 c = vec3(at.x, box.x + mod(at.y - uTime * fall, box.y), at.z);
+  vec3 eye = cameraPosition - c;
+  float far = length(eye);
+  // Never thinner than a pixel, only fainter.
+  float w = max(0.011, 0.6 * far / uPixels);
+  vec3 p = c + WAY * (position.y * (0.35 + 0.35 * at.w)) + normalize(cross(WAY, eye)) * (position.x * w);
+  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+  vAlong = position.y;
+  vLit = box.z * (0.011 / w) * (0.5 + 0.5 * at.w);
+}`;
+const RAIN_FRAG = /* glsl */ `
+varying float vAlong;
+varying float vLit;
+uniform float uLevel;
+void main() {
+  gl_FragColor = vec4(vec3(0.62, 0.72, 0.92) * (vLit * (1.0 - vAlong * vAlong) * uLevel), 1.0);
+}`;
+
 /** The same numbers every time, so a room looks the same whenever it is drawn. */
 function dice(seed: number) {
   return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 }
 
-/** A point's size on the screen depends on how many pixels the picture has. */
-function scaled(p: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>) {
+/** How big a thing comes out on the screen depends on how many pixels the picture has. */
+function scaled<T extends THREE.Mesh | THREE.Points>(p: T): T {
   p.frustumCulled = false;
   p.onBeforeRender = (renderer, _scene, camera) => {
-    p.material.uniforms.uPixels.value = renderer.domElement.height * (camera as THREE.PerspectiveCamera).projectionMatrix.elements[5] * 0.5;
+    (p.material as THREE.ShaderMaterial).uniforms.uPixels.value = renderer.domElement.height * (camera as THREE.PerspectiveCamera).projectionMatrix.elements[5] * 0.5;
   };
   return p;
 }
@@ -349,11 +504,53 @@ function sunbeam(row: (number | string)[], shared: Shared, q: QualitySpec): (THR
   return [air, scaled(new THREE.Points(g, material(MOTE_VERT, MOTE_FRAG)))];
 }
 
+/** Every window with rain on it, in one draw. */
+function wetGlass(rows: number[][], shared: Shared, fine: boolean) {
+  const at: number[] = [], right: number[] = [], pane: number[] = [], index: number[] = [];
+  let along = 0;
+  rows.forEach((n, i) => {
+    const [corner, across, up] = [0, 3, 6].map((k) => new THREE.Vector3(n[k], n[k + 1], n[k + 2]));
+    const w = across.length(), h = up.length(), way = across.clone().normalize();
+    for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+      at.push(...corner.clone().addScaledVector(across, u).addScaledVector(up, v).toArray());
+      right.push(...way.toArray());
+      pane.push(along + u * w, v * h, v, n[9]);
+    }
+    index.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+    // No two windows are wet alike.
+    along += w + 7.3;
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  g.setAttribute('right', new THREE.Float32BufferAttribute(right, 3));
+  g.setAttribute('pane', new THREE.Float32BufferAttribute(pane, 4));
+  g.setIndex(index);
+  const m = new THREE.Mesh(
+    g,
+    new THREE.ShaderMaterial({ vertexShader: WET_VERT, fragmentShader: WET_FRAG, defines: { WET: '', ...(fine ? { FINE: '' } : {}) }, uniforms: { uTime: shared.uTime, uLevel: shared.uLevel, envMap: shared.envMap }, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
+  );
+  m.frustumCulled = false;
+  return m;
+}
+
 /** Everything a room has in its air. */
 export function airsOf(room: Airs, q: QualitySpec, shared: Shared): (THREE.Mesh | THREE.Points)[] {
   const add = (vertexShader: string, fragmentShader: string) =>
     new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { uTime: shared.uTime, uLevel: shared.uLevel }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const out: (THREE.Mesh | THREE.Points)[] = [];
+  // What is outside comes first, then the glass, then the lamps in front of it.
+  if (q.props && room.rains?.length) {
+    const m = add(RAIN_VERT, RAIN_FRAG);
+    m.uniforms = { ...m.uniforms, uPixels: { value: 500 } };
+    const rnd = dice(17), at: number[][] = [], box: number[] = [];
+    for (const [x0, x1, y0, y1, z0, z1, k] of room.rains)
+      for (let i = 0; i < (q.tier === 'high' ? 900 : 480); i++) {
+        at.push([x0 + (x1 - x0) * rnd(), (y1 - y0) * rnd(), z0 + (z1 - z0) * rnd(), rnd()]);
+        box.push(y0, y1 - y0, k * 0.5);
+      }
+    out.push(scaled(cards(at, m, { box: { each: 3, of: box } })));
+  }
+  if (q.props && room.wets?.length) out.push(wetGlass(room.wets, shared, q.tier === 'high'));
   if (room.glows.length)
     out.push(
       cards(room.glows.map((g) => g.slice(0, 4) as number[]), add(HALO_VERT, HALO_FRAG), {
@@ -369,13 +566,16 @@ export function airsOf(room: Airs, q: QualitySpec, shared: Shared): (THREE.Mesh 
     out.push(drops(room.waters, q.tier === 'high' ? 420 : 260, m));
   }
   if (room.steams?.length) {
-    const rnd = dice(5), each = q.tier === 'high' ? 10 : 7, at: number[][] = [], puff: number[] = [];
-    for (const [x, y, z, rise, wide, thick] of room.steams)
+    const rnd = dice(5), each = q.tier === 'high' ? 14 : 9, at: number[][] = [], puff: number[] = [], tone: number[] = [];
+    for (const [x, y, z, rise, wide, thick, hue = STEAM] of room.steams)
       for (let i = 0; i < each; i++) {
-        at.push([x + (rnd() - 0.5) * wide * 0.5, y, z + (rnd() - 0.5) * wide * 0.5, rise * (0.75 + 0.5 * rnd())]);
-        puff.push((i + rnd() * 0.6) / each, wide * (0.8 + 0.4 * rnd()), thick * 0.34, rnd() * 20);
+        tone.push(...[1, 3, 5].map((k) => parseInt(hue.slice(k, k + 2), 16) / 255));
+        at.push([x + (rnd() - 0.5) * wide * 0.6, y, z + (rnd() - 0.5) * wide * 0.6, rise * (0.75 + 0.5 * rnd())]);
+        puff.push((i + rnd() * 0.6) / each, wide * (0.8 + 0.4 * rnd()), (thick * 5.5) / each, rnd() * 20);
       }
-    out.push(cards(at, add(STEAM_VERT, STEAM_FRAG), { puff: { each: 4, of: puff } }));
+    const veil = add(STEAM_VERT, STEAM_FRAG);
+    veil.blending = THREE.NormalBlending;
+    out.push(cards(at, veil, { puff: { each: 4, of: puff }, tone: { each: 3, of: tone } }));
   }
   for (const row of room.shafts ?? []) out.push(...sunbeam(row, shared, q));
   return out;

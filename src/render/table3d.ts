@@ -536,7 +536,7 @@ export class TableRenderer {
     // (a dip while tiles slide read as a bug). Slow devices give up shadow refresh and ambient effects instead.
     this.governor = new FrameGovernor(() => this.applyDensity(), TABLE_GOVERNOR_STEPS);
 
-    this.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+    this.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 160);
     this.camera.position.set(0, 7, 11);
 
     this.scene.environment = clubEnvironment(this.renderer);

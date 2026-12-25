@@ -51,6 +51,9 @@ describe('signature venues', () => {
       if (slots.has('books')) needs.push('-books.webp');
       if (slots.has('view')) needs.push('-outside.webp');
       for (const n of needs) expect(existsSync(at(n)), `${id}${n}`).toBe(true);
+      // Its furniture wears only the materials the room brings: any other would come out plain white.
+      const set = JSON.parse(readFileSync(at('.set.json'), 'utf8')) as Record<string, { groups?: { slot: string }[] }>;
+      for (const [piece, { groups = [] }] of Object.entries(set)) for (const { slot } of groups) if (slot in SCANS) expect(slots.has(slot as string), `${id} ${piece}: ${slot}`).toBe(true);
       for (const s of slots) if (s in SCANS) for (const d of ['', '-d']) expect(existsSync(new URL(`../public/scans/${s}${d}.webp`, import.meta.url)), `${s}${d}`).toBe(true);
     }
   });

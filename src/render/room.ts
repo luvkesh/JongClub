@@ -1155,6 +1155,8 @@ export class Room {
    */
   setLit(room: LitRoom | null) {
     this.hanging.visible = !room;
+    // It is furnished already.
+    this.venue.group.visible = !room;
     // Its glow is a flat card: in a room seen from every side it must not cut a line across the shade.
     this.lampGlow.material.depthTest = !room;
     this.wearLamp(room?.set?.lamp ?? null);

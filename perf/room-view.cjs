@@ -7,6 +7,12 @@ const [out, ids] = process.argv.slice(2);
 const FROM = {
   'private-club': { at: [-6, 3.6, 12.4], to: [1.4, 2.4, -4], fov: 46 },
   jaipur: { at: [-6.5, 3.4, 11.6], to: [2.6, 2.7, -8], fov: 46 },
+  'hk-teahouse': { at: [8.6, 3.3, 10.6], to: [-3.6, 2.2, -8], fov: 48 },
+  'tokyo-janso': { at: [-7.6, 3.3, 11.4], to: [3.6, 2.2, -8], fov: 48 },
+  'al-fahidi-majlis': { at: [7.6, 3.3, 11.4], to: [-3.4, 2.4, -8], fov: 48 },
+  tokyo: { at: [6.4, 3.2, 11.6], to: [-2.2, 2.2, -10], fov: 48 },
+  taipei: { at: [7.8, 3.2, 11.6], to: [-2.8, 2.9, -9], fov: 50 },
+  dubai: { at: [6.6, 3.3, 11.8], to: [-2.0, 2.9, -10], fov: 50 },
 };
 const USUAL = { at: [0, 4.4, 14.2], to: [0, 2.5, -4], fov: 48 };
 (async () => {

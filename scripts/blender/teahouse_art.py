@@ -25,7 +25,7 @@ S = 100
 SIZES = {
     'board': (900, 210), 'peony': (460, 330), 'fish': (460, 330), 'left': (96, 560), 'right': (96, 560), 'hills': (560, 300), 'poster': (230, 330), 'clock': (184, 184),
     'tile': (160, 160), 'paper': (150, 200), 'card': (96, 150), 'tram': (900, 430), 'shops': (620, 210), 'rail': (256, 76), 'laundry': (360, 150), 'pots': (330, 124), 'leaves': (300, 260),
-    'front': (390, 559), 'school': (340, 110), 'house': (340, 110),
+    'front': (390, 559), 'school': (340, 110), 'house': (340, 110), 'door': (304, 326),
     **{f'win{i}': (316, 316) for i in range(4)}, **{f'sign-{k}': (96, 290) for k in SIGNS}, **{f'dish{i}': (66, 290) for i in range(12)}, **{f'tea{i}': (104, 128) for i in range(6)},
 }
 W = H = 2048
@@ -348,6 +348,65 @@ def clock(size):
         p.swell(skia.Path().moveTo(c - c * .12 * math.cos(t), c - c * .12 * math.sin(t)).lineTo(c + c * L * math.cos(t), c + c * L * math.sin(t)), wd, 1.4, INK, n=12)
     p.dot(c, c, 5, INK)
     p.dot(c, c, 2, GOLD2)
+    return p.image()
+
+
+def door(size):
+    """The glass of a door leaf, etched: a lidded cup whose steam curls up between bamboo, in a frame with stepped corners."""
+    from art_kit import Pen, math, poly, skia, spline, TAU
+    w, h = size
+    clear, deep, frost = '#8fb3a0', '#4c7362', '#e9f4e8'
+    p = Pen(w, h, clear)
+    p.rect(0, 0, w, h, clear, 1, ('lin', [(0, 0), (w * .3, h)], ['#a5c7b3', '#7da391']))
+
+    def stepped(d, s):
+        """A frame `d` in from the edge, its corners stepped in twice by `s`."""
+        out = []
+        for cx, cy, kx, ky in ((d, d, 1, 1), (w - d, d, -1, 1), (w - d, h - d, -1, -1), (d, h - d, 1, -1)):
+            q = [(cx, cy + 2 * s * ky), (cx + s * kx, cy + 2 * s * ky), (cx + s * kx, cy + s * ky), (cx + 2 * s * kx, cy + s * ky), (cx + 2 * s * kx, cy)]
+            out += q if kx == ky else q[::-1]
+        return poly(out)
+    p.line(stepped(13, 13), 9, frost, .94, cap='butt')
+    p.line(stepped(24, 13), 1.6, frost, .9, cap='butt')
+    c, m, R = w / 2, h / 2, 108
+    with p.clip(stepped(24, 13)):                # a net of fine lines behind, a dot in every mesh
+        n = 17.0
+        for i in range(-22, 44):
+            for k in (-1, 1):
+                p.line(skia.Path().moveTo(c + i * n - k * h, m - h).lineTo(c + i * n + k * h, m + h), .8, frost, .5)
+        for i in range(-20, 21):
+            for j in range(-22, 23):
+                if (i + j) % 2:
+                    p.dot(c + i * n / 2, m + j * n / 2, 1.5, frost, .75)
+    p.dot(c, m, R, frost)
+    p.line(skia.Path().addCircle(c, m, R - 6), 1.6, deep, .8)
+    p.line(skia.Path().addCircle(c, m, R + 6), 1.6, frost, .95)
+    # bamboo up both sides of the round
+    with p.clip(skia.Path().addCircle(c, m, R - 7)):
+        for k in (-1, 1):
+            x = c + k * 74
+            p.swell(spline([(x + k * 4, m + 92), (x, m + 10), (x - k * 5, m - 92)]), 5.4, 3.4, deep, .85)
+            for y in (m + 62, m + 26, m - 10, m - 44):
+                p.line(skia.Path().moveTo(x - 6, y).lineTo(x + 6, y), 2.2, frost)
+            for y, a, L in ((m + 58, 2.5, 26), (m + 24, .7, 30), (m + 22, 2.4, 34), (m - 12, .5, 26), (m - 12, 2.2, 36), (m - 14, 1.6, 28), (m - 46, 2.6, 32), (m - 47, .9, 24), (m - 48, 1.9, 30)):
+                p.leaf(x, y, a if k > 0 else math.pi - a, L, L * .30, deep, .12 * k, None, False)
+    # the cup, its saucer and lid
+    y = m + 44
+    cup = skia.Path().moveTo(c - 40, y - 34).cubicTo(c - 38, y - 6, c - 24, y + 10, c - 15, y + 14).lineTo(c + 15, y + 14).cubicTo(c + 24, y + 10, c + 38, y - 6, c + 40, y - 34).close()
+    p.fill(cup, deep)
+    p.fill(skia.Path().moveTo(c - 50, y + 16).quadTo(c, y + 21, c + 50, y + 16).quadTo(c + 38, y + 29, c, y + 30).quadTo(c - 38, y + 29, c - 50, y + 16), deep)
+    p.fill(skia.Path().moveTo(c - 34, y - 38).quadTo(c - 28, y - 53, c, y - 55).quadTo(c + 28, y - 53, c + 34, y - 38).close(), deep)
+    p.fill(skia.Path().addRoundRect(skia.Rect(c - 9, y - 63, c + 9, y - 54), 3, 3), deep)
+    p.rosette(c, y - 10, 15, frost, deep, 6, deep, rings=1)
+    for k in (-1, 1):
+        p.leaf(c + k * 15, y - 9, 0 if k > 0 else math.pi, 15, 6, frost, .1, None, False)
+    # and the steam, in the curls of a painted cloud
+    for x, top, k in ((c - 21, m - 54, -1), (c + 21, m - 54, 1), (c, m - 74, 1)):
+        a = y - 69
+        p.swell(spline([(x, a), (x + 6, (a * 3 + top) / 4), (x - 5, (a + top) / 2), (x + 5, (a + top * 3) / 4), (x + 1 * k, top + 5), (x + 8 * k, top), (x + 13 * k, top + 6), (x + 8 * k, top + 11)]), 1.8, 2.4, deep, .92, mid=4.4)
+    for i in range(24):                          # beads round the rim
+        t = TAU * i / 24
+        p.dot(c + (R + 13) * math.cos(t), m + (R + 13) * math.sin(t), 2.5, frost)
     return p.image()
 
 
@@ -802,7 +861,7 @@ def weathered(im, k, seed=3):
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA')
 
 
-PICS = dict(board=board, peony=peony, fish=fish, left=couplet('為名忙為利忙忙裡偷閒飲杯茶去'), right=couplet('勞心苦勞力苦苦中作樂拿壺酒來'), hills=hills, poster=poster, clock=clock, tile=tile, paper=paper, card=card,
+PICS = dict(board=board, peony=peony, fish=fish, left=couplet('為名忙為利忙忙裡偷閒飲杯茶去'), right=couplet('勞心苦勞力苦苦中作樂拿壺酒來'), hills=hills, poster=poster, clock=clock, tile=tile, paper=paper, card=card, door=door,
             tram=at_size(tram, 640, 306, .22), shops=at_size(shops, 560, 190, .3), rail=rail, laundry=laundry, pots=pots, leaves=leaves, front=at_size(front, 300, 430, .55),
             school=long_sign('麻雀學校', '#1f6a4a', '#ffe9a8', 'MAHJONG SCHOOL'), house=long_sign('大酒樓', '#a8211a', '#ffe0a0', 'GRAND RESTAURANT'),
             **{f'win{i}': at_size(window(i), 232, 232, .5) for i in range(4)}, **{f'sign-{k}': at_size(sign(k), 96, 290, .4) for k in SIGNS}, **{f'dish{i}': dish(i) for i in range(12)}, **{f'tea{i}': tea(i) for i in range(6)})

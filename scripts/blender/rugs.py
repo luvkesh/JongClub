@@ -1,6 +1,6 @@
 """The rugs' knot plans: one flat colour for every knot, 1024 by 1024 (src/render/surfaces.ts weaves them).
 
-    python rugs.py OUTDIR [private-club jaipur]
+    python rugs.py OUTDIR [private-club jaipur al-fahidi-majlis]
 
 Drawn eight times finer than the knots and then given to the nearest dye, as a weaver's chart would be, so a curve
 steps from knot to knot and no knot is ever a mixture of two dyes.
@@ -291,7 +291,34 @@ def jaipur(path):
     L.cut(path)
 
 
-RUGS = {'private-club': private_club, 'jaipur': jaipur}
+def fahidi(path):
+    """Sadu, as it is woven on a loom pegged out on the sand: long strips side by side, their patterns in dark red, black
+    and bone, broad plain stretches between them. Three knots to a thread; the two halves mirror each other, and the loose
+    ends of the warp hang out at either side."""
+    import fahidi_art as F
+    b, k, r, d, o, g = range(6)
+    dyes = np.array([rgb(c) for c in ('#b5a27f', '#1b1311', '#6a1a1b', '#4a1213', '#87451f', '#213c2e')], np.uint8)
+    n, half = K // 3, K // 6
+    plan = [('plain', 3, (k,)), ('teeth', 2, (b, k)), ('plain', 3, (k,)), ('hills', 13, (r, k, b)), ('plain', 3, (k,)), ('teeth', 2, (b, k)), ('plain', 9, (d,)), ('teeth', 2, (o, d)),
+            ('plain', 7, (r,)), ('teeth', 2, (b, k)), ('tree', 15, (k, b, r)), ('teeth', 2, (b, k)), ('plain', 7, (r,)), ('teeth', 2, (o, d)), ('plain', 13, (d,)),
+            ('teeth', 2, (b, k)), ('steps', 9, (k, r, b)), ('teeth', 2, (b, k)), ('plain', 14, (r,)), ('plain', 2, (o,)), ('plain', 12, (d,)), ('teeth', 2, (b, k)), ('eyes', 13, (k, r, b)), ('teeth', 2, (b, k)), ('plain', 16, (r,))]
+    a = F.bands(n, plan, 14)[:half]
+    a = np.concatenate([a, a[-1:].repeat(half - len(a), 0)], 0)
+    a = np.concatenate([a, a[::-1]], 0)
+    q = np.minimum(np.arange(K) // 3, n - 1)
+    y = np.minimum(np.arange(K) // 3, len(a) - 1)
+    im = dyes[a[np.ix_(y, q)]]
+    fringe = 26                                                        # plaited cords of undyed wool, and the dark between them
+    row = (np.arange(K) // 4) % 3
+    cord = np.where((row == 0)[:, None, None], np.array(rgb('#1b1311'), np.uint8), np.where((row == 1)[:, None, None], np.array(rgb('#a08e6c'), np.uint8), np.array(rgb('#8a7858'), np.uint8)))
+    im[:, :fringe], im[:, -fringe:] = cord, cord
+    im[:, fringe:fringe + 6], im[:, -fringe - 6:-fringe] = rgb('#1b1311'), rgb('#1b1311')
+    im = Image.fromarray(im.astype(np.uint8))
+    im.save(path, 'WEBP', lossless=True, quality=100, method=6)
+    print(path, os.path.getsize(path) // 1024, 'KB')
+
+
+RUGS = {'private-club': private_club, 'jaipur': jaipur, 'al-fahidi-majlis': fahidi}
 
 if __name__ == '__main__':
     out = sys.argv[1]
