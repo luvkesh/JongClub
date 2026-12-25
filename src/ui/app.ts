@@ -52,6 +52,8 @@ import { currentMini, minigamesScreen, playById } from './screens/minigames';
 import { miniGame } from '../minigames/registry';
 import { asksForMini, miniFromLink, miniHash } from '../minigames/deepLink';
 import { storeScreen } from './screens/store';
+import { levelToast, roadScreen } from './progress/road';
+import { onLevelUp } from '../progression/clubRoad';
 import { pointsPill } from './economySheets';
 import type { MiniApp } from '../minigames/play';
 import { scrollMotion } from '../render/tileAccess';
@@ -73,7 +75,7 @@ const NAV: { id: Screen; label: string; extra?: boolean }[] = [
 ];
 
 /** Screens reached from inside another tab. */
-const NAV_PARENT: Partial<Record<Screen, Screen>> = { tournaments: 'play', atelier: 'collection', seasons: 'club', store: 'profile' };
+const NAV_PARENT: Partial<Record<Screen, Screen>> = { tournaments: 'play', atelier: 'collection', seasons: 'club', store: 'profile', road: 'profile' };
 
 export class App {
   profile: Profile = loadProfile();
@@ -157,7 +159,7 @@ export class App {
     const before = tableBeforeReload();
     const joinCode = linkCode ?? before?.code ?? null;
     const joinWatch = !linkCode && !!before?.spectate;
-    const SCREENS: Screen[] = ['home', 'play', 'versions', 'learn', 'passport', 'club', 'collection', 'profile', 'daily', 'tournaments', 'atelier', 'minigames', 'seasons', 'store'];
+    const SCREENS: Screen[] = ['home', 'play', 'versions', 'learn', 'passport', 'club', 'collection', 'profile', 'daily', 'tournaments', 'atelier', 'minigames', 'seasons', 'store', 'road'];
     // A club invite link (?club=CODE) opens the Club screen, which opens the clubs page.
     // A link to one mini-game (?mini=<id> or #minigames/<id>, from the website) opens its set-up sheet.
     const miniAsked = !joinCode && asksForMini(location.href);
@@ -215,6 +217,8 @@ export class App {
     // Another tab saved the profile: take its copy, or this tab's next save would undo it.
     // (The screen is not redrawn under the player: the new numbers show on the next screen.)
     watchProfile(this.profile, () => this.applyLoadout());
+    // A level gained away from the results card (a lesson, the Daily Hand, a mini-game) gets a toast.
+    onLevelUp((_, c) => levelToast(this.ctx(), c.after));
 
     // Signing in from a "Save your progress?" offer: load that account's profile in place.
     window.addEventListener(ACCOUNT_EVENT, async () => {
@@ -355,7 +359,7 @@ export class App {
     const keep = same ? this.main.scrollTop : 0;
     const m = clear(this.main);
     const c = this.ctx();
-    const view = { home: () => homeScreen(this), play: () => playScreen(this), versions: () => versionsScreen(c), learn: () => learnScreen(this), passport: () => passportScreen(c), club: () => clubScreen(c), collection: () => collectionScreen(c), profile: () => profileScreen(c), daily: () => dailyScreen(c), tournaments: () => tournamentsScreen(c), atelier: () => atelierScreen(c), seasons: () => seasonsScreen(c), minigames: () => minigamesScreen(this.miniApp()), store: () => storeScreen(c) }[screen]();
+    const view = { home: () => homeScreen(this), play: () => playScreen(this), versions: () => versionsScreen(c), learn: () => learnScreen(this), passport: () => passportScreen(c), club: () => clubScreen(c), collection: () => collectionScreen(c), profile: () => profileScreen(c), daily: () => dailyScreen(c), tournaments: () => tournamentsScreen(c), atelier: () => atelierScreen(c), seasons: () => seasonsScreen(c), minigames: () => minigamesScreen(this.miniApp()), store: () => storeScreen(c), road: () => roadScreen(c) }[screen]();
     m.append(view);
     m.scrollTop = keep;
   }

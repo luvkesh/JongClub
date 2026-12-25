@@ -26,7 +26,7 @@ describe('phone tab bar', () => {
     expect(subOf('tournaments')?.label).toBe('Play');
     expect(subOf('passport')?.label).toBe('World Tour');
     expect(subOf('learn')).toBeNull();
-    expect(PHONE_TABS.find((t) => t.id === 'profile')?.subs?.map((s) => s.label)).toEqual(['Profile', 'Collection', 'Jong Points', 'Settings']);
+    expect(PHONE_TABS.find((t) => t.id === 'profile')?.subs?.map((s) => s.label)).toEqual(['Profile', 'Club Road', 'Collection', 'Jong Points', 'Settings']);
     expect(subOf('store')?.label).toBe('Jong Points');
     expect(subOf('atelier')?.label).toBe('Collection');
   });

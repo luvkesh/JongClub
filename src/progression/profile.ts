@@ -4,6 +4,7 @@ import { DEFAULT_AVATAR, DEFAULT_LOADOUT, type AvatarSpec, type Loadout } from '
 import { VARIATIONS } from '../engine/rules';
 import { lang, tr } from '../i18n';
 import { econOf, takeFirstWin } from '../economy/economy';
+import { featSnapshot, featsRaised, gameXp, grantXp, levelCost, progOf, roadLevel } from './clubRoad';
 
 // Three separate systems as the brief requires: Jong Points (currency),
 // Rating (competitive, ranked only, never purchasable) and Club Level (XP).
@@ -260,18 +261,12 @@ export function saveProfile(p: Profile) {
 
 // ------------------------------------------------------------ club level
 
-export const xpForLevel = (level: number) => 400 * level + 100 * level * level;
+// The Club Road (progression/clubRoad.ts) owns the curve: 200 XP for level 2, 100 more for
+// each level after. It replaced a steeper curve, so no saved player's level ever went down.
+export const xpForLevel = levelCost;
 
 export function levelOf(xp: number) {
-  let level = 1;
-  let need = xpForLevel(level);
-  let rest = xp;
-  while (rest >= need) {
-    rest -= need;
-    level++;
-    need = xpForLevel(level);
-  }
-  return { level, into: rest, need };
+  return roadLevel(xp);
 }
 
 export function leagueOf(rating: number) {
@@ -364,6 +359,10 @@ export interface Rewards {
   levelBefore: number;
   levelAfter: number;
   unlocked: string[];
+  /** Club XP line by line (game, first game of the day, hot streak). */
+  xpLines: { label: string; xp: number }[];
+  /** Feats that reached a new tier in this game. */
+  feats: { id: string; tier: number }[];
 }
 
 export function applyMatch(p: Profile, m: MatchSummary): Rewards {
@@ -379,9 +378,9 @@ export function applyMatch(p: Profile, m: MatchSummary): Rewards {
   const jp = breakdown.reduce((a, b) => a + b.points, 0);
   const levelBefore = levelOf(p.xp).level;
   const ratingBefore = p.rating;
+  const featsBefore = featSnapshot(p);
 
   p.jongPoints += jp;
-  p.xp += m.practice ? 0 : jp + m.handsPlayed * 10;
   p.games++;
   p.handsPlayed += m.handsPlayed;
   p.handsWon += m.handsWon;
@@ -393,6 +392,11 @@ export function applyMatch(p: Profile, m: MatchSummary): Rewards {
     p.streak++;
     p.longestStreak = Math.max(p.longestStreak, p.streak);
   } else p.streak = 0;
+  // Club XP: the game's base (its Jong Points and 10 a hand), doubled on the day's first game,
+  // and more on a hot streak. Nothing for a practice table.
+  const xp = m.practice ? { total: 0, lines: [] } : gameXp(p, jp + m.handsPlayed * 10, m.placement === 1 ? p.streak : 0);
+  if (xp.total) grantXp(p, 'game', xp.total, new Date(), true);
+  if (m.limitHand && !m.practice) progOf(p).limits++;
   // A practice table (hands open) pays no Jong Points, so it must not move the weekly challenges
   // (play 5, win 3, win 10 hands) that pay them either: its counts are added to the week's start.
   if (m.practice) {
@@ -437,8 +441,9 @@ export function applyMatch(p: Profile, m: MatchSummary): Rewards {
     { date: new Date().toISOString(), variation: m.variation, length: m.lengthLabel, placement: m.placement, score: m.finalScore, points: jp, handsWon: m.handsWon },
     ...p.history,
   ].slice(0, 25);
+  const feats = featsRaised(featsBefore, p);
   saveProfile(p);
-  return { jongPoints: jp, xp: jp, breakdown, ratingBefore, ratingAfter: p.rating, levelBefore, levelAfter: levelOf(p.xp).level, unlocked };
+  return { jongPoints: jp, xp: xp.total, breakdown, ratingBefore, ratingAfter: p.rating, levelBefore, levelAfter: levelOf(p.xp).level, unlocked, xpLines: xp.lines, feats };
 }
 
 /** Leaving a ranked game early: rated as a 4th-place finish, with no rewards. */

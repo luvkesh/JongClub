@@ -4,6 +4,7 @@
 // (learn/drillGen.ts), so its answer is the engine's own. Opened from the
 // Learn screen, and from Profile's "Practise this" for one kind of drill.
 
+import { CLUB_XP, grantXp } from '../progression/clubRoad';
 import { icon } from './icons';
 import { sound } from '../audio/sound';
 import { DRILL_LABEL, PASSPORT_DRILL_TYPES, VALUE_VARIATIONS, isRight, makeDrill, type Drill, type DrillType } from '../learn/drillGen';
@@ -174,6 +175,7 @@ export function openDrills(ctx: AppCtx, opts: DrillOpts = {}) {
       ctx.profile.jongPoints += pts;
       // The day's first set also counts towards the Club Season.
       addSeasonXp('drill', SEASON_XP.drill * right);
+      grantXp(ctx.profile, 'drill', CLUB_XP.drill * right);
       ctx.save();
     }
     const streak = drillStreak(state, day);

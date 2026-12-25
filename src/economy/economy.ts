@@ -8,6 +8,7 @@
 
 import type { Profile } from '../progression/profile';
 import { tr } from '../i18n';
+import { CLUB_XP, grantXp } from '../progression/clubRoad';
 
 // ------------------------------------------------------------ state
 
@@ -194,6 +195,7 @@ export function claimChallenge(p: Profile, id: string, now = new Date()): number
   if (!c?.ready) return 0;
   econOf(p, now).week.claimed.push(id);
   p.jongPoints += c.points;
+  grantXp(p, 'challenge', CLUB_XP.challenge, now);
   return c.points;
 }
 

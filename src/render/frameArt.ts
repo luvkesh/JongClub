@@ -4,6 +4,7 @@
 // green enamel, a season's enamel band with its lozenge stone.
 
 import { mix } from '../cosmetics/avatar';
+import { rankFrameStones } from '../cosmetics/rankFrames';
 
 type G = CanvasRenderingContext2D;
 
@@ -122,7 +123,7 @@ export function drawJewelFrame(g: G, fid: string, f: [string, string, string], C
   const w = px * 0.058;
   const mid = R + px * 0.034;
   const gold = '#d9b45c';
-  const metal = fid === 'frame-jade' || fid === 'frame-lacquer' || fid.startsWith('frame-season-') ? gold : f[0];
+  const metal = fid === 'frame-jade' || fid === 'frame-lacquer' || fid.startsWith('frame-season-') || fid.startsWith('frame-rank-') ? gold : f[0];
   g.save();
   // A soft shadow under the ring, so it sits proud of the card.
   g.shadowColor = 'rgba(0,0,0,0.55)';
@@ -156,6 +157,14 @@ export function drawJewelFrame(g: G, fid: string, f: [string, string, string], C
     for (let i = 0; i < 4; i++) {
       const a = Math.PI / 4 + (i * Math.PI) / 2;
       stone(g, C + Math.cos(a) * mid, C + Math.sin(a) * mid, w * 0.24, gold, gold);
+    }
+  } else if (fid.startsWith('frame-rank-')) {
+    // A Club Road rank: an enamel band with gold-set stones along the top, one more for each rank.
+    band(g, C, mid, w * 0.58, f[0]);
+    const n = rankFrameStones(fid);
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + (i - (n - 1) / 2) * 0.34;
+      stone(g, C + Math.cos(a) * mid, C + Math.sin(a) * mid, w * 0.3, f[1], gold);
     }
   } else if (fid.startsWith('frame-season-')) {
     // The season's enamel band, with its lozenge stone at the top.
