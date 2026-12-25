@@ -15,11 +15,11 @@ const GROUND = { metal: 0, enamel: 1, stone: 2, bone: 3, lamp: 4, milled: 5 } as
 /** The strips on the first square of the sheet, a quarter turn of the wind disc each: from where, how long, how deep, in units of the sheet. */
 export const STRIPS = { track: [0, 326 / SHEET, 124 / SHEET], rim: [128 / SHEET, 454 / SHEET, 38 / SHEET], stick: [176 / SHEET, 461 / SHEET, 38 / SHEET] } as const;
 /** The other squares, and how many cells lie along their sides. */
-const WINDS = { square: 1, cells: 2 },
+export const WINDS = { square: 1, cells: 2 },
   SIGNS = { square: 2, cells: 4 },
   COINS = { square: 3, cells: 2 };
 /** The order of the signs: E S W N, 2 to 9 and an arrow that points away from its foot. */
-const SIGN = 'ESWN23456789^';
+export const SIGN = 'ESWN23456789^';
 
 /** The middle of cell n of a square. */
 const cell = (of: { cells: number }, n: number): P2 => [((n % of.cells) + 0.5) / of.cells, (Math.floor(n / of.cells) + 0.5) / of.cells];

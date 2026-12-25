@@ -19,7 +19,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { EnvironmentStyle } from '../cosmetics/catalog';
 import { CHAIR_FOR_ROOM, type ChairKind } from './chairs';
-import { DiceFinish, dieGeometry } from './dice';
+import { DiceFinish, dieGeometry, sideUp } from './dice';
 import { ingotGeometry, purseCoinGeometry } from './pieces';
 import type { Piece } from './furniture';
 import type { QualitySpec } from './quality';
@@ -284,19 +284,6 @@ function cornerMatrix(q: number) {
 }
 
 const toWorld = (q: number, x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyMatrix4(cornerMatrix(q));
-
-/** The turn that brings face value v to the top. */
-function topFace(v: number) {
-  const q = new THREE.Quaternion();
-  const X = new THREE.Vector3(1, 0, 0),
-    Z = new THREE.Vector3(0, 0, 1);
-  if (v === 6) q.setFromAxisAngle(X, Math.PI);
-  else if (v === 2) q.setFromAxisAngle(Z, Math.PI / 2);
-  else if (v === 5) q.setFromAxisAngle(Z, -Math.PI / 2);
-  else if (v === 3) q.setFromAxisAngle(X, -Math.PI / 2);
-  else if (v === 4) q.setFromAxisAngle(X, Math.PI / 2);
-  return q;
-}
 
 const easeOut = (t: number) => 1 - (1 - t) * (1 - t) * (1 - t);
 const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -731,7 +718,7 @@ export class SideTables {
   rollDice(values: number[], dealerQuad: number, calm: boolean, opts: { pace?: number; hold?: boolean } = {}) {
     const n = this.diceCount;
     const vals = Array.from({ length: n }, (_, i) => Math.max(1, Math.min(6, values[i] ?? 1 + ((i * 7) % 6))));
-    const final = vals.map((v, i) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (dealerQuad * Math.PI) / 2 + (i - 1) * 0.35 + 0.2).multiply(topFace(v)));
+    const final = vals.map((v, i) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (dealerQuad * Math.PI) / 2 + (i - 1) * 0.35 + 0.2).multiply(sideUp(v)));
     this.diceRest = final.map((q) => q.clone());
     while (this.diceRest.length < 3) this.diceRest.push(new THREE.Quaternion());
     if (calm) {

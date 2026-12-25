@@ -9,7 +9,13 @@ import { TD } from './tileShape';
 import { STUFF_HEAD, stuffFunction, stuffNoise, type StuffName } from './tileStuff';
 
 /** What lies on each side: +x, -x, +y, -y, +z, -z. Opposite sides make seven. */
-const SIDES = [2, 5, 1, 6, 3, 4] as const;
+export const SIDES = [2, 5, 1, 6, 3, 4] as const;
+
+/** The turn that brings the side that counts `v` to the top. */
+export function sideUp(v: number) {
+  const s = SIDES.findIndex((n) => n === v);
+  return new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3().setComponent(s >> 1, s & 1 ? -1 : 1), new THREE.Vector3(0, 1, 0));
+}
 
 /** How far the pips of a pair stand from the middle, and how wide a pip and the single one are, in halves of an edge. */
 const OUT = 0.43,
