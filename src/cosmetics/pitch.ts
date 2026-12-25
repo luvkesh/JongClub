@@ -78,6 +78,7 @@ export const PITCH: Record<string, string> = {
   "rack:rack-pearl": "Ebony and Mother of Pearl is the jeweller's rack. Gloss ebony, inlaid with shimmering shell panels set in silver, on midnight velvet. Exquisite in candlelight.",
   "rack:rack-jade": "Zitan and Jade is made from the rarest of woods. Dark zitan, carved jade cartouches framed in gold, and jade cabochons crowning each cap. A piece for a true connoisseur.",
   "rack:rack-gilt": "And this is fit for an emperor, quite literally. Imperial Gilt is solid gilt engraved with drifting clouds, inlaid with jade, studded with rubies and lined in crimson velvet. Nothing in the atelier is grander.",
+  "environment:jaipur": "Welcome to a haveli in Jaipur, at dusk. White marble arches open onto a courtyard fountain, a hundred little flames dance in a ceiling of mirrors, and there is a swing by the window. That is, if you can bear to leave the table.",
   "environment:hk-teahouse": "The Hong Kong Tea House is full of life. Teak booths, green-tiled walls, songbirds in their cages and a slow ceiling fan above a busy street. Order a pot and settle in.",
   "environment:tokyo-janso": "Tokyo Jansō is the real thing, a Shōwa-era parlour. Square table lamps, rule boards on the wall, quiet tables and rain against the window. For the serious player.",
   "environment:al-fahidi-majlis": "Al Fahidi Majlis takes you back in time. Coral-stone walls, a palm-frond ceiling, sadu cushions and the scent of cardamom coffee. Old Dubai at its most welcoming.",
