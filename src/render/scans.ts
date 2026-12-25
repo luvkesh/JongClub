@@ -89,8 +89,12 @@ async function make(id: ScanId, half: boolean, anisotropy: number): Promise<Scan
   };
 }
 
+/** The floor and the table are walnut and fill most of the view in play: phones and tablets keep that one whole. */
+const halved = (id: ScanId, half: boolean) => half && id !== 'walnut';
+
 /** Borrows a material, `half` size on phones and tablets. Give it back with `releaseScan`. */
 export function useScan(id: ScanId, half: boolean, anisotropy: number): Promise<Scan> {
+  half = halved(id, half);
   const key = `${id}:${half}`;
   let e = held.get(key);
   if (!e) {
@@ -103,7 +107,7 @@ export function useScan(id: ScanId, half: boolean, anisotropy: number): Promise<
 }
 
 export function releaseScan(id: ScanId, half: boolean) {
-  const key = `${id}:${half}`;
+  const key = `${id}:${halved(id, half)}`;
   const e = held.get(key);
   if (!e || --e.users > 0) return;
   held.delete(key);

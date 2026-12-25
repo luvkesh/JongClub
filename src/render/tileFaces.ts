@@ -108,9 +108,10 @@ function applyStyle(next: TileSetStyle, access = true) {
   // 2D tiles in the UI wear the equipped set's body, metal seam and back (style.css .tile2d).
   if (access && typeof document !== 'undefined') {
     const root = document.documentElement.style;
-    root.setProperty('--tile-body', mix(next.body, '#000000', 0.12));
-    root.setProperty('--tile-metal', METALS[jewelMetal()].stops[1]);
-    root.setProperty('--tile-back', next.back);
+    const cut = CARVED_LOOKS[next.id];
+    root.setProperty('--tile-body', mix(cut?.body ?? next.body, '#000000', 0.12));
+    root.setProperty('--tile-metal', cut?.seam ?? METALS[jewelMetal()].stops[1]);
+    root.setProperty('--tile-back', cut?.back ?? next.back);
   }
 }
 

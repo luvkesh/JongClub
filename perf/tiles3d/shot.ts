@@ -29,7 +29,7 @@ async function dump(id: string, kinds: number[], scale = Number(new URLSearchPar
 
 /** One tile, large, in the Atelier studio (plus one face down behind it). */
 async function closeup(id: string, kind = 31, w = 900, h = 900) {
-  await loadTileFonts();
+  await Promise.all([loadTileFonts(), loadCarved(30_000)]);
   return withTileSet(id, () => {
     const st = currentTileSet();
     const studio = jewelStudio(w, h, st.stage === 'suede' ? '#1d5240' : '#2a2622');
@@ -77,7 +77,7 @@ async function dumpCarved(id: string, kinds: number[]) {
 }
 
 async function portrait(id: string) {
-  await loadTileFonts();
+  await Promise.all([loadTileFonts(), loadCarved(30_000)]);
   return tileSetPreview(id, 960, 528);
 }
 Object.assign(window, { dump, dumpCarved, closeup, portrait, ready: true });

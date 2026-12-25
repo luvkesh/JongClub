@@ -165,9 +165,7 @@ TALL = {2: 0.36, 3: 0.36, 4: 0.335, 5: 0.335, 6: 0.335, 7: 0.235, 8: 0.335, 9: 0
 
 
 def number(n, bold):
-    b = (0.36, 0.10, 0.95, 0.46) if bold else (0.33, 0.085, 0.93, 0.455)
-    if n == 1:
-        b = (0.36, 0.14, 0.95, 0.455)
+    b = (0.33, 0.085, 0.93, 0.455) if n > 1 else (0.36, 0.14, 0.95, 0.455)
     return [(glyph(NUM[n - 1], b, bold), INK)]
 
 
@@ -229,13 +227,22 @@ def dragon(i, bold):
 
 def label(s, bold):
     """A corner index exactly as tall as it stands on the tile: numbers and letters large, words smaller. Every one starts at the same margin."""
-    size = 0.136 if s in ('RED', 'GREEN', 'WHITE') else 0.165 if s[0] == 'J' else 0.205 if s in '789' else 0.21 if len(s) == 1 else 0.135
-    if bold:
-        size *= 1.04 if len(s) == 1 else 1.08
+    size = 0.146 if len(s) > 2 else 0.178 if s[0] == 'J' else 0.205 if s in '789' else 0.21
     f = ImageFont.truetype(FONTS['jost800'], int(size * H))
     m = Image.new('L', (W, H), 0)
-    x0 = f.getbbox(s, anchor='ls')[0]
-    ImageDraw.Draw(m).text((0.086 * W - x0, 0.042 * H), s, fill=255, font=f, anchor='lt')
+    d = ImageDraw.Draw(m)
+    x0, top, _, _ = f.getbbox(s, anchor='ls')
+    x, base = 0.086 * W - x0, 0.042 * H - top
+    if not bold:
+        d.text((x, base), s, fill=255, font=f, anchor='ls')
+        return np.asarray(m) > 127
+    # The heavier letters are a little larger, each on the spot where the lighter one stands: seen small, a word is as
+    # long as it is seen near.
+    g = ImageFont.truetype(FONTS['jost800'], int(size * H * 1.04))
+    grown = (f.getbbox('E', anchor='ls')[1] - g.getbbox('E', anchor='ls')[1]) / 2
+    for i, c in enumerate(s):
+        middle = x + f.getlength(s[: i + 1]) - f.getlength(c) / 2
+        d.text((middle - g.getlength(c) / 2, base + grown), c, fill=255, font=g, anchor='ls')
     return np.asarray(m) > 127
 
 

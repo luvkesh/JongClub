@@ -378,6 +378,8 @@ export class TableRenderer {
   private fx: Effects;
   private envId = '';
   private tableId = '';
+  /** The table is made of the walnut scan and has it on loan. */
+  private timbered = false;
   private figures: (SeatFigure | CastFigure | null)[] = [null, null, null, null];
   /** Sculpted models of the regulars that exist (castModel.ts); filled once the manifest is read. */
   private castModels: Record<string, CastModelEntry> = {};
@@ -1083,13 +1085,20 @@ export class TableRenderer {
     finishRim(this.rimMat, this.trimMat, t);
     this.tableWood.sync();
     this.tableTrim.sync();
-    if (!hasTimber(t.id)) return;
     const half = this.halfPictures;
+    if (!hasTimber(t.id)) {
+      if (this.timbered) releaseScan('walnut', half);
+      this.timbered = false;
+      return;
+    }
     void useScan('walnut', half, this.renderer.capabilities.getMaxAnisotropy()).then(
       (walnut) => {
-        // The table changed while the timber was on its way.
-        if (this.tableId === t.id) timberRim(t.id, walnut, this.tableWood.material, this.rimMat);
-        releaseScan('walnut', half);
+        const worn = this.tableId === t.id;
+        if (worn) timberRim(t.id, walnut, this.tableWood.material, this.rimMat);
+        // The table keeps one loan while it is made of timber, so the room's walnut is the same picture on the
+        // graphics card. This loan is one too many if it has one already, or changed while the timber was on its way.
+        if (!worn || this.timbered) releaseScan('walnut', half);
+        if (worn) this.timbered = true;
       },
       () => {},
     );
