@@ -8,6 +8,7 @@ import { clear, h } from '../dom';
 import type { Settings } from '../match';
 import { blockedField, etiquetteField } from '../etiquette';
 import { remindersField } from '../reminders';
+import { openSpeedTest } from '../../dev/speedTest';
 import { settingsExtras, type DevHost } from '../../dev/panel';
 import './settings.css';
 import { dev, saveDev } from '../../dev/devMode';
@@ -413,6 +414,7 @@ export function labsHost(app: App): DevHost {
     openSettings: () => app.openSettings(),
     refresh: () => !app.match && !app.replay && app.go(app.screen),
     relayout: () => app.table.relayout(),
+    speedTest: app.match || app.replay ? undefined : () => openSpeedTest(app),
     quickGame: app.match || app.replay
       ? undefined
       : () => {

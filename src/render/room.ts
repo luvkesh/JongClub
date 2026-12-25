@@ -9,6 +9,8 @@ import { mix } from './tileFaces';
 import type { QualitySpec } from './quality';
 import { ChairSet } from './chairs';
 import type { BakedRoom } from './bakedRoom';
+import type { LitRoom } from './litRoom';
+import { knotted, parquet, plain } from './surfaces';
 import { SideTables } from './sideTables';
 import { VenueProps, buildVenueLamp, paintSaduRug, paintVenueFloor } from './venueProps';
 
@@ -759,9 +761,18 @@ function buildLamp(kind: EnvironmentStyle['lamp'], warm: string, lacquer: THREE.
         m.position.y = y;
         parts.push(m);
       }
-      const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.32, 12), new THREE.MeshStandardMaterial({ color: '#8a1f16', roughness: 0.7 }));
-      tassel.position.y = -Hs / 2 - 0.2;
-      parts.push(shell, leaf, disc, top, tassel);
+      // A silk tassel under a gilt bead: the head bound in gold, the fringe falling straight.
+      const turned = (pts: [number, number][], mat: THREE.Material) => {
+        const m = new THREE.Mesh(new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 20), mat);
+        m.position.y = -Hs / 2;
+        parts.push(m);
+      };
+      turned([[0.004, 0.12], [0.004, 0.035], [0.02, 0.025], [0.032, 0], [0.02, -0.025], [0.008, -0.032], [0.02, -0.036], [0.03, -0.05], [0.024, -0.07]], brass);
+      const silk = new THREE.MeshStandardMaterial({ color: '#7c1d18', roughness: 0.62 });
+      turned([[0.022, -0.066], [0.04, -0.085], [0.041, -0.108], [0.03, -0.122]], silk);
+      turned([[0.03, -0.12], [0.034, -0.126], [0.03, -0.134]], brass);
+      turned([[0.03, -0.132], [0.041, -0.15], [0.046, -0.24], [0.05, -0.36], [0.044, -0.366], [0, -0.362]], silk);
+      parts.push(shell, leaf, disc, top);
       rod(9, Hs / 2);
       break;
     }
@@ -1118,6 +1129,54 @@ export class Room {
       }
       m.needsUpdate = true;
     }
+  }
+
+  /**
+   * A lit room (litRoom.ts) lends the floor and rug the light of its lamps and the flicker of its fire, and they
+   * are woven and laid board by board in the shader (surfaces.ts). `null` hands both back to the painted ways.
+   */
+  setLit(room: LitRoom | null) {
+    this.hanging.visible = !room;
+    // Its glow is a flat card: in a room seen from every side it must not cut a line across the shade.
+    this.lampGlow.material.depthTest = !room;
+    this.chairSet.wear(room?.set?.chair ?? null);
+    this.sides.wear(room?.set ?? null);
+    const { floorMat } = this;
+    const wool = this.rug.material;
+    for (const m of [floorMat, wool]) {
+      m.lightMap?.dispose();
+      m.lightMap = null;
+      m.fog = !room;
+      if (!room) plain(m);
+    }
+    if (!room) return;
+    wool.map?.dispose();
+    for (const m of [floorMat, wool]) {
+      m.map = null;
+      m.color.set('#ffffff');
+    }
+    floorMat.roughness = 1;
+    floorMat.envMapIntensity = 1;
+    parquet(floorMat, room.scans.get('walnut')!, room);
+    wool.envMapIntensity = 0.15;
+    knotted(wool, room.rug, room, 7.5);
+    this.rug.visible = true;
+  }
+
+  /** The pendant and the floor as shapes that shine, for a room to be mirrored with (LitRoom.reflect). */
+  lampLight(): THREE.Object3D[] {
+    const em = (color: THREE.ColorRepresentation, k: number, side: THREE.Side = THREE.DoubleSide) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), side, toneMapped: false });
+    // What it puts on tiles and polish is its bulb seen through the silk: warm, but far nearer white than the shade.
+    const bulb = this.lampGlow.material.color.clone().lerp(new THREE.Color('#ffffff'), 0.7);
+    const under = new THREE.Mesh(new THREE.CircleGeometry(2.1, 48), em(bulb, 7));
+    under.rotation.x = Math.PI / 2;
+    under.position.y = LAMP_Y - 0.3;
+    const shade = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 0.9, 48, 1, true), em(this.lampGlow.material.color, 1.6));
+    shade.position.y = LAMP_Y + 0.2;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), em('#3a2416', 0.35));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = FLOOR_Y;
+    return [under, shade, floor];
   }
 
   private placeDust(now: number) {

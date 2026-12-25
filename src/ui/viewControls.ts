@@ -116,11 +116,13 @@ function showHintOnce(root: HTMLElement) {
     const wait = () => {
       if (!hint.isConnected || hint.classList.contains('gone')) return;
       // Nor over a call or round toast (on a sideways phone it hid "Play begins" and the Charleston's instructions).
-      const busy = !!document.querySelector('.opening, .hud .toast.show');
+      // On the way to your seat it waits too, and a little longer for the opening to begin.
+      const coming = !!document.querySelector('.hud:is(.walking-in, .seated)');
+      const busy = coming || !!document.querySelector('.opening, .hud .toast.show');
       hint.style.display = busy ? 'none' : '';
       if (!busy) shown += 500;
       if (shown >= 6500) done();
-      else window.setTimeout(wait, 500);
+      else window.setTimeout(wait, coming ? 2500 : 500);
     };
     wait();
   };

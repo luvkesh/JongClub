@@ -3,21 +3,29 @@
 // change animates naturally (draws slide, discards arc, calls regroup).
 
 import * as THREE from 'three';
+import './thrift';
 import { tileGeometry } from './tileShape';
+import { carvedLayer, isCarved } from './carvedFaces';
+import { CarvedMaps, CarvedTiles, carvedGeometry, carvedMaterial } from './carvedTiles';
 import type { GameState } from '../engine/state';
 import { TILE_ID_COUNT, kindOfTileId, WINDS, compareTiles, type HandSort, type Tile, type Wind } from '../engine/tiles';
-import { feltMotif, feltWeave } from './feltPattern';
-import { finishRim, paintFelt } from './tableLook';
+import { feltMotif } from './feltPattern';
+import { ContactShade } from './contactShade';
+import { baize } from './surfaces';
+import { FLAT_IOR, finishRim, hasTimber, timberRim } from './tableLook';
+import { releaseScan, useScan } from './scans';
 import { buildTableModel, shadedCopy } from './tableModel';
-import { TILE_SET, drawFace, dropFace, faceDetail, faceUrl, mix, setFaceDetail, setTileSet as setFaceSet, warmFaceUrls } from './tileFaces';
+import { TILE_SET, carvedLook, drawFace, dropFace, faceDetail, faceUrl, mix, setFaceDetail, setTileSet as setFaceSet, warmFaceUrls } from './tileFaces';
 import { handTileScale, reduceMotionSetting } from './tileAccess';
 import { environmentStyle, tableStyle, type AvatarSpec, type EnvironmentStyle } from '../cosmetics/catalog';
 import { SeatFigure } from './avatar3d';
 import { castModels, seatFigure, type CastFigure, type CastModelEntry } from './castModel';
 import { Backdrop } from './backdrop';
+import { LIT_ROOMS, type LitRoom } from './litRoom';
 import { applyTileFinish, clearFaceSurfaces, dressFace, dropFaceSurface, setTileLight } from './tileMaterials';
 import { Effects } from './fx';
 import { Room, clubEnvironment } from './room';
+import { RoomOrbit, WalkIn } from './roomCamera';
 import { SignatureShot, signatureDuration } from './cinematic';
 import { FrameGovernor, detectQuality, gpuLostRecently, type GovernorStep, qualitySpec, tierFaceDetail, type QualitySpec, type QualityTier } from './quality';
 import { arrangeHand, moveTile, type HandLayout, type HandSlot } from '../ui/handOrder';
@@ -177,6 +185,8 @@ function loadView(): TableView {
 
 /** Rack tiles: scale and distance from the centre. */
 const HAND_SCALE = 1.32;
+/** The cloth's width in the world. */
+const FELT = 8.8;
 const HAND_Z = 3.98;
 /** Discards: largest scale, and the half-size of the square around the compass where the rivers start. */
 const DISCARD_SCALE = 1.5;
@@ -302,6 +312,8 @@ export class TableRenderer {
   private compass!: { canvas: HTMLCanvasElement; tex: THREE.CanvasTexture };
   private machine!: ShuffleMachine;
   private marker!: THREE.Mesh;
+  /** The tile the marker points at. */
+  private markerAt = new THREE.Vector3();
   /** A soft gold frame under the latest discard. */
   private lastRing!: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private camFrom = { pos: new THREE.Vector3(), look: new THREE.Vector3() };
@@ -313,6 +325,11 @@ export class TableRenderer {
   private camDur = 1;
   private camStart = 0;
   private view: 'orbit' | 'seat' | 'focus' = 'orbit';
+  /** The room as you see it behind the menus and the results (roomCamera.ts). */
+  readonly orbit = new RoomOrbit();
+  /** The results are up: the table stays as the last hand left it. */
+  private resting = false;
+  private walk: { path: WalkIn; done: () => void } | null = null;
   private focusTarget = new THREE.Vector3();
   private lastState?: GameState;
   private lastOpts: LayoutOptions = {};
@@ -333,6 +350,8 @@ export class TableRenderer {
   private lastDiscardId = -1;
   private faceTex = new Map<string, THREE.CanvasTexture>();
   private feltMat!: THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial;
+  private weaveFelt!: ReturnType<typeof baize>;
+  private contact!: ContactShade;
   private feltColor = '';
   private feltMotif = '';
   private sticks: THREE.Group[] = [];
@@ -350,6 +369,7 @@ export class TableRenderer {
   private keyLight!: THREE.SpotLight;
   private fillLight!: THREE.DirectionalLight;
   private rimLight!: THREE.DirectionalLight;
+  private softFill = new THREE.LightProbe();
   private backdrop: Backdrop;
   private room: Room;
   private q: QualitySpec;
@@ -358,6 +378,8 @@ export class TableRenderer {
   private fx: Effects;
   private envId = '';
   private tableId = '';
+  /** The table is made of the walnut scan and has it on loan. */
+  private timbered = false;
   private figures: (SeatFigure | CastFigure | null)[] = [null, null, null, null];
   /** Sculpted models of the regulars that exist (castModel.ts); filled once the manifest is read. */
   private castModels: Record<string, CastModelEntry> = {};
@@ -530,6 +552,8 @@ export class TableRenderer {
     this.fx = new Effects(this.scene);
     this.backdrop = new Backdrop(this.q.paint, this.q, this.renderer.capabilities.getMaxAnisotropy());
     this.backdrop.onBaked = (room) => this.room.setBakedLight(room);
+    this.backdrop.env = this.scene.environment;
+    this.backdrop.onLit = (room) => this.setLitRoom(room);
     this.room = new Room(this.q);
     this.scene.add(this.room.group);
     this.buildLights();
@@ -598,10 +622,13 @@ export class TableRenderer {
     this.renderer.domElement.addEventListener('webglcontextrestored', () => {
       // The room's reflections live only on the GPU (a PMREM render target): three.js restores it
       // empty, which leaves every polished tile, brass and lacquer surface black. Draw it again.
-      const env = this.scene.environment;
+      const { env, lit } = this.backdrop;
       this.scene.environment = clubEnvironment(this.renderer);
+      this.backdrop.env = this.scene.environment;
       env?.dispose();
-      this.trimHandFaces(new Set(), faceDetail(), 0);
+      if (lit) this.mirrorRoom(lit);
+      if (this.carved) this.carved.maps.lay();
+      else this.trimHandFaces(new Set(), faceDetail(), 0);
       this.resize();
       this.wake(500);
     });
@@ -655,6 +682,8 @@ export class TableRenderer {
     // Every light costs every lit pixel; the coloured rim is a high-tier nicety.
     if (this.q.tier === 'high') this.scene.add(rim);
     this.rimLight = rim;
+    this.softFill.visible = false;
+    this.scene.add(this.softFill);
     // The win moment's gold sweep (dark until then); low-tier devices get the particles only.
     if (this.q.tier !== 'low') {
       this.winGlow = new THREE.PointLight('#ffd58a', 0, 3.2, 1.6);
@@ -680,13 +709,16 @@ export class TableRenderer {
     // Velvet sheen on the felt only where the GPU has room for it: the felt covers most of the screen.
     this.feltMat =
       this.q.tier === 'high'
-        ? new THREE.MeshPhysicalMaterial({ roughness: 0.92, sheen: 0.6, sheenRoughness: 0.75, envMapIntensity: 0.4 })
+        ? new THREE.MeshPhysicalMaterial({ roughness: 0.92, sheen: 0.35, sheenRoughness: 0.7, envMapIntensity: 0.4 })
         : new THREE.MeshStandardMaterial({ roughness: 0.92, envMapIntensity: 0.4 });
+    this.weaveFelt = baize(this.feltMat, FELT, this.q.paint === 2 ? 1024 : 512);
     this.setFelt('#17402f');
-    const felt = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.04, 8.8), this.feltMat);
+    const felt = new THREE.Mesh(new THREE.BoxGeometry(FELT, 0.04, FELT), this.feltMat);
     felt.position.y = -0.0;
     felt.receiveShadow = true;
     this.scene.add(felt);
+    this.contact = new ContactShade(0.02, FELT / 2);
+    this.scene.add(this.contact.mesh);
 
     // Tile racks at every seat (racks.ts): the table's own wood until a rack is equipped from The Atelier.
     this.racks = new Racks(this.rimMat, this.trimMat, this.q.tier, Math.min(8, this.renderer.capabilities.getMaxAnisotropy()));
@@ -709,7 +741,7 @@ export class TableRenderer {
     }
 
     // Last-discard marker
-    this.marker = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.22, 20), new THREE.MeshStandardMaterial({ color: '#e7c27d', emissive: '#c8a46a', emissiveIntensity: 0.8, metalness: 0.6, roughness: 0.3 }));
+    this.marker = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.17, 24), new THREE.MeshStandardMaterial({ color: '#e7c27d', emissive: '#c8a46a', emissiveIntensity: 0.8, metalness: 0.6, roughness: 0.3 }));
     this.marker.rotation.x = Math.PI;
     this.marker.visible = false;
     this.scene.add(this.marker);
@@ -763,48 +795,52 @@ export class TableRenderer {
     for (let i = n; i < this.edgeBars.length; i++) this.edgeBars[i].visible = false;
   }
 
-  /** Repaint the felt in a variation's colour: a fine woven nap, a gold-thread border and the lamp's gentle falloff. */
+  /** The cloth in a variation's colour, with the table's motif and its gold-thread border (surfaces.ts). */
   setFelt(color: string) {
     const motif = feltMotif(this.tableId);
     if (color === this.feltColor && motif === this.feltMotif) return;
     this.feltColor = color;
     this.feltMotif = motif;
     this.racks?.setFelt(color);
-    const tc = paintFelt(color, motif, this.q.paint === 2 ? 1024 : 512);
-    const tex = new THREE.CanvasTexture(tc);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
-    this.feltMat.map?.dispose();
-    this.feltMat.map = tex;
-    if (this.feltMat instanceof THREE.MeshPhysicalMaterial) this.feltMat.sheenColor.set(mix(color, '#fff2dc', 0.35));
-    // The weave up close: one tiny shared twill bump, skipped on the lightest tier.
-    if (this.q.tier !== 'low' && !this.feltMat.bumpMap) {
-      this.feltMat.bumpMap = feltWeave(Math.min(8, this.renderer.capabilities.getMaxAnisotropy()));
-      this.feltMat.bumpScale = 0.6;
-    }
-    this.feltMat.needsUpdate = true;
+    this.weaveFelt(color, motif);
+    if (this.feltMat instanceof THREE.MeshPhysicalMaterial) this.feltMat.sheenColor.set(mix(color, '#dfe8d8', 0.3));
   }
 
   private buildTiles() {
-    // The shared tile shape (tileShape.ts): the Atelier, the mini-games and the website show the same tile.
-    const { body: ivory, back: jade, face } = tileGeometry(3);
     const jadeMat = new THREE.MeshPhysicalMaterial({ color: TILE_SET.back, roughness: 0.25, metalness: 0.05, clearcoatRoughness: 0.1 });
     this.backMat = jadeMat;
     // Tiles on the felt get contact shading (tileMaterials.ts).
     jadeMat.userData.contact = true;
+    // Never drawn: what the pointer hits, and the size of a tile for anything that measures one.
+    const block = new THREE.BoxGeometry(TW, TH, TD);
+    const unseen = new THREE.MeshBasicMaterial();
     // 136 standard tiles plus the eight flowers (ids 136..143) for flower games.
     // ...and eight American jokers (ids 144..151).
     for (let id = 0; id < TILE_ID_COUNT; id++) {
       const kind = kindOfTileId(id);
-      const faceTex = this.faceTexture(kind);
-      // The face texture doubles as a faint emissive so engraved ink stays crisp and the ground stays bright in low light.
-      const faceMat = new THREE.MeshPhysicalMaterial({ map: faceTex, emissiveMap: faceTex, emissive: '#ffffff', emissiveIntensity: FACE_GLOW, roughness: 0.32, metalness: 0 });
+      const faceMat = new THREE.MeshPhysicalMaterial({ emissive: '#ffffff', emissiveIntensity: FACE_GLOW, roughness: 0.32, metalness: 0 });
       const bodyMat = new THREE.MeshPhysicalMaterial({ color: TILE_SET.face, roughness: 0.3, metalness: 0 });
       bodyMat.userData.contact = true;
       const g = new THREE.Group();
-      const a = new THREE.Mesh(ivory, bodyMat);
-      const b = new THREE.Mesh(jade, jadeMat);
-      const c = new THREE.Mesh(face, faceMat);
+      const hit = new THREE.Mesh(block, unseen);
+      hit.visible = false;
+      hit.userData = { tileId: id, hit: true };
+      g.add(hit);
+      this.scene.add(g);
+      this.tiles.set(id, { id, kind, group: g, faceMat, bodyMat, red: false, loc: 'hidden', tipOk: false });
+    }
+  }
+
+  /** The painted tiles' own meshes, made the first time a set with painted faces is equipped. */
+  private buildPainted() {
+    if (this.painted) return;
+    this.painted = true;
+    // The shared tile shape (tileShape.ts): the Atelier, the mini-games and the website show the same tile.
+    const { body: ivory, back: jade, face } = tileGeometry(3);
+    for (const t of this.tiles.values()) {
+      const a = new THREE.Mesh(ivory, t.bodyMat);
+      const b = new THREE.Mesh(jade, this.backMat);
+      const c = new THREE.Mesh(face, t.faceMat);
       for (const m of [a, b]) {
         m.castShadow = true;
         m.receiveShadow = true;
@@ -812,11 +848,62 @@ export class TableRenderer {
       // The ivory body alone throws nearly the same shadow; below the high tier the jade back skips the
       // shadow pass, which saves ~150 draws every time shadows are redrawn.
       if (this.q.tier !== 'high') b.castShadow = false;
-      for (const m of [a, b, c]) m.userData.tileId = id;
-      g.add(a, b, c);
-      this.scene.add(g);
-      this.tiles.set(id, { id, kind, group: g, faceMat, bodyMat, red: false, loc: 'hidden', tipOk: false });
+      for (const m of [a, b, c]) m.userData.tileId = t.id;
+      t.group.add(a, b, c);
     }
+  }
+
+  private painted = false;
+  /** The carved tiles (carvedTiles.ts), all drawn in one batch; null while a painted set is equipped. */
+  private carved: { tiles: CarvedTiles; maps: CarvedMaps } | null = null;
+
+  /** Switches between the carved batch and the painted tiles' own meshes, whichever the equipped set needs. */
+  private setCarved(on: boolean) {
+    if (on) {
+      const old = this.carved;
+      const maps = old?.maps ?? new CarvedMaps(this.labels, Math.min(this.q.anisotropy, this.renderer.capabilities.getMaxAnisotropy()));
+      const tiles = new CarvedTiles(TILE_ID_COUNT, carvedMaterial(maps, this.q.tier, carvedLook(), { contact: true }), carvedGeometry({ low: 3, medium: 4, high: 5 }[this.q.tier]));
+      if (old) this.scene.remove(old.tiles.mesh);
+      old?.tiles.dispose();
+      this.scene.add(tiles.mesh);
+      this.carved = { tiles, maps };
+      // The painted faces' textures are not needed any more.
+      for (const tex of this.faceTex.values()) tex.dispose();
+      this.faceTex.clear();
+      clearFaceSurfaces();
+    } else {
+      this.buildPainted();
+      if (this.carved) {
+        this.scene.remove(this.carved.tiles.mesh);
+        this.carved.tiles.dispose();
+        this.carved.maps.dispose();
+        this.carved = null;
+      }
+    }
+    if (this.painted) for (const t of this.tiles.values()) for (const m of t.group.children) if (!m.userData.hit) m.visible = !on;
+  }
+
+  /** The faces of a carved set, for a mini-game's own tiles on the same table; null for a painted set. */
+  get carvedMaps(): CarvedMaps | null {
+    return this.carved?.maps ?? null;
+  }
+  /** A mini-game has the table: the match's tiles are not drawn. */
+  tilesAway = false;
+
+  /** Copies every visible tile's place, face and glow into the carved batch. */
+  private fillCarved() {
+    const c = this.carved?.tiles;
+    this.contact.begin();
+    c?.begin();
+    if (!this.tilesAway) for (const t of this.tiles.values()) {
+      const g = t.group;
+      if (!g.visible || g.scale.x < 0.01) continue;
+      g.updateWorldMatrix(false, false);
+      c?.add(g.matrixWorld, carvedLayer(t.kind, t.red), t.bodyMat.emissive, t.bodyMat.emissiveIntensity, t.loc === 'discard' ? DISCARD_FACE_LIFT : 0);
+      this.contact.tile(g.matrixWorld);
+    }
+    c?.end();
+    this.contact.end();
   }
 
   /**
@@ -909,7 +996,7 @@ export class TableRenderer {
 
   /** Ask for hand-detail faces for the kinds now in the player's hand (after each layout). */
   private queueHandFaces() {
-    if (this.memTight) return;
+    if (this.memTight || this.carved) return;
     const want = Math.max(faceDetail(), HAND_DETAIL[this.q.tier]);
     for (const key of this.handFaceKeys()) if ((this.faceTex.get(key)?.userData.scale ?? want) < want) this.queueFaceUpgrade(key);
   }
@@ -957,6 +1044,11 @@ export class TableRenderer {
     for (const tex of this.faceTex.values()) tex.dispose();
     this.faceTex.clear();
     clearFaceSurfaces();
+    this.faceUpgrades.length = 0;
+    if (this.carved) {
+      this.carved.maps.lay(this.labels);
+      return;
+    }
     for (const t of this.tiles.values()) {
       const tex = this.faceTexture(t.kind, t.red);
       t.faceMat.map = t.faceMat.emissiveMap = tex;
@@ -970,6 +1062,12 @@ export class TableRenderer {
   /** Equip a tile set (catalog TILE_SETS id): faces, body and back colour, gloss and translucency. Purely visual. */
   setTileSet(id: string) {
     setFaceSet(id);
+    const had = !!this.carved;
+    this.setCarved(isCarved(TILE_SET.id));
+    if (this.carved) {
+      if (had) this.refreshFaces();
+      return;
+    }
     // Body, back and face finishes come from the set (render/tileMaterials.ts).
     applyTileFinish([...this.tiles.values()].map((t) => t.bodyMat), this.backMat, [...this.tiles.values()].map((t) => t.faceMat), this.q.tier === 'low');
     this.refreshFaces();
@@ -988,6 +1086,28 @@ export class TableRenderer {
     finishRim(this.rimMat, this.trimMat, t);
     this.tableWood.sync();
     this.tableTrim.sync();
+    const half = this.halfPictures;
+    if (!hasTimber(t.id)) {
+      if (this.timbered) releaseScan('walnut', half);
+      this.timbered = false;
+      return;
+    }
+    void useScan('walnut', half, this.renderer.capabilities.getMaxAnisotropy()).then(
+      (walnut) => {
+        const worn = this.tableId === t.id;
+        if (worn) timberRim(t.id, walnut, this.tableWood.material, this.rimMat);
+        // The table keeps one loan while it is made of timber, so the room's walnut is the same picture on the
+        // graphics card. This loan is one too many if it has one already, or changed while the timber was on its way.
+        if (!worn || this.timbered) releaseScan('walnut', half);
+        if (worn) this.timbered = true;
+      },
+      () => {},
+    );
+  }
+
+  /** Phones and tablets hold the big pictures at half size (litRoom.ts does the same). */
+  private get halfPictures() {
+    return this.q.tier !== 'high' || navigator.maxTouchPoints > 0;
   }
 
   /** The equipped table id ('' until setTableStyle is called). */
@@ -1016,8 +1136,44 @@ export class TableRenderer {
     const light = this.keyLight.color.clone().multiplyScalar(0.45);
     light.add(this.fillLight.color.clone().multiplyScalar(0.1)).add(this.hemi.color.clone().multiplyScalar(0.25)).add(new THREE.Color('#ffe4c4').multiplyScalar(0.2));
     setTileLight(light);
+    this.softenFill(LIT_ROOMS.has(e.id));
     this.room.setEnvironment(e, RUG[e.id] ?? '#3a1a18');
     this.backdrop.set(e);
+  }
+
+  /**
+   * The light from your side of the table. A room with its own reflections takes it as a glow from that side, as
+   * strong as the lamp it stands for: the lamp itself would lay a glare on brass and polish that nothing in the room
+   * explains.
+   */
+  private softenFill(on: boolean) {
+    this.fillLight.visible = this.rimLight.visible = !on;
+    this.softFill.visible = on;
+    if (!on) return;
+    const { sh } = this.softFill;
+    const basis: number[] = [];
+    THREE.SphericalHarmonics3.getBasisAt(this.fillLight.position.clone().normalize(), basis);
+    const { r, g, b } = this.fillLight.color;
+    sh.coefficients.forEach((c, i) => c.set(r, g, b).multiplyScalar(this.fillLight.intensity * basis[i]));
+  }
+
+  /** A lit room (litRoom.ts) gives the floor its light, and everything polished on the table its reflections. */
+  private setLitRoom(room: LitRoom | null): Promise<void> | void {
+    this.room.setLit(room);
+    this.orbit.round(room?.lamps ?? []);
+    if (!room) {
+      this.scene.environment = this.backdrop.env;
+      return;
+    }
+    this.mirrorRoom(room);
+    return this.renderer.compileAsync(room.group, this.camera, this.scene).then(() => this.wake(2000));
+  }
+
+  /** Everything polished on the table and in the room mirrors that room, under the table's own lamp. */
+  private mirrorRoom(room: LitRoom) {
+    const lamp = this.room.lampLight();
+    this.scene.environment = room.reflect(this.renderer, lamp, new THREE.Vector3(0, 1.2, 0)).texture;
+    for (const o of lamp) (o as THREE.Mesh).geometry.dispose();
   }
 
   /** Table ambience (fx-none, fx-candle, fx-mist, fx-fireflies). */
@@ -1419,7 +1575,7 @@ export class TableRenderer {
     tex.colorSpace = THREE.SRGBColorSpace;
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.06, 64), [
       new THREE.MeshStandardMaterial({ color: '#2b1c12', roughness: 0.4 }),
-      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.1 }),
+      new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.32, metalness: 0, ior: FLAT_IOR }),
       new THREE.MeshStandardMaterial({ color: '#2b1c12' }),
     ]);
     disc.position.y = 0.04;
@@ -1499,15 +1655,23 @@ export class TableRenderer {
 
   // ------------------------------------------------------------ camera
 
-  resize() {
+  /**
+   * `aside`: how much of the picture's right edge belongs to the side console, though the room still fills it
+   * (walking in, and stepping back from the table). The table keeps clear of it, and the next camera move
+   * brings the middle of the picture across.
+   */
+  resize(aside = 0) {
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
+    this.aside = aside;
+    this.asideK = this.asideFrom = 1;
     this.canvasRect = null;
     // A pixel budget: a Retina laptop at 2x draws 6 to 8 million pixels a frame, which keeps its GPU
     // flat out and makes the whole page stutter. Never below 1x, and phones stay well inside it.
     this.renderer.setPixelRatio(this.pixelRatioFor(w, h));
     this.renderer.setSize(w, h);
-    this.camera.aspect = w / h;
+    this.lastRender = 0;
+    this.camera.aspect = (w - aside) / h;
     this.compact = w / h < 0.85;
     this.short = !this.compact && h <= 500;
     this.camera.fov = this.compact ? 50 : 38;
@@ -1575,11 +1739,85 @@ export class TableRenderer {
     if (this.compact && this.view !== 'orbit') this.camera.setViewOffset(w, h, 0, Math.round(h * 0.14), w, h);
     // Landscape phones: the tray takes the bottom of the screen, so lift the table into the space above it.
     else if (this.short && this.view !== 'orbit') this.camera.setViewOffset(w, h, 0, Math.round(h * 0.15), w, h);
+    else if (this.aside) this.camera.setViewOffset(w - this.aside, h, (this.asideK - 1) * this.aside * 0.5, 0, w, h);
     else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
   }
 
+  /** See resize(): the console's share of the picture, and whether its middle is clear of it (1) or the whole window's (0). */
+  private aside = 0;
+  private asideK = 0;
+  private asideFrom = 0;
+  /** The table's own width on screen. */
+  private get paneW() {
+    return (this.container.clientWidth || window.innerWidth) - this.aside;
+  }
+
+  /** `k` of the way through a camera move: at the table the picture's middle is clear of the console, away from it not. */
+  private slideAside(k: number) {
+    if (!this.aside) return;
+    const to = this.view === 'orbit' ? 0 : 1;
+    this.asideK = this.asideFrom + (to - this.asideFrom) * k;
+    if (k >= 1 && !to) {
+      // All the way across is the plain picture of the whole window.
+      this.aside = 0;
+      this.camera.aspect = this.paneW / (this.container.clientHeight || window.innerHeight);
+    }
+    this.applyViewShift();
+  }
+
+  /** The room the table stands in (cosmetics/catalog.ts). */
+  get roomId() {
+    return this.envId;
+  }
+
+  /** True where the room is one you can walk into: seen from every side, with a door to come in by. */
+  get walkable() {
+    return !!this.backdrop.lit && !this.reducedMotion && this.speed !== 'minimal' && !this.crawl.on;
+  }
+
+  /** Come in by the door and sit down. Resolves in your seat; `endWalk` gets you there at once. `aside`: see resize(). */
+  walkIn(aside = 0, dur = 3.4): Promise<void> {
+    if (aside) this.resize(aside);
+    this.asideK = 0;
+    this.setView('seat', 0.01);
+    return new Promise((done) => {
+      this.walk = { path: new WalkIn(this.camTo.pos, this.camTo.look, dur), done };
+      this.viewW = 0;
+      this.wake(dur * 1000 + 500);
+    });
+  }
+
+  /** Straight to your seat from wherever the walk has got to. */
+  endWalk() {
+    if (this.walk) this.setView('seat', 0.7);
+  }
+
+  /** After the last hand: step back from the table, and let the room turn slowly behind the results. */
+  stepBack() {
+    this.releaseFree();
+    this.endShot();
+    this.view = 'orbit';
+    this.resting = true;
+    this.applyViewShift();
+    this.fromHere(4.5);
+  }
+
+  /** The turn around the room starts from where the camera is now, over `dur` seconds. */
+  private fromHere(dur: number) {
+    this.orbit.from(this.camBase);
+    this.camFrom.pos.copy(this.camBase);
+    this.camFrom.look.copy(this.camLook);
+    this.camT = 0;
+    this.camStart = this.clock.getElapsedTime();
+    this.camDur = dur;
+    this.asideFrom = this.asideK;
+  }
+
   setView(view: 'orbit' | 'seat' | 'focus', dur = 1.4, focus?: THREE.Vector3) {
+    this.walk?.done();
+    this.walk = null;
+    this.resting = false;
     // A new framing takes the camera back from the player, gliding from wherever they left it.
     this.releaseFree();
     this.endShot();
@@ -1628,6 +1866,7 @@ export class TableRenderer {
     this.camT = 0;
     this.camStart = this.clock.getElapsedTime();
     this.camDur = Math.max(0.01, dur);
+    this.asideFrom = this.asideK;
   }
 
   // ------------------------------------------------------------ player view (zoom, tilt, yaw)
@@ -1710,7 +1949,7 @@ export class TableRenderer {
     c.tilt += (t.tilt - c.tilt) * k;
     c.yaw += (t.yaw - c.yaw) * k;
     c.pan += (t.pan - c.pan) * k;
-    this.viewW += ((this.view === 'seat' ? 1 : 0) - this.viewW) * (1 - Math.exp(-dt * 3));
+    if (!this.walk) this.viewW += ((this.view === 'seat' ? 1 : 0) - this.viewW) * (1 - Math.exp(-dt * 3));
     this.bottomClearC += (this.bottomClearT - this.bottomClearC) * (1 - Math.exp(-dt * 4));
     if (Math.abs(this.bottomClearT - this.bottomClearC) < 0.5) this.bottomClearC = this.bottomClearT;
     if (this.tray) {
@@ -1737,7 +1976,7 @@ export class TableRenderer {
       // Where that leaves your tiles small (tablets, wide windows), split: the board above, your hand close up below.
       let fit = this.fitBoard(s.phi, s.theta, look, false);
       // While the player roams with the free camera after a hand, the strip would only repeat your rack: it steps aside.
-      const split = !this.splitPaused && !this.freeCur && (this.splitPref === 'on' || (this.splitPref === 'auto' && fit.tilePx < SPLIT_BELOW_PX));
+      const split = !this.splitPaused && !this.freeCur && !this.walk && (this.splitPref === 'on' || (this.splitPref === 'auto' && fit.tilePx < SPLIT_BELOW_PX));
       if (split !== this.splitOn && !this.shot) this.setSplitOn(split);
       if (split) fit = this.fitBoard(s.phi, s.theta, look, true);
       s.radius += (fit.radius - s.radius) * w;
@@ -1818,7 +2057,7 @@ export class TableRenderer {
   }
 
   /** The hand strip in canvas px: from `top` down to `bottom`, the full width. Above the bottom bar. */
-  private stripRect(W = this.container.clientWidth || window.innerWidth, H = this.container.clientHeight || window.innerHeight) {
+  private stripRect(W = this.paneW, H = this.container.clientHeight || window.innerHeight) {
     // At least 66px: the action row's call buttons (about 46px plus their margin) sit below the strip, not across its edge.
     const bottom = H - Math.min(72, Math.max(66, H * 0.085));
     // Sets or flowers on your ledge make the strip taller (LEDGE_STRIP), so your hand tiles keep their size.
@@ -1860,7 +2099,7 @@ export class TableRenderer {
     const R = this.renderer;
     const W = this.container.clientWidth || window.innerWidth;
     const H = this.container.clientHeight || window.innerHeight;
-    const r = this.stripRect(W, H);
+    const r = this.stripRect(this.paneW, H);
     this.aimHandCam();
     // Under the win shot the strip slides down off the screen.
     const drop = Math.round(this.stripDrop * (H - r.top));
@@ -1902,7 +2141,7 @@ export class TableRenderer {
    * at this elevation and screen shape. Cached until any of those change.
    */
   private fitBoard(phi: number, theta: number, look: THREE.Vector3, split: boolean) {
-    const W = Math.max(200, this.container.clientWidth || window.innerWidth);
+    const W = Math.max(200, this.paneW);
     const H = Math.max(200, this.container.clientHeight || window.innerHeight);
     // Half the hand's width: at least a full fourteen tiles, in coarse steps so the view doesn't breathe with every draw.
     const xs = this.handXs;
@@ -3303,7 +3542,7 @@ export class TableRenderer {
     // The centre board's spotlight is marked enough by its glow and arrow; the cone would hide its face from above.
     if (lastDiscard && mode !== 'centre') {
       this.marker.visible = true;
-      this.marker.position.copy(lastDiscard).add(new THREE.Vector3(0, 0.42, 0));
+      this.markerAt.copy(lastDiscard);
     } else this.marker.visible = false;
 
     // Red fives (Riichi aka dora) show their red face.
@@ -3312,6 +3551,7 @@ export class TableRenderer {
       const want = red.has(t.id);
       if (want !== t.red) {
         t.red = want;
+        if (this.carved) continue;
         const tex = this.faceTexture(t.kind, want);
         t.faceMat.map = t.faceMat.emissiveMap = tex;
         dressFace(t.faceMat, t.kind, this.labels, want, this.faceAniso(tex.userData.scale), tex.userData.scale);
@@ -3355,9 +3595,14 @@ export class TableRenderer {
   private static rv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
   private updateRiver2d() {
     const box = this.river2d;
-    const on = this.view === 'seat' && !this.cine && this.viewW > 0.98;
+    // Carved tiles are read from the cut itself, so they need no flat copy over them.
+    const on = this.view === 'seat' && !this.cine && this.viewW > 0.98 && !this.carved;
     if (!on) {
       if (!box.hidden) box.hidden = true;
+      if (this.carved && this.river2dImgs.size) {
+        box.textContent = '';
+        this.river2dImgs.clear();
+      }
       return;
     }
     box.hidden = false;
@@ -3628,7 +3873,7 @@ export class TableRenderer {
 
   /** Whether anything on screen is in motion (tiles, camera, a gesture, the win moment); hover lifts don't count. */
   private moving(ms: number): boolean {
-    if (ms < this.activeUntil || this.view === 'orbit' || this.camT < 1 || this.shot || this.cine || this.gesture || this.room.sides.busy || this.freeMoving()) return true;
+    if (ms < this.activeUntil || this.view === 'orbit' || this.walk || this.camT < 1 || this.shot || this.cine || this.gesture || this.room.sides.busy || this.freeMoving()) return true;
     for (const t of this.tiles.values()) if (t.tween && !this.hoverTweens.has(t.id)) return true;
     const c = this.viewC,
       v = this.viewT;
@@ -3650,6 +3895,7 @@ export class TableRenderer {
     });
     try {
       for (const tex of this.faceTex.values()) this.renderer.initTexture(tex);
+      if (this.carved) for (const tex of [this.carved.maps.cut, this.carved.maps.ink, this.carved.maps.far]) this.renderer.initTexture(tex);
       // compile() does its work synchronously (linking finishes in parallel where the driver can), so
       // the hidden pieces can go back right away. Not compileAsync: its readiness poll runs in a timer
       // and throws an uncaught error when a material is swapped or disposed before it links.
@@ -3705,15 +3951,29 @@ export class TableRenderer {
     // Camera
     if (this.view === 'orbit') {
       // The establishing shot: a slow, low glide around the room, the lamp hanging in frame.
-      const a = now * 0.045;
-      const r = this.camera.aspect < 0.85 ? 19 : 16;
-      this.camBase.set(Math.sin(a) * r, 3.7 + Math.sin(now * 0.15) * 0.25, Math.cos(a) * r);
-      this.camLook.set(0, 1.5, 0);
+      this.orbit.update(now, dt, this.camera.aspect, this.camBase, this.camLook);
+      if (this.camT < 1) {
+        this.camT = Math.min(1, (now - this.camStart) / this.camDur);
+        const e = glide(this.camT);
+        this.camBase.lerpVectors(this.camFrom.pos, this.camBase, e);
+        this.camLook.lerpVectors(this.camFrom.look, this.camLook, e);
+        this.slideAside(e);
+      }
+    } else if (this.walk) {
+      this.camT = 1;
+      this.viewW = this.walk.path.update(now, this.camBase, this.camLook);
+      this.slideAside(this.viewW);
+      if (this.viewW >= 1) {
+        const { done } = this.walk;
+        this.walk = null;
+        done();
+      }
     } else if (this.camT < 1) {
       this.camT = Math.min(1, (now - this.camStart) / this.camDur);
       const e = this.camSoft ? glide(this.camT) : ease(this.camT);
       this.camBase.lerpVectors(this.camFrom.pos, this.camTo.pos, e);
       this.camLook.lerpVectors(this.camFrom.look, this.camTo.look, e);
+      this.slideAside(e);
     }
     // The signature moment bends the camera for this frame only; the view underneath carries on.
     const cine = this.cine ? [this.camBase.clone(), this.camLook.clone()] : null;
@@ -3737,14 +3997,21 @@ export class TableRenderer {
     this.updateRiver2d();
     this.updateWinLight(now);
 
-    if (this.marker.visible) this.marker.position.y += Math.sin(now * 4) * 0.0015;
-    this.room.update(now, dt, this.camera, this.view === 'orbit', calmFx, this.seatChairs());
-    this.backdrop.update(dt);
+    if (this.marker.visible) {
+      // Over the tile's far edge as you see it, so it points at the tile and never covers its face.
+      const p = this.markerAt;
+      const dx = p.x - this.camera.position.x,
+        dz = p.z - this.camera.position.z;
+      const reach = (0.5 * TH + 0.05) / Math.max(1e-3, Math.hypot(dx, dz));
+      this.marker.position.set(p.x + dx * reach, p.y + 0.24 + Math.sin(now * 3) * 0.015, p.z + dz * reach);
+    }
+    this.room.update(now, dt, this.camera, this.view === 'orbit' || !!this.walk, calmFx, this.seatChairs());
+    this.backdrop.update(dt, now);
     const size = this.renderer.getDrawingBufferSize(TableRenderer.v2);
     this.pointScale = size.y * 0.5 * this.camera.projectionMatrix.elements[5];
     this.fx.update(now, dt, this.pointScale, calmFx);
 
-    if (this.view === 'orbit') {
+    if (this.view === 'orbit' && !this.resting) {
       this.scatterTimer += dt;
       if (this.scatterTimer > 9) {
         this.scatterTimer = 0;
@@ -3756,6 +4023,7 @@ export class TableRenderer {
         this.onAmbient?.('build');
       }
     }
+    this.fillCarved();
     this.renderer.render(this.scene, this.camera);
     if (this.splitOn) this.renderHandStrip();
     if (moving) this.governor.tick(performance.now());
@@ -3804,6 +4072,11 @@ export class TableRenderer {
   /** The render quality tier in use (picked from the device; see quality.ts). */
   get quality(): QualityTier {
     return this.q.tier;
+  }
+
+  /** Whether the carved tiles and the lit room are on show, or the painted ones that stand in for them. */
+  get newLook() {
+    return { carved: !!this.carved, lit: !!this.backdrop.lit };
   }
 
   /** Average frame time (ms) over the last few seconds, 0 until measured. */
@@ -3866,7 +4139,11 @@ export class TableRenderer {
       t.faceMat.emissive.set('#ffffff');
       t.faceMat.emissiveIntensity = FACE_GLOW;
     }
-    this.camFrom.pos.copy(this.camBase);
+    // From the results the room is already turning; from the table, step back into it.
+    if (!this.resting) this.fromHere(this.reducedMotion ? 0.01 : 2.4);
+    this.walk?.done();
+    this.walk = null;
+    this.resting = false;
     this.view = 'orbit';
     this.scatterTimer = 0;
     this.racks.setVisible([true, true, true, true], !this.tray);

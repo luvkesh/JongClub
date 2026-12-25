@@ -42,6 +42,7 @@ import { DEFAULT_TABLE, tableFor, type Lesson } from './screens/tables';
 import { homeScreen } from './screens/home';
 import { playScreen } from './screens/play';
 import { autostartLesson, lastLesson, learnScreen } from './screens/learn';
+import { lookAround } from './lookAround';
 import { refreshResultsName, showResults } from './screens/results';
 import { labsHost, loadSettings, persistSettings, showSettings, type StoredSettings } from './screens/settings';
 import { devPanel, labsButton } from '../dev/panel';
@@ -81,7 +82,7 @@ export class App {
   readonly table: TableRenderer;
   private shell: HTMLElement;
   main: HTMLElement;
-  private hud: HTMLElement;
+  readonly hud: HTMLElement;
   modal: HTMLElement;
   screen: Screen = 'home';
   match: MatchController | null = null;
@@ -133,6 +134,9 @@ export class App {
       throw e;
     }
     this.table.speed = this.settings.speed;
+    // The room behind Home and behind the results turns by hand.
+    lookAround(this.main, this.table, () => this.screen === 'home' && !this.match);
+    lookAround(this.modal, this.table, () => !!this.modal.querySelector(':scope > .over-room'));
     this.table.labels = this.settings.labels;
     this.table.discardSetting = this.settings.discardLayout ?? 'auto';
     this.table.onAmbient = (w) => this.screen === 'home' && !this.match && sound.play(w === 'shuffle' ? 'shuffle' : 'slide');
@@ -543,6 +547,7 @@ export class App {
     applyVolumes(this.settings);
     this.match = null;
     this.hud.hidden = true;
+    this.hud.classList.remove('at-rest');
     clear(this.hud);
     // The left table's view controls let go of the table (they hold its whole HUD).
     dropStaleViewControls();

@@ -5,6 +5,7 @@
 // lights on better devices. Used by rackLook.ts.
 
 import * as THREE from 'three';
+import { FLAT_IOR } from './tableLook';
 
 export type CarveMotif = 'fret' | 'cloud' | 'coin' | 'wave' | 'vine';
 
@@ -352,7 +353,7 @@ export function carveMaterial(kind: 'frieze' | 'panel', motif: CarveMotif, stone
   map.wrapS = THREE.RepeatWrapping;
   map.anisotropy = aniso;
   const metal = !!look.inlay || look.metal;
-  const m = new THREE.MeshStandardMaterial({
+  const m = new (metal ? THREE.MeshStandardMaterial : THREE.MeshPhysicalMaterial)({
     map,
     transparent: true,
     depthWrite: false,
@@ -363,6 +364,7 @@ export function carveMaterial(kind: 'frieze' | 'panel', motif: CarveMotif, stone
     roughness: metal ? 0.28 : 0.55,
     envMapIntensity: metal ? 1.2 : 0.6,
   });
+  if (m instanceof THREE.MeshPhysicalMaterial) m.ior = FLAT_IOR;
   if (tier !== 'low') {
     const nm = new THREE.CanvasTexture(p.normal);
     nm.wrapS = THREE.RepeatWrapping;

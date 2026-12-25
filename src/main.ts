@@ -12,6 +12,7 @@ import { authGate } from './auth/signin';
 import { registerServiceWorker } from './pwa/register';
 import { startProfileSync, syncProfileDown } from './progression/cloudSync';
 import { startReminders } from './ui/reminders';
+import { watchSpeedLink } from './dev/speedTest';
 
 // Tile faces are drawn to canvas, so wait briefly for the CJK and UI fonts.
 installTooltips();
@@ -35,11 +36,15 @@ async function primeTileFaces() {
   }
 }
 
+// A link ending in #speed opens the speed test (Labs); read it before the first screen takes the address over.
+const speedAsked = location.hash === '#speed';
+
 Promise.all([loadTileFonts(), authGate().then(syncProfileDown).then(primeTileFaces)]).then(() => {
   startProfileSync();
   const app = new App(document.getElementById('app')!);
   // Handy for debugging in the console and for automated play-tests.
   (window as unknown as { jongclub: App }).jongclub = app;
+  watchSpeedLink(app, speedAsked);
   // Recorded voices load in the background once the club is on screen.
   window.setTimeout(preloadAudio, 1500);
   // Offline play and "Install app" on the plain web build (src/pwa).

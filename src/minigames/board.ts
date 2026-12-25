@@ -10,7 +10,10 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { TD, TH, TW } from '../render/table3d';
-import { drawFace, hasFace } from '../render/tileFaces';
+import { CARVE_H, CARVE_W, CUT_H, CUT_W, carvedLayer } from '../render/carvedFaces';
+import { CarvedTiles, carvedGeometry, carvedMaterial, type CarvedMaps } from '../render/carvedTiles';
+import type { QualityTier } from '../render/quality';
+import { carvedLook, drawFace, hasFace } from '../render/tileFaces';
 import { applyTileFinish, dressFace } from '../render/tileMaterials';
 import { tileGeometry } from '../render/tileShape';
 
@@ -86,6 +89,8 @@ const LOOK_FACE: Record<TileLook, string> = {
   blocked: '#ffffff',
   locked: '#6f6f6f',
 };
+/** A carved tile takes one shade; this is how much of it the face shows. */
+const LOOK_SHARE: Record<TileLook, number> = { normal: 0, free: 0, hover: 0.3, selected: 0.5, hint: 0.5, dim: 0.55, blocked: 0, locked: 1 };
 const LOOK_LIFT: Partial<Record<TileLook, number>> = { free: 0.014, hover: 0.03, selected: 0.07, hint: 0.04 };
 /** Looks that show the gold halo: tiles you can take. */
 const RIM_LOOKS = new Set<TileLook>(['free', 'selected', 'hint']);
@@ -150,6 +155,9 @@ export interface BoardOptions {
   faceSource?: ((kind: number) => THREE.Texture | null) | null;
   /** Tiles may change kind during play (setKind). */
   dynamic?: boolean;
+  /** The table's carved faces, when the equipped set is carved: every tile is then one draw. */
+  carved?: CarvedMaps | null;
+  tier?: QualityTier;
 }
 
 export class TileBoard {
@@ -163,6 +171,8 @@ export class TileBoard {
   /** Called when a live tile is tapped. */
   onPick?: (id: number) => void;
   private tiles = new Map<number, BTile>();
+  /** All tiles of a carved set in one batch; the body, back and face meshes below are then not made. */
+  private carved: CarvedTiles | null = null;
   private bodyMesh: THREE.InstancedMesh | null = null;
   private backMesh: THREE.InstancedMesh | null = null;
   private pickMesh: THREE.InstancedMesh | null = null;
@@ -189,7 +199,7 @@ export class TileBoard {
   moved = false;
 
   constructor(opts: BoardOptions = {}) {
-    this.opts = { scale: 1.3, shape: 'tile', labels: true, lowTier: false, detail: 2.25, fewDetail: 0, previewDetail: 2.25, anisotropy: 8, dynamic: false, renderer: null, onSharpen: () => {}, faceSource: null, ...opts };
+    this.opts = { scale: 1.3, shape: 'tile', labels: true, lowTier: false, detail: 2.25, fewDetail: 0, previewDetail: 2.25, anisotropy: 8, dynamic: false, renderer: null, onSharpen: () => {}, faceSource: null, carved: null, tier: 'high', ...opts };
     this.shape = this.opts.shape;
     this.scale = this.opts.scale;
     const s = this.scale;
@@ -241,9 +251,15 @@ export class TileBoard {
   build(specs: BoardTileSpec[]) {
     this.clearMeshes();
     const n = specs.length;
-    this.bodyMesh = new THREE.InstancedMesh(this.geo.body, this.bodyMat, Math.max(1, n));
-    this.bodyMesh.castShadow = this.bodyMesh.receiveShadow = true;
-    if (this.geo.back) {
+    const maps = this.shape === 'tile' ? this.opts.carved : null;
+    if (maps) {
+      this.carved = new CarvedTiles(Math.max(1, n), carvedMaterial(maps, this.opts.tier, carvedLook()), carvedGeometry({ low: 2, medium: 3, high: 4 }[this.opts.tier]));
+      this.root.add(this.carved.mesh);
+    } else {
+      this.bodyMesh = new THREE.InstancedMesh(this.geo.body, this.bodyMat, Math.max(1, n));
+      this.bodyMesh.castShadow = this.bodyMesh.receiveShadow = true;
+    }
+    if (this.geo.back && !maps) {
       this.backMesh = new THREE.InstancedMesh(this.geo.back, this.backMat, Math.max(1, n));
       this.backMesh.castShadow = this.backMesh.receiveShadow = true;
     }
@@ -254,19 +270,23 @@ export class TileBoard {
     this.detail = byKind.size <= FEW_KINDS ? Math.max(this.opts.detail, this.opts.fewDetail) : this.opts.detail;
     // Boards whose tiles change kind (Match-3) give every kind room for the whole board.
     this.capacity = n;
-    for (const [kind, count] of byKind) this.faceMesh(kind, this.opts.dynamic ? n : count);
+    if (!maps) for (const [kind, count] of byKind) this.faceMesh(kind, this.opts.dynamic ? n : count);
     specs.forEach((sp, i) => {
-      const slots = this.faceSlots.get(sp.kind)!;
-      const j = slots.length;
-      slots.push(sp.id);
-      this.faceMeshes.get(sp.kind)!.count = slots.length;
+      let j = 0;
+      if (!maps) {
+        const slots = this.faceSlots.get(sp.kind)!;
+        j = slots.length;
+        slots.push(sp.id);
+        this.faceMeshes.get(sp.kind)!.count = slots.length;
+      }
       const quat = sp.quat?.clone() ?? (sp.faceDown ? FLAT_DOWN.clone() : FLAT.clone());
       const t: BTile = { id: sp.id, kind: sp.kind, i, j, pose: { pos: sp.pos.clone(), quat, scale: 1 }, queue: [], look: 'normal', lift: 0, liftT: 0, alive: true };
       this.tiles.set(sp.id, t);
-      this.bodyMesh!.setColorAt(i, col.set('#ffffff'));
-      this.faceMeshes.get(sp.kind)!.setColorAt(j, col.set('#ffffff'));
+      this.bodyMesh?.setColorAt(i, col.set('#ffffff'));
+      this.faceMeshes.get(sp.kind)?.setColorAt(j, col.set('#ffffff'));
       this.writeMatrix(t);
     });
+    this.fillCarved();
     for (const m of [this.bodyMesh, this.backMesh, this.pickMesh, this.rimMesh, ...this.faceMeshes.values()]) {
       if (!m) continue;
       m.instanceMatrix.needsUpdate = true;
@@ -299,10 +319,33 @@ export class TileBoard {
     return fm;
   }
 
+  /** Copies every tile's place, face and look into the carved batch. */
+  private fillCarved() {
+    const c = this.carved;
+    if (!c) return;
+    c.begin();
+    for (const t of this.tiles.values()) {
+      const s = t.pose.scale * this.scale;
+      if (s < 0.004) continue;
+      v3.copy(t.pose.pos);
+      v3.y += t.lift;
+      m4.compose(v3, t.pose.quat, s3.set(s, s, s));
+      col.set(LOOK_BODY[t.look]);
+      if (this.pulsing.includes(t.id)) col.lerp(this.gold, this.pulseK);
+      c.add(m4, carvedLayer(t.kind), col, 0, 0, LOOK_SHARE[t.look]);
+    }
+    c.end();
+  }
+
   /** Give a tile another face (Match-3 refills). The board must be built with `dynamic`. */
   setKind(id: number, kind: number) {
     const t = this.tiles.get(id);
     if (!t || t.kind === kind) return;
+    if (this.carved) {
+      t.kind = kind;
+      this.dirty.add(id);
+      return;
+    }
     // Out of the old kind's mesh: the last instance there fills the gap.
     const oldMesh = this.faceMeshes.get(t.kind)!;
     const oldSlots = this.faceSlots.get(t.kind)!;
@@ -422,6 +465,11 @@ export class TileBoard {
   }
 
   private clearMeshes() {
+    if (this.carved) {
+      this.root.remove(this.carved.mesh);
+      this.carved.dispose();
+      this.carved = null;
+    }
     for (const m of [this.bodyMesh, this.backMesh, this.pickMesh, this.rimMesh, ...this.faceMeshes.values()]) {
       if (!m) continue;
       this.root.remove(m);
@@ -495,6 +543,8 @@ export class TileBoard {
   /** Tiles glowing softly in gold: a move suggested while the player pauses. */
   private pulsing: number[] = [];
   private pulseT0 = 0;
+  /** How far the pulsing tiles have warmed now (0..1). */
+  private pulseK = 0;
   private gold = new THREE.Color('#ffd27a');
 
   /** Pulse these tiles softly in gold (a suggested move); empty stops it. */
@@ -620,10 +670,11 @@ export class TileBoard {
     if (this.pulsing.length) {
       // Fades in, then breathes: never a flash.
       const k = Math.min(1, (this.now - this.pulseT0) / 0.6) * (0.55 + 0.45 * Math.sin((this.now - this.pulseT0) * 3.2 - Math.PI / 2));
+      this.pulseK = 0.25 + 0.75 * Math.max(0, k);
       for (const id of this.pulsing) {
         const t = this.tiles.get(id);
         if (!t?.alive) continue;
-        this.bodyMesh?.setColorAt(t.i, col.set(LOOK_BODY[t.look]).lerp(this.gold, 0.25 + 0.75 * Math.max(0, k)));
+        this.bodyMesh?.setColorAt(t.i, col.set(LOOK_BODY[t.look]).lerp(this.gold, this.pulseK));
       }
       this.colorsDirty = true;
       anim = true;
@@ -659,6 +710,7 @@ export class TileBoard {
         anim = true;
       }
     }
+    if (this.carved && (this.dirty.size || this.colorsDirty)) this.fillCarved();
     if (this.dirty.size) {
       for (const id of this.dirty) {
         const t = this.tiles.get(id);
@@ -729,8 +781,10 @@ export class TileBoard {
   texelDensity(camera: THREE.Camera, renderer: THREE.WebGLRenderer) {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     this.root.updateMatrixWorld();
-    const fw = (this.shape === 'cube' ? 0.66 : 0.84) * (this.shape === 'cube' ? this.w : TW * this.scale),
-      fh = (this.shape === 'cube' ? 0.86 * this.w : 0.86 * TH * this.scale);
+    // Carved faces are worked out per pixel: counted here by the texels of their cut map.
+    const cut = this.carved ? { width: CUT_W, height: CUT_H } : null;
+    const fw = cut ? CARVE_W * this.scale : (this.shape === 'cube' ? 0.66 : 0.84) * (this.shape === 'cube' ? this.w : TW * this.scale),
+      fh = cut ? CARVE_H * this.scale : this.shape === 'cube' ? 0.86 * this.w : 0.86 * TH * this.scale;
     const top = this.shape === 'cube' ? this.w / 2 : TD * this.scale / 2;
     const px = (v: THREE.Vector3) => {
       v.project(camera);
@@ -741,7 +795,7 @@ export class TileBoard {
     for (const t of this.tiles.values()) {
       if (!t.alive) continue;
       const tex = this.faceTex.get(t.kind);
-      const img = tex?.image as { width: number; height: number } | undefined;
+      const img = cut ?? (tex?.image as { width: number; height: number } | undefined);
       if (!img) continue;
       texW = img.width;
       m4.compose(t.pose.pos, t.pose.quat, s3.set(t.pose.scale, t.pose.scale, t.pose.scale)).premultiply(this.root.matrixWorld);

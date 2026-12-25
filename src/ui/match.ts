@@ -685,9 +685,11 @@ export class MatchController {
     if (this.muted) this.setMuted(false);
     const body = document.body;
     if (!body.classList.contains('with-console')) return;
+    const cw = parseFloat(body.style.getPropertyValue('--console-w')) || 0;
     body.classList.remove('with-console');
     body.style.removeProperty('--console-w');
-    this.table.resize();
+    // Where the camera steps back into the room next, the table glides to the middle of the wider picture; elsewhere it is there at once.
+    this.table.resize(this.table.walkable ? cw : 0);
   }
 
   /** The second lines of the dock bar: your hand's state, JongBot's advice, Mei's guide. */
@@ -2433,8 +2435,45 @@ export class MatchController {
 
   // ------------------------------------------------------------ main loop
 
+  /** Rooms you have walked into on this visit: once is a welcome, every game would be a wait. */
+  private static walkedInto = new Set<string>();
+
+  /** Come in by the door and sit down. Any press or key goes straight to your seat. */
+  private async comeIn() {
+    const t = this.table;
+    const room = t.roomId;
+    if (!t.walkable || this.opts.link || this.opts.resume || MatchController.walkedInto.has(room)) return t.setView('seat', 1.6);
+    MatchController.walkedInto.add(room);
+    // The room fills the window until you are seated; then the side console comes in over its edge.
+    const aside = this.hudMode === 'console' ? consoleWidth(window.innerWidth, window.innerHeight) : 0;
+    document.body.classList.add('room-wide');
+    const skip = h('button', { class: 'skip' }, tr('Skip ›'));
+    const veil = h('div', { class: 'walk-veil', 'aria-hidden': 'true' });
+    this.root.append(veil, skip);
+    this.root.classList.add('walking-in');
+    const stop = new AbortController();
+    const cut = () => t.endWalk();
+    for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, cut, { signal: stop.signal, capture: true });
+    // The walk keeps the table's own time, which stands still in a hidden tab: never wait on it for good.
+    const late = window.setTimeout(cut, 9000);
+    this.cancelOpening = cut;
+    await t.walkIn(aside);
+    this.cancelOpening = null;
+    window.clearTimeout(late);
+    stop.abort();
+    skip.remove();
+    veil.remove();
+    this.root.classList.add('seated');
+    this.root.classList.remove('walking-in');
+    await sleep(700);
+    this.root.classList.remove('seated');
+    document.body.classList.remove('room-wide');
+    if (aside && !this.aborted) t.resize();
+  }
+
   async run() {
-    this.table.setView('seat', 1.6);
+    await this.comeIn();
+    if (this.aborted) return;
     // Four distinct voices, fixed by the match seed so every client hears the same table.
     callers.assign(this.matchSeed, this.seats.length);
     const resume = this.opts.resume;

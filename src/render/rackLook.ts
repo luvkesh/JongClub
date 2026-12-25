@@ -158,7 +158,7 @@ export function rackMaterials(st: RackStyle, tier: QualityTier, table: { wood: T
   clothMap.repeat.set(6, 6);
   const lining = own(
     tier === 'high' && st.cloth !== 'leather'
-      ? new THREE.MeshPhysicalMaterial({ map: clothMap, roughness: 0.95, sheen: st.cloth === 'velvet' ? 1 : 0.6, sheenRoughness: 0.5, sheenColor: shade(liningColor, 0.45), envMapIntensity: 0.3 })
+      ? new THREE.MeshPhysicalMaterial({ map: clothMap, roughness: 0.95, sheen: st.cloth === 'velvet' ? 0.8 : 0.3, sheenRoughness: 0.6, sheenColor: shade(liningColor, 0.2), envMapIntensity: 0.2 })
       : new THREE.MeshStandardMaterial({ map: clothMap, roughness: st.cloth === 'leather' ? 0.55 : 0.95, envMapIntensity: 0.3 }),
   );
   const stone = own(

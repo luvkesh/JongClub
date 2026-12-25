@@ -56,6 +56,10 @@ export function shadedCopy<M extends THREE.Material>(source: M) {
   const m = source.clone() as M;
   m.vertexColors = true;
   const sync = () => {
+    // A copy brings the finish but not the shader that goes with it (a timber scan, surfaces.ts): take that off too.
+    if (m.customProgramCacheKey() !== source.customProgramCacheKey()) m.dispose();
+    m.onBeforeCompile = source.onBeforeCompile;
+    m.customProgramCacheKey = source.customProgramCacheKey;
     m.copy(source);
     m.vertexColors = true;
     m.needsUpdate = true;

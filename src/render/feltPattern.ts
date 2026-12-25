@@ -45,13 +45,13 @@ function lift(hex: string, dl: number) {
   return `#${c.getHexString()}`;
 }
 
-/** Paint the motif and its border band over a felt canvas (S x S), inside the gold-thread border at `inset`. */
-export function paintFeltPattern(g: CanvasRenderingContext2D, S: number, color: string, motif: FeltMotif, inset: number) {
+/** The motif and its border band in one ink on a clear sheet (S x S), inside the gold-thread border at `inset`. */
+export function feltMotifSheet(S: number, ink: string, motif: FeltMotif, inset: number) {
   const k = S / 1024;
   const layer = document.createElement('canvas');
   layer.width = layer.height = S;
   const c = layer.getContext('2d')!;
-  c.strokeStyle = c.fillStyle = lift(color, 0.16);
+  c.strokeStyle = c.fillStyle = ink;
   c.lineWidth = 1.6 * k;
   c.lineCap = c.lineJoin = 'round';
   // Field: the motif repeated over the cloth.
@@ -82,6 +82,15 @@ export function paintFeltPattern(g: CanvasRenderingContext2D, S: number, color: 
   c.lineWidth = 1.2 * k;
   c.strokeRect(b0, b0, S - b0 * 2, S - b0 * 2);
   c.strokeRect(b0 + band, b0 + band, S - (b0 + band) * 2, S - (b0 + band) * 2);
+  return layer;
+}
+
+/** The felt's colour one step lighter: what the motif is woven in. */
+export const motifInk = (color: string) => lift(color, 0.16);
+
+/** Paint the motif over a felt canvas. */
+export function paintFeltPattern(g: CanvasRenderingContext2D, S: number, color: string, motif: FeltMotif, inset: number) {
+  const layer = feltMotifSheet(S, motifInk(color), motif, inset);
   // Tone-on-tone: barely there, so tiles and discards stay the clearest thing on the cloth.
   g.save();
   g.globalAlpha = 0.24;

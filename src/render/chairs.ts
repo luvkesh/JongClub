@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { EnvironmentStyle } from '../cosmetics/catalog';
+import type { Piece } from './furniture';
 
 export type ChairKind = 'plain' | 'carved' | 'deco' | 'teahouse' | 'parlour' | 'majlis' | 'luxe' | 'throne';
 
@@ -387,6 +388,7 @@ export class ChairSet {
   private build(kind: ChairKind) {
     this.kind = kind;
     this.group.clear();
+    if (this.own) this.group.add(this.own.group);
     for (const g of this.geos) g.dispose();
     const parts = BUILD[kind]();
     const frame = merge(parts.frame);
@@ -414,10 +416,28 @@ export class ChairSet {
   }
 
   private shown: boolean[] = [true, true, true, true];
+  private own: Piece | null = null;
+
+  /** A lit room's own chair in place of these, or null for these again. */
+  wear(own: Piece | null) {
+    this.own?.group.removeFromParent();
+    this.own = own;
+    if (own) this.group.add(own.group);
+    this.show(this.shown);
+  }
 
   /** Which of the four chairs stand (by quadrant: 0 bottom, 1 right, 2 top, 3 left); an empty side has none. */
   show(mask: boolean[]) {
     this.shown = mask;
-    this.group.children.forEach((c, i) => (c.visible = mask[i] ?? false));
+    const { own } = this;
+    this.group.children.forEach((c, i) => (c.visible = own ? c === own.group : mask[i] ?? false));
+    if (!own) return;
+    const at: THREE.Matrix4[] = [];
+    for (let i = 0; i < 4; i++) {
+      if (!mask[i]) continue;
+      const a = (i * Math.PI) / 2;
+      at.push(new THREE.Matrix4().compose(V(Math.sin(a) * CHAIR_R, FLOOR, Math.cos(a) * CHAIR_R), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), a), V(CHAIR_SCALE, CHAIR_SCALE, CHAIR_SCALE)));
+    }
+    own.place(at);
   }
 }

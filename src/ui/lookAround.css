@@ -1,0 +1,35 @@
+/* Turning the room behind the menus by hand (lookAround.ts). */
+#shell.is-home #screen { touch-action: pan-y pinch-zoom; cursor: grab; }
+#shell.is-home #screen.looking, #modal.looking { cursor: grabbing; }
+#shell.is-home .hero, #shell.is-home #screen.looking { user-select: none; -webkit-user-select: none; }
+
+.look-hint {
+  display: none; align-items: center; justify-content: center; gap: 8px;
+  margin: 0; color: var(--ivory); font-size: 13px; line-height: 1.3; opacity: 0.86;
+  text-shadow: 0 1px 6px rgb(var(--ink-rgb) / 0.9);
+  transition: opacity 0.5s ease;
+}
+.look-hint.gone { opacity: 0; }
+.look-hint svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--gold); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 760px) and (min-height: 600px) { .look-hint { display: flex; } }
+
+/* The results, with the room turning slowly behind them: no blur to hide it, and only as dark as the card needs. */
+#modal:has(> .over-room) {
+  cursor: grab;
+  background: radial-gradient(90% 80% at 50% 45%, rgb(var(--ink-rgb) / 0.5), rgb(var(--ink-rgb) / 0.22) 70%, rgb(var(--ink-rgb) / 0.5));
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+#modal > .over-room { cursor: auto; }
+/* The table's own signs step aside. */
+.hud.at-rest > * { opacity: 0 !important; transition: opacity 0.5s ease; }
+.hud.at-rest > *, .hud.at-rest > * * { pointer-events: none !important; }
+
+/* Walking in: out of the dark at the door, and the table's signs only once you are seated (match.ts comeIn). */
+.hud.walking-in > :not(.walk-veil, .skip) { opacity: 0 !important; }
+/* Still shut for the moment after: the finger that pressed Skip lifts over whatever was under it. */
+.hud:is(.walking-in, .seated) > :not(.walk-veil, .skip), .hud:is(.walking-in, .seated) > :not(.walk-veil, .skip) * { pointer-events: none !important; }
+.hud.seated > :not(.walk-veil, .skip) { transition: opacity 0.6s ease; }
+body.with-console.room-wide #stage { right: 0; }
+.hud.walking-in > .skip { right: calc(var(--gutter) - var(--console-w, 0px)); }
+.walk-veil { position: fixed; inset: 0; background: #050403; animation: walk-veil 0.9s ease-out both; pointer-events: none; z-index: 1; }
+@keyframes walk-veil { from { opacity: 1; } 25% { opacity: 1; } to { opacity: 0; } }

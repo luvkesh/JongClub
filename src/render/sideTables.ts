@@ -19,6 +19,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { EnvironmentStyle } from '../cosmetics/catalog';
 import { CHAIR_FOR_ROOM, type ChairKind } from './chairs';
+import type { Piece } from './furniture';
 import type { QualitySpec } from './quality';
 
 const FLOOR = -1.6;
@@ -206,8 +207,53 @@ function teapot(kind: Pot): { parts: THREE.BufferGeometry[]; spout: THREE.Vector
   return { parts, spout: new THREE.Vector3(0.235, 0.155, 0) };
 }
 
+/** Turned porcelain coloured ring by ring: `ink` says which stretch of the profile, by index, wears its colour. */
+function glazed(points: [number, number][], seg: number, white: string, ink: Record<number, string>) {
+  const parts: THREE.BufferGeometry[] = [];
+  const smooth = lathe(points, seg);
+  const p = smooth.attributes.position, n = smooth.attributes.normal;
+  const rows = points.length;
+  for (let k = 0; k < rows - 1; k++) {
+    const at: number[] = [], no: number[] = [];
+    for (let i = 0; i < seg; i++)
+      for (const [c, r] of [[i, k], [i + 1, k], [i + 1, k + 1], [i, k], [i + 1, k + 1], [i, k + 1]]) {
+        const v = c * rows + r;
+        at.push(p.getX(v), p.getY(v), p.getZ(v));
+        no.push(n.getX(v), n.getY(v), n.getZ(v));
+      }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(no, 3));
+    parts.push(painted(g, ink[k] ?? white));
+  }
+  smooth.dispose();
+  return merge(parts, true)!;
+}
+
+const COBALT = '#1d3f8f';
+
+/** The club's own tea bowl: thin, on a foot, with a cobalt line under its lip and at its foot. */
+function fineCup(look: Look) {
+  const body = glazed(
+    [[0, 0.004], [0.019, 0.004], [0.02, 0], [0.024, 0], [0.0245, 0.0065], [0.028, 0.0085], [0.0375, 0.0165], [0.0428, 0.0275], [0.0448, 0.0385], [0.0453, 0.0415], [0.0464, 0.0475], [0.0462, 0.0486], [0.0452, 0.0482], [0.0436, 0.037], [0.0405, 0.026], [0.034, 0.0155], [0.02, 0.0095], [0, 0.0085]],
+    40, look.cup, { 4: COBALT, 8: COBALT },
+  );
+  const tea = painted(new THREE.CircleGeometry(0.0432, 40).rotateX(-Math.PI / 2).translate(0, 0.0365, 0), look.tea);
+  const g = merge([body, tea], true)!;
+  g.scale(S, S, S);
+  return g;
+}
+
+/** Its saucer, with a well for the foot. */
+function fineSaucer(look: Look) {
+  const g = glazed([[0, 0.002], [0.03, 0.002], [0.032, 0], [0.036, 0], [0.05, 0.004], [0.072, 0.0105], [0.0735, 0.0118], [0.0725, 0.0128], [0.069, 0.0118], [0.0665, 0.0109], [0.05, 0.007], [0.034, 0.0052], [0.031, 0.0036], [0, 0.0036]], 48, look.cup, { 8: COBALT });
+  g.scale(S, S, S);
+  return g;
+}
+
 /** A small tea bowl, origin at its foot, with tea inside (vertex coloured). */
-function cupGeometry(look: Look) {
+function cupGeometry(look: Look, fine = false) {
+  if (fine) return fineCup(look);
   const body = painted(lathe([[0, 0], [0.028, 0], [0.032, 0.004], [0.046, 0.05], [0.042, 0.05], [0.03, 0.009], [0, 0.009]], 18), look.cup);
   const tea = painted(new THREE.CircleGeometry(0.04, 18).rotateX(-Math.PI / 2).translate(0, 0.038, 0), look.tea);
   const g = merge([body, tea], true)!;
@@ -398,7 +444,7 @@ export class SideTables {
 
   constructor(q: QualitySpec, glow: THREE.Texture) {
     this.group.add(this.statics);
-    this.coinFaceMat = new THREE.MeshStandardMaterial({ map: coinFace(), metalness: 0.85, roughness: 0.32, envMapIntensity: 2.2, emissive: '#3a2600' });
+    this.coinFaceMat = new THREE.MeshStandardMaterial({ map: coinFace(), metalness: 0.45, roughness: 0.36, envMapIntensity: 2.2, emissive: '#2a1c00' });
     const coinGeo = new THREE.CylinderGeometry(0.115, 0.115, 0.03, 28);
     this.coins = new THREE.InstancedMesh(coinGeo, [this.gold, this.coinFaceMat, this.coinFaceMat], 4 * STACKS * STACK);
     this.coins.count = 0;
@@ -434,9 +480,25 @@ export class SideTables {
     this.setDiceCount(3);
   }
 
-  /** A yuanbao: a boat-shaped body with raised ends and a dome, about 0.22 long. */
+  /** A yuanbao: a boat of gold with its ends turned up and a dome amidships, about 0.23 long. */
   private ingotGeometry() {
-    const g = merge([ellipsoid(0.078, 0.032, 0.05, 0, 0.026, 0, 16), ellipsoid(0.034, 0.03, 0.044, -0.056, 0.046, 0, 10), ellipsoid(0.034, 0.03, 0.044, 0.056, 0.046, 0, 10), ellipsoid(0.03, 0.03, 0.03, 0, 0.05, 0, 10)])!;
+    // Ovals from the foot up to the rim, in over it, down to the deck and up the dome: length, width, height, and how far the ends rise.
+    const ovals = [[0, 0, 0, 0], [0.034, 0.02, 0, 0], [0.041, 0.026, 0.004, 0.002], [0.056, 0.037, 0.02, 0.012], [0.071, 0.044, 0.035, 0.032], [0.079, 0.0465, 0.042, 0.046], [0.0785, 0.045, 0.0455, 0.049], [0.074, 0.0415, 0.044, 0.045], [0.062, 0.036, 0.036, 0.022], [0.043, 0.031, 0.033, 0.006], [0.0365, 0.029, 0.0365, 0.001], [0.031, 0.0255, 0.049, 0], [0.018, 0.015, 0.0575, 0], [0, 0, 0.06, 0]];
+    const N = 28;
+    const pos: number[] = [], idx: number[] = [];
+    ovals.forEach(([a, b, y, rise], j) => {
+      for (let i = 0; i < N; i++) {
+        const t = (i / N) * Math.PI * 2, c = Math.cos(t);
+        pos.push(a * c, y + rise * Math.abs(c) ** 2.6, b * Math.sin(t));
+        if (!j) continue;
+        const p = (j - 1) * N + i, q = (j - 1) * N + ((i + 1) % N);
+        idx.push(p, p + N, q, q, p + N, q + N);
+      }
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
     g.scale(1.45, 1.45, 1.45);
     return g;
   }
@@ -445,6 +507,22 @@ export class SideTables {
   set(e: EnvironmentStyle) {
     const kind = CHAIR_FOR_ROOM[e.id] ?? 'plain';
     if (kind !== this.kind) this.build(kind);
+  }
+
+  private own: { side: Piece; ware: Piece } | null = null;
+
+  /** A lit room's own tables, with their trays and stands, under everyone's things in place of these; or null for these again. */
+  wear(own: { side: Piece; ware: Piece } | null) {
+    if (own === this.own) return;
+    this.own?.side.group.removeFromParent();
+    this.own?.ware.group.removeFromParent();
+    this.own = own;
+    if (own) {
+      own.side.place([0, 1, 2, 3].map((q) => cornerMatrix(q).multiply(new THREE.Matrix4().makeTranslation(0, FLOOR, 0))));
+      own.ware.place([new THREE.Matrix4()]);
+      this.group.add(own.side.group, own.ware.group);
+    }
+    if (this.kind) this.build(this.kind);
   }
 
   private build(kind: ChairKind) {
@@ -474,7 +552,7 @@ export class SideTables {
     const parts: Record<'frame' | 'top' | 'metal' | 'pot' | 'porcelain' | 'accent', THREE.BufferGeometry[]> = { frame: [], top: [], metal: [], pot: [], porcelain: [], accent: [] };
     for (let q = 0; q < 4; q++) {
       const local: typeof parts = { frame: [], top: [], metal: [], pot: [], porcelain: [], accent: [] };
-      this.table(L, local);
+      if (!this.own) this.table(L, local);
       this.dress(L, q, local);
       const m = cornerMatrix(q);
       for (const k of Object.keys(local) as (keyof typeof parts)[]) for (const g of local[k]) parts[k].push(g.applyMatrix4(m));
@@ -493,7 +571,7 @@ export class SideTables {
     for (const f of this.flights) this.group.remove(f.mesh);
     this.flights = [];
     this.cupGeo?.dispose();
-    this.cupGeo = cupGeometry(L);
+    this.cupGeo = cupGeometry(L, !!this.own);
     this.cups = [];
     this.cupHome = [];
     for (let q = 0; q < 4; q++) {
@@ -588,24 +666,28 @@ export class SideTables {
   /** What stands on corner table q. */
   private dress(L: Look, q: number, p: Record<string, THREE.BufferGeometry[]>) {
     const T = SIDE_TOP;
-    // The seat's gold sits in a shallow lacquer tray with a metal lip.
+    // The seat's gold sits in a shallow lacquer tray with a metal lip. A lit room's trays and stands come with its tables.
     const P = AT.purse;
-    p.frame.push(box(0.9, 0.035, 0.72, P.x, T + 0.018, P.y, 0.014));
-    for (const [w, d, x, z] of [
-      [0.9, 0.02, P.x, P.y + 0.355],
-      [0.9, 0.02, P.x, P.y - 0.355],
-      [0.02, 0.72, P.x + 0.445, P.y],
-      [0.02, 0.72, P.x - 0.445, P.y],
-    ])
-      p.metal.push(box(w, 0.06, d, x, T + 0.03, z, 0.005));
+    if (!this.own) {
+      p.frame.push(box(0.9, 0.035, 0.72, P.x, T + 0.018, P.y, 0.014));
+      for (const [w, d, x, z] of [
+        [0.9, 0.02, P.x, P.y + 0.355],
+        [0.9, 0.02, P.x, P.y - 0.355],
+        [0.02, 0.72, P.x + 0.445, P.y],
+        [0.02, 0.72, P.x - 0.445, P.y],
+      ])
+        p.metal.push(box(w, 0.06, d, x, T + 0.03, z, 0.005));
+    }
     // The seat's saucer under its cup.
-    p.porcelain.push(painted(cyl(0.075 * S, 0.06 * S, 0.012, AT.cup.x, T + 0.006, AT.cup.y, 20), L.cup));
+    p.porcelain.push(this.own ? fineSaucer(L).translate(AT.cup.x, T, AT.cup.y) : painted(cyl(0.075 * S, 0.06 * S, 0.012, AT.cup.x, T + 0.006, AT.cup.y, 20), L.cup));
 
     const V = AT.service;
     if (q === 1) {
       // The tea service: a slatted tea boat with the pot and two spare cups.
-      p.frame.push(box(0.98, 0.05, 0.7, V.x, T + 0.025, V.y, 0.018));
-      for (let k = -3; k <= 3; k++) p.metal.push(box(0.9, 0.005, 0.014, V.x, T + 0.051, V.y + k * 0.09, 0));
+      if (!this.own) {
+        p.frame.push(box(0.98, 0.05, 0.7, V.x, T + 0.025, V.y, 0.018));
+        for (let k = -3; k <= 3; k++) p.metal.push(box(0.9, 0.005, 0.014, V.x, T + 0.051, V.y + k * 0.09, 0));
+      }
       const pot = teapot(L.pot);
       const potS = L.pot === 'dallah' ? S * 0.95 : S;
       for (const g of pot.parts) p.pot.push(place(g, V.x + 0.12, T + 0.05, V.y + 0.03, potS, -Math.PI / 2 + 0.5));
@@ -619,21 +701,23 @@ export class SideTables {
         .add(new THREE.Vector3(V.x + 0.12, T + 0.05, V.y + 0.03))
         .applyMatrix4(cornerMatrix(1));
       for (const dz of [-0.17, 0.17]) {
-        const c = cupGeometry(L);
+        const c = cupGeometry(L, !!this.own);
         p.porcelain.push(place(c, V.x - 0.3, T + 0.05, V.y + dz));
       }
     } else if (q === 2) {
       // The dice tray: a shallow turned dish.
       const k = TRAY;
       const V = AT.tray;
-      p.frame.push(place(lathe([[0, 0], [0.3 * k, 0], [0.34 * k, 0.07], [0.322 * k, 0.076], [0.295 * k, 0.016], [0, 0.016]], 44), V.x, T, V.y));
-      p.metal.push(new THREE.TorusGeometry(0.334 * k, 0.012, 6, 56).rotateX(Math.PI / 2).translate(V.x, T + 0.074, V.y));
+      if (!this.own) {
+        p.frame.push(place(lathe([[0, 0], [0.3 * k, 0], [0.34 * k, 0.07], [0.322 * k, 0.076], [0.295 * k, 0.016], [0, 0.016]], 44), V.x, T, V.y));
+        p.metal.push(new THREE.TorusGeometry(0.334 * k, 0.012, 6, 56).rotateX(Math.PI / 2).translate(V.x, T + 0.074, V.y));
+      }
     } else {
       // Spare cups, upturned on a little stand.
-      p.frame.push(cyl(0.27, 0.29, 0.04, V.x, T + 0.02, V.y, 28));
+      if (!this.own) p.frame.push(cyl(0.27, 0.29, 0.04, V.x, T + 0.02, V.y, 28));
       for (let k = 0; k < 3; k++) {
         const a = (k / 3) * Math.PI * 2;
-        const c = cupGeometry(L);
+        const c = cupGeometry(L, !!this.own);
         c.rotateX(Math.PI);
         p.porcelain.push(place(c, V.x + Math.cos(a) * 0.13, T + 0.04 + 0.05 * S, V.y + Math.sin(a) * 0.13));
       }
@@ -662,6 +746,15 @@ export class SideTables {
         const a = (k / 5) * Math.PI * 2;
         sp.accent.push(cyl(0.03, 0.03, 0.035, W.x + Math.cos(a) * 0.075, T + 0.034, W.y + Math.sin(a) * 0.075, 12));
       }
+    } else if (this.own) {
+      // A lidded porcelain jar in cobalt and white, its knob gilt.
+      const jar = glazed(
+        [[0, 0.003], [0.04, 0.003], [0.042, 0], [0.047, 0], [0.0485, 0.005], [0.052, 0.012], [0.0565, 0.02], [0.059, 0.0235], [0.0685, 0.048], [0.0725, 0.071], [0.0708, 0.092], [0.063, 0.1085], [0.0605, 0.1115], [0.05, 0.1195], [0.0465, 0.121], [0.046, 0.128], [0.0525, 0.1285], [0.0535, 0.132], [0.05, 0.1375], [0.034, 0.1465], [0.014, 0.151], [0, 0.152]],
+        44, L.cup, { 4: COBALT, 6: COBALT, 8: COBALT, 9: COBALT, 11: COBALT, 13: COBALT, 17: COBALT, 19: COBALT },
+      );
+      jar.scale(S, S, S);
+      p.porcelain.push(jar.translate(W.x, T, W.y));
+      p.metal.push(place(lathe([[0, 0.149], [0.0075, 0.15], [0.006, 0.156], [0.0095, 0.1605], [0.0095, 0.165], [0.006, 0.169], [0, 0.1702]], 20), W.x, T, W.y, S));
     } else {
       // A lidded tea caddy.
       p.accent.push(place(lathe([[0, 0], [0.055, 0], [0.072, 0.05], [0.068, 0.115], [0.048, 0.135], [0, 0.135]], 20), W.x, T, W.y, S));

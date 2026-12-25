@@ -56,6 +56,7 @@ export class MiniStage {
       if (g?.type === 'CylinderGeometry' && Math.abs((g.parameters?.radiusTop ?? 0) - 0.62) < 1e-3 && Math.abs(o.position.x) < 0.01 && Math.abs(o.position.z) < 0.01) groups.add(o);
     });
     this.hidden = [...groups].map((o) => ({ o, was: o.visible }));
+    t.tilesAway = true;
     this.prev = t.scene.onBeforeRender;
     this.last = performance.now();
     const prev = this.prev as unknown as ((...a: unknown[]) => void) | null;
@@ -153,6 +154,7 @@ export class MiniStage {
     this.prev = null;
     for (const h of this.hidden) h.o.visible = h.was;
     this.hidden = [];
+    t.tilesAway = false;
     this.board?.root.removeFromParent();
     this.board = null;
     this.cam = null;
