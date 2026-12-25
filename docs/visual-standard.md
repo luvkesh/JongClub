@@ -37,9 +37,9 @@ the first download and soften the thin cuts of the tiles.
 ```bash
 # the maps (45 s; numpy, scipy, Pillow)
 python scripts/tiles/masters.py
-# the Atelier picture (6 minutes on 4 CPUs; vite on port 5311, Blender's bpy)
-node perf/tiles3d/capture.cjs OUT dump-carved classic-ivory 18,4,34
-python scripts/blender/tile_render.py OUT classic-ivory out.png show:lacquer:18,4,34 1280 704 128
+# the Atelier pictures, all or some: stage and tiles of each are listed there (6 minutes each on 4 CPUs, far less on
+# a graphics card: CYCLES_GPU=METAL; vite on port 5311; BLENDER is a Blender 5 or a python with bpy)
+node scripts/blender/atelier.mjs OUT classic-ivory
 ```
 
 Each face is drawn twice: once for a tile near the camera, once heavier for one that is small on the screen. **Both

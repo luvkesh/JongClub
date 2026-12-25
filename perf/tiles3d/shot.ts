@@ -5,11 +5,11 @@ import '../../src/render/tilePicture';
 import { jewelStudio, jewelTiles } from '../../src/render/tilePicture';
 import { UI_FACE_SCALE, carvedLook, drawBackOnce, drawBodyOnce, drawFace, drawFaceOnce, loadTileFonts, tileSetPreview, withTileSet, currentTileSet } from '../../src/render/tileFaces';
 import { CARVE_H, CARVE_W, CUT_H, CUT_MIN, CUT_SPAN, CUT_W, FAR_H, FAR_W, FLAT_FRAMED, GROOVE, groundReady, layFace, loadBack, loadCarved, loadGround } from '../../src/render/carvedFaces';
-import { CARVED_LOOKS } from '../../src/render/carvedLooks';
+import { CARVED_LOOKS, backCells } from '../../src/render/carvedLooks';
 import { CARVED_R, CarvedMaps, SEAM, carvedGeometry, carvedMaterial } from '../../src/render/carvedTiles';
 import { previewRenderer } from '../../src/render/rackPreview';
 import { FINISH } from '../../src/render/tileMaterials';
-import { TD, TH } from '../../src/render/tileShape';
+import { TD, TH, TW } from '../../src/render/tileShape';
 
 const url = (c: HTMLCanvasElement) => c.toDataURL('image/png');
 
@@ -54,7 +54,7 @@ async function closeup(id: string, kind = 31, w = 900, h = 900) {
 }
 
 /** A carved set's cut and ink maps, as grey pictures, with what it takes to read them (scripts/blender/carved_tile.py). */
-async function dumpCarved(id: string, kinds: number[]) {
+async function dumpCarved(id: string, tiles: string[]) {
   if (!(await loadCarved(30_000)) || !(await loadBack(id, 30_000))) throw new Error('no cut maps');
   const grey = (a: Uint8Array, w: number, h: number, k = 1) => {
     const c = document.createElement('canvas');
@@ -70,9 +70,9 @@ async function dumpCarved(id: string, kinds: number[]) {
     const cut = new Uint8Array(CUT_W * CUT_H),
       ink = new Uint8Array(FAR_W * FAR_H);
     const maps: Record<string, { cut: string; ink: string }> = {};
-    for (const k of [...kinds, -1]) {
-      layFace(k, { labels: true, set: id }, cut, ink, null);
-      maps[k < 0 ? 'back' : k] = { cut: grey(cut, CUT_W, CUT_H), ink: grey(ink, FAR_W, FAR_H, 64) };
+    for (const t of tiles) {
+      layFace(t[0] === 'b' ? -1 - Number(t.slice(1)) : Number(t), { labels: true, set: id }, cut, ink, null);
+      maps[t] = { cut: grey(cut, CUT_W, CUT_H), ink: grey(ink, FAR_W, FAR_H, 64) };
     }
     return { maps, style: currentTileSet(), look: { look: carvedLook(), min: CUT_MIN, span: CUT_SPAN, w: CARVE_W, h: CARVE_H, groove: GROOVE, r: CARVED_R, seam: SEAM } };
   });
@@ -132,14 +132,17 @@ async function backs(id: string, w = 1500, h = 720) {
  * What the shader says of a tile's face or side, as a picture and with no light on it. `out` is the GLSL value drawn;
  * `colour` when it is one. `seen` sets the tile in front of the camera, `w` x `h` tile units of it fill the picture.
  */
-function bare(id: string, out: string, colour: boolean, w: number, h: number, pxH: number, grain: number, layer = 0, seen = new THREE.Matrix4()) {
+function bare(id: string, out: string, colour: boolean, w: number, h: number, pxH: number, grain: number, kind = 0, seen = new THREE.Matrix4(), near = TD / 2, labels = false) {
   const { renderer: r } = previewRenderer();
-  const maps = new CarvedMaps(false, 8, id, [{ kind: layer }]);
+  const maps = new CarvedMaps(labels, 8, id, [{ kind }]);
   const m = carvedMaterial(maps, 'high', CARVED_LOOKS[id], { lift: 0, room: false });
   const own = m.onBeforeCompile;
   m.onBeforeCompile = (sh, x) => {
     own.call(m, sh, x);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `gl_FragColor = vec4(${out}, 1.0);`).replace('#include <tonemapping_fragment>', '');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <opaque_fragment>', `gl_FragColor = vec4(${out}, 1.0);`)
+      .replace('#include <tonemapping_fragment>', '')
+      .replace('relief *= 1.0 - smoothstep(4.0, 8.0, foot);', 'relief = 0.0;');
     if (!colour) sh.fragmentShader = sh.fragmentShader.replace('#include <colorspace_fragment>', '');
   };
   m.customProgramCacheKey = () => `bare:${out}`;
@@ -152,7 +155,7 @@ function bare(id: string, out: string, colour: boolean, w: number, h: number, px
   const scene = new THREE.Scene();
   scene.add(mesh);
   const D = 60;
-  const cam = new THREE.PerspectiveCamera((2 * Math.atan(h / 2 / (D - TD / 2)) * 180) / Math.PI, w / h, 1, 200);
+  const cam = new THREE.PerspectiveCamera((2 * Math.atan(h / 2 / (D - near)) * 180) / Math.PI, w / h, 1, 200);
   cam.position.z = D;
   const prev = { size: r.getSize(new THREE.Vector2()), pr: r.getPixelRatio() };
   r.setPixelRatio(1);
@@ -168,6 +171,43 @@ function bare(id: string, out: string, colour: boolean, w: number, h: number, px
   m.dispose();
   g.dispose();
   return c;
+}
+
+/** How each side of the block is turned to the camera, and its width, height and distance from the middle. */
+const SIDES: Record<string, [turn: THREE.Euler, w: number, h: number, near: number]> = {
+  front: [new THREE.Euler(), TW, TH, TD / 2],
+  back: [new THREE.Euler(0, Math.PI, 0), TW, TH, TD / 2],
+  right: [new THREE.Euler(0, -Math.PI / 2, 0), TD, TH, TW / 2],
+  left: [new THREE.Euler(0, Math.PI / 2, 0), TD, TH, TW / 2],
+  top: [new THREE.Euler(Math.PI / 2, 0, 0), TW, TD, TH / 2],
+  bottom: [new THREE.Euler(-Math.PI / 2, 0, 0), TW, TD, TH / 2],
+};
+
+/**
+ * One tile of a set for the Cycles pictures (scripts/blender/carved_tile.py): of every side its colour, its surface
+ * (roughness, metal, coat) and how far it leans, as the shader has them. `tile` is a kind, or b and which part of the
+ * picture on the backs it shows; `piece` (0 to 1) which piece of its stone or wood it is cut from.
+ */
+async function bareTile(id: string, tile: string, piece: number, px = 1600) {
+  await Promise.all([loadCarved(30_000), loadBack(id, 30_000)]);
+  const out: Record<string, string> = {};
+  const behind = tile[0] === 'b',
+    n = backCells(id);
+  const kind = behind ? 0 : Number(tile);
+  const grain = piece + (behind ? (n - Number(tile.slice(1))) % n : 0);
+  for (const [side, [turn, w, h, near]] of Object.entries(SIDES)) {
+    const fine = side === (behind ? 'back' : 'front');
+    if (!fine && (side === 'back' || side === 'front')) continue;
+    const m = new THREE.Matrix4().makeRotationFromEuler(turn);
+    const pxH = Math.round((fine ? px : px * 0.6) * (h / TH));
+    for (const [name, v] of [
+      ['c', 'tileC'],
+      ['s', 'vec3(tileRough, tileMetal, tileCoat)'],
+      ['n', 'tileBend * 0.5 + 0.5'],
+    ])
+      out[`${side}-${name}`] = url(bare(id, v, name === 'c', w, h, pxH, grain, kind, m, near, true));
+  }
+  return out;
 }
 
 /** The bare ground of a set's face for the flat pictures (carvedFaces.ts FLAT_*): four tiles' worth, two by two. */
@@ -215,4 +255,4 @@ async function portrait(id: string) {
   await Promise.all([loadTileFonts(), loadCarved(30_000), loadBack(id, 30_000)]);
   return tileSetPreview(id, 960, 528);
 }
-Object.assign(window, { dump, dumpCarved, closeup, portrait, sheet: (id: string) => sheet(id), backs: (id: string) => backs(id), ground: (id: string) => ground(id), flat: (id: string) => flat(id), grounds: Object.keys(CARVED_LOOKS).filter((id) => !groundReady(id)), ready: true });
+Object.assign(window, { dump, dumpCarved, bareTile, closeup, portrait, sheet: (id: string) => sheet(id), backs: (id: string) => backs(id), ground: (id: string) => ground(id), flat: (id: string) => flat(id), grounds: Object.keys(CARVED_LOOKS).filter((id) => !groundReady(id)), ready: true });

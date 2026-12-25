@@ -379,6 +379,7 @@ crown *= (1.0 - pow(abs(crown), vec2(6.0))) * 0.055 * step(${f(TD / 2 - R * 0.6)
   }
   tileBend = skin.bend;
   tileGlow = skin.glow;
+  tileRough = skin.rough;
   tileC = bodyC;
 #endif
   vec3 backC = backB;
@@ -531,9 +532,6 @@ crown *= (1.0 - pow(abs(crown), vec2(6.0))) * 0.055 * step(${f(TD / 2 - R * 0.6)
     #endif
     }
   }
-  #ifdef SKIN
-  else tileRough = skin.rough;
-  #endif
   #ifdef DOVETAIL
   // The two halves are let into one another at the short ends, as a carpenter joins a drawer.
   float tail = 0.0195 + (vTileP.z - ${f(SEAM_MID)}) * 0.42 - abs(fract(vTileP.x / 0.078 + 0.5) - 0.5) * 0.078;
@@ -717,7 +715,7 @@ export function carvedMaterial(maps: CarvedMaps | (() => CarvedMaps), tier: Qual
         { float near = smoothstep(0.0, 0.07, vTileH - uTileFloor); float k = mix(0.45, 1.0, near * near * (3.0 - 2.0 * near)); reflectedLight.indirectDiffuse *= k; reflectedLight.directDiffuse *= mix(0.7, 1.0, near); reflectedLight.indirectSpecular *= k; totalEmissiveRadiance *= mix(0.55, 1.0, near); }`,
       );
   };
-  m.customProgramCacheKey = () => `carved19:${contact}`;
+  m.customProgramCacheKey = () => `carved20:${contact}`;
   return m;
 }
 
