@@ -10,8 +10,9 @@ import { TD, TH, TW } from './tileShape';
 
 /** Radius of the block's rounded edges. */
 const R = 0.04;
+export const CARVED_R = R;
 /** The gold seam between the white block and its coloured back (z of its lower and upper edge). */
-const SEAM = [-0.0315, -0.0195] as const;
+export const SEAM = [-0.0315, -0.0195] as const;
 
 /**
  * The block: a box with every edge and corner rounded as part of one smooth skin, `m` steps from the middle of

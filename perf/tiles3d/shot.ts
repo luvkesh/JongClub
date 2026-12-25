@@ -3,7 +3,9 @@
 import * as THREE from 'three';
 import '../../src/render/tilePicture';
 import { jewelStudio, jewelTiles } from '../../src/render/tilePicture';
-import { drawBackOnce, drawBodyOnce, drawFaceOnce, loadTileFonts, tileSetPreview, withTileSet, currentTileSet } from '../../src/render/tileFaces';
+import { carvedLook, drawBackOnce, drawBodyOnce, drawFaceOnce, loadTileFonts, tileSetPreview, withTileSet, currentTileSet } from '../../src/render/tileFaces';
+import { CARVE_H, CARVE_W, CUT_H, CUT_MIN, CUT_SPAN, CUT_W, FAR_H, FAR_W, GROOVE, layFace, loadCarved } from '../../src/render/carvedFaces';
+import { CARVED_R, SEAM } from '../../src/render/carvedTiles';
 import { FINISH } from '../../src/render/tileMaterials';
 import { TD, TH } from '../../src/render/tileShape';
 
@@ -49,8 +51,33 @@ async function closeup(id: string, kind = 31, w = 900, h = 900) {
   });
 }
 
+/** A carved set's cut and ink maps, as grey pictures, with what it takes to read them (scripts/blender/carved_tile.py). */
+async function dumpCarved(id: string, kinds: number[]) {
+  if (!(await loadCarved(30_000))) throw new Error('no cut maps');
+  const grey = (a: Uint8Array, w: number, h: number, k = 1) => {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const g = c.getContext('2d')!;
+    const im = g.createImageData(w, h);
+    for (let i = 0; i < a.length; i++) im.data.set([a[i] * k, a[i] * k, a[i] * k, 255], i * 4);
+    g.putImageData(im, 0, 0);
+    return url(c);
+  };
+  return withTileSet(id, () => {
+    const cut = new Uint8Array(CUT_W * CUT_H),
+      ink = new Uint8Array(FAR_W * FAR_H);
+    const maps: Record<string, { cut: string; ink: string }> = {};
+    for (const k of [...kinds, -1]) {
+      layFace(k, { labels: true }, cut, ink, null);
+      maps[k < 0 ? 'back' : k] = { cut: grey(cut, CUT_W, CUT_H), ink: grey(ink, FAR_W, FAR_H, 64) };
+    }
+    return { maps, style: currentTileSet(), look: { look: carvedLook(), min: CUT_MIN, span: CUT_SPAN, w: CARVE_W, h: CARVE_H, groove: GROOVE, r: CARVED_R, seam: SEAM } };
+  });
+}
+
 async function portrait(id: string) {
   await loadTileFonts();
   return tileSetPreview(id, 960, 528);
 }
-Object.assign(window, { dump, closeup, portrait, ready: true });
+Object.assign(window, { dump, dumpCarved, closeup, portrait, ready: true });

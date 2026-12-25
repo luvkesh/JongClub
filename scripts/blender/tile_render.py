@@ -1,5 +1,6 @@
 """Cycles renders of JongClub tiles, from Blender's own tile model (tile_model.py) dressed in a set's real
-faces and finishes exported from the game (perf/tiles3d/capture.cjs DIR dump SET KINDS).
+faces and finishes exported from the game (perf/tiles3d/capture.cjs DIR dump SET KINDS), or carved from its cut maps
+(dump-carved SET KINDS, carved_tile.py).
 
   python tile_render.py DUMP_DIR SET OUT.png SCENE [W H SAMPLES]
 SCENE: closeup (one tile standing, one face down) | trio (three standing, one face down: the Atelier
@@ -10,6 +11,7 @@ import bpy
 from mathutils import Vector, Euler
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tile_model as tm
+import carved_tile
 
 
 def hex_rgb(h, a=1.0):
@@ -225,6 +227,13 @@ def carved_plate(d, kind, mat):
 
 
 def tile(mats, d, kind, loc, rot):
+    if isinstance(mats, carved_tile.CarvedSet):
+        r = mats.tile(kind, back=kind is None)
+        col = bpy.data.collections.get('tiles') or bpy.data.collections.new('tiles')
+        col.objects.link(r)
+        r.location = loc
+        r.rotation_euler = rot
+        return r
     m = dict(mats)
     if kind is not None:
         m['face'] = face_material(mats['face'], d, kind)
@@ -705,7 +714,8 @@ def main():
     sc.cycles.samples = S
     stage = '#1d5240' if st.get('stage') == 'suede' else '#2a2622'
     studio(stage)
-    mats = materials(d, st, fin)
+    # A carved set (carved_tile.py) has no painted pictures to dress a tile in.
+    mats = carved_tile.CarvedSet(d) if os.path.exists(f'{d}/carved.json') else materials(d, st, fin)
     h = tm.TH / 2
     if scene == 'closeup':
         tile(mats, d, 31, (-0.05, 0, h), STAND(-0.42 + 0))
