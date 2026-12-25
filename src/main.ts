@@ -1,4 +1,5 @@
 import './style.css';
+import { applyTheme, watchSystemTheme } from './ui/theme';
 import './ui/headings.css';
 import { loadTileFonts, primeFaces, setFaceDetail, setTileSet } from './render/tileFaces';
 import { detectQuality, qualitySpec, tierFaceDetail } from './render/quality';
@@ -13,7 +14,11 @@ import { registerServiceWorker } from './pwa/register';
 import { startProfileSync, syncProfileDown } from './progression/cloudSync';
 import { startReminders } from './ui/reminders';
 import { watchSpeedLink } from './dev/speedTest';
+import { maybeWelcome } from './ui/welcome';
 
+// Light or dark, as chosen in Settings or by the device (index.html already set it before the first paint).
+applyTheme();
+watchSystemTheme();
 // Tile faces are drawn to canvas, so wait briefly for the CJK and UI fonts.
 installTooltips();
 // Opens with the saved account's profile, or as a guest: newcomers play first (src/auth).
@@ -38,6 +43,8 @@ async function primeTileFaces() {
 
 // A link ending in #speed opens the speed test (Labs); read it before the first screen takes the address over.
 const speedAsked = location.hash === '#speed';
+// The address the page opened with: the first-visit welcome stays out of the way of links that ask for something.
+const firstUrl = location.href;
 
 Promise.all([loadTileFonts(), authGate().then(syncProfileDown).then(primeTileFaces)]).then(() => {
   startProfileSync();
@@ -45,6 +52,8 @@ Promise.all([loadTileFonts(), authGate().then(syncProfileDown).then(primeTileFac
   // Handy for debugging in the console and for automated play-tests.
   (window as unknown as { jongclub: App }).jongclub = app;
   watchSpeedLink(app, speedAsked);
+  // A new player's first visit opens with a short welcome (src/ui/welcome.ts).
+  if (!speedAsked) maybeWelcome(app, firstUrl);
   // Recorded voices load in the background once the club is on screen.
   window.setTimeout(preloadAudio, 1500);
   // Offline play and "Install app" on the plain web build (src/pwa).

@@ -63,7 +63,7 @@ export function lookHint(): HTMLElement | null {
   } catch {
     return null;
   }
-  const el = h('p', { class: 'look-hint', html: ICON });
+  const el = h('p', { class: 'look-hint', 'data-theme': 'dark', html: ICON });
   el.append(h('span', {}, tr('Drag to look around the room')));
   return el;
 }

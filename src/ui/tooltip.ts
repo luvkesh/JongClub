@@ -19,6 +19,7 @@ function plaque() {
   if (!el) {
     el = document.createElement('div');
     el.className = 'mj-tip';
+    el.dataset.theme = 'dark';
     el.setAttribute('role', 'tooltip');
     el.hidden = true;
     document.body.append(el);

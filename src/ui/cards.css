@@ -5,19 +5,19 @@
   position: relative; isolation: isolate;
   display: block; flex: none; width: var(--sz); height: var(--sz); margin: -4px 0 6px -4px;
   background-repeat: no-repeat; background-position: 0 0; background-size: calc(var(--sz) * 24) var(--sz);
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35)) brightness(1.08);
+  filter: drop-shadow(0 4px 6px var(--shade-35)) brightness(1.08);
   transition: transform 0.35s var(--ease);
 }
 /* A dark medallion with a fine gold ring behind each model, like the table's controls. */
 .mode-icon::before {
   content: ''; position: absolute; inset: 3%; z-index: -1; border-radius: 50%;
-  background: radial-gradient(circle at 50% 40%, rgb(var(--jade-hi-rgb) / 0.22), rgb(var(--jade-rgb) / 0.08) 55%, rgb(var(--ink-rgb) / 0.5) 100%);
+  background: radial-gradient(circle at 50% 40%, rgb(var(--jade-hi-rgb) / 0.22), rgb(var(--jade-rgb) / 0.08) 55%, rgb(var(--bg-rgb) / 0.5) 100%);
   border: 1px solid var(--line-strong); box-shadow: inset 0 1px 0 rgb(var(--gold-hi-rgb) / 0.18);
 }
 .mode:hover:not(:disabled):not(.locked) .mode-icon,
 .mode:focus-visible .mode-icon,
 .mode:active:not(:disabled) .mode-icon { animation: mode-sway 2.4s steps(24) infinite; transform: translateY(-2px) scale(1.06); }
-.mode.locked .mode-icon { filter: grayscale(0.6) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45)); }
+.mode.locked .mode-icon { filter: grayscale(0.6) drop-shadow(0 6px 10px var(--shade-45)); }
 @keyframes mode-sway { to { background-position: calc(var(--sz) * -24) 0; } }
 @media (max-width: 560px) { .mode-icon { --sz: 60px; margin: -4px 0 2px -4px; } }
 @media (prefers-reduced-motion: reduce) {
@@ -31,7 +31,7 @@
 /* Play: the modes in two labelled groups, Single player then Multiplayer. */
 .mode-groups { display: flex; flex-direction: column; gap: var(--s5); }
 .mode-group { display: flex; flex-direction: column; gap: var(--s3); }
-.mode-group-head { display: flex; align-items: center; gap: 10px; font: 600 21px/1.2 var(--display-clear); color: var(--ivory); }
+.mode-group-head { display: flex; align-items: center; gap: 10px; font: 600 21px/1.2 var(--display-clear); color: var(--fg); }
 .mode-group-head::after { content: ''; flex: 1; height: 0; border-top: 1px solid var(--line-soft); margin-left: 6px; }
 .mode-group-head .ico { width: 20px; height: 20px; color: var(--gold-hi); }
 .mode-groups .modes { grid-template-columns: repeat(4, minmax(0, 1fr)); }

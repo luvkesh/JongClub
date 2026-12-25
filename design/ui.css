@@ -1,0 +1,226 @@
+/* JongClub game interface: the base page and the parts every menu is built from, drawn from
+   tokens.css in both themes. The game imports this after components.css (src/style.css); the
+   website does not load it (its sections have their own classes, and it uses .card, .badge and
+   .tabs for other things). The rules for each part are in design/README.md; design/index.html
+   shows them in the dark and the light theme.
+
+   Parts, in order:
+     base         page, type (.eyebrow, headings, .lede, .muted, .small, .num), focus ring
+     theme        islands (data-theme on any element) and the fade when the theme changes
+     links        .link, .soon, .btn-row
+     pages        .page, .page-head (one gold rule under the title), .section, .section-head
+     stats        .stat with .k (label) and .v (value)
+     fields       .field, select, .code-input, range sliders
+     dialog card  .card (the club's double-framed card, used by #modal dialogs)
+     choices      .seg (segmented), .chip and .chip-btn, .choice (big option cards with a picture)
+     labels       .chip hues (.jade .red .blue .amber .rose .green)
+     progress     .meter, .steps
+   Nothing here sets a colour of its own: every colour is a role or material from tokens.css. */
+
+/* ---------------------------------------------------------------- base */
+* { box-sizing: border-box; }
+/* Line icons from the style guide (design/icons): one stroke weight, set by the token. */
+svg.ico { stroke-width: var(--icon-stroke); }
+html, body { height: 100%; margin: 0; }
+/* iPhone Safari enlarges text when the phone is turned sideways unless told not to. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 var(--fs-base)/1.5 var(--ui);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+::selection { background: rgb(var(--gold-rgb) / 0.35); color: var(--fg); }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 3px; border-radius: var(--r-sm); }
+[hidden] { display: none !important; }
+.num { font-variant-numeric: tabular-nums lining-nums; text-align: right; }
+.muted { color: var(--muted); }
+.small { font-size: 12.5px; }
+.eyebrow {
+  display: flex; align-items: center; gap: 10px;
+  font: 500 var(--fs-xs)/1 var(--ui); letter-spacing: var(--track-caps); text-transform: uppercase;
+  color: var(--gold); margin: 0 0 var(--s3);
+}
+.eyebrow::before { content: ''; flex: none; width: 5px; height: 5px; background: currentColor; transform: rotate(45deg); opacity: 0.85; }
+h1, h2, h3, h4 { font-family: var(--display-clear); font-weight: 400; text-wrap: balance; margin: 0; letter-spacing: -0.005em; }
+h2 { font-size: var(--fs-2xl); line-height: 1.08; font-weight: 400; }
+h3 { font-size: var(--fs-lg); line-height: 1.2; }
+p { text-wrap: pretty; }
+
+/* ---------------------------------------------------------------- theme */
+/* An island: an element with its own data-theme (words over the 3D room, a felt picture, the
+   tooltip's lacquer) restates the words' colour, so everything inside takes its theme. */
+[data-theme] { color: var(--fg); }
+/* Changing the theme: colours ease across instead of snapping (theme.ts sets .theme-fade on <html>
+   for a moment; not with reduced motion). */
+.theme-fade, .theme-fade *, .theme-fade *::before, .theme-fade *::after {
+  transition: background-color var(--t-slow) var(--ease), border-color var(--t-slow) var(--ease), color var(--t-slow) var(--ease),
+    fill var(--t-slow) var(--ease), stroke var(--t-slow) var(--ease), box-shadow var(--t-slow) var(--ease) !important;
+}
+
+/* ---------------------------------------------------------------- links */
+.btn-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: var(--s5); }
+.link {
+  background: none; border: 0; color: var(--gold-hi); cursor: pointer; padding: 6px 0;
+  font: 500 13px/1.3 var(--ui); letter-spacing: 0.02em;
+  text-decoration: underline; text-decoration-color: rgb(var(--gold-hi-rgb) / 0.35); text-underline-offset: 4px; text-decoration-thickness: 1px;
+  transition: text-decoration-color 0.15s;
+}
+.link:hover { text-decoration-color: var(--gold-hi); }
+.soon {
+  font: 500 var(--fs-2xs)/1 var(--ui); letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--faint); border: 1px solid rgb(var(--gold-rgb) / 0.16); padding: 5px 8px; border-radius: 2px; white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- pages */
+.page { max-width: 1040px; margin: 0 auto; padding-top: var(--s5); display: flex; flex-direction: column; gap: var(--s6); min-width: 0; }
+.page-head { position: relative; }
+.page-head h2 { margin-top: 2px; }
+.page-head::after {
+  /* the club's single brass rule */
+  content: ''; display: block; flex: 1 0 100%; width: 100%; margin-top: var(--s4); height: 0; max-width: 420px;
+  border-top: 1px solid var(--line-strong);
+  -webkit-mask-image: linear-gradient(90deg, #000 30%, transparent); mask-image: linear-gradient(90deg, #000 30%, transparent);
+}
+.lede { max-width: 62ch; color: var(--muted); margin: var(--s3) 0 0; font-size: 15.5px; line-height: 1.6; }
+.section { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2) var(--s4); flex-wrap: wrap; padding-bottom: var(--s3); border-bottom: 1px solid var(--line-soft); }
+.section-head h3 { font-size: 23px; }
+.section-head p { margin: 0; font-size: 13px; max-width: 60ch; }
+
+/* ---------------------------------------------------------------- stats */
+.stat { background: var(--surface-solid); padding: 14px 16px 15px; display: flex; flex-direction: column; gap: 6px; text-align: left; min-width: 0; }
+.stat .k { font: 500 var(--fs-2xs)/1.2 var(--ui); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.stat .v { font: 500 24px/1.1 var(--ui); font-variant-numeric: tabular-nums lining-nums; letter-spacing: -0.01em; color: var(--fg); }
+.stat .v.sm { font: 500 14px/1.3 var(--ui); color: var(--gold-hi); letter-spacing: 0; text-align: left; }
+
+/* ---------------------------------------------------------------- fields */
+.field { display: flex; flex-direction: column; gap: 8px; font: 500 var(--fs-2xs)/1.2 var(--ui); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); min-width: 0; }
+.field select, .field input[type=range] { width: 100%; }
+/* inputs */
+select, .code-input, .region-select {
+  appearance: none; -webkit-appearance: none;
+  min-height: 44px; border: 1px solid var(--line); border-radius: var(--r-sm);
+  background-color: var(--field-bg); color: var(--fg);
+  box-shadow: var(--field-inset);
+  font: 400 14.5px/1.2 var(--ui); text-transform: none; letter-spacing: 0.01em;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+select, .region-select {
+  max-width: 100%; /* a long option never widens the page on a phone */
+  padding: 10px 34px 10px 12px;
+  background-image: var(--select-arrow);
+  background-repeat: no-repeat; background-position: right 13px center;
+  cursor: pointer;
+}
+select:hover, .code-input:hover, .region-select:hover { border-color: var(--line-strong); }
+select:focus-visible, .code-input:focus-visible, .region-select:focus-visible { outline: none; border-color: var(--gold-hi); box-shadow: var(--field-inset), 0 0 0 3px rgb(var(--gold-hi-rgb) / 0.18); }
+select:disabled { opacity: 0.55; cursor: default; }
+select option { background: var(--panel-solid); color: var(--fg); }
+input[type=range] { -webkit-appearance: none; appearance: none; height: 24px; background: transparent; accent-color: var(--gold); cursor: pointer; margin: 0; }
+input[type=range]::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--gold-lo), var(--line-strong)); }
+input[type=range]::-moz-range-track { height: 3px; border-radius: 2px; background: var(--line-strong); }
+input[type=range]::-moz-range-progress { height: 3px; background: var(--gold); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6.5px; border-radius: 50%; background: var(--metal-orb); border: 2px solid var(--bg); box-shadow: 0 0 0 1px var(--gold); }
+input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--gold-hi); border: 2px solid var(--bg); box-shadow: 0 0 0 1px var(--gold); }
+input[type=range]:focus-visible { outline: none; }
+input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 1px var(--gold), 0 0 0 5px rgb(var(--gold-hi-rgb) / 0.25); }
+input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px var(--gold), 0 0 0 5px rgb(var(--gold-hi-rgb) / 0.25); }
+
+/* ---------------------------------------------------------------- dialog card */
+.card {
+  position: relative;
+  width: min(520px, 100%); padding: 28px; border-radius: var(--r-lg);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-solid);
+  box-shadow: var(--hi), var(--shadow-2);
+}
+.card::before {
+  /* fine inner brass rule: the double frame of a club card */
+  content: ''; position: absolute; inset: 5px; border: 1px solid var(--line-soft); border-radius: calc(var(--r-lg) - 4px); pointer-events: none;
+}
+.card > * { position: relative; }
+.card h3 { margin-bottom: var(--s4); font-size: 24px; }
+.card > .card-close { position: absolute; top: 18px; right: 18px; }
+.card > .eyebrow + h3, .card > .eyebrow + h2 { margin-top: 0; }
+
+/* ---------------------------------------------------------------- choices: segmented and chips */
+.seg {
+  display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: var(--r-sm);
+  border: 1px solid var(--line); background: var(--field-bg); box-shadow: var(--field-inset);
+}
+.seg button {
+  flex: 1 1 auto; min-height: 36px; border: 1px solid transparent; background: none; padding: 7px 12px; border-radius: 3px; cursor: pointer;
+  font: 500 13px/1.2 var(--ui); text-transform: none; letter-spacing: 0.02em; color: var(--muted);
+  transition: color 0.15s, background-color 0.15s, border-color 0.15s;
+}
+.seg button:hover { color: var(--fg); }
+.seg button.on { background: var(--choice-bg); border-color: var(--choice-edge); color: var(--choice-fg); box-shadow: var(--choice-shadow); }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 2px; border: 1px solid var(--line-strong);
+  background: rgb(var(--gold-rgb) / 0.06); color: var(--gold-hi);
+  font: 500 12.5px/1.2 var(--ui); letter-spacing: 0.04em;
+}
+.chip.sm { padding: 3px 8px; font-size: var(--fs-2xs); letter-spacing: 0.12em; text-transform: uppercase; margin-left: 8px; vertical-align: 2px; }
+.chip-btn { min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--muted); font: 500 12px var(--ui); letter-spacing: 0.04em; cursor: pointer; transition: border-color 0.15s, color 0.15s; }
+.chip-btn:hover { color: var(--fg); border-color: var(--line-strong); }
+.chip-btn.on { border-color: var(--choice-edge); color: var(--choice-fg); background: var(--choice-bg); box-shadow: var(--choice-shadow); }
+
+/* ---------------------------------------------------------------- choices: option cards */
+/* A big option you pick with one tap: an icon or picture, a title and a line. Used for the look
+   (Settings), and the first-visit welcome. <div class="choice-grid"> of <button class="choice"
+   aria-pressed>. */
+.choice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: var(--s3); }
+.choice {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0;
+  padding: 14px 14px 13px; border-radius: var(--r-lg); border: 1px solid var(--line); cursor: pointer; text-align: start;
+  background: var(--surface-solid); color: var(--fg); font: inherit; box-shadow: var(--hi), 0 6px 16px var(--shade-20);
+  transition: border-color var(--t-fast), transform var(--t-fast) var(--ease), box-shadow var(--t-fast);
+}
+.choice:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+.choice:active { transform: translateY(0); }
+.choice[aria-pressed='true'], .choice.on { border-color: var(--gold); box-shadow: var(--hi), 0 0 0 1px var(--gold), 0 8px 22px var(--shade-25); }
+.choice-ico {
+  display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; color: var(--gold-hi);
+  border: 1px solid var(--line-strong); background: radial-gradient(circle at 50% 30%, rgb(var(--gold-hi-rgb) / 0.14), transparent 70%), var(--control-bg);
+}
+.choice-ico .ico { width: 20px; height: 20px; }
+.choice[aria-pressed='true'] .choice-ico, .choice.on .choice-ico { background: var(--metal-fill); color: var(--gold-ink); border-color: var(--metal-600); }
+.choice-t { font: 600 16px/1.2 var(--display-clear); color: var(--fg-strong); }
+.choice-d { font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+/* The tick in the corner of the chosen card. */
+.choice::after {
+  content: ''; position: absolute; top: 12px; inset-inline-end: 12px; width: 18px; height: 18px; border-radius: 50%;
+  border: 1px solid var(--line-strong); background: var(--field-bg);
+}
+.choice[aria-pressed='true']::after, .choice.on::after {
+  border-color: var(--metal-700); background: center / 12px no-repeat var(--tick), var(--metal-fill);
+}
+/* A small picture across the top of a card (the look previews). */
+.choice-art { align-self: stretch; height: 64px; border-radius: var(--r); overflow: hidden; border: 1px solid var(--line-soft); margin-bottom: 4px; }
+
+/* ---------------------------------------------------------------- labels: chip hues */
+/* A label that names a kind of thing, in its hue: <span class="chip jade">Free</span>. */
+.chip.jade { color: var(--jade-hi); border-color: rgb(var(--jade-hi-rgb) / 0.45); background: rgb(var(--jade-rgb) / 0.1); }
+.chip.green { color: var(--green); border-color: rgb(var(--green-rgb) / 0.45); background: rgb(var(--green-rgb) / 0.1); }
+.chip.red { color: var(--red); border-color: rgb(var(--red-rgb) / 0.45); background: rgb(var(--red-rgb) / 0.1); }
+.chip.blue { color: var(--blue); border-color: rgb(var(--blue-rgb) / 0.45); background: rgb(var(--blue-rgb) / 0.1); }
+.chip.amber { color: var(--amber); border-color: rgb(var(--amber-rgb) / 0.45); background: rgb(var(--amber-rgb) / 0.1); }
+.chip.rose { color: var(--rose); border-color: rgb(var(--rose-rgb) / 0.45); background: rgb(var(--rose-rgb) / 0.1); }
+
+/* ---------------------------------------------------------------- progress */
+/* A bar: <div class="meter" style="--p: 40%"><i></i></div>. Gold metal on a faint track. */
+.meter { height: 6px; border-radius: var(--r-pill); background: rgb(var(--tint-rgb) / 0.1); overflow: hidden; }
+.meter > i { display: block; height: 100%; width: var(--p, 0%); min-width: 6px; border-radius: inherit; background: linear-gradient(90deg, var(--metal-600), var(--metal-200)); transition: width var(--t-slow) var(--ease); }
+/* Steps: one dot per step, the current one long. <ol class="steps"><li class="done"><li class="now"><li></ol> */
+.steps { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.steps > li { width: 8px; height: 8px; border-radius: var(--r-pill); background: rgb(var(--tint-rgb) / 0.16); transition: width var(--t) var(--ease), background-color var(--t); }
+.steps > li.done { background: var(--gold-lo); }
+.steps > li.now { width: 26px; background: var(--gold); }

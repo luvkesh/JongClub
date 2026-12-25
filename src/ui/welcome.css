@@ -1,0 +1,45 @@
+/* The first-visit welcome (welcome.ts): one dialog card over the room, built from the style
+   guide's parts (design/ui.css: .card, .steps, .choice, .eyebrow, .lede, .btn). */
+
+.welcome {
+  position: fixed; inset: 0; z-index: var(--z-welcome); display: grid; place-items: center; place-items: safe center;
+  padding: max(16px, env(safe-area-inset-top, 0px)) var(--gutter) max(16px, env(safe-area-inset-bottom, 0px));
+  background: var(--scrim); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  overflow-y: auto; overscroll-behavior: contain; animation: fade-in 0.3s ease-out;
+}
+.welcome.leaving { opacity: 0; transition: opacity 0.25s ease-out; pointer-events: none; }
+.welcome-card { width: min(680px, 100%); padding: 20px 28px 24px; text-align: center; animation: sheet-in 0.45s var(--ease); }
+.welcome-card:focus { outline: none; }
+.wl-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }
+.wl-skip { padding: 8px 2px; font-size: 13px; }
+.wl-crest { width: 76px; height: 76px; margin: 0 auto 8px; filter: drop-shadow(0 8px 20px var(--shade-40)); }
+.wl-eyebrow { justify-content: center; margin-bottom: 8px; }
+.wl-eyebrow::after { content: ''; flex: none; width: 5px; height: 5px; background: currentColor; transform: rotate(45deg); opacity: 0.85; }
+.wl-title { font: 600 clamp(26px, 4.2vw, 34px)/1.15 var(--display-clear); color: var(--fg-strong); }
+/* the single gold rule under the heading */
+.wl-title::after { content: ''; display: block; width: 64px; height: 1px; margin: 12px auto 0; background: linear-gradient(90deg, transparent, var(--gold-hi), transparent); }
+.wl-line { margin: 12px auto 20px; max-width: 46ch; font-size: 14.5px; }
+.wl-body { text-align: start; }
+.wl-langs, .wl-levels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.wl-langs .choice { min-height: 74px; justify-content: center; padding-inline-end: 36px; }
+.wl-langs .choice-t { font: 600 19px/1.2 var(--display-clear); }
+.wl-langs .choice-t span:lang(ar) { font-family: var(--script-serif); }
+.wl-levels .choice { padding-inline-end: 36px; }
+.wl-foot { display: flex; align-items: center; gap: 10px; margin-top: 22px; }
+.wl-foot .wl-next { margin-inline-start: auto; min-width: 150px; }
+.wl-next .ico { width: 16px; height: 16px; }
+
+@media (max-width: 600px) {
+  .welcome-card { padding: 14px 16px 18px; }
+  .wl-crest { width: 54px; height: 54px; margin-bottom: 4px; }
+  .wl-line { margin-bottom: 14px; }
+  .wl-langs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wl-levels { grid-template-columns: 1fr; }
+  .wl-levels .choice { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: center; }
+  .wl-levels .choice-ico { grid-row: span 2; }
+  .wl-foot .wl-next { flex: 1; }
+}
+/* Short screens (a phone held sideways): no crest. */
+@media (max-height: 520px) {
+  .wl-crest { display: none; }
+}

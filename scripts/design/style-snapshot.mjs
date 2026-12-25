@@ -5,6 +5,7 @@
 //   npx vite --port 5311 &   python3 -m http.server 4431 -d website &
 //   node scripts/design/style-snapshot.mjs out.json [gameUrl|none] [siteUrl|none]
 //   [STRIP='"UI Macron", '] node scripts/design/style-snapshot.mjs --diff before.json after.json
+// The game is snapshotted in its dark theme unless THEME=light (the website has only the dark one).
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 
@@ -72,7 +73,7 @@ const snap = {};
 const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 for (const [size, [w, h]] of Object.entries(SIZES)) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: w < 1000, isMobile: w < 500, reducedMotion: 'reduce' });
-  await ctx.addInitScript(() => { try { localStorage.setItem('jongclub.quality.v1', 'low'); localStorage.setItem('jongclub.onboarded', '1'); } catch {} });
+  await ctx.addInitScript((theme) => { try { localStorage.setItem('jongclub.quality.v1', 'low'); localStorage.setItem('jongclub.onboarded', '1'); localStorage.setItem('jongclub.theme.v1', theme); } catch {} }, process.env.THEME === 'light' ? 'light' : 'dark');
   const pg = await ctx.newPage();
   if (game !== 'none') for (const s of SCREENS) {
     await pg.goto(game + '#' + s, { timeout: 120000 });

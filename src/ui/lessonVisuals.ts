@@ -421,7 +421,7 @@ export function demoPic(kind: DemoKind, labels: boolean): HTMLElement {
     const off = { color: 'var(--muted)' };
     items.forEach((li, i) => at(li, [[timedSteps[i][0] - 0.2, off], [timedSteps[i][0], on], [timedSteps[i][1], on], [timedSteps[i][1] + 0.2, off]]));
   }
-  const wrap = h('div', { class: 'lesson-pic demo-pic' }, h('div', { class: 'demo-frame' }, stage, h('span', { class: 'demo-badge' }, lt('Live demo'))), caption);
+  const wrap = h('div', { class: 'lesson-pic demo-pic' }, h('div', { class: 'demo-frame', 'data-theme': 'dark' }, stage, h('span', { class: 'demo-badge' }, lt('Live demo'))), caption);
   // Tap to pause or play; motion stays still for reduced-motion viewers (CSS).
   wrap.onclick = () => {
     const paused = wrap.classList.toggle('paused');
@@ -472,7 +472,7 @@ export function videoPic(name: string, labels: boolean, fallback?: DemoKind, cap
   // Tap to pause or play.
   v.onclick = () => (v.paused ? void v.play().catch(() => {}) : v.pause());
   playToggleKeys(v);
-  wrap.append(h('div', { class: 'demo-frame' }, v, h('span', { class: 'demo-badge' }, lt('At the table'))));
+  wrap.append(h('div', { class: 'demo-frame', 'data-theme': 'dark' }, v, h('span', { class: 'demo-badge' }, lt('At the table'))));
   if (caption) wrap.append(h('p', { class: 'lv-caption' }, lt(caption)));
   return wrap;
 }

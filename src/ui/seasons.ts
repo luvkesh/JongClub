@@ -102,7 +102,8 @@ export function seasonsScreen(ctx: AppCtx): HTMLElement {
   const head = withVars(
     h(
       'section',
-      { class: 'season-hero' },
+      // The season's own night colours, dark in either theme (like the Profile hero's painting).
+      { class: 'season-hero', 'data-theme': 'dark' },
       h('div', { class: 'sh-place' }, h('span', { class: 'sh-flag', 'aria-hidden': 'true' }, dest.flag), h('span', {}, `${season.theme.city} · ${tr('Week {week} of {total}', { week: season.week, total: SEASON_WEEKS })}`)),
       h('p', { class: 'sh-line' }, season.theme.line),
       h(

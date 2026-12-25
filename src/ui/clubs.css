@@ -5,16 +5,16 @@
 
 .crest {
   position: relative; flex: none; display: grid; place-items: center; border-radius: 50%;
-  border: 3px solid; box-shadow: inset 0 0 0 2px rgb(var(--gold-hi-rgb) / 0.35), 0 8px 22px rgba(0, 0, 0, 0.4);
+  border: 3px solid; box-shadow: inset 0 0 0 2px rgb(var(--gold-hi-rgb) / 0.35), 0 8px 22px var(--shade-40);
 }
-.crest-tile { width: 46%; height: auto; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)); border-radius: 3px; }
+.crest-tile { width: 46%; height: auto; filter: drop-shadow(0 2px 3px var(--shade-50)); border-radius: 3px; }
 .crest-mark { display: grid; place-items: center; width: 56%; height: 56%; }
 .crest-mark svg { width: 100%; height: 100%; }
 
 .club-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s3, 12px); }
 .club-card {
   display: flex; align-items: center; gap: 14px; padding: 14px 16px; text-align: left; cursor: pointer;
-  border-radius: var(--r, 14px); border: 1px solid var(--line); background: var(--panel); color: var(--ivory);
+  border-radius: var(--r, 14px); border: 1px solid var(--line); background: var(--panel); color: var(--fg);
   transition: border-color 0.15s, transform 0.15s;
 }
 .club-card:hover, .club-card:focus-visible { border-color: var(--line-strong); transform: translateY(-1px); }
