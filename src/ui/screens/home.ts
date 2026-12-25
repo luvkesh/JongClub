@@ -1,6 +1,7 @@
 // Home screen: the hero, then six premium cards (Quick Start, Play Online, Host a New Game, Join a Friend,
 // Learn Mahjong, Mini Games), the club strip and the season.
 
+import { roadHomeCard } from '../progress/road';
 import './home.css';
 import { levelOf } from '../../progression/profile';
 import { seasonHomeCard } from '../seasons';
@@ -88,6 +89,7 @@ export function homeScreen(app: App) {
     { class: 'home' },
     hero,
     actions,
+    first ? null : roadHomeCard(app.ctx()),
     first ? null : strip,
     first && isGuest() ? h('button', { class: 'link', onclick: () => void openSignIn() }, tr('Have an account? Sign in')) : null,
     first ? lookHint() : null,
