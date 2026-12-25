@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>JongClub</title>
 <meta name="theme-color" content="#090d0b" />
+<!-- Light or dark before the first paint (src/ui/theme.ts makes the same choice later). -->
+<script>try{var p=localStorage.getItem("jongclub.theme.v1"),t=p==="light"||p==="dark"?p:matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t;if(t==="light"){document.querySelector("meta[name=theme-color]").content="#f3eee4";var b=document.querySelector("meta[name=apple-mobile-web-app-status-bar-style]");if(b)b.content="default"}}catch(e){document.documentElement.dataset.theme="dark"}</script>
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

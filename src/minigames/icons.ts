@@ -9,8 +9,8 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { TD, TH, TW } from '../render/table3d';
-import { isCarved } from '../render/carvedFaces';
-import { CarvedPieces } from '../render/carvedTiles';
+import { backReady, groundReady, isCarved, loadBack, loadCarved, loadGround, wantsCarved } from '../render/carvedFaces';
+import { CUBE_HALF, CarvedPieces } from '../render/carvedTiles';
 import { carvedLook, currentTileSet, drawFace } from '../render/tileFaces';
 import { applyTileFinish } from '../render/tileMaterials';
 import { tileGeometry } from '../render/tileShape';
@@ -23,7 +23,7 @@ const F = Math.min(384, Math.ceil(CSS_PX * 3 * 1.15));
 /** Each frame is drawn at twice its size and scaled down: clean edges and sharp ink. */
 const SUPER = 2;
 const FRAMES = 24;
-const VERSION = 'v7';
+const VERSION = 'v8';
 const cache = new Map<string, string>();
 let renderer: THREE.WebGLRenderer | null = null;
 let env: THREE.Texture | null = null;
@@ -72,9 +72,15 @@ export function miniIcon(def: MiniGameDef): string {
     url = '';
   }
   cache.set(key, url);
-  if (url) void store(key, url);
+  if (url && dressed(currentTileSet().id)) void store(key, url);
   return url;
 }
+
+/** Whether the drawings a set's tiles are made from are here. Without them it is drawn plainer than it is, which is not to be kept. */
+const dressed = (set: string) => !wantsCarved(set) || (isCarved(set) && backReady(set) && groundReady(set));
+/** The sets whose drawings have been waited for (once), and whether they are being waited for now. */
+const asked = new Set<string>();
+let dressing = false;
 
 // ------------------------------------------------------------ device cache
 
@@ -163,7 +169,19 @@ export function holdMiniIcons(on: boolean) {
 }
 
 function pump() {
-  if (queueTimer || held || !queue.length) return;
+  if (queueTimer || held || dressing || !queue.length) return;
+  const set = currentTileSet().id;
+  if (!asked.has(set)) {
+    asked.add(set);
+    if (!dressed(set)) {
+      dressing = true;
+      void Promise.all([loadCarved(), loadBack(set), loadGround(set)]).then(() => {
+        dressing = false;
+        pump();
+      });
+      return;
+    }
+  }
   const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
   const run = () => {
     queueTimer = 0;
@@ -211,7 +229,7 @@ function render(def: MiniGameDef): string {
     return m;
   };
   const { body, back, face } = tileGeometry(3);
-  // A carved set (Classic Ivory) shows the table's own carved tiles.
+  // A carved set shows the table's own carved tiles.
   const pieces = isCarved(currentTileSet().id) ? new CarvedPieces(carvedLook(), { seg: 3 }) : null;
   const C = TW * 1.1;
   const cubeBody = new RoundedBoxGeometry(C, C, C, 3, C * 0.12);
@@ -234,18 +252,23 @@ function render(def: MiniGameDef): string {
   const flat = -Math.PI / 2;
   const cube = (k: number, x: number, y: number, z: number) => {
     const g = new THREE.Group();
-    g.add(new THREE.Mesh(cubeBody, bodyMat));
-    const m = faceMat(k);
-    for (const [rx, ry] of [
-      [0, 0],
-      [0, Math.PI / 2],
-      [0, -Math.PI / 2],
-      [0, Math.PI],
-      [-Math.PI / 2, 0],
-    ]) {
-      const f = new THREE.Mesh(cubeFace, m);
-      f.rotation.set(rx, ry, 0, 'YXZ');
-      g.add(f);
+    if (pieces) {
+      g.add(pieces.cube(k));
+      g.scale.setScalar(C / (2 * CUBE_HALF));
+    } else {
+      g.add(new THREE.Mesh(cubeBody, bodyMat));
+      const m = faceMat(k);
+      for (const [rx, ry] of [
+        [0, 0],
+        [0, Math.PI / 2],
+        [0, -Math.PI / 2],
+        [0, Math.PI],
+        [-Math.PI / 2, 0],
+      ]) {
+        const f = new THREE.Mesh(cubeFace, m);
+        f.rotation.set(rx, ry, 0, 'YXZ');
+        g.add(f);
+      }
     }
     g.position.set(x, y, z);
     model.add(g);

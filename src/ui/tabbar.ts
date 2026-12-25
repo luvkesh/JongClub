@@ -54,8 +54,8 @@ export const PHONE_TABS: Tab[] = [
     id: 'profile',
     label: tr('Profile'),
     icon: svg('<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c1.4-3.8 4.2-5.7 7.5-5.7s6.1 1.9 7.5 5.7"/>'),
-    screens: ['profile', 'collection', 'atelier', 'store'],
-    subs: [{ label: tr('Profile'), screen: 'profile' }, { label: tr('Collection'), screen: 'collection' }, { label: tr('Jong Points'), screen: 'store' }, { label: tr('Settings'), action: 'settings' }],
+    screens: ['profile', 'collection', 'atelier', 'store', 'road'],
+    subs: [{ label: tr('Profile'), screen: 'profile' }, { label: tr('Club Road'), screen: 'road' }, { label: tr('Collection'), screen: 'collection' }, { label: tr('Jong Points'), screen: 'store' }, { label: tr('Settings'), action: 'settings' }],
   },
 ];
 

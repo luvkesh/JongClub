@@ -6,6 +6,7 @@
 
 import { ANIMAL_BASE, FLOWER_BASE, FLOWER_JOKER, TILE_KIND_COUNT, WINDS, flowerNumber, isAnimal, isFlower, isJoker, isTypedJoker, rankOf, suitOf } from '../engine/tiles';
 import { CORNER_CELLS, FACE_BOXES } from './carvedCells.gen';
+import { CARVED_LOOKS, backCells, type CarvedLook } from './carvedLooks';
 import { canRead } from './readback';
 import { DRAGON_INDEX, FACE_ACCESS, tileIndex, type SuitMark } from './tileAccess';
 
@@ -26,8 +27,8 @@ export const INK_KEYS = ['ink', 'red', 'green', 'blue'] as const;
 type InkId = 0 | 1 | 2 | 3;
 const INK_ID: Record<(typeof INK_KEYS)[number], InkId> = { ink: 0, red: 1, green: 2, blue: 3 };
 
-/** The tile sets that are carved. The others keep their painted faces (tileFaces.ts). */
-const CARVED_SETS = new Set(['classic-ivory']);
+/** The tile sets that are carved. A set without a look keeps its painted faces (tileFaces.ts). */
+const CARVED_SETS = new Set(Object.keys(CARVED_LOOKS));
 
 interface Masters {
   /** Four sheets of 4 x 4 faces (1536 x 2048); the last holds the corner cells under its first row. */
@@ -56,7 +57,9 @@ const url = (file: string) => {
 };
 
 /** One grey picture as bytes, exactly as stored (no colour management, no alpha). */
-async function bytes(file: string): Promise<Uint8Array> {
+const bytes = async (file: string) => (await picture(file)).data;
+
+async function picture(file: string): Promise<{ data: Uint8Array; w: number }> {
   if (!canRead()) throw new Error('this browser does not let a page read pictures');
   const res = await fetch(url(file));
   if (!res.ok) throw new Error(`${file}: ${res.status}`);
@@ -81,9 +84,13 @@ async function bytes(file: string): Promise<Uint8Array> {
   const px = g.getImageData(0, 0, c.width, c.height).data;
   const out = new Uint8Array(c.width * c.height);
   for (let i = 0, j = 0; i < out.length; i++, j += 4) out[i] = px[j];
+  const w = c.width;
   c.width = c.height = 0;
-  return out;
+  return { data: out, w };
 }
+
+/** An ink number from the shade it is stored as. */
+const inkOf = (v: number) => Math.max(0, Math.min(3, Math.round((v - 24) / 64)));
 
 let loading: Promise<boolean> | null = null;
 /**
@@ -94,7 +101,7 @@ export function loadCarved(timeoutMs = 6000): Promise<boolean> {
   if (masters) return Promise.resolve(true);
   loading ??= Promise.all([bytes('cut-0.webp'), bytes('cut-1.webp'), bytes('cut-2.webp'), bytes('cut-3.webp'), bytes('far.webp'), bytes('inks.webp')])
     .then(([a, b, c, d, far, inks]) => {
-      for (let i = 0; i < inks.length; i++) inks[i] = Math.max(0, Math.min(3, Math.round((inks[i] - 24) / 64)));
+      for (let i = 0; i < inks.length; i++) inks[i] = inkOf(inks[i]);
       masters = { cut: [a, b, c, d], far, inks };
       return true;
     })
@@ -103,6 +110,102 @@ export function loadCarved(timeoutMs = 6000): Promise<boolean> {
       return false;
     });
   return Promise.race([loading, new Promise<boolean>((r) => setTimeout(() => r(masters !== null), timeoutMs))]);
+}
+
+// ------------------------------------------------------------ a set's own back
+
+/**
+ * A set's back (scripts/tiles/backs.py), as many tiles wide as its picture is long: the distances, and under them the
+ * heavier drawing's cover. Classic Ivory's lotus comes with the faces, and stands in while a set's own is not here.
+ */
+interface Back {
+  /** The width of `sheet` (CUT_W a tile) and of `inks` (FAR_W a tile). */
+  w: number;
+  sheet: Uint8Array;
+  inks: Uint8Array;
+}
+const backs = new Map<string, Back>();
+const fetching = new Map<string, Promise<boolean>>();
+
+/** Whether a set's back can be drawn now. */
+export const backReady = (setId: string) => setId === 'classic-ivory' || backs.has(setId);
+
+/** Loads a set's own back (once). Resolves false when it cannot be had in time. */
+export function loadBack(setId: string, timeoutMs = 6000): Promise<boolean> {
+  if (backReady(setId)) return Promise.resolve(true);
+  if (!CARVED_SETS.has(setId)) return Promise.resolve(false);
+  let p = fetching.get(setId);
+  if (!p) {
+    p = Promise.all([picture(`backs/${setId}.webp`), picture(`backs/${setId}-inks.webp`)])
+      .then(([sheet, inks]) => {
+        if (sheet.w !== backCells(setId) * CUT_W || inks.w * 2 !== sheet.w) throw new Error(`the back of ${setId} is not the size it should be`);
+        for (let i = 0; i < inks.data.length; i++) inks.data[i] = inkOf(inks.data[i]);
+        backs.set(setId, { w: sheet.w, sheet: sheet.data, inks: inks.data });
+        return true;
+      })
+      .catch(() => {
+        fetching.delete(setId);
+        return false;
+      });
+    fetching.set(setId, p);
+  }
+  return Promise.race([p, new Promise<boolean>((r) => setTimeout(() => r(backs.has(setId)), timeoutMs))]);
+}
+
+/** A framed set's flat faces show this much more than the carved part, to take the frame in. */
+export const FLAT_FRAMED = 1.07;
+const grounds = new Map<string, HTMLCanvasElement>();
+/** A face of plain ivory without a frame needs no picture of its ground. */
+const plainGround = (look: CarvedLook | undefined) => !look || ((look.face?.stuff ?? 'ivory') === 'ivory' && !look.frame);
+
+/** Whether a set's flat faces can be drawn on their own ground now. */
+export const groundReady = (setId: string) => plainGround(CARVED_LOOKS[setId]) || grounds.has(setId);
+
+/** Loads the picture of what a set's faces are made of (four tiles' worth, scripts/tiles/grounds.cjs). Resolves false when it cannot be had. */
+export function loadGround(setId: string): Promise<boolean> {
+  if (groundReady(setId)) return Promise.resolve(true);
+  const key = `ground:${setId}`;
+  let p = fetching.get(key);
+  if (!p) {
+    p = fetch(url(`grounds/${setId}.webp`))
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`${setId}: ${res.status}`);
+        const im = new Image();
+        im.src = URL.createObjectURL(await res.blob());
+        await im.decode();
+        URL.revokeObjectURL(im.src);
+        const c = document.createElement('canvas');
+        c.width = im.naturalWidth;
+        c.height = im.naturalHeight;
+        c.getContext('2d')!.drawImage(im, 0, 0);
+        grounds.set(setId, c);
+        return true;
+      })
+      .catch(() => {
+        fetching.delete(key);
+        return false;
+      });
+    fetching.set(key, p);
+  }
+  return p;
+}
+
+/** Lays out one tile's part of a set's back, as layFace does a face. */
+function layBack(b: Back, cell: number, cut: Uint8Array, ink: Uint8Array, far: Uint8Array | null, slot: number) {
+  const c0 = slot * CUT_W * CUT_H,
+    f0 = slot * FAR_W * FAR_H;
+  for (let y = 0; y < CUT_H; y++) {
+    const s = y * b.w + cell * CUT_W;
+    cut.set(b.sheet.subarray(s, s + CUT_W), c0 + y * CUT_W);
+  }
+  far?.fill(0, f0 * 4, (f0 + FAR_W * FAR_H) * 4);
+  for (let y = 0; y < FAR_H; y++)
+    for (let x = 0; x < FAR_W; x++) {
+      const i = f0 + y * FAR_W + x,
+        id = b.inks[(y * b.w) / 2 + cell * FAR_W + x];
+      ink[i] = id;
+      if (far) far[i * 4 + id] = b.sheet[(CUT_H + y) * b.w + cell * FAR_W + x];
+    }
 }
 
 // ------------------------------------------------------------ laying a face out
@@ -124,6 +227,8 @@ interface Piece {
 export interface FaceOptions {
   labels: boolean;
   red?: boolean;
+  /** The set whose back is asked for (kinds below 0). */
+  set?: string;
 }
 
 /** Animals share their number with their prey: 1 cat and mouse, 2 rooster and centipede. */
@@ -183,9 +288,11 @@ const RED_DOT = { x: 173, y: 15, r: 6.6 };
 /**
  * Lays one face out into three maps: `cut` (CUT_W x CUT_H distances), `ink` (FAR_W x FAR_H ink numbers) and, if
  * given, `far` (FAR_W x FAR_H x 4: how much of each ink covers the texel, seen small). Offsets are in faces.
- * Kind -1 is the tile's back.
+ * Kind -1 is the tile's back; -2 and on are the tiles that follow it where a back's picture is several tiles long.
  */
 export function layFace(kind: number, o: FaceOptions, cut: Uint8Array, ink: Uint8Array, far: Uint8Array | null, slot = 0) {
+  const own = kind < 0 && o.set ? backs.get(o.set) : undefined;
+  if (own) return layBack(own, -1 - kind, cut, ink, far, slot);
   const m = masters!;
   const red = !!o.red && kind >= 0 && kind < 27;
   const c0 = slot * CUT_W * CUT_H,
@@ -253,28 +360,25 @@ export function layFace(kind: number, o: FaceOptions, cut: Uint8Array, ink: Uint
 
 /** The red fives that have a face of their own, after every kind: 5 of Characters, Dots and Bamboo. */
 const RED_KINDS = [4, 13, 22];
-/** The layer that holds the tile's back: its 'ink' is a tone-on-tone cut, its 'red' is laid gold. */
-export const BACK_LAYER = TILE_KIND_COUNT + RED_KINDS.length;
-/** The back's own cell in the sheets (masters.py BACK_CELL). */
+/** The lotus back's own cell in the sheets (masters.py BACK_CELL): its 'ink' is a tone-on-tone cut, its 'red' is laid gold. */
 const BACK_CELL = 60;
-/** Faces in the table's maps, and the back. */
-export const CARVED_LAYERS = BACK_LAYER + 1;
 /** The face a tile shows: its kind, or one of the red fives. */
 export const carvedLayer = (kind: number, red = false) => {
   const r = red ? RED_KINDS.indexOf(kind) : -1;
   return r < 0 ? kind : TILE_KIND_COUNT + r;
 };
 
-/** The table's layers, in order: each is a face of layFace. */
-export const TABLE_FACES: readonly { kind: number; red?: boolean }[] = [...Array.from({ length: TILE_KIND_COUNT }, (_, kind) => ({ kind })), ...RED_KINDS.map((kind) => ({ kind, red: true })), { kind: -1 }];
+/** The table's faces, in order: each is a layer of its maps. */
+export const TABLE_FACES: readonly { kind: number; red?: boolean }[] = [...Array.from({ length: TILE_KIND_COUNT }, (_, kind) => ({ kind })), ...RED_KINDS.map((kind) => ({ kind, red: true }))];
 
-/** Faces laid out one under the other, a layer each: see layFace. */
-export function layFaces(faces: readonly { kind: number; red?: boolean }[], labels: boolean) {
+/** Faces laid out one under the other, a layer each, and then the back of `set` (as many layers as its picture is tiles long): see layFace. */
+export function layFaces(fronts: readonly { kind: number; red?: boolean }[], labels: boolean, set: string) {
+  const faces = [...fronts, ...Array.from({ length: backCells(set) }, (_, i) => ({ kind: -1 - i, red: false }))];
   const n = faces.length;
   const cut = new Uint8Array(CUT_W * CUT_H * n),
     ink = new Uint8Array(FAR_W * FAR_H * n),
     far = new Uint8Array(FAR_W * FAR_H * 4 * n);
-  faces.forEach((f, i) => layFace(f.kind, { labels, red: f.red }, cut, ink, far, i));
+  faces.forEach((f, i) => layFace(f.kind, { labels, red: f.red, set }, cut, ink, far, i));
   return { cut, ink, far };
 }
 
@@ -287,34 +391,65 @@ const groove = (d: number) => GROOVE * (1 - Math.exp(-d / (GROOVE * 0.62)));
 let flatCut: Uint8Array | null = null;
 let flatInk: Uint8Array | null = null;
 
+/** How a flat face looks: the set's look, on the plainest of grounds where the player asked for contrast. */
+export interface FlatOptions extends FaceOptions {
+  look: CarvedLook;
+  plain?: boolean;
+}
+
+const rgbOf = (s: string) => {
+  const n = parseInt(s.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+
 /**
- * The face as a picture `w` x `h` pixels: the same cuts under a fixed light from the upper left, a touch
- * heavier than on the table because the interface shows them small. `inks` are the set's four colours (#rrggbb).
+ * The face as a picture as large as `c`: the same cuts under a fixed light from the upper left, a touch heavier than on
+ * the table because the interface shows them small, on the set's own ground (loadGround; its plain colour until then).
  */
-export function drawCarvedFace(c: HTMLCanvasElement, kind: number, o: FaceOptions, inks: string[], ground: [string, string], flat = false) {
+export function drawCarvedFace(c: HTMLCanvasElement, kind: number, o: FlatOptions) {
   flatCut ??= new Uint8Array(CUT_W * CUT_H);
   flatInk ??= new Uint8Array(FAR_W * FAR_H);
   layFace(kind, o, flatCut, flatInk, null);
   const cut = flatCut,
     ids = flatInk;
+  const { look, plain = false } = o;
   const w = c.width,
     h = c.height;
-  const g = c.getContext('2d')!;
-  const img = g.createImageData(w, h);
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  const stone = plain ? undefined : grounds.get(look.id ?? '');
+  const framed = !plain && !!stone && !!look.frame;
+  if (stone) {
+    // Four tiles' worth of it: which of them a face is cut from goes by its kind.
+    const q = (kind * 7 + (kind >> 2)) & 3,
+      sw = stone.width / 2,
+      sh = stone.height / 2;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(stone, (q & 1) * sw, (q >> 1) * sh, sw, sh, 0, 0, w, h);
+  } else {
+    // Clean, a breath deeper toward the lower right.
+    const [a, b] = plain || plainGround(look) ? ['#ffffff', '#f7f6f3'] : [look.face!.c[0], look.face!.c[1]];
+    const wash = g.createLinearGradient(0, 0, w * 0.5, h);
+    wash.addColorStop(0, a);
+    wash.addColorStop(1, b);
+    g.fillStyle = wash;
+    g.fillRect(0, 0, w, h);
+  }
+  const img = g.getImageData(0, 0, w, h);
   const px = img.data;
-  const rgb = inks.map((s) => {
-    const n = parseInt(s.slice(1), 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  });
-  const [ga, gb] = ground.map((s) => {
-    const n = parseInt(s.slice(1), 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  });
-  const kx = CUT_W / w,
-    ky = CUT_H / h;
+  const rgb = look.inks.map(rgbOf);
+  const metal = plain ? [0, 0, 0, 0] : look.metal ?? [0, 0, 0, 0];
+  // Set level with the face, or painted under the glaze: there is no groove to shade. Clear stone is lit from within.
+  const level = plain || look.lay === 'inlay' || look.lay === 'glaze',
+    gem = !plain && look.lay === 'gem';
+  // A framed face is drawn with its frame round it.
+  const wide = framed ? FLAT_FRAMED : 1;
+  const kx = (CUT_W / w) * wide,
+    ky = (CUT_H / h) * wide;
+  const x00 = (CUT_W * (1 - wide)) / 2,
+    y00 = (CUT_H * (1 - wide)) / 2;
   const scale = CUT_SPAN / 255;
   // Cuts are widened by about a pixel at this size, and their edge is one pixel soft.
-  const bold = flat ? 0.9 : 0.75;
+  const bold = plain ? 0.9 : 0.75;
   const soft = Math.max(kx, 1) * 0.9;
   const at = (x: number, y: number) => {
     const x0 = Math.max(0, Math.min(CUT_W - 2, Math.floor(x))),
@@ -325,52 +460,59 @@ export function drawCarvedFace(c: HTMLCanvasElement, kind: number, o: FaceOption
     return ((cut[i] * (1 - fx) + cut[i + 1] * fx) * (1 - fy) + (cut[i + CUT_W] * (1 - fx) + cut[i + CUT_W + 1] * fx) * fy) * scale + CUT_MIN;
   };
   for (let y = 0; y < h; y++) {
-    const v = (y + 0.5) * ky - 0.5;
-    const t = y / h;
+    const v = (y + 0.5) * ky - 0.5 + y00;
     for (let x = 0; x < w; x++) {
-      const u = (x + 0.5) * kx - 0.5;
-      const i = (y * w + x) * 4;
-      // The ground: clean white, a breath deeper toward the lower right.
-      const s = Math.min(1, Math.max(0, t * 0.75 + (x / w) * 0.25));
-      let r = ga[0] + (gb[0] - ga[0]) * s,
-        gr = ga[1] + (gb[1] - ga[1]) * s,
-        b = ga[2] + (gb[2] - ga[2]) * s;
+      const u = (x + 0.5) * kx - 0.5 + x00;
       const d = at(u, v) + bold;
-      if (d > -3.2) {
-        const ink = rgb[ids[Math.min(FAR_H - 1, (v + 0.5) >> 1) * FAR_W + Math.min(FAR_W - 1, (u + 0.5) >> 1)]];
-        const cover = Math.max(0, Math.min(1, d / soft + 0.5));
-        if (!flat && d < 1) {
-          // A hair of shade along the cut, on the lit side only faintly.
-          const e = Math.max(0, 1 + d / 3) * 0.1 * (1 - cover);
-          r *= 1 - e;
-          gr *= 1 - e;
-          b *= 1 - e;
-        }
-        if (cover > 0) {
-          let lit = 1,
-            shine = 0;
-          if (!flat) {
-            const gx = at(u + 1, v) - at(u - 1, v),
-              gy = at(u, v + 1) - at(u, v - 1);
-            const slope = d > 0 ? Math.exp(-d / (GROOVE * 0.62)) / 0.62 : 1.6;
-            // The wall facing the light (lower right of a groove) brightens, the other falls into shade,
-            // and the rim above it shades the floor.
-            const wall = (gx + gy) * 0.5 * slope;
-            const deep = groove(Math.max(0, d));
+      if (d <= -3.2) continue;
+      const i = (y * w + x) * 4;
+      let r = px[i],
+        gr = px[i + 1],
+        b = px[i + 2];
+      const id = ids[Math.max(0, Math.min(FAR_H - 1, (v + 0.5) >> 1)) * FAR_W + Math.max(0, Math.min(FAR_W - 1, (u + 0.5) >> 1))];
+      const ink = rgb[id];
+      const cover = Math.max(0, Math.min(1, d / soft + 0.5));
+      if (!level && d < 1) {
+        // A hair of shade along the cut, on the lit side only faintly.
+        const e = Math.max(0, 1 + d / 3) * 0.1 * (1 - cover);
+        r *= 1 - e;
+        gr *= 1 - e;
+        b *= 1 - e;
+      }
+      if (cover > 0) {
+        let lit = 1,
+          shine = 0;
+        if (!level) {
+          const gx = at(u + 1, v) - at(u - 1, v),
+            gy = at(u, v + 1) - at(u, v - 1);
+          const slope = d > 0 ? Math.exp(-d / (GROOVE * 0.62)) / 0.62 : 1.6;
+          // The wall facing the light (lower right of a groove) brightens, the other falls into shade,
+          // and the rim above it shades the floor.
+          const wall = (gx + gy) * 0.5 * slope;
+          const deep = groove(Math.max(0, d));
+          if (gem) {
+            // Light goes in at the upper left and gathers across from there.
+            lit = 1.02 + 0.16 * (deep / GROOVE) - 0.2 * Math.max(-1, Math.min(1, wall));
+            shine = Math.max(0, -wall - 0.35) * 0.4;
+          } else {
             const over = d > 0 ? at(u - deep * 0.7, v - deep * 0.7) + bold : 1;
             lit = (1.14 - 0.1 * (deep / GROOVE) - 0.28 * Math.max(-1, Math.min(1, wall))) * (1 - 0.26 * Math.max(0, Math.min(1, (1.2 - over) / 2.4)));
             shine = Math.max(0, -wall - 0.5) * 0.28;
           }
-          const k = cover;
-          r = r * (1 - k) + Math.min(255, ink[0] * lit + 255 * shine) * k;
-          gr = gr * (1 - k) + Math.min(255, ink[1] * lit + 255 * shine) * k;
-          b = b * (1 - k) + Math.min(255, ink[2] * lit + 255 * shine) * k;
+          // Leaf mirrors the room: bright and dark in turn across the tile.
+          if (metal[id]) lit *= 1 + metal[id] * (0.16 * Math.cos((x / w + (y / h) * 1.35) * 7.5 - 1.2) - 0.05);
+        } else if (look.lay === 'glaze' && !plain) {
+          // Cobalt pools where the brush stopped and thins in the middle of a stroke.
+          lit = 0.86 + 0.3 * Math.max(0, Math.min(1, d / 9));
         }
+        const k = cover;
+        r = r * (1 - k) + Math.min(255, ink[0] * lit + 255 * shine) * k;
+        gr = gr * (1 - k) + Math.min(255, ink[1] * lit + 255 * shine) * k;
+        b = b * (1 - k) + Math.min(255, ink[2] * lit + 255 * shine) * k;
       }
       px[i] = r;
       px[i + 1] = gr;
       px[i + 2] = b;
-      px[i + 3] = 255;
     }
   }
   g.putImageData(img, 0, 0);

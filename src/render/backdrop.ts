@@ -11,6 +11,7 @@ import { floorCanvas, rugCanvas } from './room';
 import { paintHkStreet } from './venueRooms';
 import { environmentStyle } from '../cosmetics/catalog';
 import { BAKED_ROOMS, loadBakedRoom, type BakedRoom } from './bakedRoom';
+import { DRAWN } from './drawOrder';
 import { LIT_ROOMS, loadLitRoom, type LitRoom } from './litRoom';
 import { softGlow } from './room';
 import { qualitySpec, type QualitySpec } from './quality';
@@ -554,7 +555,11 @@ export class Backdrop {
     const geo = new THREE.CylinderGeometry(RADIUS, RADIUS, SPAN, 48, 1, true);
     geo.translate(0, FLOOR + SPAN / 2, 0);
     this.band = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, depthWrite: false }));
-    this.band.renderOrder = -10;
+    this.band.renderOrder = DRAWN.view;
+    // The floor runs on past it, so it stands as far off as anything can.
+    this.band.material.onBeforeCompile = (s) => {
+      s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  gl_Position.z = gl_Position.w;');
+    };
     // The room's own walls, between the table and the view.
     const ig = new THREE.CylinderGeometry(IN_RADIUS, IN_RADIUS, IN_TOP - IN_FLOOR, 72, 1, true);
     ig.translate(0, IN_FLOOR + (IN_TOP - IN_FLOOR) / 2, 0);

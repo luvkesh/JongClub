@@ -13,6 +13,7 @@
 // interior.ts is used instead.
 
 import * as THREE from 'three';
+import { DRAWN } from './drawOrder';
 import type { QualitySpec } from './quality';
 
 /** Environments that have a baked room. The Private Club is built to the newer standard of litRoom.ts. */
@@ -101,7 +102,9 @@ export async function loadBakedRoom(id: string, q: QualitySpec, glowMap: THREE.T
   // Baked for the screen already, so it bypasses the tone mapper and the fog.
   const mat = new THREE.MeshBasicMaterial({ map: atlas, fog: false, toneMapped: false });
   const group = new THREE.Group();
-  group.add(new THREE.Mesh(geo, mat));
+  const shell = new THREE.Mesh(geo, mat);
+  shell.renderOrder = DRAWN.walls;
+  group.add(shell);
   // A soft halo over each lamp, the bloom a lens would give it.
   const glowMats: THREE.SpriteMaterial[] = [];
   for (const [x, y, z, size, color] of meta.glows) {

@@ -95,7 +95,7 @@ class Plate:
 import os
 
 _D = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts')
-FONTS = {'brush': f'{_D}/yujiboku.ttf', 'kai': f'{_D}/wenkai.ttf', 'jost800': f'{_D}/jost800.ttf'}
+FONTS = {'brush': f'{_D}/yujiboku.ttf', 'kai': f'{_D}/wenkai.ttf', 'kai700': f'{_D}/wenkai700.ttf', 'jost800': f'{_D}/jost800.ttf', 'cinzel800': f'{_D}/cinzel800.ttf'}
 
 
 def letter(ch, font):

@@ -1,8 +1,8 @@
 // Atelier pictures of the win animations, table effects and tile sounds: the real table in
-// miniature (tablePreview.ts) with the effect painted over it as it plays: lanterns rising, gold
+// miniature (shopArt.ts) with the effect painted over it as it plays: lanterns rising, gold
 // dust, sakura petals, candle glow, a low mist, fireflies, or the ripples of a tile's click.
 
-import { tablePreview } from './tablePreview';
+import { shopPicture } from './shopArt';
 
 type G = CanvasRenderingContext2D;
 const cache = new Map<string, string>();
@@ -202,10 +202,8 @@ export async function effectPreview(id: string, table = TABLE_FOR[id] ?? 'classi
   const key = `${id}:${table}:${w}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const base = tablePreview(table, w / 2, h / 2);
-  if (!base) return '';
   const img = new Image();
-  img.src = base;
+  img.src = await shopPicture('tables', table);
   await img.decode();
   const c = document.createElement('canvas');
   c.width = w;

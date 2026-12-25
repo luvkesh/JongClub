@@ -1,6 +1,8 @@
 // How much graphics memory the page really asks for, counted at the WebGL calls: Home, then the table after some play.
 //   npx vite --port 5311 &  then  node perf/gpu-memory.cjs [ipad|ipadp|phone|desk] [port]
 // Limits (textures): 150 MB on an iPad or phone, 250 MB on a desktop. TOP=1 lists the biggest.
+// WEAR='cinnabar,calcutta-club,rack-lacquer;jade,,' puts a tile set, table and rack on, one outfit after the other
+// (a gap keeps what is worn); WEAR=all goes through every one of them and back to the first: nothing may stay behind.
 const pw = require('/opt/node-tools/node_modules/playwright');
 const { playOn } = require('./lib/devices.cjs');
 const [dev = 'ipad', port = '5311'] = process.argv.slice(2);
@@ -62,7 +64,7 @@ const count = () => {
 
 (async () => {
   const b = await pw.chromium.launch({ args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const { page, play, step } = await playOn(b, dev, port, count);
+  const { page, play, step, wear } = await playOn(b, dev, port, count);
   const show = async (where) => {
     const r = await page.evaluate(() => {
       const g = window.__gpu, mb = (m) => +([...m.values()].reduce((a, x) => a + x.bytes, 0) / 1048576).toFixed(1);
@@ -83,6 +85,19 @@ const count = () => {
   const n = await play(16);
   const calls = await step(60);
   await show(`the table with ${n} discards, ${calls} draws`);
+  let outfits = (process.env.WEAR || '').split(';').filter(Boolean).map((o) => o.split(','));
+  if (process.env.WEAR === 'all') {
+    const [sets, tables, racks] = await page.evaluate(async () => {
+      const { CATALOG } = await import('/src/cosmetics/catalog.ts');
+      return ['tileSet', 'table', 'rack'].map((slot) => CATALOG.filter((c) => c.category === slot && c.id !== 'auto').map((c) => c.id));
+    });
+    outfits = [...sets.map((id) => [id]), ...tables.map((id) => ['', id]), ...racks.map((id) => ['', '', id]), [sets[0], tables[0], racks[0]]];
+  }
+  for (const [set, table, rack] of outfits) {
+    await wear(set, table, rack);
+    const calls = await step(3);
+    await show(`in ${[set, table, rack].filter(Boolean).join(', ')}, ${calls} draws`);
+  }
   await b.close();
 })().catch((e) => {
   console.error(e);

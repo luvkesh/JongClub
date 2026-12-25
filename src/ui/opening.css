@@ -3,10 +3,10 @@
   position: absolute; left: 50%; top: clamp(84px, 14vh, 140px); transform: translateX(-50%);
   width: min(400px, calc(100vw - 2 * var(--gutter, 12px))); box-sizing: border-box;
   padding: 12px 14px 12px; border-radius: 14px; z-index: 30; pointer-events: auto;
-  background: linear-gradient(180deg, rgb(var(--panel-solid-rgb) / 0.94), rgb(var(--ink-rgb) / 0.94));
+  background: linear-gradient(180deg, rgb(var(--panel-solid-rgb) / 0.94), rgb(var(--bg-rgb) / 0.94));
   border: 1px solid rgb(var(--gold-rgb) / 0.55);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgb(var(--gold-hi-rgb) / 0.18);
-  color: var(--ivory); animation: op-in 0.28s ease-out both;
+  box-shadow: 0 14px 34px var(--shade-50), inset 0 1px 0 rgb(var(--gold-hi-rgb) / 0.18);
+  color: var(--fg); animation: op-in 0.28s ease-out both;
 }
 .hud .opening.leaving { animation: op-out 0.24s ease-in both; }
 @keyframes op-in { from { opacity: 0; transform: translate(-50%, -8px); } }
@@ -15,7 +15,7 @@
 .hud .opening .op-title { flex: 1; min-width: 0; font: 600 15px/1.2 var(--display-title); letter-spacing: 0.08em; color: var(--gold-hi); }
 .hud .opening .op-skip {
   display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: 17px;
-  border: 1px solid rgb(var(--gold-rgb) / 0.6); background: rgb(var(--ink-rgb) / 0.6); color: var(--ivory);
+  border: 1px solid rgb(var(--gold-rgb) / 0.6); background: rgb(var(--bg-rgb) / 0.6); color: var(--fg);
   font: 500 13px/1 var(--ui); cursor: pointer;
 }
 .hud .opening .op-skip:hover { border-color: var(--gold-hi); }
@@ -27,11 +27,11 @@
 .hud .opening .op-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 16px/1.2 'Cormorant Garamond', var(--display-clear); }
 .hud .opening .op-dice { display: inline-flex; gap: 4px; }
 .hud .opening .op-die svg { width: 22px; height: 22px; display: block; }
-.hud .opening .op-die rect { fill: #f6efe0; stroke: #b9a582; stroke-width: 1; }
-.hud .opening .op-die circle { fill: #1e1a14; }
-.hud .opening .op-die circle.red { fill: #b3261e; }
+.hud .opening .op-die rect { fill: var(--ivory); stroke: var(--tile-side); stroke-width: 1; }
+.hud .opening .op-die circle { fill: var(--gold-ink); }
+.hud .opening .op-die circle.red { fill: var(--seal-red); }
 .hud .opening .op-total { min-width: 2ch; text-align: end; font: 600 17px/1 var(--display-title); color: var(--gold-hi); }
-.hud .opening .op-line { margin-top: 8px; font: 400 14px/1.35 var(--ui); color: #ddd2bb; min-height: 1.35em; }
+.hud .opening .op-line { margin-top: 8px; font: 400 14px/1.35 var(--ui); color: var(--fg); min-height: 1.35em; }
 .hud .opening .op-line:empty { display: none; }
 
 /* Roll and Continue: the one gold action, full width under the caption. */
@@ -39,15 +39,15 @@
 .hud .opening .op-actions { margin-top: 10px; display: flex; }
 .hud .opening .op-act {
   flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border-radius: 22px;
-  border: 1px solid #a07b45; cursor: pointer; font: 600 16px/1 var(--display-title); letter-spacing: 0.06em;
-  color: var(--gold-ink); background: linear-gradient(180deg, var(--gold-hi) 0%, #d2ae72 48%, #b48a4e 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 246, 222, 0.65), inset 0 -1px 0 rgba(90, 62, 26, 0.35), 0 6px 18px rgba(0, 0, 0, 0.32);
+  border: 1px solid var(--metal-700); cursor: pointer; font: 600 16px/1 var(--display-title); letter-spacing: 0.06em;
+  color: var(--gold-ink); background: var(--metal-face);
+  box-shadow: var(--metal-shine), 0 6px 18px var(--shade-30);
   animation: op-pulse 1.8s ease-in-out infinite;
 }
 .hud .opening .op-act svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .hud .opening .op-act:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 3px; }
 .hud .opening .op-act .op-auto { min-width: 1.6em; padding: 1px 7px; border-radius: 999px; background: rgb(var(--gold-ink-rgb) / 0.16); font: 600 13px/1.4 var(--ui); font-variant-numeric: tabular-nums; letter-spacing: 0; }
-@keyframes op-pulse { 50% { box-shadow: inset 0 1px 0 rgba(255, 246, 222, 0.65), 0 0 0 4px rgb(var(--gold-hi-rgb) / 0.22), 0 6px 18px rgba(0, 0, 0, 0.32); } }
+@keyframes op-pulse { 50% { box-shadow: inset 0 1px 0 rgb(var(--metal-50-rgb) / 0.65), 0 0 0 4px rgb(var(--gold-hi-rgb) / 0.22), 0 6px 18px var(--shade-30); } }
 /* The result of the throw for East: the winner's row and the line read larger until Continue. */
 .hud .opening.op-result .op-row.lead { background: rgb(var(--gold-rgb) / 0.28); box-shadow: inset 0 0 0 1px rgb(var(--gold-hi-rgb) / 0.5); }
 .hud .opening.op-result .op-line { font: 600 20px/1.25 'Cormorant Garamond', var(--display-clear); color: var(--gold-hi); text-align: center; }
@@ -55,7 +55,7 @@
 .hud .op-count {
   position: absolute; left: 0; top: 0; min-width: 26px; height: 26px; padding: 0 6px; box-sizing: border-box; border-radius: 13px;
   display: grid; place-items: center; font: 700 14px/1 var(--display-title); color: var(--gold-ink);
-  background: radial-gradient(circle at 35% 30%, #fff2cf, #d9b56f 70%); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+  background: var(--metal-orb); box-shadow: 0 3px 10px var(--shade-50);
 }
 .hud .op-count:empty { display: none; }
 .hud .op-count.tick { animation: op-tick 0.3s ease-out; }
@@ -63,17 +63,17 @@
 .hud .op-seat-count {
   position: absolute; top: -12px; right: -8px; z-index: 3; min-width: 28px; height: 28px; border-radius: 14px; display: grid; place-items: center;
   font: 700 15px/1 var(--display-title); color: var(--gold-ink); pointer-events: none;
-  background: radial-gradient(circle at 35% 30%, #fff2cf, #d9b56f 70%); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5); animation: op-tick 0.3s ease-out;
+  background: var(--metal-orb); box-shadow: 0 3px 10px var(--shade-50); animation: op-tick 0.3s ease-out;
 }
 .hud .op-labels { position: absolute; inset: 0; pointer-events: none; z-index: 25; opacity: 0; transition: opacity 0.3s; }
 .hud .op-labels.show { opacity: 1; }
 .hud .op-tag {
   position: absolute; left: 0; top: 0; white-space: nowrap; padding: 4px 10px; border-radius: 12px;
   font: 600 12px/1 var(--display-title); letter-spacing: 0.06em; color: var(--gold-ink);
-  background: linear-gradient(180deg, #f3dcab, var(--gold)); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  background: var(--metal-fill); box-shadow: 0 3px 10px var(--shade-45);
 }
-.hud .op-tag.op-back { background: linear-gradient(180deg, #b48a5a, #7a5230); color: #fff4e0; }
-.hud .op-tag.op-seg { background: linear-gradient(180deg, #fffaf0, #e9dfc9); }
+.hud .op-tag.op-back { background: linear-gradient(180deg, var(--metal-600), var(--metal-900)); color: var(--metal-50); }
+.hud .op-tag.op-seg { background: linear-gradient(180deg, var(--paper), var(--ivory)); }
 
 /* Upright and wide screens: before the deal your rack is empty, so the card sits low over it, leaving
    the centre and the far wall clear for the dice and the break. */

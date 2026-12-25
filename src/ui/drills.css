@@ -48,13 +48,13 @@
 .dr-chip .dr-label { margin: 0 2px 0 0; }
 .dr-chip .tile2d.mini { width: 42px; }
 .dr-chip .meld { margin-right: 4px; }
-.dr-win .tile2d { box-shadow: 0 0 0 2px var(--gold-hi), 0 1px 0 #1f5a46; }
+.dr-win .tile2d { box-shadow: 0 0 0 2px var(--gold-hi), 0 1px 0 var(--tile-back-deep); }
 .quiz-options.dr-two { grid-template-columns: 1fr 1fr; }
 /* Answer tiles big enough to read at a glance (the shared quiz style keeps lesson tiles small). */
 .drills .quiz-option .meld { gap: 3px; }
 .drills .quiz-option .tile2d.mini { width: 42px; }
 .dr-feedback:empty { display: none; }
-.dr-feedback { margin-top: var(--s3); padding: 12px 14px; border-radius: var(--r-sm); background: rgb(var(--ivory-rgb) / 0.03); border: 1px solid var(--line-soft); animation: dr-in 0.25s var(--ease); }
+.dr-feedback { margin-top: var(--s3); padding: 12px 14px; border-radius: var(--r-sm); background: rgb(var(--fg-rgb) / 0.03); border: 1px solid var(--line-soft); animation: dr-in 0.25s var(--ease); }
 .dr-feedback .btn { margin-top: 10px; }
 @keyframes dr-in { from { opacity: 0; transform: translateY(4px); } }
 .dr-verdict { margin: 0 0 4px; font: 500 15px/1.2 var(--display-clear); }

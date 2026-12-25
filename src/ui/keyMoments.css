@@ -11,7 +11,7 @@
 .km-card {
   display: grid; gap: 8px; padding: 12px 14px; border-radius: var(--r-sm);
   border: 1px solid var(--line-soft); border-left: 2px solid var(--gold);
-  background: rgb(var(--ivory-rgb) / 0.025);
+  background: rgb(var(--fg-rgb) / 0.025);
   animation: km-in 0.4s var(--ease) both;
 }
 .km-card:nth-child(2) { animation-delay: 0.08s; }
@@ -21,7 +21,7 @@
 .km-card.km-soft { border-left-color: var(--warn); }
 .km-card.km-good { border-left-color: var(--jade-hi); }
 .km-head { display: flex; align-items: center; gap: 10px; }
-.km-head h4 { flex: 1; font: 500 15px/1.25 var(--display-clear); color: var(--ivory); }
+.km-head h4 { flex: 1; font: 500 15px/1.25 var(--display-clear); color: var(--fg); }
 .km-mark { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; border: 1px solid currentColor; font: 600 12px/1 var(--ui); color: var(--gold-hi); }
 .km-bad .km-mark { color: var(--down); }
 .km-soft .km-mark { color: var(--warn); }

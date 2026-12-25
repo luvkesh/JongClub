@@ -99,7 +99,7 @@ export function meiAside(say: string, shown: Element | null, labels: boolean, ne
   if (!sets.length) return next ? upNext(next) : null;
   return h(
     'aside',
-    { class: `mei-aside n${sets.length}`, 'aria-hidden': 'true' },
+    { class: `mei-aside n${sets.length}`, 'aria-hidden': 'true', 'data-theme': 'dark' },
     ...sets.map((s, i) =>
       h(
         'figure',
@@ -119,7 +119,7 @@ function upNext(x: AsideNext): HTMLElement {
   const dial = `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${r}" class="ma-ring-bg"/><circle cx="32" cy="32" r="${r}" class="ma-ring" stroke-dasharray="${((x.n / x.total) * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/></svg>`;
   return h(
     'aside',
-    { class: 'mei-aside upnext', 'aria-hidden': 'true' },
+    { class: 'mei-aside upnext', 'aria-hidden': 'true', 'data-theme': 'dark' },
     h('div', { class: 'ma-dial' }, h('span', { html: dial }), h('b', {}, String(x.n)), h('small', {}, tr('of {total}', { total: x.total }))),
     h(
       'div',
@@ -138,7 +138,7 @@ export function lessonContents(lesson: Lesson): HTMLElement {
   const more = titles.length - SHOW;
   return h(
     'aside',
-    { class: 'mei-aside contents' },
+    { class: 'mei-aside contents', 'data-theme': 'dark' },
     h('p', { class: 'ma-k' }, tr('In this lesson')),
     h('ol', {}, ...titles.slice(0, SHOW).map((t, i) => h('li', { style: `--i:${i}` }, h('b', {}, String(i + 1)), h('span', { lang: lessonsTranslated() ? null : 'en' }, lt(t))))),
     h('p', { class: 'ma-more' }, more > 0 ? trn(more, '{n} more scene, then the test', '{n} more scenes, then the test') : tr('Then the test')),

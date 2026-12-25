@@ -1,6 +1,7 @@
 // Home screen: the hero, then six premium cards (Quick Start, Play Online, Host a New Game, Join a Friend,
 // Learn Mahjong, Mini Games), the club strip and the season.
 
+import { roadHomeCard } from '../progress/road';
 import './home.css';
 import { levelOf } from '../../progression/profile';
 import { seasonHomeCard } from '../seasons';
@@ -26,7 +27,8 @@ export function homeScreen(app: App) {
   const first = p.games === 0;
   const hero = h(
     'section',
-    { class: 'hero' },
+    // Words straight on the 3D room: the room is lit for night in both themes, so the hero keeps the dark look.
+    { class: 'hero', 'data-theme': 'dark' },
     h('div', { class: 'hero-mark', 'aria-hidden': 'true', html: brandSvg('mark') }),
     h('h1', { class: 'wordmark' }, brandWordmark()),
     h('p', { class: 'tagline' }, tr('The Table Awaits.')),
@@ -88,8 +90,9 @@ export function homeScreen(app: App) {
     { class: 'home' },
     hero,
     actions,
+    first ? null : roadHomeCard(app.ctx()),
     first ? null : strip,
-    first && isGuest() ? h('button', { class: 'link', onclick: () => void openSignIn() }, tr('Have an account? Sign in')) : null,
+    first && isGuest() ? h('button', { class: 'link', 'data-theme': 'dark', onclick: () => void openSignIn() }, tr('Have an account? Sign in')) : null,
     first ? lookHint() : null,
     first ? null : seasonCard(app),
   );

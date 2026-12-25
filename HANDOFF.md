@@ -76,8 +76,9 @@ In ChatGPT, deploy to beta yourself and ask the owner before prod (see `AGENTS.m
    `<script data-chk="hostmap">…</script>` block copied from https://jongclub.chacklate.com and inserted right
    after `<meta charset>`. Cloudflare adds the `agent:*` metas and the `.webmcp` bridge itself at serve time;
    do not copy those.
-3. Add folders: `audio/` (from `dist-artifact/audio`), and from `public/`: `tilesets/` (with its `carved/` folder),
-   `rooms/`, `scans/` (the rooms' materials), `models/` and `video/`. The page and these folders go up together.
+3. Add folders: `audio/` (from `dist-artifact/audio`), and from `public/`: `tilesets/` (with `carved/` and its `backs/`
+   and `grounds/`), `tables/` and `racks/` (each with its `shop/`), `rooms/`, `scans/` (the rooms' materials), `models/`
+   and `video/`. The page and these folders go up together.
 4. Deploy:
    ```bash
    npx wrangler@4 pages deploy DEPLOY_DIR --project-name jongclub-beta --branch beta   # beta
@@ -182,10 +183,12 @@ and ask only when a choice changes the goal or can't be undone. Merging needs th
    next deploy from main.
 3. **Visual upscale** (owner's go-ahead 2026-12-24; plan: https://claude.ai/artifact/AzYHgZkj3Ghqzki9uoq65m): every
    tile set, room and area to a new standard, one stage at a time. `docs/visual-standard.md` says how it is built, its
-   limits and how to measure them. The pilot is Classic Ivory (carved tiles, no gold frame) and the Private Club. Next,
-   once the owner approves the look on their iPad: the other 21 sets, tables and racks; then an Indian room and the
-   other eleven; then menus, World Tour, lessons, mini-games, shop and website. The frame rate on a real iPad and
-   phone is still unmeasured: open the page with `#speed` at the end of its address.
+   limits and how to measure them. **Stage 1**, the pilot (Classic Ivory and the Private Club), was approved on
+   2026-12-25 and is live. **Stage 2**, the table (the other 21 tile sets, 18 tables, 8 racks, dice and small pieces,
+   the cubes of Mahjong Dimensions), waits for the owner's look. **Stage 3**, rooms and people: an Indian room first
+   (the owner has yet to choose which), then the other eleven with their floors, rugs and side tables, whose light is
+   baked onto them. **Stage 4**: menus, World Tour, lessons, mini-games, effects, shop and website. The frame rate on a
+   real iPad and phone is still unmeasured: open the page with `#speed` at the end of its address.
 4. **Website redeploy**: `main` has all website work (PRs #68-#73). Waiting on the owner's Chacklate project to
    redeploy chacklate.com/jongclub.
 5. **Branch `claude/preview-sfx-sidecar`**: already in main since 2026-12-17; can be deleted with the owner's OK.

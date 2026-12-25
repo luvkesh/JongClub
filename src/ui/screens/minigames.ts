@@ -183,7 +183,7 @@ export function minigamesScreen(app: MiniApp & { go(s: 'minigames'): void }): HT
     dailyCard = h(
       'section',
       // The whole card starts the puzzle, not just its button.
-      { class: `mini-daily ${dres?.won ? 'done' : ''}`, onclick: (e: MouseEvent) => !(e.target as HTMLElement).closest('button') && playDaily() },
+      { class: `mini-daily ${dres?.won ? 'done' : ''}`, 'data-theme': 'dark', onclick: (e: MouseEvent) => !(e.target as HTMLElement).closest('button') && playDaily() },
       h('span', { class: 'mini-medal mini-daily-medal' }, dIcon),
       h('div', { class: 'mini-daily-text' }, h('h3', {}, tr('Daily puzzle')), h('p', {}, line), streak ? h('p', { class: 'muted small' }, tr('Daily streak: {n}', { n: streak })) : null),
       h('span', { class: 'mini-daily-bonus' }, dres?.won ? tr('Solved') : tr('+{n} JP bonus', { n: DAILY_PUZZLE_BONUS })),

@@ -26,6 +26,14 @@ def reset():
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
     sc.cycles.device = 'CPU'
+    want = os.environ.get('CYCLES_GPU')  # METAL, OPTIX, ...
+    if want:
+        prefs = bpy.context.preferences.addons['cycles'].preferences
+        prefs.compute_device_type = want
+        prefs.get_devices()
+        for dev in prefs.devices:
+            dev.use = dev.type == want
+        sc.cycles.device = 'GPU'
     sc.cycles.use_denoising = True
     sc.cycles.max_bounces = 10
     sc.cycles.glossy_bounces = 6
@@ -228,7 +236,7 @@ def carved_plate(d, kind, mat):
 
 def tile(mats, d, kind, loc, rot):
     if isinstance(mats, carved_tile.CarvedSet):
-        r = mats.tile(kind, back=kind is None)
+        r = mats.tile('b0' if kind is None else kind)
         col = bpy.data.collections.get('tiles') or bpy.data.collections.new('tiles')
         col.objects.link(r)
         r.location = loc
@@ -479,6 +487,10 @@ SHOWCASE['garden'] = dict(SHOWCASE['dais'], standc=('#123a22', '#e7c27a'), wall=
 SHOWCASE['lotus'] = dict(SHOWCASE['tray'], standc=('#5a1028', '#e7b766'), wall=('#5a1430', 1.2, 0), lamps=[(1, 0.5, 0.7), (1, 0.75, 0.5), (1, 0.6, 0.8)])
 
 
+# A tile that shows its back: None, or b and which part of the picture on the backs it shows.
+is_back = lambda k: k is None or str(k)[0] == 'b'
+
+
 def showcase(style, mats, d, ks, stage, W):
     st = SHOWCASE[style]
     sc = bpy.context.scene
@@ -562,11 +574,19 @@ def showcase(style, mats, d, ks, stage, W):
     kind = st['stand']
     xs = [(i - 1.5) * 0.41 for i in range(4)]
     places = []  # (kind or None for the back, x, y, z, yaw, lying)
-    order = [None, *ks]
+    # Two backs whose picture runs on from one to the other stand side by side.
+    pair = is_back(ks[0]) and is_back(ks[1])
+    order = list(ks) if is_back(ks[0]) else [None, *ks]
+    if pair:
+        xs = [-0.59, -0.284, 0.17, 0.59]
     if kind == 'steps':
-        tops = [0.10, 0.15, 0.13, 0.085]
-        for x, top in zip(xs, tops):
+        tops = [0.12, 0.12, 0.15, 0.09] if pair else [0.10, 0.15, 0.13, 0.085]
+        for i, (x, top) in enumerate(zip(xs, tops)):
             w0, d0, w1, d1, band = 0.39, 0.40, 0.34, 0.34, 0.006
+            if pair and i < 2:
+                if i:
+                    continue
+                x, w0, w1 = (xs[0] + xs[1]) / 2, w0 + xs[1] - xs[0], w1 + xs[1] - xs[0]
             h0 = top * 0.45
             box('plinth', (w0, d0, h0), (x, 0, h0 / 2), base)
             box('plinthgold', (w0 + 0.008, d0 + 0.008, band), (x, 0, band / 2), trim, 0.002)
@@ -574,7 +594,7 @@ def showcase(style, mats, d, ks, stage, W):
             box('plinth', (w1, d1, top - h0), (x, 0, h0 + (top - h0) / 2), base)
             box('plinthgold', (w1 + 0.004, d1 + 0.004, band), (x, 0, top - band / 2), trim, 0.002)
         for i, (x, top) in enumerate(zip(xs, tops)):
-            places.append((order[i], x, 0, top, 0.08 if i == 0 else -0.04 * (i - 2), False))
+            places.append((order[i], x, 0, top, 0.08 if i == 0 and not pair else -0.04 * (i - 2) if i > 1 or not pair else 0.0, False))
     elif kind == 'dais':
         # one round dais in velvet with a polished gold rim; the tiles stand in a gentle arc on it
         top = 0.12
@@ -587,17 +607,17 @@ def showcase(style, mats, d, ks, stage, W):
             t = bpy.context.object; t.name = 'plinthrim'; bpy.ops.object.shade_smooth(); t.data.materials.append(trim)
         for i, x in enumerate(xs):
             u = (i - 1.5) / 1.5
-            places.append((order[i], x * 0.98, -0.12 + 0.12 * u * u, top, -u * 0.22, False))
+            places.append((order[i], x * 0.98, -0.12 + 0.12 * u * u, top, -u * 0.22, False) if not pair or i > 1 else (order[i], x, -0.06, top, 0.0, False))
     elif kind == 'slab':
-        # a slab of white marble; three tiles stand on it and the fourth lies face down in front
+        # a slab of white marble; three tiles stand on it, the fourth is turned to show its back and what it is made of
         top = 0.09
         o = box('plinthslab', (1.8, 0.72, top), (0, 0.06, top / 2), base, 0.01)
         mm, mnt, mb = mat_simple('marble', sc0, 0.12, coat=0.6)
         grain(mnt, mb, sc0, sc1, stretch=(1.2, 1.2, 1.2), scale=2.2, veins=True)
         o.data.materials.clear(); o.data.materials.append(mm)
         for i, x in enumerate((-0.58, -0.18, 0.22)):
-            places.append((ks[i], x, 0.14, top, 0.0, False))
-        places.append((None, 0.62, -0.14, top, -0.3, True))
+            places.append((ks[i], x, 0.1, top, 0.0, False))
+        places.append((None, 0.62, 0.02, top, 0.3, False))
     elif kind == 'tray':
         # a lacquer tray with a raised rim and a fine gold lip; the tiles fan out across it
         top = 0.045
@@ -607,7 +627,7 @@ def showcase(style, mats, d, ks, stage, W):
             box('plinthlip', (sx + 0.004, sy + 0.004, 0.006), (x, y, 0.09), trim, 0.002)
         for i, x in enumerate(xs):
             u = (i - 1.5) / 1.5
-            places.append((order[i], x * 1.02, 0.02 + 0.16 * u * u, top, -u * 0.5, False))
+            places.append((order[i], x * 1.02, 0.02 + 0.16 * u * u, top, -u * 0.5, False) if not pair or i > 1 else (order[i], x, 0.06, top, 0.0, False))
     elif kind == 'glass':
         # a stage of black glass with a thin line of light along its front edge
         top = 0.07
@@ -621,10 +641,10 @@ def showcase(style, mats, d, ks, stage, W):
         for i, x in enumerate(xs):
             u = (i - 1.5) / 1.5
             # a V: the middle pair forward, the outer pair set back and turned in
-            places.append((order[i], x * 1.05, 0.18 * abs(u) - 0.05, top, -u * 0.35, False))
+            places.append((order[i], x * 1.05, 0.18 * abs(u) - 0.05, top, -u * 0.35, False) if not pair or i > 1 else (order[i], x, 0.03, top, 0.0, False))
     elif kind == 'cushion':
         # an open jeweller's box: gold case, tufted satin cushion, the lid standing open behind lined in satin;
-        # three tiles lean back into the cushion and one lies face down in front
+        # three tiles lean back into the cushion, the fourth is turned to show its back and what it is made of
         top = 0.13
         sat, _, sb = mat_simple('satin', sc0, 0.35, sheen=1.0, sheen_tint=sc1)
         box('plinthbox', (1.9, 0.86, 0.11), (0, 0.06, 0.055), trim, 0.01)
@@ -639,7 +659,7 @@ def showcase(style, mats, d, ks, stage, W):
         lin.rotation_euler = (-0.22, 0, 0)
         for i, x in enumerate((-0.56, -0.16, 0.24)):
             places.append((ks[i], x, 0.12, top - 0.01, 0.04 * (1 - i), 'lean'))
-        places.append((None, 0.64, -0.14, top, -0.45, True))
+        places.append((None, 0.64, 0.02, top - 0.004, 0.3, False))
     elif kind == 'block':
         # a single block of raw wood, end grain showing, the tiles in a row on top
         top = 0.16
@@ -648,7 +668,7 @@ def showcase(style, mats, d, ks, stage, W):
         grain(wnt2, wb2, sc0, sc1, stretch=(0.5, 9, 1), scale=4)
         o.data.materials.clear(); o.data.materials.append(wm2)
         for i, x in enumerate(xs):
-            places.append((order[i], x, 0.12 if i % 2 else -0.02, top, 0.1 if i % 2 else -0.08, False))
+            places.append((order[i], x, 0.12 if i % 2 else -0.02, top, 0.1 if i % 2 else -0.08, False) if not pair or i > 1 else (order[i], x, 0.05, top, 0.0, False))
     for o in bpy.data.objects:
         if o.name.startswith('plinth') and o.type == 'MESH':
             pc.objects.link(o)
@@ -659,7 +679,7 @@ def showcase(style, mats, d, ks, stage, W):
             r_ = tile(mats, d, k, (x, y, z + h * math.cos(0.18)), STAND(yaw))
             r_.rotation_euler = Euler((math.pi / 2 - 0.18, 0, yaw))
         else:
-            tile(mats, d, k, (x, y, z + h), STAND((math.pi if k is None else 0.0) + yaw))
+            tile(mats, d, k, (x, y, z + h), STAND((math.pi if is_back(k) else 0.0) + yaw))
     # light: a raking key from the left, and a low strip that lights only the stand
     kl = bpy.data.lights.new('rake', 'AREA'); kl.energy = 70; kl.size = 0.6; kl.color = (1, 0.88, 0.74)
     ko = bpy.data.objects.new('rake', kl); ko.location = (-2.4, -1.2, 1.0)
@@ -704,8 +724,10 @@ STAND = lambda yaw: Euler((math.pi / 2, 0, yaw))
 
 
 def main():
-    d, sid, out, scene = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
-    W, H, S = (int(x) for x in (sys.argv[5:8] if len(sys.argv) > 7 else (1200, 1200, 96)))
+    # Run by python, or by Blender itself: blender -b --factory-startup -P tile_render.py -- DUMP_DIR ...
+    argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
+    d, sid, out, scene = argv[:4]
+    W, H, S = (int(x) for x in (argv[4:7] if len(argv) > 6 else (1200, 1200, 96)))
     d = os.path.join(d, sid)
     meta = json.load(open(f'{d}/style.json'))
     st, fin = meta['style'], meta['finish']
@@ -751,7 +773,7 @@ def main():
     elif scene.startswith('show:'):
         # show:STYLE:K1,K2,K3 - the set on its own stand in its own room (SHOWCASE)
         _, style, kk = scene.split(':')
-        showcase(style, mats, d, [int(k) for k in kk.split(',')], stage, W)
+        showcase(style, mats, d, [k if is_back(k) else int(k) for k in kk.split(',')], stage, W)
     elif scene == 'deck':
         # Every tile of the set lying face up, row by row: three suits, honours, flowers and seasons,
         # then the jokers and the animals.
@@ -774,6 +796,9 @@ def main():
             tile(mats, d, k, ((i - (n - 1) / 2) * 0.33, 0, h), STAND(0))
         camera((0, -0.35 * n - 0.6, 0.45), (0, 0, 0.18), 60)
     sc.render.filepath = out
+    if out.endswith('.webp'):
+        sc.render.image_settings.file_format = 'WEBP'
+        sc.render.image_settings.quality = 90
     bpy.ops.render.render(write_still=True)
 
 

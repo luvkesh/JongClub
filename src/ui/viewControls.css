@@ -6,11 +6,11 @@
   gap: 2px;
   padding: 5px;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 35%),
+    linear-gradient(180deg, rgb(var(--tint-rgb) / 0.04), transparent 35%),
     var(--panel);
   border: 1px solid var(--line);
   border-radius: 999px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(232, 203, 146, 0.08);
+  box-shadow: 0 8px 24px var(--shade-40), inset 0 1px 0 rgb(var(--spark-rgb) / 0.08);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   user-select: none;
@@ -60,7 +60,7 @@
 }
 /* Reset glows softly once the view has been changed. */
 .view-controls.adjusted .vc-reset {
-  color: var(--ivory);
+  color: var(--fg);
 }
 
 /* On the table the reset button only appears once the camera has been moved. */
@@ -76,7 +76,7 @@
   display: none;
 }
 .view-controls .vc-split.on {
-  color: var(--ivory);
+  color: var(--fg);
   background: rgb(var(--gold-rgb) / 0.2);
 }
 .view-controls .vc-btn[hidden] {
@@ -90,9 +90,9 @@
   right: 0;
   z-index: 1;
   pointer-events: none;
-  border-top: 1px solid rgba(232, 203, 146, 0.55);
-  border-bottom: 1px solid rgba(232, 203, 146, 0.3);
-  box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.5), 0 -10px 22px rgba(0, 0, 0, 0.35), inset 0 10px 18px -12px rgba(0, 0, 0, 0.6);
+  border-top: 1px solid rgb(var(--spark-rgb) / 0.55);
+  border-bottom: 1px solid rgb(var(--spark-rgb) / 0.3);
+  box-shadow: 0 -1px 0 var(--shade-50), 0 -10px 22px var(--shade-35), inset 0 10px 18px -12px var(--shade-60);
 }
 .split-strip[hidden] {
   display: none;
@@ -113,8 +113,8 @@
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 999px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-  color: var(--ivory);
+  box-shadow: 0 10px 28px var(--shade-45);
+  color: var(--fg);
   font-size: 13px;
   line-height: 1.35;
   pointer-events: auto;

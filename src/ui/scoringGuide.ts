@@ -154,7 +154,7 @@ export class ScoringGuide {
       ? null
       : h(
           'figure',
-          { class: 'sg-hero' },
+          { class: 'sg-hero', 'data-theme': 'dark' },
           h('figcaption', {}, tr('A winning hand')),
           h('div', { class: 'sg-parts', dir: 'ltr' }, ...anatomy(p).map((a) => h('div', { class: `sg-part ${a.kind}` }, this.tiles([a.tiles]), h('span', {}, parts[a.kind])))),
         );

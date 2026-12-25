@@ -6,6 +6,7 @@ import { tr } from '../i18n';
 import { SEASON_CATALOG, SEASON_TABLES, SEASON_TILE_SETS } from './seasonal';
 import { VENUE_CATALOG, VENUE_ENVIRONMENTS } from './venues';
 import { RACK_CATALOG } from './racks';
+import { RANK_CATALOG } from './rankFrames';
 
 export type CosmeticCategory = 'tileSet' | 'rack' | 'table' | 'environment' | 'avatar' | 'accessory' | 'winAnimation' | 'tableEffect' | 'sound' | 'frame';
 
@@ -125,28 +126,28 @@ export const TILE_SETS: TileSetStyle[] = [
 
 // ---------------------------------------------------------------- tables
 
+/** A table's two colours, as its picture and a club's crest show them. What it is made of is in render/tableDress.ts. */
 export interface TableStyle {
   id: string;
+  /** The cloth. */
   felt: string;
-  /** Wooden or stone rim around the felt. */
+  /** The frame, or the metal that lights up a dark one. */
   rim: string;
-  /** Rim finish: 0 matte wood … 1 polished stone/metal. */
-  rimGloss: number;
 }
 
 export const TABLES: TableStyle[] = [
-  { id: 'classic-green', felt: '#17402f', rim: '#3b2416', rimGloss: 0.3 },
-  { id: 'black-marble', felt: '#1d1f22', rim: '#d9d6cf', rimGloss: 0.85 },
-  { id: 'jade-palace', felt: '#0f4a46', rim: '#7a1f1b', rimGloss: 0.5 },
-  { id: 'tokyo-night', felt: '#1a2440', rim: '#141414', rimGloss: 0.6 },
-  { id: 'dubai-gold', felt: '#5a4321', rim: '#c9a24a', rimGloss: 0.9 },
-  { id: 'manhattan', felt: '#3a2a1c', rim: '#1a1410', rimGloss: 0.45 },
-  { id: 'ocean', felt: '#0f3d55', rim: '#d8cbb0', rimGloss: 0.4 },
-  { id: 'art-deco', felt: '#202a26', rim: '#b8954a', rimGloss: 0.8 },
-  { id: 'midnight-club', felt: '#2a1530', rim: '#0e0e10', rimGloss: 0.7 },
-  { id: 'saigon-lacquer', felt: '#7a2a1e', rim: '#1c1410', rimGloss: 0.8 },
-  { id: 'calcutta-club', felt: '#4f1d2c', rim: '#b08a4a', rimGloss: 0.78 },
-  { id: 'marina-teal', felt: '#0d3b4f', rim: '#e3dccb', rimGloss: 0.85 },
+  { id: 'classic-green', felt: '#17402f', rim: '#5e3a24' },
+  { id: 'black-marble', felt: '#1f2124', rim: '#b9bcc2' },
+  { id: 'jade-palace', felt: '#0f4a46', rim: '#85180f' },
+  { id: 'tokyo-night', felt: '#1a2440', rim: '#1b1b20' },
+  { id: 'dubai-gold', felt: '#5a4321', rim: '#dcab50' },
+  { id: 'manhattan', felt: '#3a2a1c', rim: '#5d3622' },
+  { id: 'ocean', felt: '#0f3d55', rim: '#beb299' },
+  { id: 'art-deco', felt: '#1c2c26', rim: '#b8954a' },
+  { id: 'midnight-club', felt: '#331a3a', rim: '#1e1b24' },
+  { id: 'saigon-lacquer', felt: '#5a1a12', rim: '#2a1712' },
+  { id: 'calcutta-club', felt: '#4f1d2c', rim: '#8d5a30' },
+  { id: 'marina-teal', felt: '#0d3b4f', rim: '#d9d5cb' },
   ...SEASON_TABLES,
 ];
 
@@ -279,18 +280,18 @@ export const CATALOG: Cosmetic[] = [
   C('tileSet', 'gilt-porcelain', tr('Gilded Porcelain'), tr('White porcelain with a beaded gilt frame, on blush backs with a layered resin edge.'), 5400, ['#fefdfb', '#efc3a4', '#1f3a30']),
   C('tileSet', 'bone-bamboo', tr('Bone & Bamboo'), tr('The antique way: hand-carved bone faces dovetailed into bamboo backs.'), 3400, ['#ecdfc0', '#b8873f', '#2a1d12']),
 
-  C('table', 'classic-green', tr('Classic Green'), tr('Green baize and dark walnut.'), 0, ['#17402f', '#3b2416', '#e8cb92']),
-  C('table', 'black-marble', tr('Black Marble'), tr('Charcoal felt in a marble frame.'), 3000, ['#1d1f22', '#d9d6cf', '#c8a46a']),
-  C('table', 'jade-palace', tr('Jade Palace'), tr('Taipei teal with lacquered red.'), 0, ['#0f4a46', '#7a1f1b', '#e8cb92'], tr('Play a Taiwanese game')),
-  C('table', 'tokyo-night', tr('Tokyo Night'), tr('Indigo felt, black lacquer.'), 0, ['#1a2440', '#141414', '#ff5fa2'], tr('Play a Riichi game')),
-  C('table', 'dubai-gold', tr('Dubai Gold'), tr('Sand-gold felt in a gilded rim.'), 0, ['#5a4321', '#c9a24a', '#fff1c9'], tr('Play a Dubai club game')),
-  C('table', 'manhattan', tr('Manhattan'), tr('Card-room brown and leather.'), 0, ['#3a2a1c', '#1a1410', '#ffd27a'], tr('Play an American game')),
-  C('table', 'ocean', tr('Ocean'), tr('Deep sea blue and driftwood.'), 2600, ['#0f3d55', '#d8cbb0', '#7fd0e8']),
-  C('table', 'art-deco', tr('Art Deco'), tr('Dark green with brass inlay.'), 3400, ['#202a26', '#b8954a', '#f0dca8']),
-  C('table', 'midnight-club', tr('Midnight Club'), tr('Plum velvet, black rim.'), 3400, ['#2a1530', '#0e0e10', '#d8a6ff']),
-  C('table', 'saigon-lacquer', tr('Saigon Lacquer'), tr('Cinnabar felt in black lacquer.'), 0, ['#7a2a1e', '#1c1410', '#f2c46b'], tr('Play a Vietnamese game')),
-  C('table', 'calcutta-club', tr('Calcutta Club'), tr('Maroon baize and old brass.'), 0, ['#4f1d2c', '#b08a4a', '#f4dca0'], tr('Play an Indian club game')),
-  C('table', 'marina-teal', tr('Marina Teal'), tr('Harbour teal in a white stone rim.'), 0, ['#0d3b4f', '#e3dccb', '#7fd8e0'], tr('Play a Singapore game')),
+  C('table', 'classic-green', tr('Classic Green'), tr('Green baize and dark walnut.'), 0, ['#17402f', '#5e3a24', '#e8cb92']),
+  C('table', 'black-marble', tr('Black Marble'), tr('Charcoal felt in a marble frame.'), 3000, ['#1f2124', '#b9bcc2', '#c8a46a']),
+  C('table', 'jade-palace', tr('Jade Palace'), tr('Taipei teal with lacquered red.'), 0, ['#0f4a46', '#85180f', '#e8cb92'], tr('Play a Taiwanese game')),
+  C('table', 'tokyo-night', tr('Tokyo Night'), tr('Indigo felt, black lacquer.'), 0, ['#1a2440', '#1b1b20', '#ff5fa2'], tr('Play a Riichi game')),
+  C('table', 'dubai-gold', tr('Dubai Gold'), tr('Sand-gold felt in a gilded rim.'), 0, ['#5a4321', '#dcab50', '#fff1c9'], tr('Play a Dubai club game')),
+  C('table', 'manhattan', tr('Manhattan'), tr('Card-room brown and leather.'), 0, ['#3a2a1c', '#5d3622', '#ffd27a'], tr('Play an American game')),
+  C('table', 'ocean', tr('Ocean'), tr('Deep sea blue and driftwood.'), 2600, ['#0f3d55', '#beb299', '#7fd0e8']),
+  C('table', 'art-deco', tr('Art Deco'), tr('Dark green with brass inlay.'), 3400, ['#1c2c26', '#b8954a', '#f0dca8']),
+  C('table', 'midnight-club', tr('Midnight Club'), tr('Plum velvet, black rim.'), 3400, ['#331a3a', '#1e1b24', '#d8a6ff']),
+  C('table', 'saigon-lacquer', tr('Saigon Lacquer'), tr('Cinnabar felt in black lacquer.'), 0, ['#5a1a12', '#2a1712', '#f2c46b'], tr('Play a Vietnamese game')),
+  C('table', 'calcutta-club', tr('Calcutta Club'), tr('Maroon baize and old brass.'), 0, ['#4f1d2c', '#8d5a30', '#f4dca0'], tr('Play an Indian club game')),
+  C('table', 'marina-teal', tr('Marina Teal'), tr('Harbour teal in a white stone rim.'), 0, ['#0d3b4f', '#d9d5cb', '#7fd8e0'], tr('Play a Singapore game')),
 
   C('environment', 'private-club', tr('The Private Club'), tr('Walnut panelling, porcelain shelves and a lacquer pendant. Low light, leather and brass.'), 0, ['#0b0f0d', '#e8cb92', '#3a1716']),
   C('environment', 'tokyo', tr('Tokyo Neon'), tr('A tatami room behind shoji screens, neon and rain beyond the glass.'), 3500, ['#070a1c', '#ff4fa0', '#38d6ff']),
@@ -341,6 +342,7 @@ export const CATALOG: Cosmetic[] = [
   ...RACK_CATALOG,
   ...VENUE_CATALOG,
   ...SEASON_CATALOG,
+  ...RANK_CATALOG,
 ];
 
 export const byId = (category: CosmeticCategory, id: string) => CATALOG.find((c) => c.category === category && c.id === id);

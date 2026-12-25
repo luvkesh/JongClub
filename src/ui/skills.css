@@ -4,7 +4,7 @@
 .sk-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .sk-head h4 { font-size: 18px; }
 .sk-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s2); }
-.sk-metric { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: var(--r-sm); background: rgb(var(--ivory-rgb) / 0.025); border: 1px solid var(--line-soft); min-width: 0; }
+.sk-metric { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: var(--r-sm); background: rgb(var(--fg-rgb) / 0.025); border: 1px solid var(--line-soft); min-width: 0; }
 .sk-metric.weak { border-color: var(--line-strong); box-shadow: inset 2px 0 0 var(--warn); }
 .sk-metric .k { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 500 var(--fs-2xs)/1.2 var(--ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 .sk-tag { padding: 2px 6px; border-radius: 2px; border: 1px solid rgb(var(--warn-rgb) / 0.5); color: var(--warn); letter-spacing: 0.08em; }

@@ -5,6 +5,7 @@
 
 import * as THREE from 'three';
 import { FLOWER_BASE, KIND_COUNT } from '../engine/tiles';
+import { chipGeometry, type Pieces } from './pieces';
 
 export type DiscardLayout = 'rows' | 'pond' | 'centre';
 export type DiscardSetting = 'auto' | DiscardLayout;
@@ -46,51 +47,24 @@ export function boardPos(row: number, col: number) {
 /** How far the board reaches toward the viewer. */
 export const BOARD_NEAR = BOARD_GAP + BOARD_ROW * 2;
 
-const GOLD = '#d4af60';
-const INK = 'rgba(18,22,20,0.92)';
-
-function discTexture(draw: (g: CanvasRenderingContext2D, s: number) => void) {
-  const s = 128;
-  const c = document.createElement('canvas');
-  c.width = c.height = s;
-  const g = c.getContext('2d')!;
-  g.beginPath();
-  g.arc(s / 2, s / 2, s / 2 - 6, 0, Math.PI * 2);
-  g.fillStyle = INK;
-  g.fill();
-  g.lineWidth = 7;
-  g.strokeStyle = GOLD;
-  g.stroke();
-  g.fillStyle = '#f0d696';
-  draw(g, s);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
-
 const flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
 const up = new THREE.Vector3(0, 1, 0);
 
 export class DiscardMarks {
   private ghosts: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>[] = [];
   private arrows: THREE.Mesh[] = [];
-  private chips: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>[] = [];
+  private chips: THREE.Mesh[] = [];
   private used = { ghost: 0, arrow: 0, chip: 0 };
-  private arrowTex = discTexture((g, s) => {
-    g.beginPath();
-    g.moveTo(s / 2, s * 0.24);
-    g.lineTo(s * 0.73, s * 0.66);
-    g.lineTo(s * 0.27, s * 0.66);
-    g.closePath();
-    g.fill();
-  });
-  private chipTex = new Map<number, THREE.CanvasTexture>();
-  private disc = new THREE.CircleGeometry(1, 40);
+  private arrowGeo: THREE.BufferGeometry;
+  private chipGeo = new Map<number, THREE.BufferGeometry>();
   private plane = new THREE.PlaneGeometry(1, 1);
   private outline: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
 
-  constructor(private scene: THREE.Scene) {
+  constructor(
+    private scene: THREE.Scene,
+    private pieces: Pieces,
+  ) {
+    this.arrowGeo = chipGeometry('arrow', pieces.fine);
     this.outline = this.makeOutline();
     this.outline.visible = false;
     scene.add(this.outline);
@@ -127,60 +101,38 @@ export class DiscardMarks {
     m.scale.set(w, h, 1);
   }
 
-  /** A gold arrow chip lying on the felt, pointing along `dir` (world, horizontal). */
+  /** A small arrow chip lying at `pos`, pointing along `dir` (world, horizontal). */
   arrow(pos: THREE.Vector3, dir: THREE.Vector3, r = 0.1) {
-    let m = this.arrows[this.used.arrow];
-    if (!m) {
-      m = new THREE.Mesh(this.disc, new THREE.MeshBasicMaterial({ map: this.arrowTex, transparent: true, depthWrite: false, toneMapped: false }));
-      m.renderOrder = 3;
-      this.scene.add(m);
-      this.arrows.push(m);
-    }
+    const m = (this.arrows[this.used.arrow] ??= this.piece(this.arrowGeo));
     this.used.arrow++;
     m.position.copy(pos);
-    // The texture's arrow points to -z once laid flat; turn it toward dir.
-    m.quaternion.setFromAxisAngle(up, Math.atan2(-dir.x, -dir.z)).multiply(flat);
+    m.quaternion.setFromAxisAngle(up, Math.atan2(-dir.x, -dir.z));
     m.scale.setScalar(r);
   }
 
-  /** A count chip ("3") on a centre-board slot, upright for the viewer (`quat` = the viewer's seat turn). */
+  /** A count chip ("3") lying at `pos`, upright for the viewer (`quat` = the viewer's seat turn). */
   chip(n: number, pos: THREE.Vector3, quat: THREE.Quaternion, r = 0.095) {
-    let m = this.chips[this.used.chip];
-    if (!m) {
-      m = new THREE.Mesh(this.disc, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false }));
-      m.renderOrder = 3;
-      this.scene.add(m);
-      this.chips.push(m);
-    }
+    let g = this.chipGeo.get(n);
+    if (!g) this.chipGeo.set(n, (g = chipGeometry(n, this.pieces.fine)));
+    const m = (this.chips[this.used.chip] ??= this.piece(g));
     this.used.chip++;
-    const tex = this.countTexture(n);
-    if (m.material.map !== tex) {
-      m.material.map = tex;
-      m.material.needsUpdate = true;
-    }
+    m.geometry = g;
     m.position.copy(pos);
-    m.quaternion.copy(quat).multiply(flat);
+    m.quaternion.copy(quat);
     m.scale.setScalar(r);
+  }
+
+  private piece(g: THREE.BufferGeometry) {
+    const m = new THREE.Mesh(g, this.pieces.material);
+    m.castShadow = true;
+    this.scene.add(m);
+    return m;
   }
 
   /** The board's engraved slot outlines (shown only for the centre layout), turned to the viewer. */
   showOutline(show: boolean, quat?: THREE.Quaternion) {
     this.outline.visible = show;
     if (show && quat) this.outline.quaternion.copy(quat).multiply(flat);
-  }
-
-  private countTexture(n: number) {
-    let t = this.chipTex.get(n);
-    if (!t) {
-      t = discTexture((g, s) => {
-        g.font = `600 ${s * 0.5}px Cinzel, Georgia, serif`;
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        g.fillText(String(n), s / 2, s / 2 + s * 0.03);
-      });
-      this.chipTex.set(n, t);
-    }
-    return t;
   }
 
   private makeOutline() {

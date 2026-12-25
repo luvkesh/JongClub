@@ -1,4 +1,5 @@
-/* The club tooltip: a lacquer plaque with a double brass rim and cut corners. */
+/* The club tooltip: a lacquer plaque with a double brass rim and cut corners. Red lacquer in both
+   themes (tooltip.ts marks the plaque data-theme="dark", so its words stay ivory). */
 .mj-tip {
   position: fixed;
   left: 0;
@@ -7,16 +8,16 @@
   max-width: min(300px, calc(100vw - 16px));
   padding: 8px 14px 9px;
   font: 500 13px/1.4 var(--ui);
-  color: var(--ivory);
+  color: var(--fg);
   text-align: center;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 40%),
-    radial-gradient(120% 140% at 50% 0%, #3a1512 0%, #1c0c0a 70%);
+    linear-gradient(180deg, rgb(var(--tint-rgb) / 0.05), transparent 40%),
+    radial-gradient(120% 140% at 50% 0%, color-mix(in srgb, var(--seal-red) 40%, var(--ink)) 0%, color-mix(in srgb, var(--seal-red) 18%, var(--ink)) 70%);
   border: 1px solid var(--gold);
   outline: 1px solid rgb(var(--gold-rgb) / 0.35);
   outline-offset: 2px;
   clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 10px 28px var(--shade-50);
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.12s ease;
@@ -38,7 +39,7 @@
   gap: 4px;
   padding: 10px 16px 9px;
 }
-.mj-tip.tile img { width: 46px; height: auto; border-radius: 5px; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45); }
+.mj-tip.tile img { width: 46px; height: auto; border-radius: 5px; box-shadow: 0 3px 8px var(--shade-45); }
 .mj-tip.tile b { font: 400 17px/1.15 var(--display-clear); color: var(--gold-hi); letter-spacing: 0.02em; }
 .mj-tip.tile small { font-size: 12px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .mj-tip { transition: none; } }
