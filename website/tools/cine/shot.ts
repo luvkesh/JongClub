@@ -91,6 +91,15 @@ const SHOTS: Record<string, Shot> = {
       glow(r, 0.8 + 0.2 * sm(0, 3, t), s);
     },
   },
+  // A room on show in the Atelier: a slow sway to either side of the table and back, the lamp steady.
+  orbit: {
+    dur: 8, fov: 40, seats: [null, null, null, null],
+    cam(u) {
+      const a = 0.32 * Math.sin(u * TAU) + 0.05, d = 12.6 + 0.4 * Math.cos(u * TAU);
+      return { pos: V(Math.sin(a) * d, 4.3 + 0.2 * Math.cos(u * TAU), Math.cos(a) * d), look: V(0, 1.25, 0) };
+    },
+    act(r, t, u, s) { glow(r, 0.9, s); },
+  },
   // The close: the lamp over a set table, a slow breath of the camera.
   final: {
     dur: 10, fov: 30, seats: [null, null, null, null], fx: 'fx-candle',
