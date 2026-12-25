@@ -230,10 +230,23 @@ export class Racks {
     this.human.add(...rackMesh(handRack(handShape(f, length, true), this.plan, this.fine), this.mats).children);
   }
 
-  /** Which quadrants have a rack (a three-seat table leaves one empty), and whether yours shows. */
-  setVisible(quadrants: boolean[], humanShown: boolean) {
+  /** Which quadrants have a rack (a three-seat table leaves one empty), and whether yours shows. `still`: it is simply there. */
+  setVisible(quadrants: boolean[], humanShown: boolean, still = false) {
     this.quads.forEach((g, q) => (g.visible = quadrants[q]));
+    if (humanShown && !this.human.visible && !still) this.away = 1;
     this.human.visible = humanShown;
+  }
+
+  /** How far your rack still is from its place when it is set down on the table: 1 to 0. */
+  private away = 0;
+
+  /** Per frame, `dt` in seconds. True while your rack is on its way. */
+  update(dt: number) {
+    if (!this.away) return false;
+    this.away = Math.max(0, this.away - dt / 0.45);
+    const e = this.away * this.away;
+    this.human.position.set(0, e * 0.9, e * 1.1);
+    return true;
   }
 
   /**

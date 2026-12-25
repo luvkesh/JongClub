@@ -2978,10 +2978,13 @@ export class TableRenderer {
 
     for (const t of this.tiles.values()) t.tipOk = false;
     let drawnMark = -1;
-    // Racks stand at the occupied seats; yours hides while your hand lives in the 2D tray.
+    const reveal = new Set([...(opts.reveal ?? []), ...devRevealAll(n), ...(this.revealAll ? Array.from({ length: n }, (_, i) => i) : [])]);
+    // Racks stand at the occupied seats. Yours stays away while your hand lives in the 2D tray, and is set down
+    // on the table when that hand is laid open on it.
     const occupied = [false, false, false, false];
     for (let seat = 0; seat < n; seat++) occupied[this.quad(seat)] = true;
-    this.racks.setVisible(occupied, !this.tray);
+    const trayed = this.tray && (this.watchOnly || !reveal.has(this.humanSeat));
+    this.racks.setVisible(occupied, !trayed, this.reducedMotion || this.speed === 'minimal');
 
     // Wall
     const liveStart = state.drawnFromFront;
@@ -3007,7 +3010,6 @@ export class TableRenderer {
 
     const phase = state.phase;
     const drawnId = phase.kind === 'turn' && phase.drawn ? phase.drawn.id : -1;
-    const reveal = new Set([...(opts.reveal ?? []), ...devRevealAll(n), ...(this.revealAll ? Array.from({ length: n }, (_, i) => i) : [])]);
     let lastDiscard: THREE.Vector3 | null = null;
     // The most recent discard still lying in a river gets a glow and a marker.
     let lastDiscardId = -1;
@@ -3052,7 +3054,7 @@ export class TableRenderer {
       for (let i = 0; i < xs.length; i++) xs[i] -= mid;
       const rack = human && !shown && !this.tray;
       const rel = this.quad(seat);
-      if (rel === 0 && !this.tray) this.racks.fitHuman({ scale: human ? scale : HAND_SCALE, z: HAND_Z, tw: TW, th: TH, td: TD }, Math.max(xs.length ? xs[xs.length - 1] - xs[0] : 0, 12 * TW * HAND_SCALE) + TW * (human ? scale : HAND_SCALE));
+      if (rel === 0 && !trayed) this.racks.fitHuman({ scale: human ? scale : HAND_SCALE, z: HAND_Z, tw: TW, th: TH, td: TD }, Math.max(xs.length ? xs[xs.length - 1] - xs[0] : 0, 12 * TW * HAND_SCALE) + TW * (human ? scale : HAND_SCALE));
       // Revealed opponent hands lie face up on their rack's step, side by side, turned to face the table.
       const flatStep = TW + 0.012;
       // In the deal a flower lands at the end of its player's rack like any dealt tile, then, once the deal is
@@ -3187,7 +3189,7 @@ export class TableRenderer {
       // centre and turned to read upright from your seat. A long row shrinks a
       // little to stay on its ledge.
       if (rel === 0) this.ledgeIds = [];
-      if (rel === 0 && !this.tray) {
+      if (rel === 0 && !trayed) {
         const flowers = pl.flowers ?? [];
         this.ledgeIds = [...pl.melds.flatMap((m) => m.tiles.map((x) => x.id)), ...flowers.map((f) => f.id)];
         const room = this.racks.humanLength - 0.3;
@@ -3850,6 +3852,7 @@ export class TableRenderer {
     }
     this.machine.update(now);
     if (this.wallMarks.update(now)) this.wake(150);
+    if (this.racks.update(dt)) this.wake(150);
 
     // Camera
     if (this.view === 'orbit') {
