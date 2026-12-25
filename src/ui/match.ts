@@ -442,7 +442,8 @@ export class MatchController {
       extra: h('div', { class: 'round-extra' }),
       last: h('div', { class: 'last-discard', hidden: true, 'aria-live': 'polite' }),
       waits: h('div', { class: 'waits', hidden: true }),
-      win: h('div', { class: 'win-banner', hidden: true, 'aria-live': 'polite' }),
+      // Over the room, whose light is the same in both looks.
+      win: h('div', { class: 'win-banner', 'data-theme': 'dark', hidden: true, 'aria-live': 'polite' }),
       // Screen readers: your turn, a claim to answer, the tile you picked (the same lines Mei's prompts use).
       say: h('div', { class: 'sr-say', role: 'status', 'aria-live': 'polite' }),
     };
@@ -2019,7 +2020,8 @@ export class MatchController {
     const sets = g.players[this.me].melds;
     // A short hand (sets called) fits one row of eight, so the tray stays low and the table keeps its room.
     tray.classList.toggle('one-row', this.traySlots.length <= 8);
-    const extras = h('div', { class: 'tray-extras' });
+    // Its words lie over the table and the rug, whatever the look of the menus.
+    const extras = h('div', { class: 'tray-extras', 'data-theme': 'dark' });
     if (sets.length)
       extras.append(
         h('div', { class: 'tray-bonus tray-sets', title: tr('Your sets') }, h('span', {}, tr('Your sets')), ...sets.map((m) => h('span', { class: 'tray-set' }, ...m.tiles.map((t) => tileImg(t.kind, 'mini', this.settings.labels, isRed(g.state, t.id)))))),

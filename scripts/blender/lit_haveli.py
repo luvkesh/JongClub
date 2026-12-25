@@ -56,6 +56,7 @@ CORNICE = ([(0.0, FRIEZE), (0.07, FRIEZE), (0.07, FRIEZE + 0.05)] + round_(0.07,
            + [(0.45, FRIEZE + 0.54), (0.45, FRIEZE + 0.62)] + round_(0.45, FRIEZE + 0.68, 0.06, -90, 90, 4) + [(0.45, FRIEZE + 0.76), (0.56, FRIEZE + 0.8), (0.56, FRIEZE + 0.98), (0.40, FRIEZE + 1.02)])
 SHELF = FRIEZE + 1.02                    # where the vault begins
 CROWN = 13.2
+SKY = (80.0, 62, -16.0, 27.0)              # the evening's picture: how far off, how many degrees to each side, its foot and its top
 
 
 def haveli(seed=31):
@@ -66,8 +67,8 @@ def haveli(seed=31):
 
     arch0 = cusped(WIDE, RISE)
 
-    def spandrels(V, xs, limit, m=MARBLE):
-        """The marble over the arches, with its inlay; returns the outlines of the openings."""
+    def spandrels(V, xs, limit, m=MARBLE, inner=M('sheesh', '#ffffff', dens=1.0)):
+        """The marble over the arches, with its inlay, and the arches' own thickness in `inner`; returns the outlines of the openings."""
         out = []
         for cx in xs:
             o = [(cx + x, SPRING + y) for x, y in arch0]
@@ -86,7 +87,7 @@ def haveli(seed=31):
                 b2 = min(b, limit) if s > 0 else b
                 part = (big[mid:] + [(b, SPRING), (b, TOP), (cx, TOP)]) if s > 0 else ([(a, SPRING)] + big[:mid + 1] + [(cx, TOP), (a, TOP)])
                 R.paint(V, c, ART['spandrel'], a, b, SPRING, TOP, flip=s < 0, outline=part, m=PAINT)
-            reveal(S, M('sheesh', '#ffffff', dens=1.0), V, o, 0.0, -1.2, 0.07, em=GILT, uvk=1.5)
+            reveal(S, inner, V, o, 0.0, -1.2, 0.07, em=GILT, uvk=1.5 if inner.slot == 'sheesh' else 1.0)
         return out
 
     def upper(V, half, n):
@@ -141,7 +142,8 @@ def haveli(seed=31):
 
     def arcade(k, lamps=('#ffc98a',) * 3):
         V = side(k)
-        spandrels(V, (-BAY, 0.0, BAY), W)
+        # Mirror work lines the arches of the alcoves; against the evening sky it would only be a flicker.
+        spandrels(V, (-BAY, 0.0, BAY), W, **(dict(inner=MARBLE) if k == 0 else {}))
         upper(V, W, 6)
         for s in (-1, 1):
             # four columns under each pier, on one plinth and under one slab
@@ -174,8 +176,7 @@ def haveli(seed=31):
         z, top = -4.9, 7.7
         S.quad(MARBLE, V, (-W, DECK, -0.2), (W, DECK, -0.2), (W, DECK, z), (-W, DECK, z), 'x', (0, 1, 0))
         win = hole(0.0, -0.3, 4.7, 3.2, 2.5, 4, 0.22)
-        big = ring(win, 0.42)
-        c = S.face(PINK, V, [(-W, 1.2), (W, 1.2), (W, top), (-W, top)], z, [ring(win, 0.4)] if False else [clip_low(big, 1.2)])
+        c = S.face(PINK, V, [(-W, 1.2), (W, 1.2), (W, top), (-W, top)], z, [clip_low(ring(win, 0.42), 1.2)])
         for s in (-1, 1):
             x = s * BAY
             R.paint(V, c, ART['guldasta'], x - 1.62, x + 1.62, 1.45, 1.45 + 3.24 * 820 / 470, z, m=PAINT)
@@ -193,16 +194,14 @@ def haveli(seed=31):
         # under the window
         dado(V, -2.92, 2.92, z, DECK, -0.62, 1, plants=('star',))
         # the window: a marble frame, a pierced screen, the blue of the evening behind it
-        fr = ring(win, 0.4)
-        f2 = S.face(MARBLE, V, ring(win, 0.42), z + 0.06, [ring(win, 0.04)])
+        S.face(MARBLE, V, ring(win, 0.42), z + 0.06, [ring(win, 0.04)])
         reveal(S, MARBLE, V, ring(win, 0.42)[::-1], z + 0.06, z, 0.0, closed=True)
         reveal(S, MARBLE, V, win, z + 0.06, z - 0.5, 0.04, closed=True)
         inside = lambda x, y: abs(x) < 2.75 and y > -0.7 and (y < 3.6 or (abs(x) / 2.7) ** 2.0 + ((y - 3.2) / 3.0) ** 2 < 1.12)
-        screen(P, MARBLE, V, star_cross(-2.7, 2.7, -0.75, 6.15, 0.9), z - 0.2, 0.16, 0.085, 0.022, inside)
+        screen(P, MARBLE, V, star_cross(-2.7, 2.7, -0.75, 6.15, 0.9), z - 0.2, 0.16, 0.085, 0, inside)
         P.poly(M('view', emit=0.9), V, [(-3.4, -1.2, z - 2.0), (3.4, -1.2, z - 2.0), (3.4, 6.6, z - 2.0), (-3.4, 6.6, z - 2.0)], (0, 0, 1), [(0.10, 0.46), (0.17, 0.46), (0.17, 0.80), (0.10, 0.80)])
         R.area(V, (0, 2.8, z - 0.9), (0, 2.2, 4), '#9aa0e0', 90, 4.4, 6.0)
         # the ceiling and the ends
-        c = S.face(IVORY, V.at(0, top, 0, pitch=math.pi / 2), [(-W, 0.2), (W, 0.2), (W, -z), (-W, -z)], n=(0, 0, 1)) if False else None
         S.quad(IVORY, V, (-W, top, -1.1), (W, top, -1.1), (W, top, z), (-W, top, z), 'x', (0, -1, 0))
         for s in (-1, 1):
             E = V.at(s * W, 0, (z - 1.25) / 2, yaw=-s * math.pi / 2)
@@ -216,11 +215,6 @@ def haveli(seed=31):
 
     def clip_low(poly, y):
         """The part of an opening above the height `y`, for the wall that begins there."""
-        out = [p for p in poly if p[1] > y + 1e-6]
-        # its two feet
-        i = max(range(len(out)), key=lambda n: 0)
-        xs = [p[0] for p in out if p[1] < y + 2.6]
-        x0, x1 = min(p[0] for p in out), max(p[0] for p in out)
         k = next(n for n in range(len(poly)) if poly[n][1] <= y + 1e-6 < poly[(n + 1) % len(poly)][1])
         seq = [poly[(k + 1 + n) % len(poly)] for n in range(len(poly))]
         seq = [p for p in seq if p[1] > y + 1e-6]
@@ -241,7 +235,7 @@ def haveli(seed=31):
                     for i in range(n):
                         p, r = a.lerp(b, i / n), a.lerp(b, (i + 0.86) / n)
                         P.tube(BRASS, V, [p, r], 0.026, 6)
-                        P.ball(BRASS, V, *a.lerp(b, (i + 0.93) / n), 0.062, 8, 5)
+                        P.ball(BRASS, V, *a.lerp(b, (i + 0.93) / n), 0.062, 6, 4)
                     for t in (0.36, 0.62):              # a bird and a bell on the way down
                         c = a.lerp(b, t)
                         P.ball(GILT, V, c.x, c.y, c.z, 0.12, 10, 6, 1.25)
@@ -273,7 +267,7 @@ def haveli(seed=31):
     def pot_plant(V, x, z, s):
         """A big blue-pottery jar with a palm in it."""
         T = V.at(x, DECK - FLOOR_Y, z)
-        R.palm(T, 3.5, POT, 9, 0.5, ART['pottery'])
+        R.palm(T, 3.5, POT, 9, 0.5, ART['pottery'], green=1.7)
 
     # ---------------------------------------------------------------- on the left: the divan
 
@@ -285,9 +279,6 @@ def haveli(seed=31):
             a = -w + 0.1 + (2 * w - 0.2) * i / 8
             P.frame(GILT, V, a + 0.06, a + (2 * w - 0.2) / 8 - 0.06, DECK + 0.1, y - 0.12, [(0.0, d0 + 2.3), (0.0, d0 + 2.325), (0.025, d0 + 2.33), (0.05, d0 + 2.3)])
         slab(S, WHITE, V, -w + 0.03, w - 0.03, y - 0.02, y + 0.4, d0 + 0.05, d0 + 2.27, 0.15)
-        # a madder spread over the front edge
-        for i in range(3):
-            pass
         for x, m, e in ((-2.3, WINE, SAFFRON), (0.0, TEAL, SAFFRON), (2.3, WINE, SAFFRON)):
             bolster(R, V.at(x, y + 0.72, d0 + 0.42), 1.95, 0.34, m, None, e)
         for s in (-1, 1):
@@ -322,11 +313,10 @@ def haveli(seed=31):
                 if i != 1:
                     diya(R, V, x, DECK + 1.36, -0.66, 1.25, CLAY, 3.0, 0.8)
                 else:
-                    blooms(R, V, x, DECK + 1.5, -0.66, 0.2, 26, MARIGOLD, 0.075, '#3d6a34')
+                    blooms(R, V, x, DECK + 1.5, -0.66, 0.2, 26, MARIGOLD, 0.075, '#3d6a34', fine=(5, 3))
         for s in (-1, 1):                               # brass urns of marigolds beside the middle arch
             T = V.at(s * 2.72, 0, 0.75)
             urn(T, 1.0)
-        far = M('pale', '#e8ad92', 2.0, dens=0.45)
         with R.moving(kind='far'):
             yard(V)
 
@@ -336,7 +326,7 @@ def haveli(seed=31):
         for a in range(2):
             t = math.pi * a
             P.tube(BRASS, T, [(0.47 * k * math.cos(t), FLOOR_Y + 0.95 * k, 0), (0.68 * k * math.cos(t), FLOOR_Y + 1.08 * k, 0), (0.62 * k * math.cos(t), FLOOR_Y + 1.3 * k, 0), (0.34 * k * math.cos(t), FLOOR_Y + 1.28 * k, 0)], 0.035 * k, 7)
-        blooms(R, T, 0, FLOOR_Y + 1.46 * k, 0, 0.46 * k, 64, MARIGOLD + ('#c8302a',), 0.11 * k, '#3f6f35', 0.85)
+        blooms(R, T, 0, FLOOR_Y + 1.46 * k, 0, 0.46 * k, 64, MARIGOLD + ('#c8302a',), 0.11 * k, '#3f6f35', 0.85, fine=(5, 3))
 
     def yard(V):
         """Outside: steps, a paved garden court, a channel and a fountain, a pink pavilion, the hill and the sky."""
@@ -348,17 +338,17 @@ def haveli(seed=31):
         white = M('pale', '#f4e8dc', 1.4, dens=0.5)
         for i in range(3):                              # steps down, the width of the arcade
             y = DECK - 0.32 * i
-            S.block(white, V, -W - 1, W + 1, y - 0.42, y, -5.2 - 0.62 * i, -4.5, 0.04, 'x', 'z+y-')
+            S.block(white, V, -W - 1, W + 1, y - 0.42, y, -5.2 - 0.62 * i, -4.6, 0.04, 'x', 'z+y-')
         beds = [(s * a, s * b) for s in (-1, 1) for a, b in ((3.1, 9.4),)]
         S.quad(sand, V, (-19, G, -5), (19, G, -5), (19, G, -21), (-19, G, -21), 'x', (0, 1, 0))
         for a, b in beds:                               # two beds of roses
             a, b = sorted((a, b))
             S.quad(M('plain', '#2c3a1e', 1.0, dens=0.3), V, (a, G + 0.05, -8.3), (b, G + 0.05, -8.3), (b, G + 0.05, -17.2), (a, G + 0.05, -17.2), None, (0, 1, 0))
             S.frame(white, V.at(0, G, 0, pitch=-math.pi / 2), a - 0.2, b + 0.2, 8.1, 17.4, [(0.0, 0.0), (0.0, 0.16), (0.2, 0.16), (0.2, 0.0)])
-            for i in range(7):
-                for j in range(9):
-                    x, z = a + 0.45 + (b - a - 0.9) * i / 6 + rnd.uniform(-.12, .12), -8.8 - 7.9 * j / 8 + rnd.uniform(-.14, .14)
-                    blooms(R, V, x, G + 0.32, z, 0.36, 8, (('#e2566e', '#f0a0a8', '#fbe6da'), MARIGOLD)[(i + j) % 2], 0.105, '#35602f', 0.7, fine=(5, 3))
+            for j in range(9):
+                z, mid, w = -16.9 + 7.9 * j / 8 + rnd.uniform(-.1, .1), (a + b) / 2 + rnd.uniform(-.1, .1), (b - a) / 2 - 0.12
+                u0, v0, u1, v1 = ART['roses']
+                card(V.at(mid, G + 0.02, z), -w, w, 0.0, rnd.uniform(1.25, 1.5), (u1, v0, u0, v1) if j % 2 else ART['roses'], bow=0.12, n=3, tint=('#ffffff', '#ffdf9c')[(j + (a > 0)) % 2])
         # the channel, and the pool with its fountain
         for x0, x1 in ((-1.35, -0.85), (0.85, 1.35)):
             S.block(white, V, x0, x1, G, G + 0.2, -19.4, -6.6, 0.04, 'z', 'y-')
@@ -368,40 +358,42 @@ def haveli(seed=31):
         S.lathe(white, O, [(3.35, 0.0), (3.35, 0.34), (3.42, 0.4), (3.42, 0.46), (2.95, 0.46), (2.95, 0.1)], seg=8)
         P.poly(water, O, [(2.98 * math.cos(math.pi * i / 4), 0.32, 2.98 * math.sin(math.pi * i / 4)) for i in range(8)], (0, 1, 0))
         P.lathe(white, O, [(0.5, 0.0), (0.42, 0.3), (0.2, 0.5), (0.17, 0.9), (0.24, 1.02), (0.8, 1.2), (1.25, 1.42), (1.3, 1.5), (1.2, 1.48), (0.3, 1.3), (0.14, 1.36), (0.12, 1.8), (0.16, 1.9), (0.5, 2.0), (0.66, 2.12), (0.6, 2.12), (0.12, 2.02), (0.06, 2.3), (0.0, 2.34)], seg=20)
-        petals(P, white, O, 0, 1.12, 0, 0.62, 0.34, 14, 1.3, 1.0)
+        petals(P, white, O, 0, 0.98, 0, 0.5, 0.26, 14, 1.2, 1.0)
         q = O((0, 2.34, 0))
         R.waters.append((q.x, q.y, q.z, 1.15, 2.0, 1.95))    # a jet: where, how high it rises, how far down it falls, how far out
         for i in range(8):
             a = math.pi / 4 * (i + 0.5)
-            diya(R, O, 3.18 * math.cos(a), 0.46, 3.18 * math.sin(a), 1.7, CLAY, 6.0, 1.3)
+            diya(R, O, 3.18 * math.cos(a), 0.46, 3.18 * math.sin(a), 1.7, CLAY, 6.0, 1.3, seg=7)
         for i in range(9):                              # a flame at every step of the channel
             for s in (-1, 1):
-                diya(R, V, s * 1.12, G + 0.2, -7.1 - 1.15 * i if i < 3 else -15.0 - 0.75 * (i - 3), 1.6, CLAY, 4.0 if i % 2 else 0, 1.1)
+                diya(R, V, s * 1.12, G + 0.2, -7.1 - 1.15 * i if i < 3 else -15.0 - 0.75 * (i - 3), 1.6, CLAY, 4.0 if i % 2 else 0, 1.1, seg=7)
         # cypresses in line with the beds
         for s in (-1, 1):
-            for z, h in ((-8.0, 3.9), (-17.6, 4.6)):
+            for z, h in ((-17.6, 4.6), (-8.0, 3.9)):
                 for x in (2.35, 10.2):
                     cypress(V.at(s * x, G, z), h)
         pavilion(V.at(0, G, -20.6))
         # walls to either side, bougainvillea over them
         for s in (-1, 1):
             E = V.at(s * 16.6, G, -13.0, yaw=-s * math.pi / 2)
-            S.face(rose, E, [(-8.2, 0), (8.2, 0), (8.2, 4.2), (-8.2, 4.2)], holes=[hole(x, 0.5, 1.9, 2.2, 0.95, 3, 0.1) for x in (-6.0, -3.0, 0.0, 3.0, 6.0)])
+            S.face(rose, E, [(-8.2, 0), (8.2, 0), (8.2, 4.2), (-8.2, 4.2)], holes=[hole(x, 0.5, 1.9, 2.2, 0.95, 3, 0.1, n=4) for x in (-6.0, -3.0, 0.0, 3.0, 6.0)])
             for x in (-6.0, -3.0, 0.0, 3.0, 6.0):
-                niche(R, E, hole(x, 0.5, 1.9, 2.2, 0.95, 3, 0.1), 0.0, 0.5, cream, rose2, 0.03)
-                diya(R, E, x, 0.5, 0.05, 2.0, CLAY, 9.0 if x in (-3.0, 3.0) else 0, 1.5)
+                niche(R, E, hole(x, 0.5, 1.9, 2.2, 0.95, 3, 0.1, n=4), 0.0, 0.5, cream, rose2, 0.03)
+                diya(R, E, x, 0.5, 0.05, 2.0, CLAY, 9.0 if x in (-3.0, 3.0) else 0, 1.5, seg=7)
             merlons(E, -8.2, 8.2, 4.2, cream, rose)
             for i in range(5):
                 bougainvillea(E.at(-7.4 + i * 3.7 + rnd.uniform(-.4, .4), 4.3, 0.2), 1.5)
         for s in (-1, 1):                               # and hanging by the arcade's own outer edge
             bougainvillea(V.at(s * (BAY + 3.7), 6.6, -1.9), 1.5, 90)
             bougainvillea(V.at(s * (HALF + 0.05), 7.1, -1.8), 1.0, 60)
-        # the evening: one wide picture far behind (sixteen below the table's top to twenty-seven above it)
-        n, r = 26, 80.0
+        plant_out()
+        # the evening: one wide picture far behind
+        n = 26
+        r, wide, foot, top = SKY
         for i in range(n):
-            a0, a1 = (math.radians(-62 + 124 * j / n) for j in (i, i + 1))
+            a0, a1 = (math.radians(-wide + 2 * wide * j / n) for j in (i, i + 1))
             pt = lambda a, y: (r * math.sin(a), y, -r * math.cos(a) + A)
-            P.poly(M('view', emit=1.0), V, [pt(a0, -16.0), pt(a1, -16.0), pt(a1, 27.0), pt(a0, 27.0)], (0, 0, 1), [(i / n, 0), ((i + 1) / n, 0), ((i + 1) / n, 1), (i / n, 1)])
+            P.poly(M('view', emit=1.0), V, [pt(a0, foot), pt(a1, foot), pt(a1, top), pt(a0, top)], (0, 0, 1), [(i / n, 0), ((i + 1) / n, 0), ((i + 1) / n, 1), (i / n, 1)])
         # the light of the sky on all of it, and through the arches
         R.area(V, (0, 17, -14), (0, 0, -12), '#9a8cd0', 1900, 34, 20)
         R.area(V, (0, 6, -36), (0, 1.0, -8), '#ff9f78', 900, 30, 9)
@@ -416,33 +408,33 @@ def haveli(seed=31):
             w = (x1 - x0) / n * 0.42
             P.poly(m2, E, [(c - w, y + 0.14, 0.04), (c + w, y + 0.14, 0.04), (c + w * 1.05, y + 0.42, 0.04), (c + w * 0.5, y + 0.62, 0.04), (c, y + 0.78, 0.04), (c - w * 0.5, y + 0.62, 0.04), (c - w * 1.05, y + 0.42, 0.04)], (0, 0, 1))
 
+    cards = []
+
+    def card(T, x0, x1, y0, y1, region, z=0.0, bow=0.0, lying=False, n=1, rough=0.95, tint='#ffffff'):
+        """A cut-out picture that stands upright and faces +z, bowed toward the viewer. `lying`: its picture has its foot to the left."""
+        cards.append((T((0, 0, z)).length, len(cards), (T, x0, x1, y0, y1, region, z, bow, lying, n, rough, tint)))
+
+    def plant_out():
+        """Stands the cut-outs up, the far ones first: they are drawn in this order."""
+        for _, _, (T, x0, x1, y0, y1, (u0, v0, u1, v1), z, bow, lying, n, rough, tint) in sorted(cards, key=lambda c: (-c[0], c[1])):
+            for i in range(n):
+                P.poly(M('paint', tint, rough), T,
+                       [(x0 + (x1 - x0) * a, y, z + bow * (1 - (2 * a - 1) ** 2)) for a, y in ((i / n, y0), ((i + 1) / n, y0), ((i + 1) / n, y1), (i / n, y1))],
+                       [((2 * a - 1) * 0.8, 0.25, 1) for a in (i / n, (i + 1) / n, (i + 1) / n, i / n)],
+                       [(u0 + (u1 - u0) * b, v1 + (v0 - v1) * a) if lying else (u0 + (u1 - u0) * a, v0 + (v1 - v0) * b) for a, b in ((i / n, 0), ((i + 1) / n, 0), ((i + 1) / n, 1), (i / n, 1))])
+
     def cypress(T, h):
-        g0 = M('plain', '#16321c', 1.0)
-        P.lathe(g0, T, [(0.1, 0.0), (0.1, 0.3), (0.42, 0.5), (0.52, h * 0.3), (0.44, h * 0.6), (0.24, h * 0.86), (0.0, h)], seg=9, hard=80)
-        for i in range(150):
-            t = (i + 0.5) / 150
-            y = 0.4 + (h - 0.45) * t
-            r = 0.1 + 0.46 * math.sin(math.pi * min(1.0, 0.16 + 0.84 * (1 - t) ** 0.85)) ** 0.8 * (1 - t * 0.55)
-            a = i * 2.39996
-            o = Vector((math.cos(a), 0, math.sin(a)))
-            s = Vector((-math.sin(a), 0, math.cos(a)))
-            p = o * r + Vector((0, y, 0))
-            L = rnd.uniform(0.28, 0.42)
-            g = rnd.uniform(0.75, 1.35)
-            P.poly(M('leaf', (0.13 * g, 0.27 * g, 0.13 * g), 0.8), T, [tuple(p - s * 0.07), tuple(p + s * 0.07), tuple(p + o * 0.1 + Vector((0, L, 0)))], tuple(o + Vector((0, 0.3, 0))))
+        card(T, -h * 0.13, h * 0.13, 0.0, h, ART['cypress'], bow=0.3, lying=True, n=4)
 
     def bougainvillea(T, r, n=60):
-        """A fall of magenta: loose bracts and a few leaves, thinning downward."""
-        for i in range(n * 3):
-            t = rnd.random()
-            a = rnd.uniform(0, 2 * math.pi)
-            q = r * math.sqrt(rnd.random()) * (1 - 0.45 * t)
-            p = Vector((q * math.cos(a), 0.45 * r * (1 - q / r) - t * r * 1.5, abs(q * math.sin(a)) * 0.55))
-            u = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-.3, 1))).normalized()
-            v = u.cross(Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1)))).normalized()
-            L = rnd.uniform(0.10, 0.17)
-            c = (0.17, 0.33, 0.13) if i % 4 == 0 else rnd.choice(((0.78, 0.12, 0.42), (0.88, 0.2, 0.5), (0.66, 0.08, 0.38), (0.95, 0.42, 0.62)))
-            P.poly(M('leaf', c, 0.8), T, [tuple(p), tuple(p + (u + v) * L * 0.6), tuple(p + u * L * 1.4), tuple(p + (u - v) * L * 0.6)], (0, 0.4, 1))
+        """A fall of magenta: sprays that lie over one another, thinning downward."""
+        k = max(5, n // 9)
+        for i in range(k):                              # the ones behind first
+            t = i / (k - 1)
+            a = 2.39996 * i
+            x, y = r * 0.62 * math.cos(a) * (0.55 + 0.45 * rnd.random()), r * (0.15 - 0.62 * abs(math.sin(a * 0.5 + 0.4)))
+            w = r * rnd.uniform(0.62, 0.85)
+            card(T.at(x, y, 0.1 + 0.45 * r * t, yaw=rnd.uniform(-0.5, 0.5), roll=rnd.uniform(-0.35, 0.35)), -w, w, -w * 1.25, w * 0.9, ART['bougain'], bow=0.12 * r, n=2)
 
     def dome(T, r, m, seg=16, tall=1.15):
         prof = [(r * 0.94, 0.0), (r * 1.04, r * 0.14), (r * 1.06, r * 0.34), (r * 0.98, r * 0.58), (r * 0.78, r * 0.82 * tall), (r * 0.46, r * 1.02 * tall), (r * 0.18, r * 1.16 * tall), (0.0, r * 1.28 * tall)]
@@ -469,16 +461,12 @@ def haveli(seed=31):
         for i in range(2):
             S.block(white, T, -2.6, 2.6, 0.0, 0.5 - 0.25 * i, 0.5, 0.95 + 0.35 * i, 0.03, 'x', 'y-z-')
         xs = [-6.4, -3.2, 0.0, 3.2, 6.4]
-        holes_ = [hole(x, 0.75, 2.45, 2.3, 1.15, 4, 0.12) for x in xs]
+        holes_ = [hole(x, 0.75, 2.45, 2.3, 1.15, 4, 0.12, n=4) for x in xs]
         top = 4.2
         c = S.face(rose, T, [(-8.2, 0.75), (8.2, 0.75), (8.2, top), (-8.2, top)], holes=[ring(h, 0.03) for h in holes_])
         for x, h in zip(xs, holes_):
             reveal(S, cream, T, h, 0.0, -0.5, 0.03)
-            for s in (-1, 1):
-                a, b = sorted((x, x + s * 1.6))
-                R.paint(T, c, ART['spandrel'], a, b, 2.55, 2.55 + 1.6 * 585 / 608, flip=s < 0, m=PAINT) if False else None
-            for y, w in ((top - 0.55, 1.6),):
-                R.paint(T, c, ART['frieze'], x - w, x + w, y, y + 0.5, m=PAINT)
+            R.paint(T, c, ART['frieze'], x - 1.6, x + 1.6, top - 0.55, top - 0.05, m=PAINT)
         for i in range(6):
             x = -8.0 + 3.2 * i
             R.paint(T, c, ART['vine'], x - 0.14, x + 0.14, 1.0, 2.9, m=PAINT, turn=True)
@@ -517,7 +505,7 @@ def haveli(seed=31):
             for i in range(cols):
                 x = -C + 0.35 + cw * (i + 0.5)
                 y = y0 + 0.2 + rh * j
-                outs.append((i, j, x, y, hole(x, y + 0.12, cw * 0.66, y + rh * 0.50, rh * 0.36, 3, 0.085)))
+                outs.append((i, j, x, y, hole(x, y + 0.12, cw * 0.66, y + rh * 0.50, rh * 0.36, 3, 0.085, n=5)))
         c = S.face(MARBLE, V, [(-C, y0), (C, y0), (C, y1), (-C, y1)], holes=[ring(o, 0.035) for *_, o in outs])
         for i, j, x, y, o in outs:
             niche(R, V, o, 0.0, 0.62, MARBLE, M('sheesh', '#ffffff') if (i + j) % 2 == 0 else IVORY, 0.035)
@@ -628,7 +616,7 @@ def haveli(seed=31):
             P.lathe(BRASS, T, [(0.0, 0.0), (0.09, 0.0), (0.13, 0.07), (0.08, 0.15)], sx * (w - 0.2), FLOOR_Y, 0.88, 12)
         t = y + h
         P.lathe(BRASS, T, [(0.0, 0.0), (0.2, 0.0), (0.16, 0.05), (0.34, 0.16), (0.5, 0.36), (0.53, 0.38), (0.5, 0.36), (0.3, 0.18)], 0, t, 0.52, 22)
-        blooms(R, T, 0, t + 0.3, 0.52, 0.42, 46, ('#d8465e', '#f0a0a8', '#fbe6da'), 0.105, '#3d6a34', 0.6)
+        blooms(R, T, 0, t + 0.3, 0.52, 0.42, 46, ('#d8465e', '#f0a0a8', '#fbe6da'), 0.105, '#3d6a34', 0.6, fine=(5, 3))
         for s in (-1, 1):
             diya(R, T, s * 1.35, t, 0.55, 1.5, BRASS, 6.0, 1.1)
 
@@ -665,7 +653,7 @@ def haveli(seed=31):
         else:
             chowki(V.at(0, 0, 1.2), 0.85)
             for q in (-1, 1):
-                samai(V.at(q * 2.45, 0, 0.95), 2.7 + 0.0 * q)
+                samai(V.at(q * 2.45, 0, 0.95), 2.7)
 
     # ---------------------------------------------------------------- behind you: the door under the peacock
 
@@ -752,9 +740,7 @@ def haveli(seed=31):
 
     def vault():
         """Eight curved panels of mirror work between gilt ribs, up to a flat crown with a lotus of marble petals."""
-        outer, inner = [], []
         inset = 0.40
-        rot = lambda v, k: (v[0] * math.cos(k) - v[1] * math.sin(k), v[0] * math.sin(k) + v[1] * math.cos(k))
         a, b = A - inset, B - inset
         # the corner where a long side (z = -a) meets a cut corner (the diagonal at distance b)
         x = b * math.sqrt(2) - a
@@ -763,7 +749,7 @@ def haveli(seed=31):
         t = r * T8
         up = [(-t, -r), (t, -r), (r, -t), (r, t), (t, r), (-t, r), (-r, t), (-r, -t)]
         n = 9
-        ring_ = lambda q: [tuple(o * (1 - math.sin(q * math.pi / 2) ** 1.0 * 0 - (1 - math.cos(q * math.pi / 2))) + i * (1 - math.cos(q * math.pi / 2)) for o, i in zip(p, w)) for p, w in zip(base, up)]
+        ring_ = lambda q: [tuple(o * math.cos(q * math.pi / 2) + i * (1 - math.cos(q * math.pi / 2)) for o, i in zip(p, w)) for p, w in zip(base, up)]
         h = lambda q: SHELF + (CROWN - SHELF) * math.sin(q * math.pi / 2)
         F = X()
         for e in range(8):
@@ -787,12 +773,12 @@ def haveli(seed=31):
                 uv = [(-w0 / 2, arc), (w0 / 2, arc), (w1 / 2, arc + d), (-w1 / 2, arc + d)]
                 k = 0.86
                 S.poly(MIRROR, F, [(A0[0], h(q0), A0[1]), (A1[0], h(q0), A1[1]), (B1[0], h(q1), B1[1]), (B0[0], h(q1), B0[1])], [nn(q0), nn(q0), nn(q1), nn(q1)],
-                       [(u * k + 0.0, v * k) for u, v in uv], c, [(u + long_, v) for u, v in uv])
+                       [(u * k, v * k) for u, v in uv], c, [(u + long_, v) for u, v in uv])
                 arc += d
             # gilt ribs up the corners, and two more on each long side
             for s in ((0.0,) if e % 2 else (0.0, 1 / 3, 2 / 3)):
                 pts = []
-                for i in range(n * 1 + 1):
+                for i in range(n + 1):
                     G = ring_(i / n)
                     a0, a1 = G[e], G[(e + 1) % 8]
                     pts.append((a0[0] + (a1[0] - a0[0]) * s, h(i / n), a0[1] + (a1[1] - a0[1]) * s))
@@ -839,4 +825,5 @@ def haveli(seed=31):
             P.lathe(MARBLE, V, [(0.2, FLOOR_Y), (0.21, FLOOR_Y + 0.3), (0.16, FLOOR_Y + 0.38), (0.15, 1.0), (0.14, 6.6), (0.19, 6.75), (0.24, 7.1), (0.24, FRIEZE)], s * W, 0, 0.02, 12)
             for y in (FLOOR_Y + 0.42, 1.2, 6.62):
                 P.lathe(GILT, V, [(0.15, 0.0), (0.2, 0.03), (0.2, 0.07), (0.15, 0.1)], s * W, y, 0.02, 12)
-    return dict(room=R, sheets=dict(art='jaipur-art', view='jaipur-view'), floor=('#d8cdbd', '#6a2226', 7.5), pendant=('#ffd9a4', 1300), exposure=1.1, fire='#ff9a44')
+    return dict(room=R, sheets=dict(art='jaipur-art', view='jaipur-view'), floor=('#d8cdbd', '#6a2226', 7.5), pendant=('#ffd9a4', 1300), exposure=1.18, balance=(0.88, 1.06, 1.5), fire='#ff9a44',
+                shell=(19.2, FLOOR_Y, CROWN), sky=(SKY[0], round(math.radians(SKY[1]), 4), *SKY[2:]))

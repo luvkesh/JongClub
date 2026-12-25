@@ -1,11 +1,12 @@
 // The floor and the rug of a lit room, composed in the shader. They fill much of the view in play, more than any one
-// picture could cover sharply, so neither is one. Every plank of the floor is cut from the walnut scan with its own
-// grain, tone and polish, or of a palace floor from marble; the rug is a plan of its knots, one colour each, that stays a crisp weave however close the
-// camera comes. Both take the room's light (litRoom.ts) under the table's own lamp.
+// picture could cover sharply, so neither is one. Every plank of a wooden floor is cut from the walnut scan with its
+// own grain, tone and polish, every slab of a palace's from the marble; the rug is a plan of its knots, one colour
+// each, that stays a crisp weave however close the camera comes. Both take the room's light (litRoom.ts) under the
+// table's own lamp.
 
 import * as THREE from 'three';
 import type { LitRoom } from './litRoom';
-import type { Scan } from './scans';
+import { SCANS, type Scan } from './scans';
 
 type Shader = Parameters<THREE.Material['onBeforeCompile']>[0];
 
@@ -204,6 +205,9 @@ export function layFloor(m: THREE.MeshStandardMaterial, room: LitRoom) {
   if (room.id === 'jaipur') inlaid(m, room.scans.get('pale')!, room, [18, 21.567]);
   else parquet(m, room.scans.get('walnut')!, room);
 }
+
+/** The floor's colour from afar, which is all that anything polished mirrors of it. */
+export const floorTone = (room: LitRoom) => (room.id === 'jaipur' ? '#cdb8a2' : SCANS.walnut.mean);
 
 /** Wool and silk: `plan` holds one colour for every knot of the rug, `half` its half width in the world. */
 export function knotted(m: THREE.MeshStandardMaterial, plan: THREE.Texture, room: LitRoom, half: number) {

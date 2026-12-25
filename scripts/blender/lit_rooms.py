@@ -387,8 +387,8 @@ class Room:
         self.lamp(X, (x, y + 1.2 * k, z), power=power, r=0.2)
         self.halo(X, (x, y + 1.25 * k, z), 2.2 * k)
 
-    def palm(self, X, h=3.6, pot=None, fronds=10, spread=0.55, region=None):
-        """A parlour palm in a pot."""
+    def palm(self, X, h=3.6, pot=None, fronds=10, spread=0.55, region=None, green=1.0):
+        """A parlour palm in a pot. `green`: how light its leaves are."""
         P, rnd = self.P, self.rnd
         P.lathe(pot or BRASS, X, [(0.0, 0.0), (0.42, 0.0), (0.46, 0.05), (0.62, 0.55), (0.66, 0.95), (0.6, 1.12), (0.64, 1.18), (0.58, 1.18), (0.54, 1.02), (0.0, 1.0)], 0, FLOOR_Y, 0, 20, region=region)
         P.lathe(M('plain', '#1a120c', 1.0), X, [(0.0, 1.07), (0.55, 1.03)][::-1], 0, FLOOR_Y, 0, 14)
@@ -403,7 +403,7 @@ class Room:
                 o = L * spread * 1.35 * t * math.cos(up) + droop * 0.42 * t * t
                 return Vector((ca * (0.06 + o), FLOOR_Y + 1.05 + L * t * math.sin(up) - droop * t ** 3 * 0.75, sa * (0.06 + o)))
             pts = [rib(k / 9) for k in range(10)]
-            g = rnd.uniform(0.85, 1.12)
+            g = rnd.uniform(0.85, 1.12) * green
             stem = M('plain', (0.22 * g, 0.34 * g, 0.12 * g), 0.55)
             P.tube(stem, X, pts, 0.028, 5)
             n = 15

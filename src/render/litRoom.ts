@@ -9,14 +9,14 @@
 //   rooms/<id>-rug.webp          the rug, one flat colour a knot (surfaces.ts)
 //   rooms/<id>-art.webp ...      paintings, book spines, and what is outside the windows; where the walls themselves are
 //                                painted or inlaid, <id>-art-a.webp says how much of each place is (black: bare wall)
-//   rooms/<id>.set.json          its chair, its side table and what stands on that (furniture.ts)
+//   rooms/<id>.set.json          its chair, its side table and what stands on that, perhaps its lamp (furniture.ts)
 
 import * as THREE from 'three';
 import { DRAWN } from './drawOrder';
 import { Piece, type PieceFile } from './furniture';
 import { bytes, octets, shorts, triangles } from './packed';
 import type { QualitySpec } from './quality';
-import { SCANS, asset, dataTexture, pixels, releaseScan, useScan, type Scan, type ScanId } from './scans';
+import { LEAF, SCANS, asset, dataTexture, pixels, releaseScan, useScan, type Scan, type ScanId } from './scans';
 
 /** Rooms made this way. The others are drawn by bakedRoom.ts. */
 export const LIT_ROOMS = new Set<string>(['private-club', 'jaipur']);
@@ -67,7 +67,7 @@ interface RoomFile {
   data: string;
 }
 
-export type RoomSet = Record<'chair' | 'side' | 'ware', Piece>;
+export type RoomSet = Record<'chair' | 'side' | 'ware', Piece> & { lamp?: Piece };
 
 export interface LitRoom {
   id: string;
@@ -82,7 +82,7 @@ export interface LitRoom {
   lamps: number[][];
   scans: Map<string, Scan>;
   rug: THREE.Texture;
-  /** Its own chair, side table, and the trays and stands on the side tables. */
+  /** Its own chair, side table, what stands on the side tables and, where it has one, the lamp over the table. */
   set?: RoomSet;
   /** The room as polished things in it see it, drawn from `eye`. Also gives the room its own reflections. */
   reflect(renderer: THREE.WebGLRenderer, extras: THREE.Object3D[], eye: THREE.Vector3): THREE.WebGLRenderTarget;
@@ -217,7 +217,7 @@ void main() {
   vec4 s = texture2D(uColor, vTex);
 #ifdef PAINT
   cover = s.a;
-  if (cover < 0.01) discard;
+  if (cover < CLEAR) discard;
   // One colour of the art stands for gold leaf, and shines as it would.
   float gold = 1.0 - smoothstep(0.05, 0.17, distance(sqrt(s.rgb), sqrt(uGold)));
   metal = max(metal, gold);
@@ -294,8 +294,15 @@ void main() {
   float side = (-b + sqrt(max(b * b - a * (dot(vPos.xz, vPos.xz) - uShell.x * uShell.x), 0.0))) / a;
   float ends = ((r.y > 0.0 ? uShell.z : uShell.y) - vPos.y) / (abs(r.y) < 1e-4 ? 1e-4 : r.y);
   vec3 hit = vPos + r * max(min(side, ends), 0.0) - uEye;
+  vec3 seen = textureCubeUV(envMap, normalize(hit), rough).rgb;
+#ifdef GLASS
+  // A piece of mirror is blown, never flat: all of it gathers some of the light that falls on the wall round it, the side toward the lamps most.
+  float toward = max(dot(r, normalize(vec3(0.0, 5.0, 0.0) - vPos)), 0.0);
+  seen = mix(seen, seen * 0.8 + light * (0.05 + 0.55 * toward * toward * toward), metal);
+#else
   // An upright face has a shelf or a cornice between it and the ceiling.
-  vec3 seen = textureCubeUV(envMap, normalize(hit), rough).rgb * mix(1.0, 0.2, clamp(r.y * 3.5, 0.0, 1.0) * (1.0 - abs(N.y)));
+  seen *= mix(1.0, 0.2, clamp(r.y * 3.5, 0.0, 1.0) * (1.0 - abs(N.y)));
+#endif
   float nv = clamp(dot(n, V), 0.0, 1.0);
   vec4 k = rough * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04);
   float g = min(k.x * k.x, exp2(-9.28 * nv)) * k.x + k.y;
@@ -304,7 +311,7 @@ void main() {
   float open = smoothstep(0.0, 0.3, dot(light, vec3(0.2126, 0.7152, 0.0722)));
   color += seen * (f0 * ab.x + ab.y) * (uMirror * mix(0.12, 1.0, open));
 #if defined(GLASS) && defined(SPARKS)
-  color += sparks(r, 900.0) * f0 * (metal * uMirror);
+  color += (2.2 * sparks(r, 700.0) + 0.09 * sparks(r, 60.0)) * f0 * (metal * uMirror);
 #endif
 #endif
 #endif
@@ -492,9 +499,6 @@ function fireTexture(d: ImageData) {
 /** How deep each scan's relief is; and book spines a little lighter than the lamps leave them, so they can be told apart from across the room. */
 const DETAIL: Partial<Record<Slot, { bump?: number; gain?: number }>> = { walnut: { bump: 0.7 }, marble: { bump: 0.15 }, silk: { bump: 0.35 }, books: { gain: 1.6 }, pale: { bump: 0.15 }, plaster: { bump: 0.8 } };
 
-/** The colour of the art that stands for gold leaf (GOLD in scripts/blender/haveli_art.py). */
-const LEAF = '#d9b05c';
-
 /** How many flames a mirror or a pool gives back. */
 const SPARKS = 8;
 
@@ -589,7 +593,12 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
     if (picture) defines.PICTURE = '';
     if (s) defines.SCAN = '';
     if (g.slot === 'leaf') defines.BOTH_SIDES = '';
-    if (g.slot === 'paint') defines.PAINT = '';
+    // A picture cut out and stood up hides what is behind it, lamps' glow included, so it is let go of a little sooner at its edge.
+    const card = g.slot === 'paint' && g.lit === 'corner';
+    if (g.slot === 'paint') {
+      defines.PAINT = '';
+      defines.CLEAR = card ? '0.25' : '0.01';
+    }
     if (g.slot === 'water') defines.WATER = '';
     const own: Record<string, THREE.IUniform> = {};
     const geo = geometry(g, buf);
@@ -620,7 +629,7 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
       uniforms: { ...shared, ...own, uTile: { value: 1 / g.uv }, uTurn: { value: g.uv }, uColor: { value: picture }, uLean: { value: s?.lean ?? null }, uBump: { value: DETAIL[g.slot]?.bump ?? 1 }, uGain: { value: DETAIL[g.slot]?.gain ?? 1 } },
       side: g.slot === 'leaf' ? THREE.DoubleSide : THREE.FrontSide,
       // Paint lies on the wall it was drawn for: over it, and never between it and itself.
-      ...(g.slot === 'paint' ? { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 } : {}),
+      ...(card ? { transparent: true } : g.slot === 'paint' ? { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 } : {}),
     });
     materials.push(m);
     const mesh = new THREE.Mesh(geo, m);
@@ -628,8 +637,9 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
     mesh.frustumCulled = false;
     mesh.matrixAutoUpdate = false;
     mesh.updateMatrix();
-    // The view and the lamps go last: most of them stand behind something. Paint comes before every glow and mist.
-    mesh.renderOrder = g.slot === 'paint' ? -9 : g.lit === 'none' ? DRAWN.view : g.lit === 'map' ? DRAWN.walls : DRAWN.walls + 1;
+    // The view and the lamps go last: most of them stand behind something. Paint comes before every glow and mist, and what
+    // is cut out of a picture (a spray of flowers, a tree) after the paint on the walls behind it.
+    mesh.renderOrder = g.slot === 'paint' ? (g.lit === 'map' ? -9 : -8) : g.lit === 'none' ? DRAWN.view : g.lit === 'map' ? DRAWN.walls : DRAWN.walls + 1;
     if (moves) moving.push({ mesh, at: new THREE.Vector3(...(moves.at ?? [0, 0, 0])), axis: new THREE.Vector3(...(moves.axis ?? [0, 1, 0])), amp: moves.amp ?? 0, beat: moves.beat ?? 6, spin: moves.kind === 'spin' });
     group.add(mesh);
   }
@@ -663,7 +673,7 @@ export async function loadLitRoom(id: string, q: QualitySpec, anisotropy: number
     for (const m of materials) if (!('UNLIT' in m.defines || 'WATER' in m.defines)) (m as THREE.ShaderMaterial & { envMap: THREE.Texture | null }).envMap = map;
   };
   wear(env);
-  const own = set ? { chair: new Piece(set.chair, scan), side: new Piece(set.side, scan), ware: new Piece(set.ware, scan, 1) } : undefined;
+  const own: RoomSet | undefined = set ? { chair: new Piece(set.chair, scan, art), side: new Piece(set.side, scan, art), ware: new Piece(set.ware, scan, art, 1), ...(set.lamp ? { lamp: new Piece(set.lamp, scan, art, 1) } : {}) } : undefined;
   return {
     id,
     group,

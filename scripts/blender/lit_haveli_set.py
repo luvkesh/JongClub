@@ -1,6 +1,6 @@
 """The haveli's own furniture (see lit_set.py): a chair turned and lacquered the way they do it in Sankheda, with a
-block-printed cushion; an eight-sided table of inlaid marble on a pierced teak stand; brass trays; and the ring of glass
-bells that hangs over the table.
+block-printed cushion; an eight-sided table of inlaid marble on a pierced teak stand; brass trays with tea in Jaipur's
+blue pottery, laddus and marigolds; and the ring of glass bells that hangs over the table.
 """
 import math
 import random
@@ -27,6 +27,11 @@ TEAK = M('walnut', '#b58f74', 0.9)
 TEAK2 = M('walnut', '#7f6150', 0.95)
 VELVET = M('cloth', '#8e1f33', 1.0)
 DARK = M('plain', '#0d1512', 0.16)
+POTTERY = M('art', rough=0.12)
+WHITE = M('plain', '#f6f3e9', 0.12)
+COBALT = M('plain', '#1f3f9e', 0.1)
+TURQUOISE = M('plain', '#1f9aa6', 0.1)
+CHAI = M('plain', '#a9683a', 0.12)
 MARIGOLD = ('#f29a1c', '#f7b531', '#e8781a')
 
 
@@ -78,7 +83,7 @@ def turned(B, F, path, bits, seg=12):
 
 
 def bead(w, r, m, k=0.62):
-    return (w, [r * k, r * 0.9, r, r * 0.9, r * k], m)
+    return (w, [r * k, r, r * k], m)
 
 
 def bands(r, m=GOLD, a=AMBER, b=GREEN):
@@ -95,31 +100,31 @@ def chair():
     for sx in (-1, 1):
         post = [(sx * 0.56, p.y, p.z) for p in line]
         turned(B, F, post, [(0.09, [0.036, 0.044, 0.044], BRASS), (0.34, [0.036, 0.05, 0.054], RED), *bands(0.05), (0.26, [0.05, 0.056, 0.05], WINE), bead(0.05, 0.068, GOLD), (0.16, [0.06, 0.063, 0.06], RED), bead(0.05, 0.068, GOLD),
-                            (0.22, [0.044, 0.05, 0.046], WINE), *bands(0.046), (0.40, [0.044, 0.05, 0.043], RED), *bands(0.043), (0.24, [0.04, 0.047, 0.044], WINE), bead(0.04, 0.058, GOLD), (0.06, [0.036, 0.042, 0.036], RED)], 12)
+                            (0.22, [0.044, 0.05, 0.046], WINE), *bands(0.046), (0.40, [0.044, 0.05, 0.043], RED), *bands(0.043), (0.24, [0.04, 0.047, 0.044], WINE), bead(0.04, 0.058, GOLD), (0.06, [0.036, 0.042, 0.036], RED)], 9)
         # a gilt lotus bud on top
         T = F.at(sx * 0.56, line[-1].y, line[-1].z, pitch=-0.16)
-        B.lathe(GOLD, T, [(0.036, 0.0), (0.05, 0.012), (0.036, 0.026), (0.062, 0.06), (0.07, 0.095), (0.055, 0.135), (0.024, 0.17), (0.012, 0.19), (0.016, 0.2), (0.0, 0.215)], seg=12)
+        B.lathe(GOLD, T, [(0.036, 0.0), (0.05, 0.012), (0.036, 0.026), (0.062, 0.06), (0.07, 0.095), (0.055, 0.135), (0.024, 0.17), (0.012, 0.19), (0.016, 0.2), (0.0, 0.215)], seg=9)
         petals(B, GOLD, T, 0, 0.026, 0, 0.05, 0.1, 8, 0.25, 1.0, k=2)
         # the front legs swell like a vase
-        turned(B, F, [(sx * 0.6, 0, -0.5), (sx * 0.6, 0.87, -0.5)], [(0.085, [0.034, 0.045, 0.043], BRASS), (0.20, [0.036, 0.05, 0.057], RED), *bands(0.055), (0.30, [0.05, 0.078, 0.088, 0.082, 0.06, 0.046], WINE), *bands(0.05), (0.07, [0.052, 0.062, 0.066], RED)], 14)
+        turned(B, F, [(sx * 0.6, 0, -0.5), (sx * 0.6, 0.87, -0.5)], [(0.085, [0.034, 0.045, 0.043], BRASS), (0.20, [0.036, 0.05, 0.057], RED), *bands(0.055), (0.30, [0.05, 0.078, 0.088, 0.082, 0.06, 0.046], WINE), *bands(0.05), (0.07, [0.052, 0.062, 0.066], RED)], 11)
         B.block(RED, F, sx * 0.6 - 0.07, sx * 0.6 + 0.07, 0.86, 1.035, -0.57, -0.43, 0.014, 'y')
         B.lathe(GOLD, F.at(sx * 0.6, 0.947, -0.57, pitch=-math.pi / 2), [(0.05, 0.0), (0.05, 0.008), (0.03, 0.016), (0.018, 0.012), (0.0, 0.022)], seg=12)
         # stretchers
-        turned(B, F, [(sx * 0.6, 0.34, -0.46), (sx * 0.57, 0.38, back(0.38) - 0.04)], [(0.3, [0.018, 0.024, 0.026], RED), *bands(0.026), (0.3, [0.026, 0.024, 0.018], RED)], 8)
-    turned(B, F, [(-0.58, 0.36, 0.02), (0.58, 0.36, 0.02)], [(0.34, [0.018, 0.026, 0.026], RED), *bands(0.026), (0.12, [0.024, 0.032, 0.024], WINE), *bands(0.026), (0.34, [0.026, 0.026, 0.018], RED)], 8)
+        turned(B, F, [(sx * 0.6, 0.34, -0.46), (sx * 0.57, 0.38, back(0.38) - 0.04)], [(0.3, [0.018, 0.024, 0.026], RED), *bands(0.026), (0.3, [0.026, 0.024, 0.018], RED)], 6)
+    turned(B, F, [(-0.58, 0.36, 0.02), (0.58, 0.36, 0.02)], [(0.34, [0.018, 0.026, 0.026], RED), *bands(0.026), (0.12, [0.024, 0.032, 0.024], WINE), *bands(0.026), (0.34, [0.026, 0.026, 0.018], RED)], 6)
     # The back: two turned rails with a row of spindles between them, a gilt-edged crest over it.
     lo, hi = 1.36, 2.2
     for y, r in ((lo, 0.034), (hi, 0.036)):
-        turned(B, F, [(-0.53, y, back(y)), (0.53, y, back(y))], [(0.06, [r * 0.8, r], GOLD), (0.30, [r, r * 1.1, r], RED), *bands(r), (0.22, [r, r * 1.12, r], WINE), *bands(r), (0.30, [r, r * 1.1, r], RED), (0.06, [r, r * 0.8], GOLD)], 10)
+        turned(B, F, [(-0.53, y, back(y)), (0.53, y, back(y))], [(0.06, [r * 0.8, r], GOLD), (0.30, [r, r * 1.1, r], RED), *bands(r), (0.22, [r, r * 1.12, r], WINE), *bands(r), (0.30, [r, r * 1.1, r], RED), (0.06, [r, r * 0.8], GOLD)], 8)
     n = 7
     for i in range(n):
         x = -0.45 + 0.9 * i / (n - 1)
         c = (WINE, RED)[i % 2]
         turned(B, F, [(x, lo + 0.02, back(lo + 0.02)), (x, (lo + hi) / 2, back((lo + hi) / 2)), (x, hi - 0.02, back(hi - 0.02))],
-               [(0.05, [0.012, 0.014], GOLD), (0.20, [0.013, 0.019, 0.022, 0.017], c), bead(0.018, 0.024, GOLD), bead(0.03, 0.029, GREEN if i % 2 else AMBER), bead(0.018, 0.024, GOLD), (0.20, [0.017, 0.022, 0.019, 0.013], c), (0.05, [0.014, 0.012], GOLD)], 8)
-    T = F.at(0, 0, back(2.3) + 0.012, pitch=0.17)
-    crest = lambda x: 2.29 + 0.17 * max(0.0, math.cos(math.pi * x)) ** 1.6 + 0.022 * abs(math.sin(math.pi * 7 * (x + 0.5)))
-    arch = [(-0.5, 2.255)] + [(x, crest(x)) for x in (-0.5 + i / 56 for i in range(57))] + [(0.5, 2.255)]
+               [(0.05, [0.012, 0.014], GOLD), (0.20, [0.013, 0.019, 0.022, 0.017], c), bead(0.018, 0.024, GOLD), bead(0.03, 0.029, GREEN if i % 2 else AMBER), bead(0.018, 0.024, GOLD), (0.20, [0.017, 0.022, 0.019, 0.013], c), (0.05, [0.014, 0.012], GOLD)], 6)
+    T = F.at(0, 2.235, back(2.235), pitch=0.17)
+    crest = lambda x: 0.045 + 0.17 * max(0.0, math.cos(math.pi * x)) ** 1.6 + 0.022 * abs(math.sin(math.pi * 7 * (x + 0.5)))
+    arch = [(-0.5, 0.0)] + [(x, crest(x)) for x in (-0.5 + i / 42 for i in range(43))] + [(0.5, 0.0)]
     for s, z in ((1, 0.024), (-1, -0.024)):
         B.face(RED, T, arch[::s], z, n=(0, 0, s))
     for a, b in zip(arch, arch[1:]):
@@ -128,9 +133,9 @@ def chair():
         B.poly(GOLD, T, [(*a, 0.03), (*b, 0.03), (*b, -0.03), (*a, -0.03)], q)
         for s in (1, -1):
             B.poly(GOLD, T, [(*a, 0.03 * s), (*b, 0.03 * s), (b[0] - q[0] * 0.022, b[1] - q[1] * 0.022, 0.03 * s), (a[0] - q[0] * 0.022, a[1] - q[1] * 0.022, 0.03 * s)], (0, 0, s))
-    B.quad(GOLD, T, (0.5, 2.255, -0.03), (-0.5, 2.255, -0.03), (-0.5, 2.255, 0.03), (0.5, 2.255, 0.03), 'x', (0, -1, 0))
+    B.quad(GOLD, T, (0.5, 0, -0.03), (-0.5, 0, -0.03), (-0.5, 0, 0.03), (0.5, 0, 0.03), 'x', (0, -1, 0))
     for s in (1, -1):                                                   # a gilt flower in the middle, a bud to each side
-        for x, y, r in ((0, 2.372, 0.07), (-0.2, 2.33, 0.042), (0.2, 2.33, 0.042)):
+        for x, y, r in ((0, 0.127, 0.07), (-0.2, 0.085, 0.042), (0.2, 0.085, 0.042)):
             for i in range(8):
                 a = math.pi / 4 * i
                 P = [(x + r * 0.22 * math.cos(a), y + r * 0.22 * math.sin(a)), (x + r * 0.7 * math.cos(a - 0.3), y + r * 0.7 * math.sin(a - 0.3)), (x + r * math.cos(a), y + r * math.sin(a)), (x + r * 0.7 * math.cos(a + 0.3), y + r * 0.7 * math.sin(a + 0.3))]
@@ -258,14 +263,14 @@ def side():
     for i in range(8):
         a = math.pi / 4 * i
         E = F.at(r * ap * math.sin(a), 0, r * ap * math.cos(a), yaw=a)
-        door = little(0, 0.15, w * 1.42, 0.5, 0.27)
+        door = little(0, 0.15, w * 1.42, 0.5, 0.27, n=5)
         B.face(TEAK, E, [(-w, 0.14), (w, 0.14), (w, top - 0.19), (-w, top - 0.19)], holes=[ring(door, 0.022)], grain='y')
         reveal(B, TEAK, E, door, 0.0, -0.07, 0.022, closed=True, em=GOLD)
         B.face(TEAK2, E, [(-w * 0.95, 0.14), (-w * 0.95, top), (w * 0.95, top), (w * 0.95, 0.14)], -0.07, holes=[door], n=(0, 0, -1), grain='y')
         for q in (-1, 1):                                    # a brass boss in each upper corner
-            B.lathe(BRASS, E.at(q * w * 0.72, top - 0.27, 0.0, pitch=math.pi / 2), [(0.028, 0.0), (0.028, 0.006), (0.016, 0.014), (0.0, 0.02)], seg=10)
+            B.lathe(BRASS, E.at(q * w * 0.72, top - 0.27, 0.0, pitch=math.pi / 2), [(0.028, 0.0), (0.028, 0.006), (0.016, 0.014), (0.0, 0.02)], seg=7)
         x, z = r * 0.97 * math.sin(a + math.pi / 8), r * 0.97 * math.cos(a + math.pi / 8)
-        B.lathe(BRASS, F, [(0.0, 0.0), (0.035, 0.0), (0.05, 0.02), (0.045, 0.042), (0.028, 0.055)], x, 0, z, 10)
+        B.lathe(BRASS, F, [(0.0, 0.0), (0.035, 0.0), (0.05, 0.02), (0.045, 0.042), (0.028, 0.055)], x, 0, z, 8)
         turned(B, F, [(x, 0.14, z), (x, top - 0.19, z)], [(0.1, [0.03, 0.026], BRASS), (0.7, [0.026, 0.033, 0.026], TEAK2), (0.1, [0.026, 0.03], BRASS)], 8)
     thali(B, F.at(AT['purse'][0] - 0.01, T, AT['purse'][1]), 0.86, 0.74, 0.07)
     return B
@@ -289,9 +294,74 @@ def disc(B, F, m, r0, r1, y, n=36, uvk=1.6):
         B.poly(m, F, P, (0, 1, 0), [(p[0] * uvk + 0.7, p[2] * uvk + 2.2) for p in P])
 
 
+def cup(B, F, x, y, z, over=False):
+    """A tea bowl like the four the game puts at the seats (fineCup in sideTables.ts), or one turned over to dry."""
+    k = 2.2
+    T = F.at(x, y + (0.0486 * k if over else 0), z, pitch=math.pi if over else 0)
+    prof = [(0.0, 0.004), (0.02, 0.003), (0.0215, 0), (0.0245, 0.0065), (0.028, 0.0085), (0.0375, 0.0165), (0.0428, 0.0275), (0.0448, 0.0385), (0.0453, 0.0415), (0.0464, 0.0475)]
+    for (a, b), m in zip(zip(prof, prof[1:]), (WHITE, WHITE, WHITE, COBALT, TURQUOISE, TURQUOISE, WHITE, COBALT, WHITE)):
+        B.lathe(m, T, [a, b], seg=14, k=k, hard=70)
+    if not over:
+        B.lathe(WHITE, T, [(0.0464, 0.0475), (0.0452, 0.0484), (0.0436, 0.037)], seg=14, k=k, hard=70)
+        disc(B, T, CHAI, 0, 0.0434 * k, 0.0372 * k, 14)
+
+
+POT_AT, POT_TURN, POT_TIP = (AT['service'][0] + 0.10, AT['service'][1] + 0.0), -math.pi / 2 + 0.5, (0.505, 0.365)
+
+
+def teapot(B, F):
+    """Blue pottery: painted flowers round its belly, a lid of petals, spout and handle in cobalt."""
+    B.lathe(COBALT, F, [(0.0, 0.0), (0.125, 0.0), (0.14, 0.006), (0.145, 0.022), (0.155, 0.03)], seg=32, hard=60)
+    B.lathe(POTTERY, F, [(0.155, 0.03), (0.225, 0.062), (0.275, 0.11), (0.298, 0.165), (0.294, 0.215), (0.262, 0.265), (0.205, 0.3), (0.168, 0.312)], seg=36, region=ART['pottery'], hard=80)
+    B.lathe(COBALT, F, [(0.168, 0.312), (0.172, 0.322), (0.16, 0.33)], seg=32, hard=60)
+    B.lathe(WHITE, F, [(0.16, 0.33), (0.14, 0.348), (0.095, 0.372), (0.05, 0.386), (0.026, 0.39)], seg=32, hard=80)
+    for r, y, w, m in ((0.15, 0.339, 0.065, TURQUOISE), (0.098, 0.3705, 0.05, COBALT)):
+        n = 12
+        for i in range(n):                                    # painted petals on the lid, all pointing out from its knob
+            a = 2 * math.pi * (i + (0.5 if m is COBALT else 0)) / n
+            c, d = Vector((math.cos(a), 0, math.sin(a))), Vector((-math.sin(a), 0, math.cos(a)))
+            f = r * math.pi / n * 0.86
+            P = [c * r + Vector((0, y + 0.0025, 0)), c * (r - w * 0.45) + d * f + Vector((0, y + 0.02, 0)), c * (r - w) + Vector((0, y + 0.0315, 0)), c * (r - w * 0.45) - d * f + Vector((0, y + 0.02, 0))]
+            B.poly(m, F, [tuple(p) for p in P], tuple(c * 0.5 + Vector((0, 1, 0))))
+    B.lathe(COBALT, F, [(0.026, 0.388), (0.02, 0.402), (0.036, 0.422), (0.038, 0.44), (0.024, 0.456), (0.0, 0.462)], seg=14, hard=70)
+    spout = curve([(0.262, 0.12, 0), (0.345, 0.155, 0), (0.42, 0.25, 0), (0.455, 0.33, 0), (*POT_TIP, 0)], 12)
+    turned(B, F, spout, [(0.9, [0.07, 0.06, 0.047, 0.038, 0.032, 0.029, 0.031], COBALT), (0.06, [0.031, 0.036, 0.034], TURQUOISE)], 12)
+    turned(B, F, curve([(-0.225, 0.285, 0), (-0.33, 0.33, 0), (-0.43, 0.29, 0), (-0.43, 0.19, 0), (-0.35, 0.115, 0), (-0.258, 0.1, 0)], 16), [(1.0, [0.022, 0.026, 0.028, 0.029, 0.029, 0.028, 0.026, 0.024, 0.022], COBALT)], 10)
+
+
+def jar(B, F):
+    """A lidded jar of the same ware, for cardamom."""
+    B.lathe(COBALT, F, [(0.0, 0.0), (0.098, 0.0), (0.108, 0.006), (0.106, 0.018)], seg=28, hard=60)
+    B.lathe(POTTERY, F, [(0.106, 0.018), (0.148, 0.075), (0.162, 0.14), (0.156, 0.2), (0.128, 0.245), (0.112, 0.258)], seg=32, region=ART['pottery'], hard=80)
+    B.lathe(TURQUOISE, F, [(0.112, 0.258), (0.122, 0.266), (0.12, 0.278)], seg=28, hard=60)
+    B.lathe(COBALT, F, [(0.12, 0.278), (0.104, 0.3), (0.062, 0.322), (0.024, 0.33)], seg=28, hard=80)
+    B.lathe(GOLD, F, [(0.024, 0.328), (0.014, 0.342), (0.026, 0.358), (0.024, 0.374), (0.0, 0.386)], seg=12, hard=70)
+
+
+def laddus(B, F, R):
+    """Laddus heaped in a brass bowl: little balls of fried gram, their grains catching the light, silver leaf on the top."""
+    B.lathe(BRASS, F, [(0.0, 0.0), (0.085, 0.0), (0.095, 0.012), (0.075, 0.03), (0.15, 0.052), (0.2, 0.09), (0.213, 0.098), (0.206, 0.104), (0.19, 0.092), (0.14, 0.062), (0.0, 0.05)], seg=32, hard=50)
+    r = 0.064
+    heap = [(0.0, 0.055 + r, 0.0)] + [(0.121 * math.cos(math.pi / 3 * i), 0.066 + r, 0.121 * math.sin(math.pi / 3 * i)) for i in range(6)]
+    heap += [(0.07 * math.cos(2 * math.pi / 3 * i + 0.5), 0.162 + r, 0.07 * math.sin(2 * math.pi / 3 * i + 0.5)) for i in range(3)] + [(0.0, 0.26 + r, 0.0)]
+    for x, y, z in heap:
+        n, m, a0 = 11, 7, R.rnd.uniform(0, 1)
+        at = lambda i, j: Vector((math.sin(math.pi * j / m) * math.cos(2 * math.pi * i / n + a0), -math.cos(math.pi * j / m), math.sin(math.pi * j / m) * math.sin(2 * math.pi * i / n + a0)))
+        for j in range(1, m):
+            for i in range(n):
+                P = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)] if j < m - 1 else [at(i, j), at(i + 1, j), at(i, m)]
+                g = R.rnd.uniform(0.92, 1.06)
+                d = Vector((R.rnd.uniform(-1, 1), R.rnd.uniform(-1, 1), R.rnd.uniform(-1, 1))) * 0.3
+                B.poly(M('plain', (min(1, 0.94 * g), 0.56 * g, 0.13 * g), 0.7), F, [tuple(p * r + Vector((x, y, z))) for p in P], [tuple(p + d) for p in P])
+    leaf = [(math.cos(2 * math.pi * i / 7) * w, math.sin(2 * math.pi * i / 7) * w) for i, w in enumerate((0.034, 0.026, 0.037, 0.024, 0.032, 0.028, 0.03))]
+    drape = lambda u, v: (u, 0.26 + r + math.sqrt(max(0.0, (r + 0.0015) ** 2 - u * u - v * v)), v)
+    for p, q in zip(leaf, leaf[1:] + leaf[:1]):
+        B.poly(M('plain', '#f1f1f4', 0.22, 1.0), F, [drape(0, 0), drape(*p), drape(*q)], (0, 1, 0))
+
+
 def ware():
-    """A brass salver under the teapot, a velvet-lined bowl for the dice, a lotus stand for the spare cups, and beside
-    two of them marigolds round a little lamp."""
+    """What stands on the four tables: a brass salver with the teapot and two cups, a velvet-lined bowl for the dice, and
+    on the other two a lotus stand of cups turned over, with marigolds round a little lamp. Sweets or cardamom on each."""
     B = Build('corner', 9)
     R = Bench(B)
     etched = M('plain', '#b98a3e', 0.52, 1.0)
@@ -299,12 +369,17 @@ def ware():
         a = q * math.pi / 2
         c = (math.sin(a) + math.cos(a)) * SIDE_D, (math.cos(a) - math.sin(a)) * SIDE_D
         F = X().at(c[0], FLOOR_Y + SIDE_T, c[1], yaw=a)
+        S = F.at(AT['side'][0], 0, AT['side'][1])
+        (jar(B, S) if q % 2 else laddus(B, S, R))
         if q == 1:
-            V = F.at(AT['service'][0] + 0.0, 0, AT['service'][1])
+            V = F.at(AT['service'][0], 0, AT['service'][1])
             r = 0.52
             B.lathe(BRASS, V, [(r * 0.55, 0.0), (r * 0.62, 0.004), (r * 0.66, 0.022), (r * 0.92, 0.036), (r * 0.985, 0.062)] + round_(r * 0.985, 0.069, 0.009, -60, 180, 6) + [(r * 0.955, 0.052), (r * 0.93, 0.05)], seg=48)
             for r0, r1, m in ((0.0, 0.30, BRASS), (0.30, 0.42, etched), (0.42, 0.62, BRASS), (0.62, 0.84, etched), (0.84, 0.935, BRASS)):
                 disc(B, V, m, r0 * r, r1 * r, 0.05, 48)
+            teapot(B, F.at(POT_AT[0], 0.05, POT_AT[1], yaw=POT_TURN))
+            for dz in (-0.17, 0.17):
+                cup(B, V, -0.32, 0.05, dz)
         elif q == 2:
             V = F.at(AT['dice'][0], 0, AT['dice'][1])
             k = 1.45
@@ -321,11 +396,14 @@ def ware():
             petals(B, BRASS, V, 0, 0.004, 0, 0.2, 0.034, 20, 1.3, 1.0, k=2)
             disc(B, V, etched, 0.0, 0.17, 0.0398)
             disc(B, V, BRASS, 0.17, 0.262, 0.0398)
+            for i in range(3):
+                t = 2 * math.pi * i / 3
+                cup(B, V, 0.13 * math.cos(t), 0.04, 0.13 * math.sin(t), True)
             # marigolds round a flame
             E = F.at(-0.03, 0, -0.84)
             for i in range(11):
                 t = 2 * math.pi * i / 11
-                blooms(R, E, 0.118 * math.cos(t), 0.02, 0.118 * math.sin(t), 0.024, 5, MARIGOLD, 0.021, '#3d6a34', 0.8)
+                blooms(R, E, 0.118 * math.cos(t), 0.02, 0.118 * math.sin(t), 0.024, 5, MARIGOLD, 0.021, '#3d6a34', 0.8, fine=(5, 3))
             B.lathe(BRASS, E, [(0.0, 0.0), (0.05, 0.0), (0.06, 0.012), (0.085, 0.05), (0.078, 0.048), (0.05, 0.028), (0.0, 0.026)], seg=16)
             B.ball(M('glow', FLAME, emit=6.0), E, 0, 0.086, 0, 0.015, 8, 6, 2.4)
     return B
@@ -342,27 +420,27 @@ def lamp():
     B.lathe(GOLD, F, [(r + 0.02, y - 0.06), (r + 0.045, y - 0.05), (r + 0.045, y + 0.05), (r + 0.02, y + 0.06), (r - 0.02, y + 0.06), (r - 0.045, y + 0.05), (r - 0.045, y - 0.05), (r - 0.02, y - 0.06), (r + 0.02, y - 0.06)], seg=64)
     petals(B, GOLD, F, 0, y + 0.05, 0, r, 0.15, 40, 0.3, 0.95, k=3)
     for e in (-0.02, 0.02):
-        B.tube(RED if e < 0 else GREEN, F, [((r + 0.047) * math.cos(t), y + e, (r + 0.047) * math.sin(t)) for t in (2 * math.pi * i / 64 for i in range(64))], 0.011, 5, closed=True)
+        B.tube(RED if e < 0 else GREEN, F, [((r + 0.047) * math.cos(t), y + e, (r + 0.047) * math.sin(t)) for t in (2 * math.pi * i / 48 for i in range(48))], 0.011, 4, closed=True)
     glass = ('#ff3b4e', '#35d49a', '#5b8dff', '#ffb648')
     for i in range(8):
         a = math.pi / 4 * i + math.pi / 8
         x, z = r * math.cos(a), r * math.sin(a)
-        hundi(R, F, x, y - 0.62, z, 0.22, 0.56, glass[i % 4], 0, 2.0, seg=16)
+        hundi(R, F, x, y - 0.62, z, 0.22, 0.56, glass[i % 4], 0, 2.0, seg=12, rod=3)
         B.lathe(GOLD, F, [(0.0, -0.10), (0.02, -0.09), (0.035, -0.06), (0.05, 0.0), (0.035, 0.05), (0.0, 0.07)], x, y, z, 10)
         # chains up to the crown, and a swag of beads to the next bell
         b = a + math.pi / 4
         top = Vector((0.13 * math.cos(a), 2.62, 0.13 * math.sin(a)))
         foot = Vector((x, y + 0.06, z))
-        n = 26
+        n = 20
         for k in range(n):
             t = (k + 0.5) / n
             p = foot.lerp(top, t) - Vector((0, 0.16 * math.sin(math.pi * t), 0))
-            B.ball(GOLD, F, *p, 0.021, 5, 3, 1.35)
+            B.ball(GOLD, F, *p, 0.023, 4, 3, 1.5)
         for k in range(1, 9):
             t = k / 9
             c = a + (b - a) * t
             p = Vector((r * math.cos(c), y - 0.07 - 0.26 * math.sin(math.pi * t), r * math.sin(c)))
-            B.ball(M('plain', '#fff3dc', 0.12) if k % 2 else GOLD, F, *p, 0.028 if k % 2 else 0.018, 7, 5)
+            B.ball(M('plain', '#fff3dc', 0.12) if k % 2 else GOLD, F, *p, 0.028 if k % 2 else 0.018, 6 if k % 2 else 4, 4 if k % 2 else 3)
     # The crown and its stem.
     B.lathe(GOLD, F, [(0.0, 2.5), (0.06, 2.52), (0.13, 2.58), (0.17, 2.66), (0.13, 2.72), (0.07, 2.76), (0.1, 2.82), (0.06, 2.9), (0.03, 2.94), (0.024, 11.5)], seg=16, hard=50)
     petals(B, GOLD, F, 0, 2.62, 0, 0.13, 0.26, 12, 0.7, 1.1)
@@ -370,3 +448,5 @@ def lamp():
 
 
 SET = dict(chair=chair, side=side, ware=ware, lamp=lamp)
+# What the game must know of each: lacquer and gilding throw shadows, and where the teapot pours from (furniture.ts).
+SAYS = dict(chair=dict(solid=True), ware=dict(spout=[round(v, 3) for v in (POT_AT[0] + POT_TIP[0] * math.cos(POT_TURN), FLOOR_Y + SIDE_T + 0.05 + POT_TIP[1], POT_AT[1] - POT_TIP[0] * math.sin(POT_TURN))]))

@@ -272,7 +272,7 @@ GOLD = M('plain', '#d9b260', 0.32, 1.0)
 WINE = dyed('leather', '#571c1d', 0.9)
 SIDE_T = 1.18                                      # the side table's top above the floor
 # Where things stand on it, as in sideTables.ts: from its middle, -x toward its player.
-AT = dict(purse=(-0.46, 0.4), service=(0.42, 0.1), dice=(0.49, 0.2))
+AT = dict(purse=(-0.46, 0.4), service=(0.42, 0.1), side=(0.52, -0.58), dice=(0.49, 0.2))
 
 
 def tray(B, F, w, d, h, hide):
@@ -423,6 +423,11 @@ def pieces(room_id):
     return importlib.import_module(FILES[room_id]).SET if room_id in FILES else {}
 
 
+def says(room_id):
+    """What the game must know of a piece besides its shapes, where its file says something (see PieceFile in furniture.ts)."""
+    return getattr(importlib.import_module(FILES[room_id]), 'SAYS', {})
+
+
 def sheets_of(room_id, tex):
     """The room's drawings, for what is printed or inlaid on its furniture."""
     art = {'jaipur': 'jaipur-art'}.get(room_id)
@@ -499,7 +504,7 @@ def make(room_id, out, tex, samples=192):
         light = np.concatenate([np.repeat(np.round(L.enc(a) * 255)[:, None], 3, 1), np.zeros((len(a), 1))], 1)
         path = os.path.join(out, 'piece.json')
         L.write(path, Piece(B), info, None, light, {})
-        made[name] = json.load(open(path))
+        made[name] = dict(json.load(open(path)), **says(room_id).get(name, {}))
         os.remove(path)
     with open(os.path.join(out, f'{room_id}.set.json'), 'w') as f:
         json.dump(made, f, separators=(',', ':'))
@@ -524,7 +529,7 @@ def view(room_id, out, tex, samples, only=None):
         sc.render.image_settings.file_format = 'JPEG'
         sc.view_settings.view_transform = 'Standard'
         shots = {'chair': [((2.4, 2.6, 3.6), (0, 1.25, 0)), ((-2.0, 2.4, -3.4), (0, 1.25, 0))], 'side': [((2.6, 3.2, 3.4), (0, 0.8, 0)), ((-1.5, 2.6, 1.9), (-0.4, 1.15, 0.35))],
-                 'ware': [((6.4, 1.6, -4.0), (6.3, -0.42, -5.9)), ((-5.8, 1.6, -4.0), (-6.1, -0.42, -6.2)), ((-5.6, 1.4, 4.2), (-6.1, -0.42, 5.8))],
+                 'ware': [((6.4, 1.2, -3.9), (6.2, -0.35, -5.95)), ((-5.8, 1.2, -4.0), (-6.0, -0.35, -6.1)), ((-5.6, 1.0, 4.0), (-6.0, -0.35, 5.8)), ((6.0, 1.2, 8.1), (6.0, -0.35, 5.95))],
                  'lamp': [((0.0, -2.0, 7.6), (0, 0.9, 0)), ((2.2, -0.9, 3.4), (0.4, 0.5, 0))]}[name]
         for i, (p, to) in enumerate(shots):
             cam = L.look(sc, p, to, 38)

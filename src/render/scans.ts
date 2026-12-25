@@ -6,6 +6,9 @@
 import * as THREE from 'three';
 import { canRead } from './readback';
 
+/** The colour in a room's drawings that stands for gold leaf (GOLD in scripts/blender/haveli_art.py). */
+export const LEAF = '#d9b05c';
+
 /** World units one repeat covers, the average colour, and the average roughness (scans.json from scans.py). */
 export const SCANS = {
   walnut: { units: 5.2, mean: '#623d20', rough: 0.323 },

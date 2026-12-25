@@ -1142,9 +1142,9 @@ export class TableRenderer {
 
   /** Everything polished on the table and in the room mirrors that room, under the table's own lamp. */
   private mirrorRoom(room: LitRoom) {
-    const lamp = this.room.lampLight();
-    this.scene.environment = room.reflect(this.renderer, lamp, new THREE.Vector3(0, 1.2, 0)).texture;
-    for (const o of lamp) (o as THREE.Mesh).geometry.dispose();
+    const shapes = this.room.lampLight(room);
+    this.scene.environment = room.reflect(this.renderer, shapes, new THREE.Vector3(0, 1.2, 0)).texture;
+    for (const o of shapes) (o.geometry.dispose(), o.material.dispose());
   }
 
   /** Table ambience (fx-none, fx-candle, fx-mist, fx-fireflies). */
@@ -3920,7 +3920,7 @@ export class TableRenderer {
       this.marker.quaternion.setFromUnitVectors(TableRenderer.up, TableRenderer.lean.set(0, 1, 0).applyQuaternion(this.camera.quaternion).lerp(TableRenderer.up, 0.25).normalize());
     }
     this.room.update(now, dt, this.camera, this.view === 'orbit' || !!this.walk, calmFx, this.seatChairs());
-    this.backdrop.update(dt, now);
+    this.backdrop.update(dt, now, this.speed === 'minimal' || this.reducedMotion);
     const size = this.renderer.getDrawingBufferSize(TableRenderer.v2);
     this.pointScale = size.y * 0.5 * this.camera.projectionMatrix.elements[5];
     this.fx.update(now, dt, this.pointScale, calmFx);

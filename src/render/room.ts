@@ -10,13 +10,15 @@ import type { QualitySpec } from './quality';
 import { ChairSet } from './chairs';
 import { DRAWN } from './drawOrder';
 import type { BakedRoom } from './bakedRoom';
+import type { Piece } from './furniture';
 import type { LitRoom } from './litRoom';
-import { knotted, layFloor, plain } from './surfaces';
+import { floorTone, knotted, layFloor, plain } from './surfaces';
 import { SideTables } from './sideTables';
 import { VenueProps, buildVenueLamp, paintSaduRug, paintVenueFloor } from './venueProps';
 
 export const FLOOR_Y = -1.6;
 export const LAMP_Y = 5.7;
+const FLOOR_WIDE = 60;
 
 function canvas(w: number, h = w) {
   const c = document.createElement('canvas');
@@ -941,6 +943,7 @@ export class Room {
   private venue: VenueProps;
   /** Corner side tables: tea service, each seat's gold, the dice (sideTables.ts). */
   readonly sides: SideTables;
+  private floor: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
   readonly floorMat: THREE.MeshStandardMaterial;
   /** The floor's own tint, and whether the room is lit by the sky (setBakedLight dims it for both). */
   private floorBase = '#c4a488';
@@ -953,7 +956,7 @@ export class Room {
     this.lacquer = new THREE.MeshPhysicalMaterial({ color: '#16100c', roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.12 });
 
     this.floorMat = new THREE.MeshStandardMaterial({ map: floorTexture('parquet'), color: '#c4a488', roughness: 0.62, metalness: 0, envMapIntensity: 0.1 });
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), this.floorMat);
+    const floor = (this.floor = new THREE.Mesh(new THREE.PlaneGeometry(FLOOR_WIDE, FLOOR_WIDE), this.floorMat));
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = FLOOR_Y;
     floor.receiveShadow = true;
@@ -1032,6 +1035,17 @@ export class Room {
     this.group.add(this.sides.group);
   }
 
+  private ownLamp: Piece | null = null;
+
+  /** A lit room's own lamp in place of the pendant, or null for the pendant again. */
+  private wearLamp(own: Piece | null) {
+    this.ownLamp?.group.removeFromParent();
+    this.ownLamp = own;
+    own?.place([new THREE.Matrix4()]);
+    if (own) this.lamp.add(own.group);
+    for (const o of this.lampParts) o.visible = !own;
+  }
+
   private setLamp(kind: EnvironmentStyle['lamp'], warm: string) {
     const key = `${kind}:${warm}`;
     if (key === this.lampKind) return;
@@ -1049,6 +1063,7 @@ export class Room {
       });
     }
     this.lampParts = buildLamp(kind, warm, this.lacquer, this.brass, this.diffuser);
+    for (const o of this.lampParts) o.visible = !this.ownLamp;
     this.lamp.add(...this.lampParts);
   }
 
@@ -1142,8 +1157,11 @@ export class Room {
     this.hanging.visible = !room;
     // Its glow is a flat card: in a room seen from every side it must not cut a line across the shade.
     this.lampGlow.material.depthTest = !room;
+    this.wearLamp(room?.set?.lamp ?? null);
     this.chairSet.wear(room?.set?.chair ?? null);
     this.sides.wear(room?.set ?? null);
+    // A lit room's floor ends at its walls: what lies beyond them may lie lower.
+    this.floor.scale.setScalar(room ? (room.floor.half * 2) / FLOOR_WIDE : 1);
     const { floorMat } = this;
     const wool = this.rug.material;
     for (const m of [floorMat, wool]) {
@@ -1166,20 +1184,28 @@ export class Room {
     this.rug.visible = true;
   }
 
-  /** The pendant and the floor as shapes that shine, for a room to be mirrored with (LitRoom.reflect). */
-  lampLight(): THREE.Object3D[] {
-    const em = (color: THREE.ColorRepresentation, k: number, side: THREE.Side = THREE.DoubleSide) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), side, toneMapped: false });
+  /** The pendant, the floor and the rug as shapes that shine, for a room to be mirrored with (LitRoom.reflect). */
+  lampLight(room: LitRoom): THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] {
+    const em = (color: THREE.Color, side: THREE.Side = THREE.DoubleSide, map: THREE.Texture | null = null) => new THREE.MeshBasicMaterial({ color, map, side, toneMapped: false });
+    const shine = (color: THREE.ColorRepresentation, k: number) => em(new THREE.Color(color).multiplyScalar(k));
     // What it puts on tiles and polish is its bulb seen through the silk: warm, but far nearer white than the shade.
     const bulb = this.lampGlow.material.color.clone().lerp(new THREE.Color('#ffffff'), 0.7);
-    const under = new THREE.Mesh(new THREE.CircleGeometry(2.1, 48), em(bulb, 7));
+    const under = new THREE.Mesh(new THREE.CircleGeometry(2.1, 48), shine(bulb, 7));
     under.rotation.x = Math.PI / 2;
     under.position.y = LAMP_Y - 0.3;
-    const shade = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 0.9, 48, 1, true), em(this.lampGlow.material.color, 1.6));
+    const shade = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 0.9, 48, 1, true), shine(this.lampGlow.material.color, 1.6));
     shade.position.y = LAMP_Y + 0.2;
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), em('#3a2416', 0.35));
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.y = FLOOR_Y;
-    return [under, shade, floor];
+    // Turned over, so that its picture runs the way the light map does.
+    const lying = (half: number, y: number, m: THREE.MeshBasicMaterial) => {
+      const o = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, half * 2), m);
+      o.rotation.x = Math.PI / 2;
+      o.position.y = y;
+      return o;
+    };
+    const { light, half, top } = room.floor;
+    const floor = lying(half, FLOOR_Y, em(new THREE.Color(floorTone(room)).multiplyScalar(top), THREE.DoubleSide, light));
+    const rug = lying(7.5, FLOOR_Y + 0.02, em(new THREE.Color('#ffffff').multiplyScalar(top * 0.5), THREE.DoubleSide, room.rug));
+    return [under, shade, floor, rug];
   }
 
   private placeDust(now: number) {

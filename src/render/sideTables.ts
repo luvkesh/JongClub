@@ -4,7 +4,8 @@
 // with a wisp of steam, and the dice tray. The look climbs with the room like the
 // chairs do (chairs.ts), and the signature venues bring their own service: a
 // bamboo steamer in the tea house, an iron tetsubin in the Tokyo parlour, a
-// brass dallah and dates in the majlis.
+// brass dallah and dates in the majlis. A lit room's tables and trays come with it
+// (furniture.ts), and where it brings its tea service too only the seats' cups are ours.
 //
 // Everything that never moves is merged into one mesh per material across all
 // four tables, coins and ingots are instanced, and steam is one Points cloud
@@ -79,6 +80,8 @@ interface Look {
   accent: string;
   /** Gilt bands on the pot's shoulder, foot and lid. */
   gilt?: boolean;
+  /** A second glaze: round the belly of the fine cups and inside the rim of their saucers. */
+  glaze?: string;
 }
 
 const LOOKS: Record<ChairKind, Look> = {
@@ -94,6 +97,8 @@ const LOOKS: Record<ChairKind, Look> = {
   parlour: { frame: '#141418', frameRough: 0.3, top: '#1a1a20', topRough: 0.25, metal: '#dfe4ea', metalRough: 0.18, round: false, legs: 'straight', pot: 'tetsubin', potColor: '#2a2a2c', potMetal: 0.6, potRough: 0.5, cup: '#5a3a2a', tea: '#7a8a3a', side: 'caddy', accent: '#2a3a5a' },
   // Majlis: a beaten brass tray on a carved octagonal stand, a dallah, finjan cups and dates.
   majlis: { frame: '#3a2414', frameRough: 0.5, top: '#c9a050', topRough: 0.3, topMetal: 1, metal: '#d0a050', metalRough: 0.3, round: true, legs: 'octagon', pot: 'dallah', potColor: '#d0a050', potMetal: 1, potRough: 0.28, cup: '#f4efe4', tea: '#a8742a', side: 'dates', accent: '#4a2412' },
+  // Haveli: marble on a carved teak stand, a brass pot, Jaipur's blue pottery filled with chai, and laddus.
+  haveli: { frame: '#5a3420', frameRough: 0.5, top: '#f1ece2', topRough: 0.2, metal: '#e3b158', metalRough: 0.3, round: true, legs: 'octagon', pot: 'dallah', potColor: '#d0a050', potMetal: 1, potRough: 0.28, cup: '#f8f5ec', tea: '#a9683a', side: 'sweets', accent: '#f0a030', glaze: '#1f9aa6' },
   // Penthouse: white marble on a gold pedestal, fine white porcelain, pink macarons.
   luxe: { frame: '#e6c271', frameMetal: 1, frameRough: 0.22, top: '#f1eee8', topRough: 0.18, metal: '#e6c271', metalRough: 0.18, round: true, legs: 'pedestal', pot: 'yixing', potColor: '#fbfaf7', potMetal: 0, potRough: 0.2, cup: '#fbfaf7', tea: '#b07a2a', side: 'sweets', accent: '#e0a8b0' },
   // Forbidden City: cinnabar lacquer, gold mounts, a gold teapot.
@@ -235,9 +240,10 @@ const COBALT = '#1d3f8f';
 
 /** The club's own tea bowl: thin, on a foot, with a cobalt line under its lip and at its foot. */
 function fineCup(look: Look) {
+  const belly = look.glaze ?? look.cup;
   const body = glazed(
     [[0, 0.004], [0.019, 0.004], [0.02, 0], [0.024, 0], [0.0245, 0.0065], [0.028, 0.0085], [0.0375, 0.0165], [0.0428, 0.0275], [0.0448, 0.0385], [0.0453, 0.0415], [0.0464, 0.0475], [0.0462, 0.0486], [0.0452, 0.0482], [0.0436, 0.037], [0.0405, 0.026], [0.034, 0.0155], [0.02, 0.0095], [0, 0.0085]],
-    40, look.cup, { 4: COBALT, 8: COBALT },
+    40, look.cup, { 4: COBALT, 5: belly, 6: belly, 8: COBALT },
   );
   const tea = painted(new THREE.CircleGeometry(0.0432, 40).rotateX(-Math.PI / 2).translate(0, 0.0365, 0), look.tea);
   const g = merge([body, tea], true)!;
@@ -247,7 +253,7 @@ function fineCup(look: Look) {
 
 /** Its saucer, with a well for the foot. */
 function fineSaucer(look: Look) {
-  const g = glazed([[0, 0.002], [0.03, 0.002], [0.032, 0], [0.036, 0], [0.05, 0.004], [0.072, 0.0105], [0.0735, 0.0118], [0.0725, 0.0128], [0.069, 0.0118], [0.0665, 0.0109], [0.05, 0.007], [0.034, 0.0052], [0.031, 0.0036], [0, 0.0036]], 48, look.cup, { 8: COBALT });
+  const g = glazed([[0, 0.002], [0.03, 0.002], [0.032, 0], [0.036, 0], [0.05, 0.004], [0.072, 0.0105], [0.0735, 0.0118], [0.0725, 0.0128], [0.069, 0.0118], [0.0665, 0.0109], [0.05, 0.007], [0.034, 0.0052], [0.031, 0.0036], [0, 0.0036]], 48, look.cup, { 8: COBALT, 9: look.glaze ?? look.cup });
   g.scale(S, S, S);
   return g;
 }
@@ -551,6 +557,12 @@ export class SideTables {
     }
     // The seat's saucer under its cup.
     p.porcelain.push(this.own ? fineSaucer(L).translate(AT.cup.x, T, AT.cup.y) : painted(cyl(0.075 * S, 0.06 * S, 0.012, AT.cup.x, T + 0.006, AT.cup.y, 20), L.cup));
+    const spout = this.own?.ware.spout;
+    if (spout) {
+      // The room serves its own tea.
+      if (q === 1) this.spout = toWorld(1, ...spout);
+      return;
+    }
 
     const V = AT.service;
     if (q === 1) {

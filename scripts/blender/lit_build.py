@@ -34,6 +34,7 @@ FLOOR_HALF = 20.0
 # the rug's half width), pendant=(colour, power), exposure, sheets={slot: picture}[, fire=the flames' colour]).
 ROOMS = {'private-club': ('lit_club', 'club'), 'jaipur': ('lit_haveli', 'haveli')}
 UNLIT = ('glow', 'view')
+PICTURES = ('art', 'paint', 'books', 'view')
 FIRE = '#ff8a3c'
 
 
@@ -421,10 +422,10 @@ SCALE = 900.0
 
 def write(path, room, info, luv, corner_light, meta):
     """ROOM.room.json: {..., groups: [...], data: base64}. A group is one material (and one moving part); its numbers
-    follow one another in `data`: position and finish (int16 x 4: x, y, z at SCALE a unit, or at the group's own `scale`, then roughness in thousandths, +4000 for metal),
-    direction (int16 x 2, octahedral, in steps of 16), tiling (int16 x 2 at `uv` a repeat), light (its place in the light
-    map as uint16 x 2, or its own colour as bytes, the fire's share last), stain (bytes; the last is glow, in eighths)
-    and triangles. Each number is written as its step from the one in the row above, each byte of it in a run of its own
+    follow one another in `data`: position and finish (int16 x 4: x, y, z at SCALE a unit, or at the group's own `scale`,
+    then roughness in thousandths, +4000 for metal), direction (int16 x 2, octahedral, in steps of 16), tiling (int16 x 2
+    at `uv` a repeat), light (its place in the light map as uint16 x 2, or its own colour as bytes, the fire's share
+    last), stain (bytes; the last is glow, in eighths) and triangles. Each number is written as its step from the one in the row above, each byte of it in a run of its own
     (src/render/packed.ts reads them): that is what a server's compression packs best."""
     groups, blob = [], bytearray()
 
@@ -467,7 +468,10 @@ def write(path, room, info, luv, corner_light, meta):
                 lo = np.full((of.max() + 1, 2), 1e9)
                 np.minimum.at(lo, of, uv)
                 uv = uv - np.floor(lo[of])
-            k = 32000 / max(1.0, np.abs(uv).max())
+            # Only a picture or a scan needs to know where on it a corner lies: a scan to half of one of its pixels.
+            if slot not in info and slot not in PICTURES:
+                uv = np.zeros_like(uv)
+            k = min(32000 / max(1.0, np.abs(uv).max()), 2048 if slot in info else 32000)
             size = SCALE if np.abs(P[ids]).max() * SCALE < 32700 else 32700 / np.abs(P[ids]).max()
             pos = np.concatenate([np.round(P[ids] * size), np.round(F[ids, :1] * 1000 + F[ids, 1:2] * 4000)], 1).astype('<i2')
             nr = oct16(N[ids])
@@ -582,9 +586,11 @@ def finish(room_id, out, tex, made=None, size=2048):
     grey = lambda a: a @ np.array([0.2126, 0.7152, 0.0722], np.float32)
     flame = spec.get('fire', FIRE)
     amber = float(np.dot(OLD.srgb(flame), (0.2126, 0.7152, 0.0722)))
-    light, fire = get('shell-light') * ex, grey(get('shell-fire')) * ex / amber
-    small, sfire = get('small-light') * ex, grey(get('small-fire')) * ex / amber
-    floor, ffire = get('floor-light') * ex, grey(get('floor-fire')) * ex / amber
+    # The eye takes the lamps it sits under for white, a camera does not: `balance` is how far the room meets it.
+    white = ex * np.array(spec.get('balance', (1, 1, 1)), np.float32)
+    light, fire = get('shell-light') * white, grey(get('shell-fire')) * ex / amber
+    small, sfire = get('small-light') * white, grey(get('small-fire')) * ex / amber
+    floor, ffire = get('floor-light') * white, grey(get('floor-fire')) * ex / amber
     top = float(np.clip(np.percentile(light, 99.7), 1.0, 4.0))
     ftop = float(np.clip(np.percentile(fire, 99.8), 0.5, 3.0))
     gtop = float(np.clip(np.percentile(floor, 99.7), 0.3, 3.0))
@@ -597,7 +603,8 @@ def finish(room_id, out, tex, made=None, size=2048):
     corner = np.zeros((len(lit), 4), np.float32)
     corner[lit] = np.concatenate([enc(small / top), enc(sfire / ftop)[:, None]], 1)
     write(os.path.join(out, f'{room_id}.room.json'), room, info, luv, np.round(corner * 255), dict(
-        id=room_id, light=top, fire=ftop, floor=gtop, fireColor=flame, floorHalf=FLOOR_HALF, moves=room.moves[1:],
+        id=room_id, light=top, fire=ftop, floor=gtop, fireColor=flame, floorHalf=FLOOR_HALF, moves=room.moves[1:], waters=room.waters,
+        **{k: spec[k] for k in ('shell', 'sky') if k in spec},
         glows=[[round(v, 3) if isinstance(v, float) else v for v in g] for g in room.glows], flames=[[round(v, 3) for v in f] for f in room.flames]))
     for f in ('light', 'fire', 'floor', 'floor-fire'):
         print(f, os.path.getsize(os.path.join(out, f'{room_id}-{f}.webp')) // 1024, 'KB')

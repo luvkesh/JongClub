@@ -130,13 +130,14 @@ def combs(x0, x1, y0, y1, s):
 
 def screen(B, m, X, cells, z=0.0, thick=0.14, bar=0.07, ease=0.02, keep=None):
     """A slab of stone or wood cut through in a pattern: every cell of a tiling is a hole, the stone between two holes
-    `bar` wide. `keep(x, y)` says which cells are wanted (the rest lie behind the frame)."""
+    `bar` wide, its edges eased by `ease` (0 for none). `keep(x, y)` says which cells are wanted (the rest lie behind the
+    frame)."""
     f = (0, 0, 1)
     for mid, cell in cells:
         if keep and not keep(*mid):
             continue
         q = ring(cell, -bar / 2)
-        i0 = ring(cell, -bar / 2 + ease)
+        i0 = ring(cell, -bar / 2 + ease) if ease else q
         n = len(cell)
         for i in range(n):
             j = (i + 1) % n
@@ -149,7 +150,8 @@ def screen(B, m, X, cells, z=0.0, thick=0.14, bar=0.07, ease=0.02, keep=None):
             nn = (-dy / l, dx / l, 0.0)
             if nn[0] * inn[0] + nn[1] * inn[1] < 0:
                 nn = (-nn[0], -nn[1], 0.0)
-            B.poly(m, X, [(*i0[i], z), (*i0[j], z), (*q[j], z - ease), (*q[i], z - ease)], [f, f, nn, nn])
+            if ease:
+                B.poly(m, X, [(*i0[i], z), (*i0[j], z), (*q[j], z - ease), (*q[i], z - ease)], [f, f, nn, nn])
             B.poly(m, X, [(*q[i], z - ease), (*q[j], z - ease), (*q[j], z - thick), (*q[i], z - thick)], nn)
 
 
@@ -208,37 +210,37 @@ def column(R, m, X, x, z, y0, y1, r=0.22, gilt=BRASS):
     P = R.P
     P.block(m, X, x - r * 1.45, x + r * 1.45, y0, y0 + 0.26, z - r * 1.45, z + r * 1.45, 0.025, 'x', 'y-')
     b = y0 + 0.26
-    P.lathe(m, X, [(r * 1.3, 0.0), (r * 1.36, 0.05), (r * 1.2, 0.11), (r * 0.9, 0.15), (r * 1.1, 0.27), (r * 1.22, 0.42), (r * 1.12, 0.58), (r * 0.86, 0.68), (r * 0.8, 0.74)], x, b, z, 16)
+    P.lathe(m, X, [(r * 1.3, 0.0), (r * 1.36, 0.05), (r * 1.2, 0.11), (r * 0.9, 0.15), (r * 1.1, 0.27), (r * 1.22, 0.42), (r * 1.12, 0.58), (r * 0.86, 0.68), (r * 0.8, 0.74)], x, b, z, 12)
     petals(P, m, X, x, b + 0.16, z, r * 1.0, 0.5, 8, 0.2, 1.05)
-    P.lathe(gilt, X, [(r * 0.8, 0.0), (r * 1.02, 0.025), (r * 1.06, 0.055), (r * 1.02, 0.085), (r * 0.8, 0.11)], x, b + 0.73, z, 16, hard=60)
+    P.lathe(gilt, X, [(r * 0.8, 0.0), (r * 1.04, 0.03), (r * 1.04, 0.08), (r * 0.8, 0.11)], x, b + 0.73, z, 12, hard=80)
     top = y1 - 0.12
     fluted(P, m, X, x, z, b + 0.83, top - 0.72, r, r * 0.8)
-    P.lathe(gilt, X, [(r * 0.76, 0.0), (r * 0.98, 0.025), (r * 1.0, 0.05), (r * 0.98, 0.075), (r * 0.76, 0.1)], x, top - 0.73, z, 16, hard=60)
-    P.lathe(m, X, [(r * 0.78, 0.0), (r * 0.84, 0.1), (r * 1.15, 0.3), (r * 1.4, 0.46), (r * 1.5, 0.56), (r * 1.5, 0.63)], x, top - 0.63, z, 16)
+    P.lathe(gilt, X, [(r * 0.76, 0.0), (r * 0.99, 0.028), (r * 0.99, 0.072), (r * 0.76, 0.1)], x, top - 0.73, z, 12, hard=80)
+    P.lathe(m, X, [(r * 0.78, 0.0), (r * 0.84, 0.1), (r * 1.15, 0.3), (r * 1.4, 0.46), (r * 1.5, 0.56), (r * 1.5, 0.63)], x, top - 0.63, z, 12)
     petals(P, m, X, x, top - 0.62, z, r * 0.84, 0.56, 8, 0.52, 1.25, 0.5)
     P.block(m, X, x - r * 1.5, x + r * 1.5, top, y1, z - r * 1.5, z + r * 1.5, 0.02, 'x', 'y+')
 
 
 # ------------------------------------------------------------ lamps
 
-def hundi(R, X, x, y, z, r=0.42, drop=1.6, glass='#ffc98a', power=60, k=2.4, light='#ffc27c', halo=True, fire=False, seg=18):
+def hundi(R, X, x, y, z, r=0.42, drop=1.6, glass='#ffc98a', power=60, k=2.4, light='#ffc27c', halo=True, fire=False, seg=18, rod=5):
     """A bell of blown glass with a flame in it, hung on three chains. `y` is the middle of the glass, its hook `drop`
     higher."""
     P = R.P
     prof = [(0.16, -0.78), (0.34, -0.72), (0.62, -0.52), (0.82, -0.2), (0.88, 0.12), (0.84, 0.42), (0.74, 0.66), (0.72, 0.8), (0.86, 0.98), (0.98, 1.06)]
     shine(P, X, [(a, b, k * (0.22 + 1.05 * math.exp(-((b - 0.02) / 0.4) ** 2) - 0.1 * max(0.0, b - 0.6))) for a, b in prof], x, y, z, seg, r, glass, 0.13)
-    P.lathe(BRASS, X, [(0.0, -1.12), (0.05, -1.08), (0.09, -1.0), (0.05, -0.93), (0.16, -0.86), (0.2, -0.77), (0.17, -0.74)], x, y, z, 12, r)
+    P.lathe(BRASS, X, [(0.0, -1.12), (0.05, -1.08), (0.09, -1.0), (0.05, -0.93), (0.16, -0.86), (0.2, -0.77), (0.17, -0.74)], x, y, z, 2 * seg // 3, r)
     rim = r * 0.99
-    P.tube(BRASS, X.at(x, y + 1.07 * r, z), [(rim * math.cos(a), 0, rim * math.sin(a)) for a in (2 * math.pi * i / seg for i in range(seg))], 0.03 * r + 0.008, 5, closed=True)
-    P.tube(BRASS, X.at(x, y + 0.66 * r, z), [(0.75 * r * math.cos(a), 0, 0.75 * r * math.sin(a)) for a in (2 * math.pi * i / seg for i in range(seg))], 0.02 * r + 0.006, 5, closed=True)
+    P.tube(BRASS, X.at(x, y + 1.07 * r, z), [(rim * math.cos(a), 0, rim * math.sin(a)) for a in (2 * math.pi * i / seg for i in range(seg))], 0.03 * r + 0.008, rod, closed=True)
+    P.tube(BRASS, X.at(x, y + 0.66 * r, z), [(0.75 * r * math.cos(a), 0, 0.75 * r * math.sin(a)) for a in (2 * math.pi * i / seg for i in range(seg))], 0.02 * r + 0.006, rod, closed=True)
     # the smoke bell, and the chains that pass it
     hook = y + drop
-    P.lathe(BRASS, X, [(0.36, 0.0), (0.34, 0.03), (0.2, 0.12), (0.07, 0.2), (0.05, 0.3), (0.0, 0.31)], x, y + min(drop * 0.62, 2.6 * r), z, 12, r * 1.6)
+    P.lathe(BRASS, X, [(0.36, 0.0), (0.34, 0.03), (0.2, 0.12), (0.07, 0.2), (0.05, 0.3), (0.0, 0.31)], x, y + min(drop * 0.62, 2.6 * r), z, 2 * seg // 3, r * 1.6)
     knot = y + min(drop * 0.62, 2.6 * r) + 0.45 * r
     for i in range(3):
         a = 2 * math.pi * i / 3 + 0.5
         p = (x + rim * math.cos(a), y + 1.07 * r, z + rim * math.sin(a))
-        P.tube(BRASS, X, [p, (x + 0.1 * r * math.cos(a), knot, z + 0.1 * r * math.sin(a))], 0.013, 4)
+        P.tube(BRASS, X, [p, (x + 0.1 * r * math.cos(a), knot, z + 0.1 * r * math.sin(a))], 0.013, min(rod, 4))
         P.ball(BRASS, X, *p, 0.055 * r + 0.012, 6, 4)
     P.tube(BRASS, X, [(x, knot - 0.1 * r, z), (x, hook, z)], 0.016, 4)
     if power:
@@ -247,11 +249,11 @@ def hundi(R, X, x, y, z, r=0.42, drop=1.6, glass='#ffc98a', power=60, k=2.4, lig
         R.halo(X, (x, y, z), r * 5.2, light, 0.35)
 
 
-def diya(R, X, x, y, z, k=1.0, m=None, power=4.0, glow=0.9):
+def diya(R, X, x, y, z, k=1.0, m=None, power=4.0, glow=0.9, seg=10):
     """A little oil lamp: a pinched bowl and its flame."""
     P = R.P
-    P.lathe(m or BRASS, X, [(0.0, 0.0), (0.07, 0.0), (0.13, 0.035), (0.17, 0.085), (0.15, 0.08), (0.1, 0.05), (0.0, 0.045)], x, y, z, 10, k, 60)
-    P.ball(M('glow', FLAME, emit=7.0), X, x, y + 0.155 * k, z, 0.034 * k, 6, 5, 2.3)
+    P.lathe(m or BRASS, X, [(0.0, 0.0), (0.07, 0.0), (0.13, 0.035), (0.17, 0.085), (0.15, 0.08), (0.1, 0.05), (0.0, 0.045)][:: 1 if seg > 8 else 2], x, y, z, seg, k, 60)
+    P.ball(M('glow', FLAME, emit=7.0), X, x, y + 0.155 * k, z, 0.034 * k, 6 if seg > 8 else 5, 5 if seg > 8 else 4, 2.3)
     if glow:
         R.halo(X, (x, y + 0.16 * k, z + 0.04), glow * k, '#ffb45a', 1.0)
     if power:
@@ -342,4 +344,4 @@ def garland(R, X, a, b, sag, colors, r=0.06, step=0.105, B=None):
     for i in range(n + 1):
         t = i / n
         p = a.lerp(b, t) - Vector((0, sag * 4 * t * (1 - t), 0))
-        P.ball(M('plain', colors[(i // 3) % len(colors)], 0.9), X, p.x, p.y, p.z, r * (0.92 + 0.16 * ((i * 7) % 5) / 4), 6, 4, 0.85)
+        P.ball(M('plain', colors[(i // 3) % len(colors)], 0.9), X, p.x, p.y, p.z, r * (0.92 + 0.16 * ((i * 7) % 5) / 4), 5, 3, 0.85)

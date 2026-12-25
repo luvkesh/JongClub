@@ -23,6 +23,8 @@ SIZES = {
     'iris': (240, 320), 'tulip': (240, 320), 'poppy': (240, 320), 'lily': (240, 320), 'jaal': (300, 300), 'star': (256, 256),
     'indigo': (256, 256), 'madder': (256, 256), 'marigold': (256, 256), 'pottery': (640, 300), 'door': (220, 220), 'rosette': (200, 200), 'runner': (608, 96),
 }
+# Three more stand where the shelves leave room under others: (left, top) and size.
+TUCKED = {'bougain': ((1592, 330), (450, 485)), 'cypress': ((962, 602), (620, 212)), 'roses': ((1214, 1160), (824, 230))}
 W = H = 2048
 
 
@@ -30,6 +32,10 @@ def layout():
     from art_kit import regions, shelves
     at, used = shelves(SIZES, W)
     assert used <= H, used
+    for name, ((x, y), (w, h)) in TUCKED.items():
+        at[name] = (x, y, x + w, y + h)
+        clash = [k for k, (x0, y0, x1, y1) in at.items() if k != name and x0 < x + w and x < x1 and y0 < y + h and y < y1]
+        assert not clash, (name, clash)
     return at, regions(at, W, H)
 
 
@@ -524,8 +530,106 @@ def door(size):
     return p.image()
 
 
+def bougain(size):
+    """A hanging spray of bougainvillea: papery bracts in threes, a white flower in each, leaves and stems behind.
+    It thins toward the edges, so that several can lie over one another."""
+    from art_kit import Pen, math, random, spline, tone
+    p = Pen(*size)
+    w, h = size
+    rnd = random.Random(12)
+    for i in range(9):
+        k = i - 4
+        x = w * (0.5 + k * 0.05)
+        p.swell(spline([(x, h * 0.05), (x + k * w * 0.04, h * 0.3), (x + k * w * 0.062 + rnd.uniform(-10, 10), h * (0.72 - abs(k) * 0.05))]), 4, 1.4, '#4a5a2c', n=30)
+
+    def spot():
+        while True:
+            u, v = rnd.random(), rnd.random()
+            reach = 0.47 * math.sin(math.pi * min(1.0, 0.16 + 0.88 * v)) ** 0.6
+            if abs(u - 0.5) < reach * rnd.uniform(0.55, 1.0):
+                return u * w, 14 + v * (h - 34)
+    for depth in range(3):                              # leaves and bracts from the back to the front, each layer lighter
+        k = (0.62, 0.84, 1.0)[depth]
+        for _ in range((95, 60, 30)[depth]):
+            x, y = spot()
+            p.leaf(x, y, rnd.uniform(0.2, 2.9), rnd.uniform(20, 32), rnd.uniform(9, 14), tone(rnd.choice(('#4f7a35', '#5f8c40', '#436b2e')), k), rnd.uniform(-.3, .3), None, True)
+        for _ in range((120, 120, 90)[depth]):
+            x, y = spot()
+            c = rnd.choice(('#d62f86', '#e04a98', '#c2226f', '#ea6cae', '#d13a7c'))
+            a0, r = rnd.uniform(0, 2 * math.pi), rnd.uniform(15, 23)
+            for j in range(3):
+                p.petal(x, y, a0 + j * 2.1 + rnd.uniform(-.2, .2), 0, r, r * 0.72, tone(c, k * rnd.uniform(0.9, 1.08)), None, .62, 0, 1.28, .74)
+            p.dot(x, y, 2.3, '#fdf6dc', 0.95)
+    return p.image()
+
+
+def roses(size):
+    """A row of rose bushes: leaves below, open roses and buds above them, thinning upward."""
+    from art_kit import Pen, blend, math, poly, random, spline, tone
+    p = Pen(*size)
+    w, h = size
+    rnd = random.Random(21)
+    top = lambda x: h * (0.30 - 0.13 * math.sin(math.pi * 5 * x / w) ** 2 + 0.05 * math.sin(x * 0.021 + 1.0))
+    for _ in range(46):
+        x = rnd.uniform(24, w - 24)
+        y = top(x) + rnd.uniform(-6, 26)
+        p.swell(spline([(x + rnd.uniform(-16, 16), h), (x + rnd.uniform(-8, 8), (h + y) / 2), (x, y)]), 3, 1.6, '#33502a', n=14)
+
+    def rose(x, y, r, c):
+        """Petals folded round one another, the outer ones palest."""
+        for ring, (n, k, at) in enumerate(((6, 1.0, 0.0), (5, 0.74, 0.5), (4, 0.48, 0.2), (3, 0.26, 0.7))):
+            for i in range(n):
+                a = 2 * math.pi * (i + at) / n + 0.2 * ring
+                tint = blend(tone(c, (1.12, 1.0, 0.86, 0.7)[ring], 1.0 + 0.12 * ring), '#ffffff', 0.10 if ring == 0 else 0.0)
+                p.dot(x + 0.42 * k * r * math.cos(a), y + 0.38 * k * r * math.sin(a), 0.62 * k * r, tint, 0.96)
+                p.dot(x + 0.42 * k * r * math.cos(a) * 0.86, y + 0.38 * k * r * math.sin(a) * 0.86 + 0.06 * r, 0.56 * k * r, tone(c, (0.98, 0.88, 0.76, 0.62)[ring], 1.05 + 0.15 * ring), 0.55)
+    shade = [(x, top(x) + 44 + rnd.uniform(-9, 9)) for x in range(12, w - 8, 9)]
+    p.fill(poly([(12, h)] + shade + [(w - 12, h)]), '#12240f')
+    for depth in range(3):
+        k = (0.5, 0.75, 1.0)[depth]
+        for _ in range((700, 520, 300)[depth]):
+            x = rnd.uniform(10, w - 10)
+            y = top(x) + 16 + (h - top(x) - 16) * rnd.random() ** (0.8, 1.0, 1.25)[depth]
+            p.leaf(x, y, rnd.uniform(-3.0, 0.1), rnd.uniform(13, 21), rnd.uniform(8, 12), tone(rnd.choice(('#4b7a38', '#3c6a30', '#5f8c44')), k), rnd.uniform(-.2, .2), None, True)
+        for _ in range((60, 66, 52)[depth]):
+            x = rnd.uniform(16, w - 16)
+            y = top(x) + (h * 0.72 - top(x)) * rnd.random() ** 1.15
+            rose(x, y, rnd.uniform(11, 17) * (0.86 + 0.07 * depth), tone(rnd.choice(('#e0506c', '#ee8a9c', '#f9dccb', '#c92f48', '#f3a79a', '#fdf0d8')), k * 0.5 + 0.5))
+    return p.image()
+
+
+def cypress(size):
+    """A cypress by lamplight, lying on its side: its foot to the left."""
+    from art_kit import Pen, blend, math, poly, random, skia
+    w, h = size
+    p = Pen(h, w)
+    rnd = random.Random(5)
+    p.rect(h / 2 - 5, w - 30, h / 2 + 5, w, '#3a2c1c')
+    half = lambda t: h * 0.45 * min(1.0, 0.42 + 5.2 * t) * (1 - max(0.0, (t - 0.28) / 0.72) ** 1.7)
+    side = [(h / 2 + half(i / 30) * 0.9, w - 20 - (w - 46) * i / 30) for i in range(31)]
+    p.fill(poly(side + [(h - x, y) for x, y in side[::-1]]), '#122710')
+    # Sprays of foliage that all reach upward: the ones behind first and dark, the outermost light at their tips. They
+    # stand in clumps, with shadow between.
+    clump = lambda t, u: 0.5 + 0.5 * math.sin(23 * t + 4.1 * u + 1.7 * math.sin(9 * t + 3 * u)) * math.cos(6.3 * u + 11 * t)
+    for depth in range(4):
+        n = (900, 1300, 1300, 800)[depth]
+        for i in range(n):
+            t = rnd.random() ** 0.95
+            u = rnd.uniform(-1, 1)
+            f = clump(t, u)
+            if depth > 1 and f < rnd.uniform(0.0, 0.75):
+                continue
+            r = half(t) * (1.0, 0.97, 0.92, 0.86)[depth]
+            x, y = h / 2 + u * r, w - 18 - (w - 46) * t
+            lean = u * 0.55 + rnd.uniform(-.2, .2)
+            L = rnd.uniform(14, 30) * (1.1 - 0.45 * t)
+            c = blend(('#0e2012', '#19351a', '#2a4f26', '#47743c')[depth], '#7ea25a', max(0.0, 0.34 * f * (depth / 3) + rnd.uniform(-.08, .2)))
+            p.line(skia.Path().moveTo(x, y).quadTo(x + lean * L * 0.35, y - L * 0.6, x + lean * L * 0.6, y - L), rnd.uniform(1.5, 2.9) * (1.2 - 0.4 * t), c, 0.94)
+    return p.image().rotate(-90, expand=True)
+
+
 PICS = dict(spandrel=spandrel, frieze=frieze, vine=vine, runner=runner, star=star, rosette=rosette, guldasta=guldasta, jaal=jaal, peacock=peacock, pichwai=pichwai,
-            iris=plant('iris'), tulip=plant('tulip'), poppy=plant('poppy'), lily=plant('lily'), pottery=pottery, door=door,
+            bougain=bougain, cypress=cypress, roses=roses, iris=plant('iris'), tulip=plant('tulip'), poppy=plant('poppy'), lily=plant('lily'), pottery=pottery, door=door,
             indigo=print_('#1d3a6e', '#7fb0d8', '#f1ead8', '#12264c'), madder=print_('#a3303a', '#e8b04a', '#f6e8d0', '#6e1c26'), marigold=print_('#e0982c', '#b5342c', '#fbf0d6', '#8a4a12'))
 
 
@@ -676,7 +780,7 @@ def view(out, w=2048, h=512):
 def art(out):
     from art_kit import sheet
     at, _ = layout()
-    return sheet({k: f(SIZES[k]) for k, f in PICS.items()}, at, W, H, f'{out}/jaipur-art')
+    return sheet({k: f(SIZES[k] if k in SIZES else TUCKED[k][1]) for k, f in PICS.items()}, at, W, H, f'{out}/jaipur-art', 82)
 
 
 if __name__ == '__main__':

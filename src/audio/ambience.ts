@@ -7,15 +7,15 @@
 
 import { sound } from './sound';
 
-export type Scape = 'teahouse' | 'janso' | 'majlis';
+export type Scape = 'teahouse' | 'janso' | 'majlis' | 'haveli';
 
 /** Which soundscape an environment has (null: the club's plain room tone only). */
-export const SCAPES: Record<string, Scape> = { 'hk-teahouse': 'teahouse', 'tokyo-janso': 'janso', 'al-fahidi-majlis': 'majlis' };
+export const SCAPES: Record<string, Scape> = { 'hk-teahouse': 'teahouse', 'tokyo-janso': 'janso', 'al-fahidi-majlis': 'majlis', jaipur: 'haveli' };
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
-/** Evens the three venues out (measured offline with perf/audio): the teahouse and majlis were 13 and 9 dB quieter than the jansō. */
-const LEVEL: Record<Scape, number> = { teahouse: 2.66, janso: 0.6, majlis: 1.74 };
+/** Evens the venues out (measured offline with perf/audio): the teahouse and majlis were 13 and 9 dB quieter than the jansō. */
+const LEVEL: Record<Scape, number> = { teahouse: 2.66, janso: 0.6, majlis: 1.74, haveli: 2.14 };
 
 class Soundscape {
   private bus: GainNode;
@@ -33,9 +33,7 @@ class Soundscape {
     this.bus.gain.value = 0;
     this.bus.gain.setTargetAtTime(0.55 * LEVEL[kind], ctx.currentTime, 1.2);
     this.bus.connect(out);
-    if (kind === 'teahouse') this.teahouse();
-    else if (kind === 'janso') this.janso();
-    else this.majlis();
+    this[kind]();
   }
 
   stop() {
@@ -289,6 +287,120 @@ class Soundscape {
       this.clink(t0 + dur + rnd(0.5, 1), rnd(1700, 2100), 0.012, rnd(-0.5, 0.5));
     }, 6);
     this.every(6, 14, () => this.clink(c.currentTime, rnd(1500, 2000), rnd(0.006, 0.012), rnd(-0.8, 0.8)));
+  }
+
+  /** Jaipur: the fountain in the courtyard, crickets, a tanpura somewhere in the house, anklets going by, a temple bell far off. */
+  private haveli() {
+    const c = this.ctx;
+    // The fountain: a soft rush, and single drops ringing in the bowl.
+    const fall = this.bed(0.016, [this.filter('bandpass', 1500, 0.5), this.filter('lowpass', 3800)]);
+    this.lfo(fall.gain.gain, 0.21, 0.004);
+    this.every(0.06, 0.24, () => {
+      const t = c.currentTime + rnd(0, 0.05), f = rnd(520, 1500), d = rnd(0.03, 0.07);
+      const o = c.createOscillator();
+      o.frequency.setValueAtTime(f, t);
+      o.frequency.exponentialRampToValueAtTime(f * rnd(1.25, 1.7), t + d);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(rnd(0.0015, 0.006), t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0002, t + d);
+      o.connect(g).connect(this.panner(rnd(-0.35, 0.35)));
+      o.start(t);
+      o.stop(t + d + 0.02);
+    });
+    // Two crickets, one to each side, that sing in spells.
+    for (const [pan, pitch, rest] of [
+      [-0.85, 4300, 0.7],
+      [0.75, 4650, 1.05],
+    ]) {
+      let singing = Math.random() < 0.5;
+      this.every(rest, rest * 1.1, () => {
+        if (Math.random() < 0.05) singing = !singing;
+        if (!singing) return;
+        const t = c.currentTime;
+        const o = c.createOscillator();
+        o.frequency.value = pitch * rnd(0.997, 1.003);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0, t);
+        for (let i = 0; i < 4; i++) {
+          g.gain.linearRampToValueAtTime(0.0022, t + i * 0.034 + 0.008);
+          g.gain.linearRampToValueAtTime(0, t + i * 0.034 + 0.022);
+        }
+        o.connect(g).connect(this.panner(pan));
+        o.start(t);
+        o.stop(t + 0.16);
+      });
+    }
+    this.tanpura();
+    // Someone goes by with bells at the ankle: quick bright steps that near and pass.
+    this.every(26, 60, () => {
+      const t0 = c.currentTime, way = Math.random() < 0.5 ? 1 : -1, n = 6 + Math.floor(Math.random() * 4);
+      for (let i = 0; i < n; i++) {
+        const near = Math.sin(((i + 0.7) / (n + 0.4)) * Math.PI);
+        for (let k = 0; k < 5; k++) this.tick(t0 + i * 0.47 + k * rnd(0.012, 0.03), rnd(5600, 8600), 22, 0.02 * near * rnd(0.5, 1), rnd(0.05, 0.11), way * (0.85 - (1.7 * i) / n));
+      }
+    }, 12);
+    // Evening prayers at a temple beyond the wall: a bell, struck twice or three times.
+    this.every(34, 80, () => {
+      const t0 = c.currentTime + 0.05, n = 2 + Math.floor(Math.random() * 2), f = rnd(560, 600);
+      for (let i = 0; i < n; i++)
+        for (const [ratio, level, ring] of [
+          [0.5, 0.35, 4.6],
+          [1, 1, 3.8],
+          [1.19, 0.45, 2.6],
+          [1.98, 0.4, 1.7],
+          [2.74, 0.16, 1],
+        ]) {
+          const t = t0 + i * 1.5, o = c.createOscillator();
+          o.frequency.value = f * ratio;
+          const g = c.createGain();
+          g.gain.setValueAtTime(0, t);
+          g.gain.linearRampToValueAtTime(0.0055 * level, t + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + ring);
+          o.connect(g).connect(this.panner(-0.45));
+          o.start(t);
+          o.stop(t + ring + 0.05);
+        }
+    }, 20);
+    // Clay cups and the brass tray.
+    this.every(8, 20, () => this.clink(c.currentTime, rnd(1350, 1900), rnd(0.005, 0.011), rnd(-0.8, 0.8)));
+    this.murmur(0.012, 2, 800);
+  }
+
+  /** A tanpura's four strings, over and over: Pa, Sa, Sa and the low Sa, on the D the club's music keeps to. It comes and goes. */
+  private tanpura() {
+    const c = this.ctx, rate = 22050, D = 146.83, n = Math.floor(rate * 4.5);
+    // One string plucked. Over its curved bridge the overtones wake one after another, the higher the later.
+    const string = c.createBuffer(1, n, rate), d = string.getChannelData(0);
+    for (let h = 1; h <= 14; h++) {
+      const w = (2 * Math.PI * D * h * (1 + 0.00012 * h * h)) / rate, wake = 0.03 + 0.045 * h, fade = 1.9 / (1 + 0.05 * h), level = 1 / (1 + 0.32 * h);
+      for (let i = 0; i < n; i++) {
+        const t = i / rate, up = t / wake;
+        d[i] += level * Math.sin(w * i + h) * (up < 1 ? up * (2 - up) : 1) * Math.exp(-t / fade);
+      }
+    }
+    // The end of the ring is let down to nothing, so that it never clicks.
+    for (let i = 0; i < n; i++) d[i] *= Math.min(1, (n - i) / (rate * 0.6)) * 0.2;
+    const out = c.createGain(), room = this.filter('lowpass', 2400);
+    out.gain.value = 0;
+    out.connect(room).connect(this.panner(0.4));
+    let playing = false, on = 0;
+    const turn = () => {
+      playing = !playing;
+      out.gain.setTargetAtTime(playing ? 1 : 0, c.currentTime, playing ? 3 : 5);
+    };
+    this.every(38, 75, turn, 1.5);
+    this.every(1.08, 1.16, () => {
+      const k = on++ % 5;
+      // The low Sa rings on through a beat of rest.
+      if (k === 4 || (!playing && out.gain.value < 0.01)) return;
+      const s = c.createBufferSource(), g = c.createGain();
+      s.buffer = string;
+      s.playbackRate.value = [0.749, 1, 1.0012, 0.5][k];
+      g.gain.value = [0.021, 0.019, 0.019, 0.026][k] * rnd(0.85, 1.1);
+      s.connect(g).connect(out);
+      s.start(c.currentTime + rnd(0, 0.03));
+    }, 1.6);
   }
 }
 

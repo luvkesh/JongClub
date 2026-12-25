@@ -337,9 +337,9 @@ def main(src, out, names):
         rgb = lambda v: Image.fromarray((v * 255 + 0.5).astype(np.uint8))
         rgb(c).save(os.path.join(out, name + '.webp'), 'WEBP', quality=78, method=6)
         # Fine noise all over packs badly and is never seen that close: those keep their relief at half size.
-        w = 512 if name in ('leather', 'cloth', 'silk') else 1024
+        w = 512 if name in ('leather', 'cloth', 'silk', 'plaster') else 1024
         d = [rgb(np.clip(v, 0, 1)).resize((w, w), Image.LANCZOS) for v in (n[..., 0] * 0.5 + 0.5, n[..., 1] * 0.5 + 0.5, r)]
-        Image.fromarray(np.concatenate([np.asarray(v) for v in d], 0)).save(os.path.join(out, name + '-d.webp'), 'WEBP', quality=80, method=6)
+        Image.fromarray(np.concatenate([np.asarray(v) for v in d], 0)).save(os.path.join(out, name + '-d.webp'), 'WEBP', quality=68 if name == 'sheesh' else 80, method=6)
         mean = enc(lin(c).reshape(-1, 3).mean(0))
         info[name] = {'units': units, 'mean': '#%02x%02x%02x' % tuple(int(v * 255 + 0.5) for v in mean), 'rough': round(float(r.mean()), 3)}
         print(name, info[name], *(os.path.getsize(os.path.join(out, name + s)) // 1024 for s in ('.webp', '-d.webp')), 'KB')
