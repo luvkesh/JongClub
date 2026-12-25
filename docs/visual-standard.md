@@ -89,6 +89,8 @@ Copy the results into `public/rooms/`, add the room to `LIT_ROOMS` (`litRoom.ts`
 - In GLSL `cast` is a reserved word, and `#if` must start its own line.
 - A flat polished top seen from above mirrors the ceiling and turns grey: `FLAT_IOR` in `tableLook.ts`.
 - `.bin`, `.glb` and `.ktx2` files are not served on public claude.ai pages. Models go into JSON (`packed.ts`).
+- A page on claude.ai may fetch only its own files. A `data:` address works everywhere else and fails there, without a
+  word on the screen: the regulars' models carry their buffer in one, so `castModel.ts` unpacks it itself.
 - The bake takes every CPU. Give it three of four, and do not run the tests beside it.
 
 ## The older way

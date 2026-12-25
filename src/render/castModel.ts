@@ -27,6 +27,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import type { AvatarSpec } from '../cosmetics/catalog';
 import { castNameFor } from '../cosmetics/cast';
 import { SeatFigure } from './avatar3d';
+import { bytes } from './packed';
 
 export interface CastModelEntry {
   file: string;
@@ -50,6 +51,26 @@ export function castModels(): Promise<Record<string, CastModelEntry>> {
   return manifestP;
 }
 
+/**
+ * A model file as one binary glTF. Its buffer is a `data:` address inside the JSON, which three would fetch, and
+ * a page on claude.ai may fetch only its own files: there the figures never came.
+ */
+export function binaryGltf(json: { buffers: { uri?: string; byteLength: number }[] }): ArrayBuffer {
+  const [{ uri = '', ...buffer }] = json.buffers;
+  const bin = bytes(uri.slice(uri.indexOf(',') + 1));
+  const text = new TextEncoder().encode(JSON.stringify({ ...json, buffers: [buffer] }));
+  const four = (n: number) => (n + 3) & ~3;
+  const [t, b] = [four(text.length), four(bin.length)];
+  const out = new Uint8Array(28 + t + b).fill(0x20, 20, 20 + t);
+  out.set(text, 20);
+  out.set(bin, 28 + t);
+  const head = new DataView(out.buffer);
+  [0x46546c67, 2, out.length, t, 0x4e4f534a].forEach((v, i) => head.setUint32(i * 4, v, true));
+  head.setUint32(20 + t, b, true);
+  head.setUint32(24 + t, 0x004e4942, true);
+  return out.buffer;
+}
+
 const sceneP = new Map<string, Promise<THREE.Group>>();
 
 function loadModel(e: CastModelEntry): Promise<THREE.Group> {
@@ -57,7 +78,10 @@ function loadModel(e: CastModelEntry): Promise<THREE.Group> {
   if (!p) {
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
-    p = loader.loadAsync(BASE + e.file).then((g) => g.scene);
+    p = fetch(BASE + e.file)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${e.file}: ${r.status}`))))
+      .then((json) => loader.parseAsync(binaryGltf(json), BASE))
+      .then((g) => g.scene);
     sceneP.set(e.file, p);
   }
   return p;

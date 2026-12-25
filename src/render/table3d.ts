@@ -4074,6 +4074,11 @@ export class TableRenderer {
     return this.q.tier;
   }
 
+  /** Whether the carved tiles and the lit room are on show, or the painted ones that stand in for them. */
+  get newLook() {
+    return { carved: !!this.carved, lit: !!this.backdrop.lit };
+  }
+
   /** Average frame time (ms) over the last few seconds, 0 until measured. */
   get frameMs() {
     return this.governor.avgMs;

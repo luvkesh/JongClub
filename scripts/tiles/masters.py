@@ -91,9 +91,12 @@ def shrink(a, k):
 
 
 def moved(a, b):
-    """How far drawing b sits from drawing a, in far texels: its middle, and whichever of its four ends moved most."""
-    a, b = np.argwhere(a) / FAR, np.argwhere(b) / FAR
-    return float(np.hypot(*(b.mean(0) - a.mean(0)))), float(np.abs([b.min(0) - a.min(0), b.max(0) - a.max(0)]).max())
+    """How far drawing b sits from drawing a, in far texels: the shift that lays a best over b, and whichever of its four ends moved most."""
+    ends = [[v for q in np.nonzero(m) for v in (q.min() / FAR, q.max() / FAR)] for m in (a, b)]
+    a, b = (shrink(m.astype(np.float32), FAR) for m in (a, b))
+    shifts = [(y, x) for y in range(-5, 6) for x in range(-5, 6)]
+    best = max(shifts, key=lambda s: float((np.roll(a, s, (0, 1)) * b).sum()))
+    return float(np.hypot(*best)), float(np.abs(np.subtract(*ends)).max())
 
 
 def cut(job):
@@ -110,9 +113,9 @@ def cut(job):
     for m in far.values():
         cover |= m
     # The game fades from one drawing to the other: where they part, a letter would be doubled or cut off.
-    middle, ends = moved(union, cover)
-    if middle > 1.6 or ends > 3:
-        print(f'{cell}: the heavy drawing is off its place, middle by {middle:.1f} texels, ends by {ends:.1f}')
+    shift, ends = moved(union, cover)
+    if shift > 1.5 or ends > 3:
+        print(f'{cell}: the heavy drawing is off its place, by {shift:.1f} texels, its ends by {ends:.1f}')
     cover = (shrink(cover.astype(np.float32), FAR) * 255 + 0.5).astype(np.uint8)
     # Which ink a texel belongs to: the nearest one, from the near plate and, where it has none close by, the far one.
     best = None

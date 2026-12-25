@@ -36,8 +36,9 @@ export interface SpeedResult {
   tableRoom: number;
   roomRoom: number;
   limits: Record<string, number | boolean>;
-  /** Which kinds of file and code this host lets a page use. */
-  host: Record<string, string>;
+  /** Whether the carved tiles and the lit room were what it drew, or the painted ones that stand in for them. */
+  carved: boolean;
+  lit: boolean;
 }
 
 /** Up to this many ms a frame counts as holding 60 a second (a little timer jitter allowed). */
@@ -73,10 +74,12 @@ async function rung(table: TableRenderer, k: number, ms = 1300): Promise<Rung> {
   await wait(ms + 350);
   r.render = draw;
   const from = (at[0] ?? 0) + 350;
-  const gaps = at.slice(1).map((t, i) => [t, t - at[i]] as const).filter(([t, d]) => t > from && d < 1000).map(([, d]) => d);
-  // No frame came back within a second: as slow as the scale goes.
+  const gaps = at.slice(1).map((t, i) => [t, t - at[i]] as const).filter(([t]) => t > from).map(([, d]) => d);
+  // No frame came back in time: as slow as the scale goes.
   if (!gaps.length) return { k, ms: 1000, p95: 1000 };
-  return { k, ms: +median(gaps).toFixed(1), p95: +share(gaps, 0.95).toFixed(1) };
+  // A single hitch does not count, but frames that come in bursts with long waits between them do.
+  const mean = (performance.now() - from) / gaps.length;
+  return { k, ms: +Math.max(median(gaps), mean / 1.5).toFixed(1), p95: +share(gaps, 0.95).toFixed(1) };
 }
 
 async function ladder(table: TableRenderer, step: (k: number) => void): Promise<{ rungs: Rung[]; room: number }> {
@@ -88,45 +91,6 @@ async function ladder(table: TableRenderer, step: (k: number) => void): Promise<
     if (r.ms > HOLDS) break;
   }
   return { rungs, room: Math.max(0, ...rungs.filter((r) => r.ms <= HOLDS).map((r) => r.k)) };
-}
-
-/** What the page's host allows: file kinds beside the page, workers, WebAssembly. */
-async function hostChecks(): Promise<Record<string, string>> {
-  const out: Record<string, string> = {};
-  const file = async (name: string) => {
-    try {
-      const r = await fetch(`probe/${name}`);
-      const b = r.ok ? (await r.arrayBuffer()).byteLength : 0;
-      out[name] = `${r.status} ${b} ${r.headers.get('content-type') ?? ''}`;
-    } catch (e) {
-      out[name] = `blocked: ${(e as Error).message}`.slice(0, 80);
-    }
-  };
-  await Promise.all(['t.ktx2', 't.wasm', 't.bin', 't.json', 't.webp', 't.js'].map(file));
-  // The smallest valid module: a header and nothing else.
-  const tiny = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]);
-  try {
-    await WebAssembly.compile(tiny);
-    out.wasm = 'ok';
-  } catch (e) {
-    out.wasm = `blocked: ${(e as Error).message}`.slice(0, 80);
-  }
-  try {
-    const src = `onmessage=async()=>{try{await WebAssembly.compile(new Uint8Array([${tiny}]));postMessage('ok')}catch(e){postMessage('no wasm: '+e.message)}}`;
-    const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
-    out.worker = await Promise.race([
-      new Promise<string>((r) => {
-        w.onmessage = (e) => r(String(e.data));
-        w.onerror = (e) => r(`error ${e.message ?? ''}`);
-        w.postMessage(0);
-      }),
-      wait(3000).then(() => 'no answer'),
-    ]);
-    w.terminate();
-  } catch (e) {
-    out.worker = `blocked: ${(e as Error).message}`.slice(0, 80);
-  }
-  return out;
 }
 
 function limits(table: TableRenderer): Record<string, number | boolean> {
@@ -181,8 +145,7 @@ export async function measure(app: App, progress: (p: number, what: string) => v
     const before = table.tableView;
     const t = await ladder(table, (k) => progress(0.55 + 0.35 * (LADDER.indexOf(k) / LADDER.length), 'Drawing the table'));
     table.setTableView(before);
-    progress(0.92, 'Checking what this page may load');
-    const host = await hostChecks();
+    progress(1, 'Saving the result');
     const info = table.renderer.info;
     const c = table.renderer.domElement;
     return {
@@ -199,7 +162,7 @@ export async function measure(app: App, progress: (p: number, what: string) => v
       tableRoom: t.room,
       roomRoom: room.room,
       limits: limits(table),
-      host,
+      ...table.newLook,
     };
   } finally {
     table.governor.tick = tick;
@@ -226,7 +189,7 @@ async function save(r: SpeedResult): Promise<boolean> {
 export function openSpeedTest(app: App) {
   document.querySelector('.speed-test')?.remove();
   const title = h('h3', {}, 'Speed test');
-  const text = h('p', { class: 'muted' }, 'This plays with the table for about 30 seconds to see how much this device can draw. Please keep the screen on and leave it alone while it runs.');
+  const text = h('p', { class: 'muted' }, 'This plays with the table for about 30 seconds to see how much this device can draw. Please turn Low Power Mode off, keep the screen on and leave it alone while it runs.');
   const bar = h('i', {});
   const track = h('div', { class: 'speed-bar', hidden: true }, bar);
   const row = h('div', { class: 'row speed-row' });
