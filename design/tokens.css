@@ -82,6 +82,9 @@
   /* A red seal stamped on ivory (Riichi, the dealer's chip). */
   --seal-red: #8c1f24;
   --seal-red-rgb: 140 31 36;
+  /* The alert dot (something new waits: a reward, a recording): one strong red in both themes. */
+  --alert: #e2564a;
+  --alert-rgb: 226 86 74;
 
   /* Tiles drawn in the interface (2D tiles, trays): the default set's body, inlay and back.
      A tile set may set these on its own elements. */

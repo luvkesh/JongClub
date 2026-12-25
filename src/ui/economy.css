@@ -15,7 +15,7 @@
 }
 .ec-pill-top:hover { border-color: var(--gold-hi); }
 .ec-pill-top:focus-visible { outline: 2px solid var(--gold-hi); outline-offset: 2px; }
-.ec-pill-top .ec-dot { position: absolute; top: -2px; inset-inline-end: -2px; width: 9px; height: 9px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 2px var(--bg); display: none; }
+.ec-pill-top .ec-dot { position: absolute; top: -2px; inset-inline-end: -2px; width: 9px; height: 9px; border-radius: 50%; background: var(--alert); box-shadow: 0 0 0 2px var(--bg); display: none; }
 .ec-pill-top.ready .ec-dot { display: block; }
 @media (max-width: 600px) { .ec-pill-top { height: 30px; padding: 0 9px 0 6px; font-size: 12px; } .ec-pill-top .ec-coin { width: 17px; height: 17px; } }
 /* Narrow phones: just the coin (with its dot), so the header stays on one line. */

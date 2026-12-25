@@ -362,7 +362,9 @@
 .round-emblem .ico { width: 17px; height: 17px; }
 .round-text { min-width: 0; }
 /* Your turn: one strip, emblem, "Your turn · Tap a tile to discard". */
-.btn.turn-strip { display: inline-flex; align-items: center; gap: 10px; opacity: 1; border-color: var(--line-strong); background: rgb(var(--bg-rgb) / 0.86); color: var(--fg); letter-spacing: 0.08em; }
+/* Not a button to press, a plate that says whose turn it is: solid glass in either theme. */
+.actions .btn.turn-strip:disabled { opacity: 1; }
+.btn.turn-strip { display: inline-flex; align-items: center; gap: 10px; opacity: 1; border-color: var(--line-strong); background: var(--panel); color: var(--fg); letter-spacing: 0.08em; box-shadow: var(--hi), var(--shadow-1); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .btn.turn-strip .ico { width: 17px; height: 17px; color: var(--gold-hi); }
 .btn.turn-strip b { color: var(--gold-hi); font-weight: 600; letter-spacing: 0.16em; }
 .btn.turn-strip .ts-dot { color: var(--gold-lo); }

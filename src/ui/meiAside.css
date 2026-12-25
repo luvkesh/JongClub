@@ -12,7 +12,7 @@
     /* Two sets to a row, three when there are five or six, so no set is left alone on a line. */
     --cols: 2;
     border-radius: calc(var(--r) - 2px); position: relative; isolation: isolate;
-    /* A small baize tray under a brass rim, lit from above. */
+    /* A small baize tray under a brass rim, lit from above (a dark island in either theme: data-theme="dark"). */
     background:
       radial-gradient(120% 90% at 50% 0%, rgb(var(--jade-hi-rgb) / 0.13), transparent 60%),
       var(--grain),

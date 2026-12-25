@@ -114,7 +114,7 @@
 /* ---------- moving demos and clips ---------- */
 .demo-frame { position: relative; width: min(560px, 100%); margin: 0 auto; aspect-ratio: 16 / 10; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: radial-gradient(ellipse at 50% 45%, var(--baize), var(--felt-3) 80%); box-shadow: inset 0 0 0 6px rgb(var(--wood-rgb) / 0.55), inset 0 0 0 7px var(--line), 0 14px 34px var(--shade-40); cursor: pointer; }
 .demo-badge { position: absolute; top: 12px; left: 14px; padding: 3px 9px 3px 20px; border-radius: 999px; background: rgb(var(--bg-rgb) / 0.65); font: 500 10px/1.4 var(--ui); letter-spacing: 0.16em; text-transform: uppercase; color: var(--fg); }
-.demo-badge::before { content: ''; position: absolute; left: 8px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--red); animation: demo-rec 1.4s ease-in-out infinite; }
+.demo-badge::before { content: ''; position: absolute; left: 8px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--alert); animation: demo-rec 1.4s ease-in-out infinite; }
 @keyframes demo-rec { 50% { opacity: 0.25; } }
 .lv-video { display: block; width: 100%; height: 100%; object-fit: cover; }
 .lv-caption { margin: 8px 0 0; text-align: center; font-size: 13.5px; color: var(--muted); }

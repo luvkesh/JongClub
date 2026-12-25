@@ -8,7 +8,7 @@
   width: min(500px, calc(100% - 2 * var(--side, 16px)));
   max-height: 60%; min-height: 160px;
   display: flex; flex-direction: column; box-sizing: border-box;
-  background: rgb(var(--sunken-rgb) / 0.95); color: var(--fg);
+  background: var(--sunken); color: var(--fg);
   border: 1px solid var(--line-strong, rgb(var(--spark-rgb) / 0.3)); border-radius: var(--r-md, 12px);
   box-shadow: 0 18px 50px var(--shade-45); backdrop-filter: blur(6px);
 }
