@@ -17,7 +17,7 @@ export const guangdongSheet: VariationSheet = {
     [tr('Calls'), tr('Pung, Gong, Wu, Zi Mo. No chow calls; runs in your own hand still count')],
   ],
   win: tr('Four sets and a pair, seven pairs or thirteen orphans, with no minimum. Only the discarder pays; a self-draw is paid double by all three. Rob a kong, and its owner pays for everyone.'),
-  mei: 'Guangdong push-down is the everyday game of Guangzhou, and the one on every Cantonese phone app. There’s no minimum, so any complete hand can be pushed down to win. You can’t call a chow, though runs you draw yourself still count. Each fan doubles a small base, only the discarder pays, and a self-draw is paid double by everyone. It’s fast, and wonderfully simple.',
+  mei: 'Guangdong push-down is the everyday game of Guangzhou, and the one on every Cantonese phone app. There’s no minimum, so any complete hand can be pushed down to win. You can’t call a chow, though runs you draw yourself still count. Each fan doubles a small base, only the discarder pays, and a self-draw is paid double by everyone. Fast, and wonderfully simple.',
   level: { t: tr('Guangdong push-down'), d: tr('No minimum, no chow calls, and fan that double a small base.') },
   notes: [
     tr('Push-down rules vary from town to town. JongClub plays the common core: no flowers, no chow calls and a five-fan cap.'),

@@ -18,7 +18,7 @@ export const fujianSheet: VariationSheet = {
     [tr('Calls'), tr('Chi (from your left only), Peng, Gang, Hu, Zimo')],
   ],
   win: tr('Five sets and a pair; no seven pairs. On a self-draw everyone pays; on a discard the discarder alone pays double. A discarded gold is dead: nobody can claim it.'),
-  mei: 'Fujian Mahjong is the sixteen-tile game of Fuzhou, so you win with five sets and a pair. After the deal a tile is turned up, and its other copies are gold, wild in your hand. Each gold you hold is worth a point, and if you hold three, you win at once on your own draw. A clean hand with no gold doubles, and so does a self-draw.',
+  mei: 'Fujian Mahjong is the sixteen-tile game of Fuzhou, so you win with five sets and a pair. After the deal a tile is turned up, and its other copies are gold, wild in your hand. Each gold you hold is worth a point, and hold three, and you win at once on your own draw. A clean hand with no gold doubles, and so does a self-draw.',
   level: { t: tr('Fujian Mahjong'), d: tr('Sixteen tiles, a gold wild, and three golds that win on the spot.') },
   notes: [
     tr('Fujian rules vary from town to town. JongClub plays a Fuzhou reading: a base of five, a point for each flower and gold, and no cap.'),

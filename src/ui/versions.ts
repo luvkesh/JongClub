@@ -55,7 +55,7 @@ export const VERSIONS: Version[] = [
       [tr('Calls'), tr('Chow, Pung, Kong, Mahjong')],
     ],
     win: tr('Four sets and a pair. Seven pairs and thirteen orphans count too. No minimum score at our default table.'),
-    mei: 'This is where it all began. Classic Mahjong comes from China, and it’s the friendliest place to start. You hold thirteen tiles, and you’re building four sets and a pair. Chow, pung and kong. That’s really the whole vocabulary. If you’re new, start right here with me.',
+    mei: 'This is where it all began. Classic Mahjong comes from China, and it’s the traditional game at the root of so many others. You hold thirteen tiles and build four sets and a pair, with chow, pung and kong. That’s really the whole vocabulary. If you’d like to know the game the world grew from, start right here with me.',
   },
   {
     id: 'riichi',
@@ -71,7 +71,7 @@ export const VERSIONS: Version[] = [
       [tr('Calls'), tr('Chi, Pon, Kan, Ron, Tsumo, Riichi')],
     ],
     win: tr('Four sets and a pair with at least one yaku, a named scoring pattern. Watch out for furiten: if you discarded a winning tile, only Tsumo wins.'),
-    mei: 'Riichi is Japan’s version, and it’s wonderfully tactical. The tiles are the same, but every win needs a yaku, a named scoring pattern. Keep your hand closed, declare riichi when you’re one tile away, and hope the dora smile on you. Just watch out for furiten!',
+    mei: 'Riichi is Japan’s game, and it’s wonderfully tactical. The tiles are the same, but every win needs a yaku, a named scoring pattern. Keep your hand closed, declare riichi when you’re one tile away, and hope the dora smile on you. Just watch out for furiten!',
   },
   {
     id: 'taiwanese',
@@ -87,7 +87,7 @@ export const VERSIONS: Version[] = [
       [tr('Calls'), tr('Chi, Pong, Gang, Hu, Zimo')],
     ],
     win: tr('Five sets and a pair. On a discard win, only the discarder pays, and the dealer’s streak raises the stakes.'),
-    mei: 'Taiwanese Mahjong gives you more to play with. You hold sixteen tiles, not thirteen, so you’re building five sets and a pair. Flowers count, and the hand is scored in tai. When you win on a discard, only the player who threw it pays. It’s fast and lively, in the best way.',
+    mei: 'Taiwanese Mahjong gives you more to play with. You hold sixteen tiles, not thirteen, so you build five sets and a pair. Flowers count, and hands are scored in tai. Win on a discard, and only the player who threw it pays. Fast and lively, in the best way.',
   },
   {
     id: 'vietnamese',
@@ -103,7 +103,7 @@ export const VERSIONS: Version[] = [
       [tr('Calls'), tr('Ăn, Phỗng, Chiếu, Ù')],
     ],
     win: tr('Four sets and a pair, with jokers standing in where the table allows. The host decides jokers, flowers and who pays.'),
-    mei: 'Vietnamese Mahjong is bright and playful. Most tables add Khung jokers that can stand in for winds, dragons and numbers, and flowers are in play too. Your hand is scored in phán, added up at the end. Rules change from table to table, so think of ours as one friendly club’s way of playing.',
+    mei: 'Vietnamese Mahjong is bright and playful. Most tables add Khung jokers that stand in for winds, dragons and numbers, and the flowers come too. Hands are scored in phán, added up at the end. Rules change from table to table, so think of ours as one friendly club’s way of playing.',
   },
   {
     id: 'uae',
@@ -119,7 +119,7 @@ export const VERSIONS: Version[] = [
       [tr('Calls'), tr('Chow (if allowed), Pung, Kong, Mahjong')],
     ],
     win: tr('It depends on the ruleset you choose. At the Dubai Asian table: four sets and a pair meeting the minimum faan, and a goulash after every wall game.'),
-    mei: 'Dubai has a lovely Mahjong scene, with friends playing at home and in clubs. There isn’t one official rulebook, so we call this the UAE and Dubai profile, and you pick the style your table plays. The Dubai Asian table is famous for its goulash: when nobody wins, East stays, everyone swaps tiles, and the next hand is worth more. You can also play Dubai Taiwanese, Dubai American, or build your own table.',
+    mei: 'Dubai has a lovely Mahjong scene, with friends playing at home and in clubs. There’s no one official rulebook, so we call this the UAE and Dubai profile, and you pick the style your table plays. The Dubai Asian table is famous for its goulash: when nobody wins, East stays, everyone swaps tiles, and the next hand is worth more. You can also play Dubai Taiwanese, Dubai American, or build your own table.',
   },
   {
     id: 'india',
@@ -136,7 +136,7 @@ export const VERSIONS: Version[] = [
       [tr('Calls'), tr('Chow from the left, Pung, Kong, Mahjong; mixed chows, crochets, knits and pairs only to win')],
     ],
     win: tr('Four sets and a pair, where a set may be a mixed chow or a crochet, or a passport with sets and a pair.'),
-    mei: 'India Rules is the club game played across India. A match is sixteen games in four rounds, and each round has a game of its own: passports in the East, small cards in the South, the goulash in the West, and in the North, East chooses. East always pays and receives double, so being East is exciting!',
+    mei: 'India Rules is the club game played across India, and our home game. A match is sixteen games in four rounds, and each round has a game of its own: passports in the East, small cards in the South, the goulash in the West, and in the North, East chooses. East always pays and receives double, so every turn as East is a thrill!',
   },
   {
     id: 'indian',
@@ -152,7 +152,7 @@ export const VERSIONS: Version[] = [
       [tr('Calls'), tr('Chow, Pung, Kong, Mahjong')],
     ],
     win: tr('Four sets and a pair. Jokers can fill a chow or a pung; the host decides whether they can make the pair.'),
-    mei: 'In India, Mahjong has been loved for generations, from Kolkata to Mumbai to Darjeeling. Club tables often add jokers and flowers, and hands are scored in faan. Every club has its own customs, so this is a club profile, not one official set of rules. The host chooses the house rules for the table.',
+    mei: 'In India, Mahjong has been loved for generations, from Kolkata to Mumbai to Darjeeling. Club tables often add jokers and flowers, and hands are scored in faan. Every club has its own customs, so this is a club profile, not one official set of rules, and the host chooses the house rules for the table.',
   },
   {
     id: 'singapore',
@@ -168,7 +168,7 @@ export const VERSIONS: Version[] = [
       [tr('Calls'), tr('Chi, Pong, Kong, Hu, Zimo')],
     ],
     win: tr('Four sets and a pair worth at least one tai. On a discard win the shooter pays; animal bites and kongs pay on the spot.'),
-    mei: 'Singapore and Malaysian tables have a special twist: animals! There’s a cat, a mouse, a rooster and a centipede. Catch the right pair and that’s a bite, which pays on the spot. Hands are scored in tai, and the shooter pays. Tables differ, so the host sets the house rules here.',
+    mei: 'Singapore and Malaysian tables have a special twist: animals! A cat, a mouse, a rooster and a centipede. Catch the right pair, and that’s a bite, paid on the spot. Hands are scored in tai, and the shooter pays. Tables differ, so the host sets the house rules here.',
   },
   {
     id: 'hongkong',
@@ -184,7 +184,7 @@ export const VERSIONS: Version[] = [
       [tr('Calls'), tr('Sheung, Pung, Gong, Sik Wu')],
     ],
     win: tr('Four sets and a pair worth at least three faan at our default table. Half gun: the discarder pays, the others pay half.'),
-    mei: 'Hong Kong Mahjong is the lively Cantonese game played in homes and clubs across the city. It looks like Classic, but you need at least three faan to win, so you’ll chase a flush, a dragon pung or a clean concealed hand. Flowers count too. It’s quick, chatty and wonderfully social.',
+    mei: 'Hong Kong Mahjong is the lively Cantonese game of the city’s homes and clubs. It looks like Classic, but you need at least three faan to win, so you’ll chase a flush, a dragon pung or a clean concealed hand. Flowers count too. Quick, chatty, and wonderfully social.',
   },
   {
     id: 'mcr',
@@ -200,7 +200,7 @@ export const VERSIONS: Version[] = [
       [tr('Calls'), tr('Chi, Peng, Gang, Hu')],
     ],
     win: tr('Four sets and a pair (or seven pairs, thirteen orphans or a knitted hand) worth at least eight fan. Everyone pays an eight-point base; the discarder adds the hand’s fan.'),
-    mei: 'Chinese Official Mahjong is the tournament game, with written rules used at championships around the world. Every hand is scored from a fixed list of patterns, and you need at least eight points to win, not counting flowers. Mixed triple chow, pure straight, half flush: you learn to build toward them. It rewards planning like nothing else.',
+    mei: 'Chinese Official Mahjong is the tournament game, with written rules used at championships around the world. Every hand is scored from a fixed list of patterns, and you need at least eight points to win, not counting flowers. Mixed triple chow, pure straight, half flush: you learn to build toward them. Nothing rewards planning quite like it.',
   },
   {
     id: 'sichuan',
@@ -216,7 +216,7 @@ export const VERSIONS: Version[] = [
       [tr('Calls'), tr('Peng, Gang, Hu. No chow calls; runs in your own hand still count')],
     ],
     win: tr('Four sets and a pair, or seven pairs, using two suits at most. Kongs pay on the spot. Simplified: the hand ends at the first win, where real Blood Battle plays on until three have won.'),
-    mei: 'Sichuan Mahjong is fiery, like the food! There are only three suits, no winds or dragons, and you can’t call a chow, though runs you draw yourself still count. The big rule is the missing suit: before you can win, you have to clear one suit out of your hand completely. Kongs pay on the spot. In real Blood Battle play continues after a win, but at our table the hand ends with the first one.',
+    mei: 'Sichuan Mahjong is fiery, like the food! Only three suits, no winds or dragons, and no chow call, though runs you draw yourself still count. The big rule is the missing suit: before you can win, you must clear one suit out of your hand completely. Kongs pay on the spot. In real Blood Battle, play continues after a win, but at our table the hand ends with the first one.',
   },
   {
     id: 'malaysian',
@@ -232,7 +232,7 @@ export const VERSIONS: Version[] = [
       [tr('Calls'), tr('Chi, Pong, Kong, Hu, Zimo')],
     ],
     win: tr('Four sets and a pair, or seven pairs, worth at least one tai. The discarder pays double and the others single; bites and kongs pay on the spot.'),
-    mei: 'Malaysian Mahjong is a close cousin of the Singapore game, animals and all. Catch the cat and the mouse, or the rooster and the centipede, and you get paid on the spot. Our Malaysian table lets you win with seven pairs, and the discarder pays double while everyone else pays a little. Tables differ, so the host can change the rules.',
+    mei: 'Malaysian Mahjong is a close cousin of the Singapore game, animals and all. Catch the cat and the mouse, or the rooster and the centipede, and you’re paid on the spot. Our Malaysian table lets you win with seven pairs, and the discarder pays double while everyone else pays a little. Tables differ, so the host can change the rules.',
   },
   {
     id: 'korean3',
@@ -296,7 +296,7 @@ export const VERSIONS: Version[] = [
       [tr('Calls'), tr('Pung, Kong and more; no chow')],
     ],
     win: tr('Match one hand on the card exactly. Before play, everyone passes tiles in the Charleston.'),
-    mei: 'American Mahjong is its own family, with its own rules. You play from a card of hands, and you have to match one exactly. There are jokers, there’s no chow at all, and before each hand everyone swaps tiles in the Charleston. Don’t mix it up with the Asian games. It really is a different conversation.',
+    mei: 'American Mahjong is a family of its own, with its own rules. You play from a card of hands, and you must match one exactly. There are jokers, no chows at all, and before each hand everyone swaps tiles in the Charleston. Don’t mix it up with the Asian games. It really is a different conversation.',
   },
   ...VARIATION_SHEETS,
 ];

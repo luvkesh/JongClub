@@ -18,7 +18,7 @@ export const wuhanSheet: VariationSheet = {
     [tr('Calls'), tr('Chi, Peng, Gang, Hu, Zimo')],
   ],
   win: tr('Four sets and a pair, or seven pairs. Everyone pays the winner, and on a discard the discarder pays double. A discarded laizi is dead: nobody can claim it.'),
-  mei: 'Wuhan Mahjong is the great tea room game of Hubei, and ours is the red dragon laizi style. After the deal a tile is turned up, and the next one in order becomes the laizi, wild in your hand. Red Dragons are set aside as you draw them, and each one doubles your win. Just remember the pair: twos, fives or eights. Everyone pays, and the discarder pays double.',
+  mei: 'Wuhan Mahjong is the great tea-room game of Hubei, and ours is the red dragon laizi style. After the deal a tile is turned up, and the next one in order becomes the laizi, wild in your hand. Red Dragons are set aside as you draw them, and each one doubles your win. Just remember the pair: twos, fives or eights. Everyone pays, and the discarder pays double.',
   level: { t: tr('Wuhan Mahjong'), d: tr('A laizi wild each hand, Red Dragon doubles, and a pair of twos, fives or eights.') },
   notes: [
     tr('Hubei rules vary widely. JongClub plays the red dragon laizi style (hongzhong laizi gang): 112 tiles and a five-double cap, which the host can set at four or six.'),

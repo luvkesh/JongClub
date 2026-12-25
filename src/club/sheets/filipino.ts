@@ -18,7 +18,7 @@ export const filipinoSheet: VariationSheet = {
     [tr('Special rule'), tr('Siete Pares: seven pairs and a pung, only the winning tile claimed, 3 points')],
   ],
   win: tr('Five sets and a pair, or Siete Pares. Any complete hand wins. On a self-draw (bunot) everyone pays; on a discard the discarder alone pays.'),
-  mei: 'Filipino Mahjong is the family game of the Philippines. You hold sixteen tiles and build five sets and a pair. The points simply add up: one for the win, one for bunot, one for each flower of your seat, two for the Escalera straight, and three for Siete Pares. Each point is worth ten, and on a discard only the discarder pays. It’s quick, friendly and full of chatter.',
+  mei: 'Filipino Mahjong is the family game of the Philippines. You hold sixteen tiles and build five sets and a pair. The points simply add up: one for the win, one for bunot, one for each flower of your seat, two for the Escalera straight, and three for Siete Pares. Each point is worth ten, and on a discard only the discarder pays. Quick, friendly, and full of chatter.',
   level: { t: tr('Filipino Mahjong'), d: tr('Sixteen tiles, flowers, and points that add up.') },
   notes: [
     tr('There is no formal rulebook. JongClub plays what Filipino tables and apps share: 16-tile hands, flowers, and points that add up, ten to the point.'),

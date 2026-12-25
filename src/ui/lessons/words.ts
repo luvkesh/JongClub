@@ -11,8 +11,8 @@ export const wordsLesson: Lesson = {
   id: 'words',
   title: 'Words at the table',
   scenes: [
-    S('A little phrasebook', 'You already know most of the words at an India Rules table. So this lesson teaches only the new ones, then puts everything you’ve learned on one page.', { tiles: ['9m E Gd', '555p', 'F1 F2 F3 F4'] }),
-    S('Minors, terminals and majors', 'The twos to eights are the minors. The ones and nines sit at the ends of each suit, so we call them terminals. The winds and dragons are the honours. And the honours and terminals together are the majors.', {
+    S('A little phrasebook', 'You already know most of the words at an India Rules table. So this lesson teaches only the new ones, then gathers everything you’ve learned onto one page.', { tiles: ['9m E Gd', '555p', 'F1 F2 F3 F4'] }),
+    S('Minors, terminals and majors', 'The twos to eights are the minors. The ones and nines sit at the ends of each suit, so we call them terminals. The winds and dragons are the honours. And honours and terminals together are the majors.', {
       cards: [
         { tiles: '2m 5p 8s', title: 'Minors', alt: '2 to 8', text: 'The middle numbers.' },
         { tiles: '1m 9p 1s', title: 'Terminals', alt: '1 and 9', text: 'The ends of each suit.' },
@@ -20,7 +20,7 @@ export const wordsLesson: Lesson = {
         { tiles: '9m E Gd', title: 'Majors', alt: 'honours and terminals', text: 'All the honours, plus every 1 and 9.' },
       ],
     }),
-    S('Dragons and bamboos', 'Each suit has its own dragon, its corresponding dragon: Red for Cracks, Green for Bamboos, and White for Rings. And some hands ask for green bamboos, the two, three, four, six and eight, or red bamboos, the one, five, seven and nine.', {
+    S('Dragons and bamboos', 'Each suit has its own dragon, its corresponding dragon: Red for Cracks, Green for Bamboos, and White for Rings. Some hands also ask for green bamboos, the two, three, four, six and eight, or red bamboos, the one, five, seven and nine.', {
       list: [
         { tiles: 'Rd Gd Wd', title: 'Corresponding dragons', text: 'Red for Cracks, Green for Bamboos, White for Rings.' },
         { tiles: '2s 3s 4s 6s 8s', title: 'Green bamboos', text: '2, 3, 4, 6 and 8.' },
@@ -36,8 +36,8 @@ export const wordsLesson: Lesson = {
         ],
       },
     }),
-    S('Self-draw', 'Winning with a tile you drew from the wall yourself is a self-draw. Winning with someone else’s tile is a win on a discard.', { tiles: ['5p'] }),
-    S('Ready to win', 'When you need just one more tile to win, your hand is ready. We also say you’re waiting, and the tiles that would finish it are your wait.', {
+    S('Self-draw', 'Win with a tile you drew from the wall yourself, and that’s a self-draw. Win with someone else’s tile, and that’s a win on a discard.', { tiles: ['5p'] }),
+    S('Ready to win', 'When one more tile would win, your hand is ready. We also say you’re waiting, and the tiles that would finish it are your wait.', {
       hand: {
         title: 'A ready hand, waiting on one tile',
         groups: [
@@ -50,7 +50,7 @@ export const wordsLesson: Lesson = {
         facts: ['Ready, waiting: one tile from Mahjong'],
       },
     }),
-    S('More new words', 'A few more you’ll hear. A wall game is a drawn game: the wall runs out and nobody wins. A qwong is five of a kind, made with a joker. Tic-Tac-Toe is a swap: one tile face down to each other player. And buying is taking your left player’s discard for one hundred points.', {
+    S('More new words', 'A few more you’ll hear. A wall game is a drawn game: the wall runs out and nobody wins. A qwong is five of a kind, made with a joker. Tic-Tac-Toe is a swap: one tile, face down, to each other player. And buying means taking your left player’s discard, for one hundred points.', {
       list: [
         { tiles: '1m 1m', title: 'Wall game', text: 'A drawn game: the wall runs out, nobody wins.' },
         { tiles: '3s 3s 3s 3s J', title: 'Qwong', text: 'Five of a kind, with a joker.' },
@@ -58,7 +58,7 @@ export const wordsLesson: Lesson = {
         { tiles: 'N', title: 'Buying', text: 'Your left player’s discard, for 100.' },
       ],
     }),
-    S('Everything on one page', 'And here’s everything you’ve learned, on one page. Keep it handy at the table. Shall we try your test?', {
+    S('Everything on one page', 'And here is everything you’ve learned, on one page. Keep it handy at the table. Shall we try your test?', {
       table: {
         head: ['Word', 'Means'],
         rows: [
@@ -75,7 +75,7 @@ export const wordsLesson: Lesson = {
     }),
   ],
   quiz: [
-    Q('Which tiles are the majors?', [['Honours and terminals', '9m E Gd'], ['The twos to eights', '2m 5p 8s'], ['Only the dragons', 'Rd Gd Wd']], 0, 'Majors are all the honours plus the ones and nines. The twos to eights are minors.'),
+    Q('Which tiles are the majors?', [['Honours and terminals', '9m E Gd'], ['The twos to eights', '2m 5p 8s'], ['Only the dragons', 'Rd Gd Wd']], 0, 'The majors are all the honours, plus the ones and nines. The twos to eights are minors.'),
     Q('Which is the corresponding dragon for Rings?', [['White', 'Wd'], ['Red', 'Rd'], ['Green', 'Gd']], 0, 'Red goes with Cracks, Green with Bamboos, and White with Rings.'),
     Q('You win with a tile you drew yourself. What is that called?', ['A self-draw', 'A discard win', 'A meld'], 0, 'Winning on your own draw is a self-draw. With nothing face up, it’s fully concealed.'),
     Q('What is a meld?', ['Any finished set, exposed or concealed', 'Only a set you called', 'A tile you threw away'], 0, 'Any finished set is a meld. A called set is an exposed meld, and a set built in your hand is a concealed meld.'),
