@@ -200,6 +200,15 @@ body.with-console #hud { right: var(--console-w, 0px); }
     box-shadow: var(--hi), 0 3px 10px var(--shade-35);
   }
   .hud.mode-phone .quick-row > .sort-btn .ico { width: 18px; height: 18px; flex: none; color: var(--gold-hi); }
+  /* Three to a row on a narrow phone: words wrap between words only, never at the hyphen of
+     Auto-draw, whose On/Off sits under its name beside the icon. */
+  .hud.mode-phone .quick-row > .sort-btn { gap: 6px; padding: 4px 8px; letter-spacing: 0; }
+  .hud.mode-phone .quick-row > .autodraw-btn {
+    display: inline-grid !important; grid-template-columns: auto auto; justify-content: center; align-content: center; column-gap: 6px; row-gap: 3px;
+  }
+  .hud.mode-phone .quick-row > .autodraw-btn .ico { grid-row: 1 / span 2; }
+  .hud.mode-phone .quick-row > .autodraw-btn .ad-name { white-space: nowrap; }
+  .hud.mode-phone .quick-row > .autodraw-btn .ad-state { justify-self: start; }
   .hud.mode-phone .quick-row > .pp-btn { flex: 1.6 1 0; }
   .hud.mode-phone .quick-row > .pp-btn[hidden] { display: none !important; }
   .hud.mode-phone .quick-row:has(> .pp-btn:not([hidden])) > .group-btn { display: none !important; }

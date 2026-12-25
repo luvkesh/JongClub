@@ -83,8 +83,8 @@ export function showWelcome(app: App, start = 0) {
   };
 
   /** An option card; `on` says whether it is the chosen one. */
-  const option = (t: string | Node, d: string | Node, on: boolean, pick: () => void, ico?: string, attrs: Record<string, string> = {}) => {
-    const b = h('button', { type: 'button', class: 'choice', 'aria-pressed': String(on), ...attrs }, ico ? h('span', { class: 'choice-ico', html: icon(ico) }) : null, h('span', { class: 'choice-t' }, t), h('span', { class: 'choice-d' }, d));
+  const option = (t: string | Node, d: string | Node | null, on: boolean, pick: () => void, ico?: string, attrs: Record<string, string> = {}) => {
+    const b = h('button', { type: 'button', class: 'choice', 'aria-pressed': String(on), ...attrs }, ico ? h('span', { class: 'choice-ico', html: icon(ico) }) : null, h('span', { class: 'choice-t' }, t), d ? h('span', { class: 'choice-d' }, d) : null);
     b.addEventListener('click', () => {
       for (const c of body.querySelectorAll('.choice')) c.setAttribute('aria-pressed', String(c === b));
       pick();
@@ -104,7 +104,8 @@ export function showWelcome(app: App, start = 0) {
         h(
           'div',
           { class: 'choice-grid wl-langs', role: 'group', 'aria-label': tr('Language') },
-          ...LANGUAGES.map((l) => option(h('span', { lang: l.id }, l.name), h('span', { lang: 'en' }, l.english), l.id === chosenLang, () => (chosenLang = l.id), undefined, { 'data-lang': l.id })),
+          // Each language in its own script, with its English name under it (English needs no second line).
+          ...LANGUAGES.map((l) => option(h('span', { lang: l.id }, l.name), l.english === l.name ? null : h('span', { lang: 'en' }, l.english), l.id === chosenLang, () => (chosenLang = l.id), undefined, { 'data-lang': l.id })),
         ),
       );
       next.innerHTML = `<span>${tr('Next')}</span>${icon('arrowRight')}`;
