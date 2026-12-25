@@ -74,12 +74,27 @@
   // ---- Mini-games: the tabs filter the list by the kind of game.
   const list = document.getElementById('mg-list');
   if (list) {
-    const items = [...list.children];
+    const items = [...list.children], panel = document.getElementById('mg-panel');
+    const more = document.querySelector('.mg-more .btn');
+    // "All" shows the first eight until the reader asks for the rest; a kind shows every game of that kind.
+    let open = false;
+    const fold = (c) => {
+      const short = c === 'all' && !open;
+      panel && panel.classList.toggle('short', short);
+      if (more) { more.parentElement.hidden = c !== 'all'; more.classList.toggle('open', open); more.setAttribute('aria-expanded', String(open)); }
+    };
+    more && more.addEventListener('click', () => {
+      open = !open;
+      fold('all');
+      if (!open) document.getElementById('mg-all').scrollIntoView({ block: 'start', behavior: smooth });
+    });
     tablist(document.querySelector('.mg-tabs'), (t) => {
       const c = t.dataset.c;
       items.forEach((li) => (li.hidden = c !== 'all' && li.dataset.c !== c));
+      fold(c);
       (document.getElementById('mg-panel') || list).setAttribute('aria-labelledby', t.id);
     });
+    fold('all');
     // The sprite sheets load once the reader is within two screens of the section.
     const mg = document.getElementById('minigames');
     const near = new IntersectionObserver((es) => {

@@ -91,12 +91,14 @@
 .vr-grid[data-mode="featured"] .vr-card.lead { background: radial-gradient(90% 70% at 50% 0%, rgba(214, 178, 106, 0.22), transparent 70%), var(--card-bg); }
 .vr-group { grid-column: 1 / -1; margin: 14px 0 -2px; display: flex; align-items: center; gap: 14px; font: 600 13px/1 var(--ui); letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold-hi); scroll-margin-top: 96px; }
 .vr-group::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(227, 194, 124, 0.45), transparent); }
-.vr-more { display: flex; justify-content: center; margin-top: -6px; }
-.vr-more .btn { min-width: min(100%, 320px); border-radius: 999px; border-color: rgba(227, 194, 124, 0.6); }
-.vr-more .btn .icon { transition: transform 0.3s; }
-.vr-more .btn .vr-more-close, .vr-more .btn.open .vr-more-open { display: none; }
-.vr-more .btn.open .vr-more-close { display: inline; }
-.vr-more .btn.open .icon { transform: rotate(180deg); }
+.mg-panel.short .mg-list li:nth-child(n+9) { display: none; }
+.mg-more[hidden] { display: none; }
+.vr-more, .mg-more { display: flex; justify-content: center; margin-top: -6px; }
+.vr-more .btn, .mg-more .btn { min-width: min(100%, 320px); border-radius: 999px; border-color: rgba(227, 194, 124, 0.6); }
+.vr-more .btn .icon, .mg-more .btn .icon { transition: transform 0.3s; }
+.vr-more .btn .vr-more-close, .vr-more .btn.open .vr-more-open, .mg-more .btn .vr-more-close, .mg-more .btn.open .vr-more-open { display: none; }
+.vr-more .btn.open .vr-more-close, .mg-more .btn.open .vr-more-close { display: inline; }
+.vr-more .btn.open .icon, .mg-more .btn.open .icon { transform: rotate(180deg); }
 /* World Tour: a passport page with its stamps */
 .vr-tour { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: clamp(20px, 3vw, 44px); padding: clamp(26px, 3vw, 40px) clamp(22px, 3.4vw, 48px); border-radius: 22px; overflow: hidden;
   background: radial-gradient(50% 120% at 8% 50%, rgba(214, 178, 106, 0.16), transparent 70%), radial-gradient(60% 140% at 100% 100%, rgba(214, 178, 106, 0.1), transparent 70%), url(assets/deco/waves.svg) right -40px bottom -30px / 46% auto no-repeat, var(--card-bg); border-color: rgba(227, 194, 124, 0.6); }

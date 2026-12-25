@@ -733,6 +733,9 @@ body { background: var(--velvet); }
 /* ---------- headings: kicker with a ring and a trailing line, ivory Cinzel, a knot rule, italic gold sub-line */
 .kicker { color: var(--gold-hi); letter-spacing: 0.32em; font-weight: 500; }
 .head > .kicker::after { content: ""; flex: 0 1 140px; height: 1px; background: linear-gradient(90deg, var(--gold), transparent); }
+/* The evening's clock: each chapter is an hour of one night at the club. */
+.kicker .k-t { display: inline-flex; align-items: center; gap: 14px; margin-inline-end: -2px; font: italic 500 1.5em/1 var(--display-title, "Cormorant Garamond", serif); letter-spacing: 0.02em; text-transform: none; color: #fff1c8; white-space: nowrap; }
+.kicker .k-t::after { content: ""; width: 1px; height: 1.05em; background: linear-gradient(180deg, transparent, var(--gold), transparent); }
 .ring { width: 48px; height: 48px; border: 1px solid rgba(227, 194, 124, 0.7); background: radial-gradient(circle at 35% 30%, rgb(var(--gold-hi-rgb) / 0.22), rgba(8, 28, 21, 0.9) 70%); box-shadow: inset 0 0 0 3px rgb(var(--velvet-rgb) / 0.9), inset 0 0 0 4px rgba(227, 194, 124, 0.25), 0 0 18px rgba(214, 178, 106, 0.18); }
 .title { background: linear-gradient(180deg, #fbf3df 20%, #e6d3a8 80%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 3px 14px rgba(0, 0, 0, 0.45)); letter-spacing: 0.035em; padding-block: 0.06em; }
 .rule { width: min(280px, 70%); height: 18px; background: var(--knot) 50% 50% / 18px 18px no-repeat, linear-gradient(90deg, var(--gold) 0, var(--gold-hi) 40%, transparent 44%, transparent 56%, var(--gold-hi) 60%, transparent) 50% 50% / 100% 1px no-repeat; }
@@ -1479,6 +1482,9 @@ html:not([lang="en"]) .cine-quote, html:not([lang="en"]) .ch-tag, html:not([lang
 .c-play .title { font-size: min(clamp(52px, 6.4vw, 120px), calc(112cqi / var(--len, 8))); }
 .c-play .sub { font-size: calc(clamp(22px, 2.4vw, 40px) * var(--prose-fit)); max-width: none; }
 .c-pl-shot { margin: 0; padding: clamp(4px, 0.45vw, 8px); border-radius: clamp(12px, 1.4vw, 24px); background: linear-gradient(135deg, var(--gold-hi), #9c7a3a 26%, #ecd08f 50%, #7d5f2c 76%, #e3c27c); box-shadow: 0 34px 90px rgba(0, 0, 0, 0.6), 0 0 60px rgba(214, 170, 90, 0.12); }
+.c-pl-film { position: relative; display: block; overflow: hidden; border-radius: clamp(9px, 1.1vw, 18px); }
+.c-pl-film > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 0.9s ease; }
+.c-pl-film > video.on { opacity: 1; }
 .c-pl-shot img { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; border-radius: clamp(9px, 1.1vw, 18px); background: var(--lacquer); }
 .c-pl-foot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: clamp(24px, 3.4vw, 64px); align-items: center; }
 .c-play .story { gap: 14px; max-width: 46ch; }
@@ -1494,6 +1500,7 @@ html:not([lang="en"]) .cine-quote, html:not([lang="en"]) .ch-tag, html:not([lang
 @media (max-width: 599px) {
   .c-pl-notes { grid-template-columns: 1fr; }
   .c-pl-shot img { aspect-ratio: 4 / 3; object-position: 50% 60%; }
+  .c-pl-film > video { object-position: 50% 60%; }
   .c-pl-top { opacity: 0.55; }
 }
 
@@ -1696,12 +1703,14 @@ html:not([lang="en"]) .cine-quote, html:not([lang="en"]) .ch-tag, html:not([lang
 .vr-grid[data-mode="featured"] .vr-card.lead { background: radial-gradient(90% 70% at 50% 0%, rgba(214, 178, 106, 0.22), transparent 70%), var(--card-bg); }
 .vr-group { grid-column: 1 / -1; margin: 14px 0 -2px; display: flex; align-items: center; gap: 14px; font: 600 13px/1 var(--ui); letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold-hi); scroll-margin-top: 96px; }
 .vr-group::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(227, 194, 124, 0.45), transparent); }
-.vr-more { display: flex; justify-content: center; margin-top: -6px; }
-.vr-more .btn { min-width: min(100%, 320px); border-radius: 999px; border-color: rgba(227, 194, 124, 0.6); }
-.vr-more .btn .icon { transition: transform 0.3s; }
-.vr-more .btn .vr-more-close, .vr-more .btn.open .vr-more-open { display: none; }
-.vr-more .btn.open .vr-more-close { display: inline; }
-.vr-more .btn.open .icon { transform: rotate(180deg); }
+.mg-panel.short .mg-list li:nth-child(n+9) { display: none; }
+.mg-more[hidden] { display: none; }
+.vr-more, .mg-more { display: flex; justify-content: center; margin-top: -6px; }
+.vr-more .btn, .mg-more .btn { min-width: min(100%, 320px); border-radius: 999px; border-color: rgba(227, 194, 124, 0.6); }
+.vr-more .btn .icon, .mg-more .btn .icon { transition: transform 0.3s; }
+.vr-more .btn .vr-more-close, .vr-more .btn.open .vr-more-open, .mg-more .btn .vr-more-close, .mg-more .btn.open .vr-more-open { display: none; }
+.vr-more .btn.open .vr-more-close, .mg-more .btn.open .vr-more-close { display: inline; }
+.vr-more .btn.open .icon, .mg-more .btn.open .icon { transform: rotate(180deg); }
 /* World Tour: a passport page with its stamps */
 .vr-tour { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: clamp(20px, 3vw, 44px); padding: clamp(26px, 3vw, 40px) clamp(22px, 3.4vw, 48px); border-radius: 22px; overflow: hidden;
   background: radial-gradient(50% 120% at 8% 50%, rgba(214, 178, 106, 0.16), transparent 70%), radial-gradient(60% 140% at 100% 100%, rgba(214, 178, 106, 0.1), transparent 70%), url(assets/deco/waves.svg) right -40px bottom -30px / 46% auto no-repeat, var(--card-bg); border-color: rgba(227, 194, 124, 0.6); }
@@ -2070,3 +2079,26 @@ html:not([lang="en"]) .thumbs .tn { letter-spacing: 0.02em; text-transform: none
 /* the light crosses in the first third of each turn and rests for the remainder */
 @keyframes er-glint { 0% { background-position: 150% 0; } 32%, 100% { background-position: -50% 0; } }
 @media (prefers-reduced-motion: reduce) { .er-obj, .er-obj::before, .er-obj::after { animation: none; } .er-obj::after { display: none; } }
+
+/* part: 58-evening.css */
+/* The evening: a gold thread along the bottom edge of the header, 7 pm at the left, midnight at the right. */
+.ev[hidden] { display: none; }
+.ev { --p: 0; --at: 0; --in: clamp(16px, 4vw, 64px); position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; pointer-events: none; opacity: 0; transition: opacity 0.6s; }
+.ev.on { opacity: 1; }
+.ev::before { content: ""; position: absolute; left: var(--in); right: var(--in); top: 0; height: 1px; background: rgb(var(--gold-hi-rgb) / 0.16); }
+.ev::after { content: ""; position: absolute; left: var(--in); top: -0.5px; height: 2px; width: calc((100% - 2 * var(--in)) * var(--p)); background: linear-gradient(90deg, rgb(var(--gold-hi-rgb) / 0.2), var(--gold) 40%, #fff1c8); box-shadow: 0 0 10px rgb(var(--gold-hi-rgb) / 0.55); border-radius: 2px; }
+.ev ol { list-style: none; margin: 0; padding: 0; position: absolute; left: var(--in); right: var(--in); top: 0; }
+.ev li { position: absolute; left: calc(var(--x) * 100%); top: 0; transform: translate(-50%, -50%); }
+.ev a { display: block; width: 24px; height: 24px; pointer-events: auto; position: relative; }
+.ev a::before { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: var(--velvet); border: 1px solid rgb(var(--gold-hi-rgb) / 0.45); transition: background 0.3s, transform 0.3s, box-shadow 0.3s; }
+.ev li.past a::before { background: var(--gold); border-color: var(--gold); }
+.ev li.now a::before { background: #fff1c8; border-color: #fff1c8; transform: scale(1.5); box-shadow: 0 0 0 3px rgb(var(--gold-hi-rgb) / 0.18), 0 0 12px rgb(var(--gold-hi-rgb) / 0.7); }
+.ev a:hover::before { transform: scale(1.5); }
+.ev a:focus-visible { outline: 2px solid #fff1c8; outline-offset: 0; border-radius: 50%; }
+.ev-now { position: absolute; top: 9px; left: calc(var(--in) + (100% - 2 * var(--in)) * var(--at)); transform: translateX(-50%); margin: 0; padding: 3px 11px 4px; border-radius: 999px; background: rgb(var(--velvet-rgb) / 0.92); border: 1px solid rgb(var(--gold-hi-rgb) / 0.35); font: italic 500 15px/1 var(--display-title); letter-spacing: 0.02em; color: #fff1c8; white-space: nowrap; box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.7); opacity: 0; transition: left 0.6s cubic-bezier(.2, .7, .2, 1), right 0.6s cubic-bezier(.2, .7, .2, 1), opacity 0.5s; }
+.ev.moving .ev-now, .ev:hover .ev-now, .ev:focus-within .ev-now { opacity: 1; }
+html[dir="rtl"] .ev::after { left: auto; right: var(--in); background: linear-gradient(270deg, rgb(var(--gold-hi-rgb) / 0.2), var(--gold) 40%, #fff1c8); }
+html[dir="rtl"] .ev li { left: auto; right: calc(var(--x) * 100%); transform: translate(50%, -50%); }
+html[dir="rtl"] .ev-now { left: auto; right: calc(var(--in) + (100% - 2 * var(--in)) * var(--at)); transform: translateX(50%); }
+@media (max-width: 760px) { .ev-now { font-size: 13px; top: 7px; } .ev a { width: 20px; height: 20px; } .ev a::before { inset: 7px; } }
+@media (prefers-reduced-motion: reduce) { .ev, .ev-now, .ev a::before { transition: none; } }
