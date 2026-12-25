@@ -1,0 +1,98 @@
+# The new visual standard: carved tiles and lit rooms
+
+How the look approved for the upscale of December 2026 is built, for whoever does the next tile set or room. So far
+it covers **Classic Ivory** and the **Private Club**. Everything else is still drawn the older way (last section).
+
+The idea behind all of it: nothing big on the screen is a picture of itself. A tile face is a map of distances to its
+cut edges, a floor is one plank of walnut cut a hundred ways, a rug is a plan of its knots. The shader works out the
+rest at whatever size it is seen, so it stays sharp close up and asks for less memory than the pictures it replaces.
+
+## Limits
+
+| | Limit | Now | How to check |
+| --- | --- | --- | --- |
+| Texture memory at the table | 150 MB iPad and phone, 250 MB desktop | 141, 218 (before: 206, 504) | `node perf/gpu-memory.cjs ipad` |
+| Draws in play | 150 | 64 to 67 (before: about 530) | `node perf/match-shot.cjs out.png ipad` |
+| Shading | about 1.3 times the older look | 1.3 to 1.45 | `node perf/frame-cost.cjs medium`, against an older checkout on another port |
+| Sharpness at the seat | 1 texel per screen pixel on floor, rug and cloth; 1.5 on tiles | floor 1.4 iPad, 2.3 desktop, 0.9 phone; tiles about 3 | |
+| One room | 4 MB to download, after the page | 3.5 MB | `du -c public/rooms/<id>*` |
+| Frame rate | 60 on the owner's iPad and phone | only a real device can say | open the page with `#speed` at the end |
+
+Textures are not in a compressed format (KTX2). The limits are met without, and it would add a decoder of its own to
+the first download and soften the thin cuts of the tiles.
+
+## Carved tiles
+
+| File | What it does |
+| --- | --- |
+| `scripts/tiles/art.py`, `faces.py`, `kit.py` | draw the faces: birds, flowers and animals; suits, winds, dragons and corner words |
+| `scripts/tiles/masters.py` | cuts them into maps: `public/tilesets/carved/*.webp` and `src/render/carvedCells.gen.ts` |
+| `src/render/carvedFaces.ts` | loads the maps and lays out a face: labels, suit marks, red fives, high contrast |
+| `src/render/carvedTiles.ts` | the block, the shader that cuts the face and lights the groove, and one draw for all tiles |
+| `src/render/tileFaces.ts` | `CARVED_LOOKS`: a set's inks, body, back and seam. The same tiles in menus, lessons and mini-games |
+| `scripts/blender/carved_tile.py` | the same cut as real geometry, for the Atelier picture |
+
+```bash
+# the maps (45 s; numpy, scipy, Pillow)
+python scripts/tiles/masters.py
+# the Atelier picture (6 minutes on 4 CPUs; vite on port 5311, Blender's bpy)
+node perf/tiles3d/capture.cjs OUT dump-carved classic-ivory 18,4,34
+python scripts/blender/tile_render.py OUT classic-ivory out.png show:lacquer:18,4,34 1280 704 128
+```
+
+Each face is drawn twice: once for a tile near the camera, once heavier for one that is small on the screen. **Both
+must sit on the same spot**, or a letter is cut off where one fades into the other; `masters.py` checks it and says so.
+Inks keep their own colour under the lamp (`uInkTop`), and white must measure white: look at the numbers in a picture,
+not only at the picture.
+
+To give another set the carved faces, add it to `CARVED_SETS` (`carvedFaces.ts`) and `CARVED_LOOKS`, and take its
+Atelier picture.
+
+## Lit rooms
+
+Blender supplies only light; the game holds the materials. `src/render/litRoom.ts` lists the files of a room.
+
+| File | What it does |
+| --- | --- |
+| `scripts/blender/scans.py` | tiling materials from ambientCG scans (CC0): `public/scans/` |
+| `scripts/blender/lit_kit.py`, `lit_rooms.py` | the joiner's kit, and one function for each room |
+| `scripts/blender/lit_set.py` | what stands on the rug: chair, side table, trays |
+| `scripts/blender/rugs.py`, `room_art.py` | knot plans; paintings, book spines and the view outside |
+| `scripts/blender/lit_build.py` | the bake: shapes, light map, the fire's own share, the floor's light |
+| `src/render/litRoom.ts`, `furniture.ts` | the room and its furniture in the game |
+| `src/render/surfaces.ts` | floor boards, rug, cloth and table timber, worked out in the shader |
+| `src/render/contactShade.ts` | the soft shade under tiles, racks and dice |
+| `src/render/roomCamera.ts`, `src/ui/lookAround.ts` | walking in, the room turning behind the results, drag to look around |
+| `src/render/thrift.ts` | shading three.js does and nobody sees, left out for every material |
+
+```bash
+cd scripts/blender     # Python with bpy, numpy, Pillow
+python scans.py MATDIR TEX                       # once; MATDIR holds the ambientCG pictures named in it
+python room_art.py TEX && python rugs.py TEX
+VIEW_SIZE=1280x720 python lit_build.py view private-club OUT TEX 24 seat   # look before you bake
+THREADS=3 python lit_build.py bake private-club OUT TEX                    # about an hour
+python lit_build.py finish private-club OUT TEX                            # after a change of colour only: seconds
+python lit_set.py make private-club OUT TEX
+```
+
+The scans (CC0) can be had in the cloud from the ambientCG copy at huggingface.co/datasets/nyuuzyou/ambientcg.
+
+Copy the results into `public/rooms/`, add the room to `LIT_ROOMS` (`litRoom.ts`) and take its menu picture with
+`perf/room-view.cjs`. If a file is missing the painted room appears, so a bad connection never stops a game.
+
+## Traps
+
+- three.js keeps a compiled shader until its material is disposed: changing `onBeforeCompile` does nothing without it.
+  `Material.copy` does not carry `onBeforeCompile` or `customProgramCacheKey` along.
+- Two textures share memory on the card only while they come from one source, with the same settings, and one of them
+  stays alive. The table keeps a loan of the walnut scan (`useScan`) so that the room and the table share it.
+- In GLSL `cast` is a reserved word, and `#if` must start its own line.
+- A flat polished top seen from above mirrors the ceiling and turns grey: `FLAT_IOR` in `tableLook.ts`.
+- `.bin`, `.glb` and `.ktx2` files are not served on public claude.ai pages. Models go into JSON (`packed.ts`).
+- The bake takes every CPU. Give it three of four, and do not run the tests beside it.
+
+## The older way
+
+The other rooms are one baked picture each (`rooms.py`, `room_build.py`, `src/render/bakedRoom.ts`; after a bake run
+`fill_overlaps.py`), and the other sets are painted faces on Blender's tile (`tileFaces.ts`, `tileMesh.gen.ts`).
+Both stay in place until their turn comes, and as what appears when the new files do not load.

@@ -23,7 +23,7 @@ const F = Math.min(384, Math.ceil(CSS_PX * 3 * 1.15));
 /** Each frame is drawn at twice its size and scaled down: clean edges and sharp ink. */
 const SUPER = 2;
 const FRAMES = 24;
-const VERSION = 'v6';
+const VERSION = 'v7';
 const cache = new Map<string, string>();
 let renderer: THREE.WebGLRenderer | null = null;
 let env: THREE.Texture | null = null;

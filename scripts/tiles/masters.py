@@ -90,6 +90,12 @@ def shrink(a, k):
     return a.reshape(H // k, k, W // k, k).mean((1, 3))
 
 
+def moved(a, b):
+    """How far drawing b sits from drawing a, in far texels: its middle, and whichever of its four ends moved most."""
+    a, b = np.argwhere(a) / FAR, np.argwhere(b) / FAR
+    return float(np.hypot(*(b.mean(0) - a.mean(0)))), float(np.abs([b.min(0) - a.min(0), b.max(0) - a.max(0)]).max())
+
+
 def cut(job):
     i, cell = job
     near = apart(plates(cell, False))
@@ -103,6 +109,10 @@ def cut(job):
     cover = np.zeros((H, W), bool)
     for m in far.values():
         cover |= m
+    # The game fades from one drawing to the other: where they part, a letter would be doubled or cut off.
+    middle, ends = moved(union, cover)
+    if middle > 1.6 or ends > 3:
+        print(f'{cell}: the heavy drawing is off its place, middle by {middle:.1f} texels, ends by {ends:.1f}')
     cover = (shrink(cover.astype(np.float32), FAR) * 255 + 0.5).astype(np.uint8)
     # Which ink a texel belongs to: the nearest one, from the near plate and, where it has none close by, the far one.
     best = None

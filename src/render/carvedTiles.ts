@@ -247,7 +247,7 @@ crown *= (1.0 - pow(abs(crown), vec2(6.0))) * 0.055 * step(${f(TD / 2 - R * 0.6)
       backGilt = min(c.g, c.g / sum);
     }
     else if (!blank) {
-    float reach = max(0.8, foot * 0.55);
+    float reach = max(1.5, foot * 0.55);
     vec2 h = vec2(${f(1 / CUT_W)}, ${f(1 / CUT_H)}) * reach;
     vec2 g = vec2(cutAt(at + vec3(h.x, 0.0, 0.0), lod), cutAt(at + vec3(0.0, h.y, 0.0), lod));
     g = vec2(g.x - cutAt(at - vec3(h.x, 0.0, 0.0), lod), g.y - cutAt(at - vec3(0.0, h.y, 0.0), lod)) / (2.0 * reach);
@@ -262,12 +262,13 @@ crown *= (1.0 - pow(abs(crown), vec2(6.0))) * 0.055 * step(${f(TD / 2 - R * 0.6)
     float deep = 1.0 - exp(-max(d, 0.0) / ${f(GROOVE * 0.62)});
     // The rim of the cut shades the floor on the side the lamp comes from.
     float shade = 0.0;
+    vec2 lamp = vec2(0.0);
     #if NUM_SPOT_LIGHTS > 0
+    vec3 l = normalize(spotLights[0].position + vViewPosition);
+    lamp = clamp(vec2(dot(l, vTileX), dot(l, vTileY)) / max(dot(l, tileZ) * side, 0.25), -1.6, 1.6);
     if (d > 0.0 && farK < 1.0) {
-      vec3 l = normalize(spotLights[0].position + vViewPosition);
-      vec3 lt = vec3(dot(l, vTileX), dot(l, vTileY), max(dot(l, tileZ) * side, 0.25));
-      vec2 lean = clamp(lt.xy / lt.z, -1.6, 1.6) * deep * ${f(GROOVE)};
-      float over = cutAt(at + vec3(vec2(lean.x, -lean.y) / sz, 0.0), lod);
+      vec2 off = lamp * deep * ${f(GROOVE)};
+      float over = cutAt(at + vec3(vec2(off.x, -off.y) / sz, 0.0), lod);
       shade = (1.0 - smoothstep(-1.2, 1.6, over)) * smoothstep(0.0, 1.0, d);
     }
     #endif
@@ -287,8 +288,16 @@ crown *= (1.0 - pow(abs(crown), vec2(6.0))) * 0.055 * step(${f(TD / 2 - R * 0.6)
     }
     // A hair of shade where the block turns over into the cut.
     float lip = (1.0 - cover) * smoothstep(-3.0, 0.0, d) * 0.15 * (1.0 - farK);
-    // The groove's walls: steep at the edge, easing into a rounded floor.
-    float wall = exp(-max(d, 0.0) / ${f(GROOVE * 0.62)}) * 1.75 * mix(1.0, 0.45, smoothstep(2.0, 7.0, foot));
+    // The groove's walls: steep at the edge, easing into a rounded floor, and never thinner than a pixel.
+    float wall = exp(-max(d, 0.0) / max(${f(GROOVE * 0.62)}, foot * 0.7)) * 1.75 * mix(1.0, 0.45, smoothstep(2.0, 7.0, foot)) * smoothstep(-0.6, 0.6, d);
+    if (!isBack) {
+      // How the lamp falls on them: the wall under the upper edge is in shade, the one across from it catches the light.
+      // Strokes only a few pixels wide stay plain, to be read.
+      vec2 lean = vec2(g.x, -g.y) * wall;
+      float relief = clamp((1.0 + dot(lean, lamp)) * inversesqrt(1.0 + dot(lean, lean)), 0.5, 1.28) - 1.0;
+      relief *= 1.0 - smoothstep(4.0, 8.0, foot);
+      ink = ink * (1.0 + relief) + 0.22 * max(relief, 0.0);
+    }
     if (isBack) {
       backC = mix(uBack * (1.0 - lip), ink, cover);
       backGilt = gilt * cover;
@@ -301,7 +310,7 @@ crown *= (1.0 - pow(abs(crown), vec2(6.0))) * 0.055 * step(${f(TD / 2 - R * 0.6)
       tileRough = mix(0.34, 0.46, cover);
     }
     tileCoat = mix(1.0, 0.1, cover);
-    tileTilt = vec2(g.x, -g.y) * wall * smoothstep(-0.6, 0.6, d);
+    tileTilt = vec2(g.x, -g.y) * wall;
     }
   }
   float ez = fwidth(vTileP.z) * 0.75 + 1e-5;
@@ -409,7 +418,7 @@ export function carvedMaterial(maps: CarvedMaps | (() => CarvedMaps), tier: Qual
         { float near = smoothstep(0.0, 0.07, vTileH - uTileFloor); float k = mix(0.45, 1.0, near * near * (3.0 - 2.0 * near)); reflectedLight.indirectDiffuse *= k; reflectedLight.directDiffuse *= mix(0.7, 1.0, near); reflectedLight.indirectSpecular *= k; totalEmissiveRadiance *= mix(0.55, 1.0, near); }`,
       );
   };
-  m.customProgramCacheKey = () => `carved12:${contact}`;
+  m.customProgramCacheKey = () => `carved16:${contact}`;
   return m;
 }
 

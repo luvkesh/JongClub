@@ -4,6 +4,7 @@
 // textures: colour with the roughness in its alpha, and the lean.
 
 import * as THREE from 'three';
+import { canRead } from './readback';
 
 /** World units one repeat covers, the average colour, and the average roughness (scans.json from scans.py). */
 export const SCANS = {
@@ -34,10 +35,16 @@ export function asset(folder: string, file: string) {
 
 /** A picture's pixels, drawn `w` wide. */
 export async function pixels(url: string, w?: number): Promise<ImageData> {
+  if (!canRead()) throw new Error('this browser does not let a page read pictures');
   const img = new Image();
   img.crossOrigin = 'anonymous';
   img.src = url;
-  await img.decode();
+  try {
+    await img.decode();
+  } catch (e) {
+    // Safari can refuse to decode ahead of time a picture that it has and can draw.
+    if (!img.naturalWidth) throw e;
+  }
   const k = w ? w / img.naturalWidth : 1;
   const c = document.createElement('canvas');
   c.width = Math.round(img.naturalWidth * k);

@@ -623,7 +623,8 @@ export class TableRenderer {
       // The room's reflections live only on the GPU (a PMREM render target): three.js restores it
       // empty, which leaves every polished tile, brass and lacquer surface black. Draw it again.
       const { env, lit } = this.backdrop;
-      this.scene.environment = this.backdrop.env = clubEnvironment(this.renderer);
+      this.scene.environment = clubEnvironment(this.renderer);
+      this.backdrop.env = this.scene.environment;
       env?.dispose();
       if (lit) this.mirrorRoom(lit);
       if (this.carved) this.carved.maps.lay();

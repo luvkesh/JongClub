@@ -6,6 +6,7 @@
 
 import { ANIMAL_BASE, FLOWER_BASE, FLOWER_JOKER, TILE_KIND_COUNT, WINDS, flowerNumber, isAnimal, isFlower, isJoker, isTypedJoker, rankOf, suitOf } from '../engine/tiles';
 import { CORNER_CELLS, FACE_BOXES } from './carvedCells.gen';
+import { canRead } from './readback';
 import { DRAGON_INDEX, FACE_ACCESS, tileIndex, type SuitMark } from './tileAccess';
 
 /** Texels of one face's cut map, and of its far map and ink map (half the size). */
@@ -56,6 +57,7 @@ const url = (file: string) => {
 
 /** One grey picture as bytes, exactly as stored (no colour management, no alpha). */
 async function bytes(file: string): Promise<Uint8Array> {
+  if (!canRead()) throw new Error('this browser does not let a page read pictures');
   const res = await fetch(url(file));
   if (!res.ok) throw new Error(`${file}: ${res.status}`);
   const blob = await res.blob();
@@ -351,10 +353,13 @@ export function drawCarvedFace(c: HTMLCanvasElement, kind: number, o: FaceOption
             const gx = at(u + 1, v) - at(u - 1, v),
               gy = at(u, v + 1) - at(u, v - 1);
             const slope = d > 0 ? Math.exp(-d / (GROOVE * 0.62)) / 0.62 : 1.6;
-            // The wall facing the light (lower right of a groove) brightens, the other falls into shade.
+            // The wall facing the light (lower right of a groove) brightens, the other falls into shade,
+            // and the rim above it shades the floor.
             const wall = (gx + gy) * 0.5 * slope;
-            lit = 1.14 - 0.12 * (groove(Math.max(0, d)) / GROOVE) - 0.24 * Math.max(-1, Math.min(1, wall));
-            shine = Math.max(0, -wall - 0.55) * 0.26;
+            const deep = groove(Math.max(0, d));
+            const over = d > 0 ? at(u - deep * 0.7, v - deep * 0.7) + bold : 1;
+            lit = (1.14 - 0.1 * (deep / GROOVE) - 0.28 * Math.max(-1, Math.min(1, wall))) * (1 - 0.26 * Math.max(0, Math.min(1, (1.2 - over) / 2.4)));
+            shine = Math.max(0, -wall - 0.5) * 0.28;
           }
           const k = cover;
           r = r * (1 - k) + Math.min(255, ink[0] * lit + 255 * shine) * k;

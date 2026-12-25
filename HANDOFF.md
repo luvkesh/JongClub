@@ -44,6 +44,7 @@ Owner: Luvkesh Agarwal (GitHub `luvkesh`). Brand owner: Chacklate Experiences.
 | Shared design system (game + website) | `design/` (`tokens.css`, `fonts.css`, `components.css`, `icons/`, `README.md`) |
 | Website | `website/src/` (built by `build.py`), `website/tools/` (render tools), `website/scenes`, `website/video` |
 | Blender pipelines | `scripts/blender/` (tiles, table, rooms and realistic cast) |
+| New visual standard | `docs/visual-standard.md`; carved tiles `scripts/tiles/`, `src/render/carvedTiles.ts`; lit rooms `scripts/blender/lit_*.py`, `src/render/litRoom.ts` |
 | QA and render harnesses (Playwright) | `perf/*.cjs`, `scripts/qa/` |
 | Tests | `test/` (about 130 files, vitest) |
 
@@ -75,8 +76,8 @@ In ChatGPT, deploy to beta yourself and ask the owner before prod (see `AGENTS.m
    `<script data-chk="hostmap">…</script>` block copied from https://jongclub.chacklate.com and inserted right
    after `<meta charset>`. Cloudflare adds the `agent:*` metas and the `.webmcp` bridge itself at serve time;
    do not copy those.
-3. Add folders: `audio/` (from `dist-artifact/audio`), `tilesets/` and `video/` (from `public/`), plus `models/`
-   once the realistic cast (PR #74) is merged, and `rooms/` (baked rooms, from `public/`).
+3. Add folders: `audio/` (from `dist-artifact/audio`), and from `public/`: `tilesets/` (with its `carved/` folder),
+   `rooms/`, `scans/` (the rooms' materials), `models/` and `video/`. The page and these folders go up together.
 4. Deploy:
    ```bash
    npx wrangler@4 pages deploy DEPLOY_DIR --project-name jongclub-beta --branch beta   # beta
@@ -179,13 +180,19 @@ and ask only when a choice changes the goal or can't be undone. Merging needs th
    two faces share a plane (a rail crossing a post), without a re-bake.
    Live sites: beta and prod have the rooms of PR #79 since 2026-12-22 17:07 UTC; the polish round goes out with the
    next deploy from main.
-3. **Website redeploy**: `main` has all website work (PRs #68-#73). Waiting on the owner's Chacklate project to
+3. **Visual upscale** (owner's go-ahead 2026-12-24; plan: https://claude.ai/artifact/AzYHgZkj3Ghqzki9uoq65m): every
+   tile set, room and area to a new standard, one stage at a time. `docs/visual-standard.md` says how it is built, its
+   limits and how to measure them. The pilot is Classic Ivory (carved tiles, no gold frame) and the Private Club. Next,
+   once the owner approves the look on their iPad: the other 21 sets, tables and racks; then an Indian room and the
+   other eleven; then menus, World Tour, lessons, mini-games, shop and website. The frame rate on a real iPad and
+   phone is still unmeasured: open the page with `#speed` at the end of its address.
+4. **Website redeploy**: `main` has all website work (PRs #68-#73). Waiting on the owner's Chacklate project to
    redeploy chacklate.com/jongclub.
-4. **Branch `claude/preview-sfx-sidecar`**: already in main since 2026-12-17; can be deleted with the owner's OK.
-5. **Go-live items the owner still owes**: payment provider (Razorpay / Play / App Store), ad network, email
+5. **Branch `claude/preview-sfx-sidecar`**: already in main since 2026-12-17; can be deleted with the owner's OK.
+6. **Go-live items the owner still owes**: payment provider (Razorpay / Play / App Store), ad network, email
    provider, Google OAuth web client ID, Apple Services ID, and hosting for the Node club server (`server/`, not
    deployed: accounts, leaderboards and email sign-in are per device until then; Google/Apple sign-in are demo).
-6. **Smaller follow-ups**: game CSS defines about 787 selectors twice; `website/refs` (about 30 MB of owner
+7. **Smaller follow-ups**: game CSS defines about 787 selectors twice; `website/refs` (about 30 MB of owner
    references) left in place; open rule `[reading]`s listed in `docs/variants/`; Big Cards have no JongBot target kit.
 
 ## 8. Secrets and accounts the owner must supply in ChatGPT
