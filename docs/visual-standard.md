@@ -1,7 +1,9 @@
 # The new visual standard: carved tiles and lit rooms
 
-How the look approved for the upscale of December 2026 is built, for whoever does the next tile set or room. So far
+How the new look of the December 2026 upscale is built, for whoever does the next tile set or room. So far
 it covers **Classic Ivory** and the **Private Club**. Everything else is still drawn the older way (last section).
+
+![Before on the left, the new standard on the right](pictures/private-club-pilot.jpg)
 
 The idea behind all of it: nothing big on the screen is a picture of itself. A tile face is a map of distances to its
 cut edges, a floor is one plank of walnut cut a hundred ways, a rug is a plan of its knots. The shader works out the
@@ -15,7 +17,7 @@ rest at whatever size it is seen, so it stays sharp close up and asks for less m
 | Draws in play | 150 | 64 to 67 (before: about 530) | `node perf/match-shot.cjs out.png ipad` |
 | Shading | about 1.3 times the older look | 1.3 to 1.45 | `node perf/frame-cost.cjs medium`, against an older checkout on another port |
 | Sharpness at the seat | 1 texel per screen pixel on floor, rug and cloth; 1.5 on tiles | floor 1.4 iPad, 2.3 desktop, 0.9 phone; tiles about 3 | |
-| One room | 4 MB to download, after the page | 3.5 MB | `du -c public/rooms/<id>*` |
+| One room | 4 MB to download, after the page | 3.6 MB, scans included | `du -cb public/scans/* public/rooms/<id>*.webp`, and `cat public/rooms/<id>*.json \| gzip \| wc -c` (hosts send JSON compressed) |
 | Frame rate | 60 on the owner's iPad and phone | only a real device can say | open the page with `#speed` at the end |
 
 Textures are not in a compressed format (KTX2). The limits are met without, and it would add a decoder of its own to
@@ -92,6 +94,13 @@ Copy the results into `public/rooms/`, add the room to `LIT_ROOMS` (`litRoom.ts`
 - A page on claude.ai may fetch only its own files. A `data:` address works everywhere else and fails there, without a
   word on the screen: the regulars' models carry their buffer in one, so `castModel.ts` unpacks it itself.
 - The bake takes every CPU. Give it three of four, and do not run the tests beside it.
+
+## Before it goes out
+
+- **As claude.ai shows it.** Its viewer has stricter rules than the live site (see the trap about `data:` addresses).
+- **In Safari's engine.** `apt-get install webkit2gtk-driver xvfb`, start `WebKitWebDriver --port=4444` under Xvfb with
+  `LIBGL_ALWAYS_SOFTWARE=1`, then `node perf/webkit-play.mjs URL`.
+- **With files missing**: the painted room and the painted tiles must appear, and the game must go on.
 
 ## The older way
 
