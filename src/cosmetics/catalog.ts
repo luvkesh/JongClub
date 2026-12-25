@@ -6,6 +6,7 @@ import { tr } from '../i18n';
 import { SEASON_CATALOG, SEASON_TABLES, SEASON_TILE_SETS } from './seasonal';
 import { VENUE_CATALOG, VENUE_ENVIRONMENTS } from './venues';
 import { RACK_CATALOG } from './racks';
+import { RANK_CATALOG } from './rankFrames';
 
 export type CosmeticCategory = 'tileSet' | 'rack' | 'table' | 'environment' | 'avatar' | 'accessory' | 'winAnimation' | 'tableEffect' | 'sound' | 'frame';
 
@@ -341,6 +342,7 @@ export const CATALOG: Cosmetic[] = [
   ...RACK_CATALOG,
   ...VENUE_CATALOG,
   ...SEASON_CATALOG,
+  ...RANK_CATALOG,
 ];
 
 export const byId = (category: CosmeticCategory, id: string) => CATALOG.find((c) => c.category === category && c.id === id);

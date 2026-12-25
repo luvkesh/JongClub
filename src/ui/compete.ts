@@ -1,5 +1,6 @@
 // Competitive screens: daily challenges, ranked play and tournaments.
 
+import { CLUB_XP, grantXp } from '../progression/clubRoad';
 import { PERSONALITIES, type Personality } from '../ai/players';
 import { pointsText, setTournamentScoringPref, tournamentScoringPref } from './placementUi';
 import {
@@ -89,6 +90,7 @@ function recordDaily(ctx: AppCtx, id: DailyChallengeId, field: 'hand' | 'discard
     p.jongPoints += dailyRewards[id];
     note = tr('+{n} Jong Points', { n: dailyRewards[id] });
     addSeasonXp('daily', SEASON_XP.daily);
+    grantXp(p, 'daily', CLUB_XP.daily);
     // A lost Speed Jong keeps 0, which is not done: counting it paid the sweep early, and again once it was won.
     if (dailySweepDone(rec)) {
       p.jongPoints += DAILY_SWEEP_BONUS;

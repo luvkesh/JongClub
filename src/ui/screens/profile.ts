@@ -3,6 +3,8 @@
 // analytics, skills, achievements and your games. Only the player's own local
 // data is shown.
 
+import { rankName, rankOf, shownTitle } from '../../progression/clubRoad';
+import { titleChooser } from '../progress/road';
 import { applyLocation, citiesIn, COUNTRIES, countryName, fromGps, refreshLocation } from '../../club/location';
 import { ROSTER } from '../../club/roster';
 import { trophyName } from '../../club/tournament';
@@ -119,10 +121,12 @@ export function profileScreen(ctx: AppCtx) {
     h(
       'div',
       { class: 'pf-id' },
-      h('p', { class: 'pf-rank' }, `${tr(tier)} · ${tr('Club Level {n}', { n: lv.level })}`),
+      h('p', { class: 'pf-rank' }, `${tr(tier)} · ${tr('Club Level {n}', { n: lv.level })} · ${rankName(rankOf(lv.level).id)}`),
+      shownTitle(p) ? h('p', { class: 'cr-shown-title' }, shownTitle(p)) : null,
       h('div', { class: 'pf-name-row' }, nameInput, penBtn),
       h('div', { class: 'pf-xp', title: `${fmt(lv.into)} / ${fmt(lv.need)} XP` }, h('i', { style: { width: `${Math.max(2, (lv.into / lv.need) * 100)}%` } })),
       where,
+      titleChooser(ctx, () => ctx.go('profile')),
     ),
   );
   try {

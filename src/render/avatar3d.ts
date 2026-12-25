@@ -1650,7 +1650,7 @@ export function avatarPortraitUrl(spec: AvatarSpec, size = 96): string | null {
     const frame = FRAMES[spec.frame];
     const C = px / 2;
     // Room outside the ring for the Master's crown, the laurel and the season stone.
-    const R = (frame ? (spec.frame === 'frame-master' || spec.frame === 'frame-champion' || spec.frame.startsWith('frame-season-') ? 0.395 : 0.42) : 0.47) * px;
+    const R = (frame ? (spec.frame === 'frame-master' || spec.frame === 'frame-champion' || spec.frame.startsWith('frame-season-') || spec.frame.startsWith('frame-rank-') ? 0.395 : 0.42) : 0.47) * px;
     const outfit = spec.outfitColor || '#1f3b33';
     const bg = g.createRadialGradient(C, px * 0.38, 0, C, px * 0.38, px * 0.7);
     bg.addColorStop(0, tint(mix(outfit, '#1a1c1b', 0.82), 0.12));
