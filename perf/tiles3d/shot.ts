@@ -3,9 +3,11 @@
 import * as THREE from 'three';
 import '../../src/render/tilePicture';
 import { jewelStudio, jewelTiles } from '../../src/render/tilePicture';
-import { carvedLook, drawBackOnce, drawBodyOnce, drawFaceOnce, loadTileFonts, tileSetPreview, withTileSet, currentTileSet } from '../../src/render/tileFaces';
-import { CARVE_H, CARVE_W, CUT_H, CUT_MIN, CUT_SPAN, CUT_W, FAR_H, FAR_W, GROOVE, layFace, loadBack, loadCarved } from '../../src/render/carvedFaces';
-import { CARVED_R, SEAM } from '../../src/render/carvedTiles';
+import { UI_FACE_SCALE, carvedLook, drawBackOnce, drawBodyOnce, drawFace, drawFaceOnce, loadTileFonts, tileSetPreview, withTileSet, currentTileSet } from '../../src/render/tileFaces';
+import { CARVE_H, CARVE_W, CUT_H, CUT_MIN, CUT_SPAN, CUT_W, FAR_H, FAR_W, FLAT_FRAMED, GROOVE, groundReady, layFace, loadBack, loadCarved, loadGround } from '../../src/render/carvedFaces';
+import { CARVED_LOOKS } from '../../src/render/carvedLooks';
+import { CARVED_R, CarvedMaps, SEAM, carvedGeometry, carvedMaterial } from '../../src/render/carvedTiles';
+import { previewRenderer } from '../../src/render/rackPreview';
 import { FINISH } from '../../src/render/tileMaterials';
 import { TD, TH } from '../../src/render/tileShape';
 
@@ -126,8 +128,91 @@ async function backs(id: string, w = 1500, h = 720) {
   });
 }
 
+/**
+ * What the shader says of a tile's face or side, as a picture and with no light on it. `out` is the GLSL value drawn;
+ * `colour` when it is one. `seen` sets the tile in front of the camera, `w` x `h` tile units of it fill the picture.
+ */
+function bare(id: string, out: string, colour: boolean, w: number, h: number, pxH: number, grain: number, layer = 0, seen = new THREE.Matrix4()) {
+  const { renderer: r } = previewRenderer();
+  const maps = new CarvedMaps(false, 8, id, [{ kind: layer }]);
+  const m = carvedMaterial(maps, 'high', CARVED_LOOKS[id], { lift: 0, room: false });
+  const own = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, x) => {
+    own.call(m, sh, x);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `gl_FragColor = vec4(${out}, 1.0);`).replace('#include <tonemapping_fragment>', '');
+    if (!colour) sh.fragmentShader = sh.fragmentShader.replace('#include <colorspace_fragment>', '');
+  };
+  m.customProgramCacheKey = () => `bare:${out}`;
+  const g = carvedGeometry(8);
+  g.setAttribute('aFace', new THREE.InstancedBufferAttribute(new Float32Array([0, 0, 0, 0]), 4));
+  g.setAttribute('aGlow', new THREE.InstancedBufferAttribute(new Float32Array([1, 1, 1, grain]), 4));
+  const mesh = new THREE.InstancedMesh(g, m, 1);
+  mesh.setMatrixAt(0, seen);
+  mesh.frustumCulled = false;
+  const scene = new THREE.Scene();
+  scene.add(mesh);
+  const D = 60;
+  const cam = new THREE.PerspectiveCamera((2 * Math.atan(h / 2 / (D - TD / 2)) * 180) / Math.PI, w / h, 1, 200);
+  cam.position.z = D;
+  const prev = { size: r.getSize(new THREE.Vector2()), pr: r.getPixelRatio() };
+  r.setPixelRatio(1);
+  r.setSize(Math.round((pxH * w) / h), pxH, false);
+  r.render(scene, cam);
+  const c = document.createElement('canvas');
+  c.width = r.domElement.width;
+  c.height = r.domElement.height;
+  c.getContext('2d')!.drawImage(r.domElement, 0, 0);
+  r.setPixelRatio(prev.pr);
+  r.setSize(prev.size.x, prev.size.y, false);
+  maps.dispose();
+  m.dispose();
+  g.dispose();
+  return c;
+}
+
+/** The bare ground of a set's face for the flat pictures (carvedFaces.ts FLAT_*): four tiles' worth, two by two. */
+async function ground(id: string, h = 384) {
+  await Promise.all([loadCarved(30_000), loadBack(id, 30_000)]);
+  const framed = !!CARVED_LOOKS[id].frame;
+  const [w1, h1] = framed ? [FLAT_FRAMED * CARVE_W, FLAT_FRAMED * CARVE_H] : [CARVE_W, CARVE_H];
+  const c = document.createElement('canvas');
+  c.width = (h * 3) / 2;
+  c.height = h * 2;
+  const g = c.getContext('2d')!;
+  // A frame is metal: with no light on it, its own lean says where it is bright.
+  const lit = framed ? 'bodyC * (1.0 + (tileMetal > 0.5 ? dot(tileBend.xy, vec2(-0.35, 0.45)) : 0.0))' : 'bodyC';
+  for (let i = 0; i < 4; i++) g.drawImage(bare(id, lit, true, w1, h1, h, 0.13 + i * 0.219), ((i % 2) * h * 3) / 4, i > 1 ? h : 0);
+  return c.toDataURL('image/webp', 0.86);
+}
+
+/** The flat faces the interface shows, `w` pixels wide each. */
+async function flat(id: string, w = 92) {
+  await Promise.all([loadTileFonts(), loadCarved(30_000), loadGround(id)]);
+  return withTileSet(id, () => {
+    const kinds = [4, 6, 9, 13, 18, 22, 25, 27, 31, 32, 34];
+    const h = (w * 4) / 3,
+      gap = 8;
+    const c = document.createElement('canvas');
+    c.width = kinds.length * (w + gap) + gap;
+    c.height = h + gap * 2;
+    const g = c.getContext('2d')!;
+    g.fillStyle = '#10201a';
+    g.fillRect(0, 0, c.width, c.height);
+    g.imageSmoothingQuality = 'high';
+    kinds.forEach((k, i) => {
+      g.save();
+      g.beginPath();
+      g.roundRect(gap + i * (w + gap), gap, w, h, w / 8);
+      g.clip();
+      g.drawImage(drawFace(k, true, false, UI_FACE_SCALE), gap + i * (w + gap), gap, w, h);
+      g.restore();
+    });
+    return url(c);
+  });
+}
+
 async function portrait(id: string) {
   await Promise.all([loadTileFonts(), loadCarved(30_000), loadBack(id, 30_000)]);
   return tileSetPreview(id, 960, 528);
 }
-Object.assign(window, { dump, dumpCarved, closeup, portrait, sheet: (id: string) => sheet(id), backs: (id: string) => backs(id), ready: true });
+Object.assign(window, { dump, dumpCarved, closeup, portrait, sheet: (id: string) => sheet(id), backs: (id: string) => backs(id), ground: (id: string) => ground(id), flat: (id: string) => flat(id), grounds: Object.keys(CARVED_LOOKS).filter((id) => !groundReady(id)), ready: true });

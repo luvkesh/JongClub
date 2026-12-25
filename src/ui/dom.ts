@@ -22,7 +22,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<s
 /** A tile face as an image, in the equipped tile set. `red` draws a red (aka) five. */
 export function tileImg(kind: number, cls = '', labels = true, red = false): HTMLImageElement {
   const name = tileLabel(kind, red);
-  return h('img', { class: `tile2d ${cls}`, src: faceUrl(kind, labels, red), alt: name, title: name, 'data-tile': String(kind), 'data-red': red ? '' : null, draggable: 'false' });
+  return h('img', { class: `tile2d ${cls}`, src: faceUrl(kind, labels, red), alt: name, title: name, 'data-tile': String(kind), 'data-red': red ? '' : null, 'data-bare': labels ? null : '', draggable: 'false' });
 }
 
 export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms * devWaitScale()));
