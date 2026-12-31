@@ -95,16 +95,15 @@
       (document.getElementById('mg-panel') || list).setAttribute('aria-labelledby', t.id);
     });
     fold('all');
-    // The sprite sheets load once the reader is within two screens of the section.
+    // The pictures load once the reader is within two screens of the section.
     const mg = document.getElementById('minigames');
     const near = new IntersectionObserver((es) => {
       if (!es.some((e) => e.isIntersecting)) return;
       near.disconnect();
-      mg.querySelectorAll('.gicon').forEach((el) => { const m = /url\(["']?([^"')]+)/.exec(el.style.backgroundImage); if (m) new Image().src = m[1]; });
       mg.querySelectorAll('img[loading=lazy]').forEach((img) => (img.loading = 'eager'));
     }, { rootMargin: '200% 0px 200% 0px' });
     near.observe(mg);
-    // No pointer on touch screens: each icon turns while its card is on screen.
+    // No pointer on touch screens: each icon sways while its card is on screen.
     if (matchMedia('(hover: none)').matches && !still) {
       const sway = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('sway', e.isIntersecting)), { threshold: 0.6 });
       items.forEach((li) => sway.observe(li));

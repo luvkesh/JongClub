@@ -369,7 +369,7 @@ MINIS = [
 ]
 assert len(MINIS) == 20
 def mcard(k, c, n, d):
-    return (f'<li data-c="{c}"><a href="{GAME}?mini={k}" target="_blank" rel="noopener"><span class="gicon" style="background-image:url(minigames/sheet-{k}.webp)" aria-hidden="true"></span>'
+    return (f'<li data-c="{c}"><a href="{GAME}?mini={k}" target="_blank" rel="noopener"><img class="gicon" src="minigames/{k}.webp" width="320" height="320" loading="lazy" alt="">'
             f'<span class="mg-txt"><b>{html.escape(n)}</b><span>{html.escape(d)}</span></span><span class="mg-arrow" aria-hidden="true"><span class="icon">{icon("play")}</span></span></a></li>')
 mini_cards = "".join(mcard(*m) for m in MINIS)
 

@@ -116,8 +116,6 @@ p { margin: 0; }
 /* ---------- no lonely last words */
 h1, h2, h3, h4, .title, .sub { text-wrap: balance; }
 p, li span { text-wrap: pretty; }
-/* ---------- mini-games */
-/* Each icon is the game's own 24-frame sprite sheet: still at rest, swaying like the hub when you point at it (or while it is on screen, on touch). */
 /* ---------- variations */
 /* Gold numerals paint only inside their box; tight line heights cut the glyph tops, so the box grows without moving the layout. */
 /* India Rules, the club's main game, leads on a row of its own so the other thirty keep even rows. */
