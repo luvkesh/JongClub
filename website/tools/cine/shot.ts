@@ -78,18 +78,15 @@ const SHOTS: Record<string, Shot> = {
       glow(r, 0.7 + 0.12 * Math.sin(u * TAU) + 0.05 * Math.sin(t * 6.3) * Math.sin(t * 2.1), s);
     },
   },
-  // One room of the tour: a slow arc and push toward the table with the room behind it; odd rooms sweep
-  // the other way and wash their tiles. The page dissolves room to room.
+  // One room of the tour: a slow arc and push toward the table with the room behind it, the tiles standing in their walls;
+  // odd rooms sweep the other way. The page dissolves room to room.
   room: {
     dur: 5.6, fov: 40, seats: [null, null, null, null],
     cam(u, t) {
       const k = sm(-1.5, 7.2, t), dir = variant % 2 ? -1 : 1, a = dir * (-0.4 + k * 0.62), d = 13.4 - k * 2.4;
       return { pos: V(Math.sin(a) * d, 3.9 - k * 1.2, Math.cos(a) * d), look: V(0, 1.5 + k * 0.5, 0) };
     },
-    act(r, t, u, s) {
-      if (variant % 2 && !s.sh && t >= 0.4) { s.sh = 1; shuffle(r); }
-      glow(r, 0.8 + 0.2 * sm(0, 3, t), s);
-    },
+    act(r, t, u, s) { glow(r, 0.8 + 0.2 * sm(0, 3, t), s); },
   },
   // A room on show in the Atelier: a slow sway to either side of the table and back, the lamp steady.
   orbit: {
@@ -111,16 +108,30 @@ const SHOTS: Record<string, Shot> = {
   },
 };
 
+/** The painted view beyond a room's windows, out of focus as it is behind a table filmed from this near (`soft`: how much, in
+ *  hundredths of the picture's height). The rooms lit in Blender have a view of their own. */
+function soften(r: any, soft: number) {
+  const map = r.backdrop.band.material.map, im = map?.image as HTMLCanvasElement | undefined;
+  if (!im?.width || !soft) return;
+  const c = document.createElement('canvas'), x = c.getContext('2d')!;
+  c.width = im.width; c.height = im.height;
+  x.filter = `blur(${((soft / 100) * im.height).toFixed(1)}px)`;
+  for (const k of [-1, 0, 1]) x.drawImage(im, k * im.width, 0);      // it runs all the way round
+  map.image = c;
+  map.needsUpdate = true;
+}
+
 let r: any, shot: Shot, state: Record<string, any> = {}, n = 0, fps = 30;
 let variant = 0;
 
-(window as any).setup = async (name: string, room: string, f = 30, v = 0, table = 'classic-green', rack = 'rack-table', tiles = 'classic-ivory') => {
+(window as any).setup = async (name: string, room: string, f = 30, v = 0, table = 'classic-green', rack = 'rack-table', tiles = 'classic-ivory', soft = 0) => {
   variant = v;
   await loadTileFonts();
   shot = SHOTS[name]; fps = f;
   r = new TableRenderer(document.getElementById('stage')!);
   (window as any).r = r;
   r.setEnvironment(room);
+  soften(r, soft);
   // The game's default loadout (cosmetics/catalog.ts): the green club table and the table-wood rack. The frame's
   // materials wait for a table to be worn, so a film must equip one as the game does.
   r.setTableStyle(table);

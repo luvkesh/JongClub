@@ -88,7 +88,15 @@ def tile(src):
     print('scenes/house-tile.webp', x.size)
 
 
+def share(src):
+    """The render behind the share picture, developed; tools/share.cjs lays the crest and the name over it."""
+    im = np.clip(develop(load(os.path.join(src, 'share.exr')), **front(1.32, warm=-0.10, toe=0.016)), 0, 1)
+    Image.fromarray((im[..., :3] * 255 + 0.5).astype(np.uint8)).save(os.path.join(src, 'share.png'))
+
+
 def main(src, names):
+    if names == ['share']:
+        return share(src)
     for n in names or SCENES:
         for render, (out, how, widths, q, solid) in SCENES[n].items():
             p = os.path.join(src, render + '.exr')

@@ -908,9 +908,16 @@ html:not([lang="en"]) .kicker { white-space: normal; }
 /* Big numerals (user 2026-11-13: "use a different font for the numbers"): the reference's high-contrast serif. */
 /* Retest 2026-11-13: Cormorant's old-style figures made "11 Portrait Frames" read as "ıı" and "3D" drop below the line; lining figures everywhere */
 body { font-variant-numeric: lining-nums; }
+/* a `font:` shorthand puts the old-style figures back: the lines that carry a number ask for lining ones again */
+body :is(.k-t, .vr-stamp.more b, .mg-sub, .mg-cap b, .mg-txt b, .at-nav .count b, .at-info h3, .dt-card b, .ct-n) { font-variant-numeric: lining-nums; }
 /* Retest: a sideways swipe on the collection picture reaches the page script instead of being taken by the browser */
 /* Retest 2026-11-13, languages: numbers and prices keep their order in Arabic; Devanagari letters never get pulled apart; Japanese breaks at phrase boundaries */
 html:lang(hi) body * { letter-spacing: normal !important; }
+/* Gold lettering is painted only inside its own box, so the signs over Hindi and Arabic letters need a taller one, and
+   the bar that joins Hindi letters a wider one. The margins take the extra back: nothing moves. */
+html:is(:lang(hi), :lang(ar)) body :is(.title, .sub, .ch-tag, .lh h3, .vr-tour h3, .mg-all-head h3, .cine-final h2, .th-wk) { padding-top: 0.36em; margin-top: calc(var(--mt, 0px) - 0.30em); padding-inline: 0.1em; margin-inline: -0.1em; }
+html:is(:lang(hi), :lang(ar)) .ch-tag { --mt: clamp(4px, 1svh, 12px); }
+html:is(:lang(hi), :lang(ar)) .cine-final h2 { --mt: clamp(10px, 1.2vw, 20px); }
 :lang(ja) { word-break: auto-phrase; }
 /* Retest 2026-11-13: between phone and full desktop (iPad portrait and landscape) the stacked sections sat 16px from the screen edge while their neighbours had wide margins */
 @media (min-width: 760px) and (max-width: 1279.98px) { main .wrap { --g: max(16px, min(40px, calc(40px - (100vw - 1200px) / 2))); padding-left: max(var(--g), env(safe-area-inset-left, 0px)); padding-right: max(var(--g), env(safe-area-inset-right, 0px)); } }
