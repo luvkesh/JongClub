@@ -30,4 +30,5 @@ taipei season-taipei season-taipei 0 27 1.32 10 0
 al-fahidi-majlis dubai-gold gilt-porcelain 0 27 1.12 10 0
 dubai season-dubai royal-gold 1 27 1.24 10 0.5
 tokyo midnight-club amethyst 0 27 1.1 10 0
+private-club classic-green classic-ivory 1 28 1.12 10 0
 LIST

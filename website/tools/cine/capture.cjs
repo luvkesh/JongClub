@@ -18,6 +18,9 @@ const fs = require('fs');
   // Nobody sees these frames, so they are drawn small.
   await p.evaluate(() => { window.r.pixelRatioFor = () => 0.12; window.r.resize(); });
   for (let i = 0; i < 8; i++) { await p.evaluate(() => window.warm(2)); await p.waitForTimeout(500); }
+  // The room must have arrived and its lamps be all the way up: loaded late, it rose out of the dark in the film's first second.
+  const lit = () => p.evaluate(() => { const d = window.r.backdrop; return d.lit ? d.rise >= 1 : !!d.baked || d.room.visible; });
+  for (let i = 0; !(await lit()); i++) { if (i > 240) throw new Error(`the room never came: ${room}`); await p.evaluate(() => window.warm(1)); await p.waitForTimeout(500); }
   await p.evaluate(() => { window.r.pixelRatioFor = () => 1; window.r.resize(); });
   const info = await p.evaluate(() => ({ w: window.r.renderer.domElement.width, h: window.r.renderer.domElement.height, q: window.r.quality }));
   const n = N ? +N : Math.round(((dur + +OV) * +FPS) / +EVERY);
