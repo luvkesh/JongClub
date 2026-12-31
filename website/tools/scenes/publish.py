@@ -17,7 +17,7 @@ FRONT = dict(look='neutral', glow=0.03, warm=-0.03, toe=0.012, sat=0.95)
 BOUGH = dict(look='agx', ev=0.6, sat=1.1, glow=0.0)
 MEND = {'play-top-room': ((344, 273, 354, 440), (1451, 361, 1460, 440))}     # two seams of the room's own mesh that leak light, in scene pixels
 PIECE = dict(look='neutral', ev=0.5, glow=0.03, warm=-0.02, toe=0.01, sat=1.0)
-S, F, C, M = 'scenes/', 'assets/feat/', 'assets/club/', 'minigames/'
+S, F, C, M, N, D = 'scenes/', 'assets/feat/', 'assets/club/', 'minigames/', 'assets/stats/', 'assets/details/'
 MINIS = 'solitaire connect cascade dimensions triple slide tower shuffle memory match3 timed blitz hex colour survival treasure boss chain rush dungeon'.split()
 
 
@@ -42,6 +42,8 @@ SCENES = {
     'play': {'play-top-room': (S + 'play-top', room(1.0), (2400, 1400), 84, True), 'play-bough-front': (S + 'play-bough', BOUGH, (1800, 1000), 84, False)},
     'pieces': {**{n: (F + n, PIECE, (640,), 88, False) for n in ('points', 'stamps', 'season', 'purse')}, **{n: (C + n, PIECE, (400,), 88, False) for n in ('ratings', 'seasons', 'tournaments', 'clubs')}},
     'minis': {f'mini-{n}': (M + n, PIECE, (320,), 88, False) for n in MINIS},
+    'tokens': {**{f'num-{n}': (N + n, PIECE, (480,), 88, False) for n in ('variations', 'destinations', 'tilesets', 'rooms')},
+               **{f'det-{n}': (D + n, PIECE, (360,), 88, False) for n in ('frame', 'avatar', 'accessory', 'winAnimation', 'tableEffect', 'sound')}},
 }
 
 
@@ -103,6 +105,9 @@ def main(src, names):
             if how is BOUGH:                                # what hangs from the top edge: the empty air under it goes
                 a = np.where(im[..., 3].max(1) > 0.01)[0][-1] + 4
                 full = full.crop((0, 0, full.width, min(full.height, a // 2 * 2)))
+            if out.startswith(N):                           # stands on a gold plinth: its foot goes to the lower edge
+                a = np.where(im[..., 3].max(1) > 0.35)[0][-1] + 1
+                full = full.transform(full.size, Image.AFFINE, (1, 0, 0, 0, 1, a - full.height))
             for i, w in enumerate(widths):
                 w = min(w, full.width) if i == 0 else w
                 x = full.resize((w, round(full.height * w / full.width)), Image.LANCZOS) if w != full.width else full

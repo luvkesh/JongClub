@@ -21,11 +21,12 @@ import bench                                # noqa: E402
 import minis                                # noqa: E402
 import objects                              # noqa: E402
 import shots                                # noqa: E402
+import tokens                               # noqa: E402
 
 
 def main(name, out, layer='front', k=1.0, samples=48, part=None, seed=0):
     t = time.time()
-    spec = {**shots.SCENES, **objects.SCENES, **minis.SCENES}[name]()
+    spec = {**shots.SCENES, **objects.SCENES, **minis.SCENES, **tokens.SCENES}[name]()
     sc = bpy.context.scene
     W, H = spec['size']
     r = sc.render

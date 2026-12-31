@@ -114,7 +114,7 @@ const SHOTS: Record<string, Shot> = {
 let r: any, shot: Shot, state: Record<string, any> = {}, n = 0, fps = 30;
 let variant = 0;
 
-(window as any).setup = async (name: string, room: string, f = 30, v = 0, table = 'classic-green', rack = 'rack-table') => {
+(window as any).setup = async (name: string, room: string, f = 30, v = 0, table = 'classic-green', rack = 'rack-table', tiles = 'classic-ivory') => {
   variant = v;
   await loadTileFonts();
   shot = SHOTS[name]; fps = f;
@@ -125,6 +125,7 @@ let variant = 0;
   // materials wait for a table to be worn, so a film must equip one as the game does.
   r.setTableStyle(table);
   r.setRackStyle(rack);
+  r.setTileSet(tiles);
   if (shot.fx) r.setTableEffect(shot.fx);
   r.resize();
   r.idle();

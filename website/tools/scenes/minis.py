@@ -1,7 +1,7 @@
 """The twenty mini-games as small pieces: carved tiles, a little gold, one idea each.
 
 One light for all of them (objects.py's shop window), each framed by itself so that it fills its square. Rendered by
-render.py like the scenes (mini-solitaire, mini-connect, ...), or all together on one sheet to look at:
+render.py like the scenes (mini-solitaire, mini-connect, ...), or all together on one sheet to look at (see look()):
     python minis.py SHEET.png [size=160] [samples=16] [names=a,b,c]
 """
 import math
@@ -509,18 +509,19 @@ NAMES = dict(solitaire=solitaire, connect=connect, cascade=cascade, dimensions=d
 SCENES = {f'mini-{k}': f for k, f in NAMES.items()}
 
 
-if __name__ == '__main__':
+def look(scenes, argv):
+    """All of `scenes`, small and quick, on one sheet: SHEET.png [size=160] [samples=16] [names=a,b,c]"""
     import time
     from PIL import Image, ImageDraw
     from finish import develop, load
     from publish import PIECE
-    o = dict(v.split('=', 1) for v in sys.argv[2:])
-    names = o['names'].split(',') if 'names' in o else list(NAMES)
+    o = dict(v.split('=', 1) for v in argv[1:])
+    names = o['names'].split(',') if 'names' in o else list(scenes)
     n, cols = int(o.get('size', 160)), min(5, len(names))
     page = Image.new('RGB', (cols * (n + 10), math.ceil(len(names) / cols) * (n + 26)), (13, 38, 28))
     for i, k in enumerate(names):
         t = time.time()
-        NAMES[k]()
+        scenes[k]()
         sc = bpy.context.scene
         r, c = sc.render, sc.cycles
         r.resolution_x = r.resolution_y = n
@@ -529,12 +530,17 @@ if __name__ == '__main__':
         c.max_bounces, c.transmission_bounces, c.caustics_reflective, c.caustics_refractive = 8, 8, False, False
         c.film_transparent_glass = True
         r.image_settings.file_format, r.image_settings.color_mode, r.image_settings.color_depth = 'OPEN_EXR', 'RGBA', '16'
-        r.filepath = '/tmp/mini-test.exr'
+        r.filepath = f'/tmp/look-{os.getpid()}.exr'
         bpy.ops.render.render(write_still=True)
         im = np.clip(develop(load(r.filepath), **PIECE), 0, 1)
+        os.remove(r.filepath)
         p = Image.fromarray((im * 255 + 0.5).astype(np.uint8), 'RGBA')
         at = (i % cols * (n + 10) + 5, i // cols * (n + 26) + 5)
         page.paste(p, at, p)
         ImageDraw.Draw(page).text((at[0] + 2, at[1] + n + 4), k, fill=(233, 207, 132))
-        page.save(sys.argv[1])
+        page.save(argv[0])
         print(k, '%.1f s' % (time.time() - t), flush=True)
+
+
+if __name__ == '__main__':
+    look(NAMES, sys.argv[1:])

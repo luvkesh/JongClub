@@ -44,7 +44,7 @@ def data_uri(path, mime):
 
 
 # The World Tour: every room of the club, in the order the film visits them (ids and names from the game's catalogue).
-ROOM_TOUR = [("imperial", "Forbidden City"), ("kyoto", "Kyoto Garden"), ("tokyo-janso", "Tokyo Jansō"), ("hk-teahouse", "Hong Kong Tea House"),
+ROOM_TOUR = [("jaipur", "Jaipur Haveli"), ("imperial", "Forbidden City"), ("kyoto", "Kyoto Garden"), ("tokyo-janso", "Tokyo Jansō"), ("hk-teahouse", "Hong Kong Tea House"),
              ("taipei", "Taipei Night Market"), ("shanghai", "Shanghai 1930s"), ("al-fahidi-majlis", "Al Fahidi Majlis"), ("dubai", "Dubai Majlis"),
              ("new-york", "Manhattan Loft"), ("modern-luxury", "Sky Penthouse"), ("tokyo", "Tokyo Neon"), ("private-club", "The Private Club")]
 
@@ -197,6 +197,7 @@ SHORT = {
     "rack-pearl": "Gloss ebony inlaid with mother-of-pearl on midnight velvet.",
     "rack-jade": "Dark zitan with carved jade cartouches framed in gold.",
     "rack-gilt": "Solid gilt engraved with clouds, set with jade and rubies. The emperor’s own.",
+    "jaipur": "White marble arches, a ceiling of tiny mirrors and a hundred little flames.",
     "private-club": "Walnut panelling, porcelain shelves, low light, leather and brass.",
     "tokyo": "A tatami room behind shoji screens, neon rain beyond.",
     "taipei": "Red lacquer columns, a moon gate and strings of lanterns.",
@@ -409,7 +410,7 @@ page = (page
         .replace("{{COMPANY}}", COMPANY)
         .replace("{{GAME}}", GAME)
         .replace("{{CAROUSEL}}", carousel)
-        .replace("{{BAND_ROOMS}}", rooms_tour("A slow walk through the club's twelve rooms, from the Forbidden City to Kyoto, Hong Kong, Dubai and Manhattan."))
+        .replace("{{BAND_ROOMS}}", rooms_tour("A slow walk through the club's thirteen rooms, from a Jaipur haveli to Kyoto, Hong Kong, Dubai and Manhattan."))
         .replace("{{EXTRAS}}", "\n".join(extras))
         .replace("{{VARIATION_CARDS}}", variation_cards).replace("{{TOUR_STAMPS}}", tour_stamps).replace("{{MINI_CARDS}}", mini_cards)
         .replace("{{N_TILESETS}}", str(len(cat["tiles"]))).replace("{{N_ROOMS}}", str(len(cat["envs"]))))

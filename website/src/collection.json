@@ -191,6 +191,12 @@
  ],
  "envs": [
   {
+   "id": "jaipur",
+   "name": "Jaipur Haveli",
+   "blurb": "White marble arches onto a courtyard at dusk, a ceiling of tiny mirrors, a swing, and a hundred little flames. Or open it free with the World Tour stamp: win a game of india rules.",
+   "price": 4000
+  },
+  {
    "id": "private-club",
    "name": "The Private Club",
    "blurb": "Walnut panelling, porcelain shelves and a lacquer pendant. Low light, leather and brass.",

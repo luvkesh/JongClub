@@ -336,6 +336,24 @@ def arrive():
     return dict(size=(1672, 1045), soft=0.30)
 
 
+def share():
+    """The picture that goes with a link: five tiles before the waiting table, room over the fire for the crest and the name."""
+    sc, spec, room = club(1.0, (0, 0, 0), 0.0, table=True, without=SHELF)
+    S = tiles()
+    for o in walls(S):                                       # the near wall would stand behind the five
+        if o.matrix_world.translation.y < -2.7:
+            bpy.data.objects.remove(o)
+    five = [tile(S, k, (x, -3.30 - 0.10 * abs(x) ** 2, 0.0), yaw, 0.07) for k, x, yaw in ((4, -0.76, 0.20), (18, -0.38, 0.09), (31, 0.0, 0.0), (13, 0.38, -0.09), (34, 0.76, -0.20))]
+    T.fallen([(-1.14, -3.52, 0, 0), (1.13, -3.42, 0, 1), (1.02, -3.72, 0, 0)], 23, 0.075)
+    camera((0, -6.08, 0.68), (0, -3.3, 0.65), 34, 0.55, (0, -3.36, 0.2))
+    area('key', (-3.4, -6.6, 3.8), (0, -3.3, 0.2), (1.8, 1.8), 150, (1, 0.90, 0.74))
+    area('faces', (0.4, -7.6, 1.5), (0, -3.3, 0.2), (1.4, 0.8), 42, (1, 0.96, 0.90), only=lit(five, 'five'))
+    for o in list(ROOM):
+        if o.name.startswith(('felt', 'table')):
+            ROOM.remove(o)
+    return dict(size=(1200, 630), soft=0.30)
+
+
 def play_top():
     """Eight o'clock: the shelves and the fire across the room, over the first hand."""
     sc, spec, room = club(1.0, (0, 0, 0), 0.0)
@@ -387,5 +405,5 @@ BOUGHS = {
     'house': dict(path=[(1270, 300), (1120, 190), (950, 110), (760, 84), (560, 100), (380, 70)], seed=11, white=True, frame=(1200, 560)),
     'play': dict(path=[(1370, 330), (1230, 210), (1050, 130), (850, 90), (640, 100), (440, 66)], seed=31, frame=(1300, 560)),
 }
-SCENES = {'learn': learn, 'learn-tall': lambda: learn(True), 'club': night, 'ritual': ritual, 'rounds': winds, 'rounds-lit': lambda: winds(True), 'arrive': arrive, 'play-top': play_top, 'house': house,
+SCENES = {'learn': learn, 'learn-tall': lambda: learn(True), 'club': night, 'ritual': ritual, 'rounds': winds, 'rounds-lit': lambda: winds(True), 'arrive': arrive, 'share': share, 'play-top': play_top, 'house': house,
           **{f'{n}-bough': (lambda k=k: bough(**k)) for n, k in BOUGHS.items()}}

@@ -1318,7 +1318,7 @@ html:not([lang="en"]) .cine-quote, html:not([lang="en"]) .ch-tag, html:not([lang
 .cine-pro .cine-quote { max-width: 15.5em; }
 .cine-pro .cine-rule, .cine-tour .cine-rule { margin-top: clamp(16px, 1.8vw, 30px); width: min(320px, 60%); background-position: 50% 50%, 50% 50%; }
 
-/* ---- World Tour: twelve rooms, one dissolving into the next; the name above, ticks to jump below */
+/* ---- World Tour: every room, one dissolving into the next; the name above, ticks to jump below */
 .cine-tour { min-height: clamp(480px, 50vw, 920px); display: grid; align-items: end; }
 .cine-tour::before { background:
   radial-gradient(70% 92% at 12% 96%, rgb(var(--ink-rgb) / 0.88), rgb(var(--ink-rgb) / 0.5) 46%, transparent 76%),
