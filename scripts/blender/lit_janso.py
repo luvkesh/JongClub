@@ -29,7 +29,7 @@ STONE = M('pale', '#8f9a8a', 1.0)
 STEEL = M('plain', '#33423c', 0.42, 0.3)
 CHROME = M('plain', '#dfe3e2', 0.12, 1.0)
 VINYL = M('plain', '#1c4a36', 0.36)
-VELVET = M('cloth', '#8a2430')
+VELVET = M('cloth', '#8a2430', fine=2.6)
 ENAMEL = M('plain', '#1d6a4a', 0.15)
 MILK = M('plain', '#f6f1e2', 0.25)
 CHINA = M('plain', '#f4f1e6', 0.12)
@@ -423,7 +423,7 @@ def janso(seed=23):
         wall(V, -A, A)
         for x in (-4.9, 4.9):
             pier(V, x)
-        R.picture(V, 7.5, 14.7, 2.98, 6.98, PLACES['yaku'], 0.17, 0.0, 0.0, True, TRIM, 170)
+        R.picture(V, 7.5, 14.7, 2.98, 6.98, PLACES['yaku'], 0.17, 0.0, 0.0, True, TRIM, 70)
         bench(V, 6.0, 16.1)
         T = V.at(11.0, 0, 3.35)                                                 # a low table before it
         S.block(WOOD, T, -1.7, 1.7, -0.62, -0.50, -0.62, 0.62, 0.03, 'x', '')
@@ -439,7 +439,7 @@ def janso(seed=23):
         globe(V, 6.1, 5.2)
         globe(V, 16.15, 5.2)
         # between the piers: sparrows in the snow over a long chest of comics, with the television on it
-        R.picture(V, -3.6, 3.6, 3.45, 6.575, PLACES['sparrows'], 0.22, 0.0, 0.0, True, DARK, 170)
+        R.picture(V, -3.6, 3.6, 3.45, 6.575, PLACES['sparrows'], 0.22, 0.0, 0.0, True, DARK, 80)
         shelves(V, -4.2, 4.2, FLOOR_Y + 0.16, 2, 1.06, 1.35)
         S.block(DARK, V, -4.2, 4.2, FLOOR_Y, FLOOR_Y + 0.16, 0.05, 1.22, 0.0, 'x', 'z-y+y-')
         television(V.at(2.35, FLOOR_Y + 2.34, 0.72, yaw=0.12))
@@ -611,7 +611,7 @@ def janso(seed=23):
         crockery(V, a, b)
         S.block(DARK, V, a + 0.6, b - 0.6, 6.86, 8.02, 0.0, 0.10, 0.03, 'x', 'z-')
         m = (a + b) / 2
-        R.picture(V, m - 2.75, m + 2.75, 6.87, 8.015, PLACES['board'], 0.12, 0.06, 0.0, False, DARK)
+        R.picture(V, m - 2.75, m + 2.75, 6.87, 8.015, PLACES['board'], 0.12, 0.10, 0.0, False, DARK)
         for i in range(12):
             x = a + 0.62 + i * (b - a - 1.24) / 11
             pic(S, V, f'menu{i}', x - 0.29, x + 0.29, 4.42, 6.48, 0.03 + 0.012 * (i % 2), 0.9)

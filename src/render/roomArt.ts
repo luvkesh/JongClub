@@ -3,7 +3,6 @@
 // the room is painted live instead.
 
 import { environmentPreview } from './backdrop';
-import { BAKED_ROOMS } from './bakedRoom';
 import { LIT_ROOMS } from './litRoom';
 
 const failed = new Set<string>();
@@ -11,7 +10,7 @@ const failed = new Set<string>();
 /** Calls `apply` with the picture's address: the photograph at once, and the painting if that cannot be had. */
 export function roomArt(id: string, w: number, h: number, apply: (url: string) => void) {
   const painted = () => apply(environmentPreview(id, w, h));
-  if (!(BAKED_ROOMS.has(id) || LIT_ROOMS.has(id)) || failed.has(id)) return painted();
+  if (!LIT_ROOMS.has(id) || failed.has(id)) return painted();
   let url = `rooms/${id}-view.webp`;
   try {
     url = new URL(url, document.baseURI).href;

@@ -53,14 +53,15 @@ def hexc(c):
 
 class M:
     """A finish: which picture it uses (`slot`), the stain over it, how rough it is and whether it is metal.
-    `emit` makes it glow: such faces are drawn as they are and light nothing (real lamps do that)."""
+    `emit` makes it glow: such faces are drawn as they are and light nothing (real lamps do that). `fine` makes its
+    picture smaller: the weave of a chair's velvet is closer than that of a curtain."""
 
-    def __init__(self, slot, tint='#ffffff', rough=1.0, metal=0.0, emit=0.0, dens=1.0):
-        self.slot, self.tint, self.rough, self.metal, self.emit, self.dens = slot, hexc(tint), rough, metal, emit, dens
+    def __init__(self, slot, tint='#ffffff', rough=1.0, metal=0.0, emit=0.0, dens=1.0, fine=1.0):
+        self.slot, self.tint, self.rough, self.metal, self.emit, self.dens, self.fine = slot, hexc(tint), rough, metal, emit, dens, fine
 
     def stain(self, k, **kw):
         k = k if isinstance(k, tuple) else (k, k, k)
-        n = M(self.slot, tuple(min(1.0, a * b) for a, b in zip(self.tint, k)), self.rough, self.metal, self.emit, self.dens)
+        n = M(self.slot, tuple(min(1.0, a * b) for a, b in zip(self.tint, k)), self.rough, self.metal, self.emit, self.dens, self.fine)
         for a, v in kw.items():
             setattr(n, a, v)
         return n
@@ -140,7 +141,7 @@ class Build:
         for p, q, t, c in zip(P, N, uv, cuv):
             self.pos.append((p.x, p.y, p.z))
             self.nrm.append((q.x, q.y, q.z))
-            self.uv.append(t)
+            self.uv.append(t if m.fine == 1.0 else (t[0] * m.fine, t[1] * m.fine))
             self.cuv.append(c)
             self.tint.append(m.tint)
             self.fin.append((m.rough, m.metal, m.emit))
@@ -329,8 +330,8 @@ class Build:
     # ------------------------------------------------------------ turned and soft work
 
     def lathe(self, m, X, prof, x=0.0, y=0.0, z=0.0, seg=20, k=1.0, hard=34, arc=(0.0, 2 * math.pi), region=None, tall=False):
-        """Turned work: (radius, height) from the bottom up, times `k`. `region` (u0, v0, u1, v1) wraps a picture.
-        `tall` runs the grain up it, as in a leg, rather than round it."""
+        """Turned work: (radius, height) from the bottom up, times `k`. `region` (u0, v0, u1, v1) wraps a picture round `arc`,
+        from the right as you look at it: swap u0 and u1 where there is writing on it. `tall` runs the grain up it, as in a leg, rather than round it."""
         prof = [(r * k, h * k) for r, h in prof]
         rmax = max(p[0] for p in prof)
         c = self.chart(m.dens)
@@ -344,7 +345,7 @@ class Build:
                 co = []
                 for (r, h), nn, t, s in ((p, np_, t0, sp), (p, np_, t1, sp), (q, nq, t1, sq), (q, nq, t0, sq)):
                     ca, sa = math.cos(t), math.sin(t)
-                    co.append(((x + r * ca, y + h, z + r * sa), (nn[0] * ca, nn[1], nn[0] * sa), (t * rmax, s), (t / (2 * math.pi), s / total)))
+                    co.append(((x + r * ca, y + h, z + r * sa), (nn[0] * ca, nn[1], nn[0] * sa), (t * rmax, s), ((t - a0) / (a1 - a0), s / total)))
                 if p[0] < 1e-6:
                     co = co[1:]
                 elif q[0] < 1e-6:

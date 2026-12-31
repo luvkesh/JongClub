@@ -34,7 +34,7 @@ Owner: Luvkesh Agarwal (GitHub `luvkesh`). Brand owner: Chacklate Experiences.
 | Rules engine, deal, rounds, scoring | `src/engine/` (`game.ts`, `hand.ts`, `rounds.ts`, `rules/*.ts`) |
 | India Rules (East passports, South Small Cards, West Goulash, North choice, Big Cards, Classic) | `src/engine/rules/india*.ts`; spec `docs/variants/india-rules.md` |
 | Bots, JongBot, targets, review | `src/ai/` |
-| 3D table, tiles, rooms, chairs, figures, camera | `src/render/` (`table3d.ts`, `tileMesh.gen.ts`, `castModel.ts`, procedural figures `avatar3d.ts`), Blender table `tableMesh.gen.ts`, baked rooms `bakedRoom.ts` |
+| 3D table, tiles, rooms, chairs, figures, camera | `src/render/` (`table3d.ts`, `tileMesh.gen.ts`, `castModel.ts`, procedural figures `avatar3d.ts`), Blender table `tableMesh.gen.ts`, rooms `litRoom.ts`, `furniture.ts`, `surfaces.ts`, `airs.ts` |
 | Screens | `src/ui/screens/`; match table `src/ui/match.ts` + `match.css`; Learn in `src/ui/academy.ts`, lessons `src/ui/lessons/` |
 | Text and languages | `src/i18n/` (`tr()`/`trn()`; strings in `src/i18n/strings/`) |
 | Audio | `src/audio/` (Mei narration parts `narration.gen.<n>.ts`, callers, sfx, music `zen.ts`) |
@@ -164,31 +164,19 @@ and ask only when a choice changes the goal or can't be undone. Merging needs th
    parting shows a pale scalp line, faces are similar, no skeleton animation, seat-plate portraits and website
    still use the painted stylised cast. Rebuild needs MakeHuman CC0 data (about 1.6 GB, not in git; sources in
    `scripts/blender/characters/README.md`; use CC0 packs only) and Blender `bpy` 5.3 from pip.
-2. **Blender table and rooms** (PR #79, merged 2026-12-22): the owner approved the look on 2026-12-18 ("The lights
-   and all are a lot better with Blender"). Table mesh `scripts/blender/table_model.py` (packed into
-   `src/render/tableMesh.gen.ts`); all twelve rooms in `scripts/blender/rooms.py` on the kit in `room_kit.py`, baked by
-   `room_build.py bake ROOM OUT 4096 40` (11 to 17 minutes a room on 4 CPUs) into `public/rooms/<id>.*`; game loader
-   `src/render/bakedRoom.ts` (ids in `BAKED_ROOMS`), painted room as fallback. Deploy folder needs `rooms/`.
-   Polish round (2026-12-22): Modern Luxury, Tokyo, Kyoto, Al Fahidi Majlis, HK Teahouse and Tokyo Janso relit and
-   dressed (glowing paper screens and paper lamps, Sadu hangings, carved gypsum lattice, lettered menu slips and a
-   results board), real panelled doors behind the player in Private Club, Imperial, Taipei and Shanghai, day-room floors toned down (`DAY_FLOOR` in `room.ts`), room meshes shipped as
-   `<id>.mesh.json` instead of `.bin` so visitors on the public claude.ai link get them too, and the Atelier and
-   profile show photographs of the real rooms (`rooms/<id>-view.webp`, taken by `perf/room-view.cjs`, shown by
-   `src/render/roomArt.ts`). Sign and textile pictures are drawn by `scripts/blender/art/make_signs.py` and
-   `make_sadu.py`. **`index.html` and `rooms/` must be deployed together**: an older page looks for `.bin` files.
-   Left: (a) frame rate and atlas memory were only checked in software rendering (draw calls match the painted
-   rooms; phones and tablets load the 2k atlas): confirm on a real iPad and phone.
-   After any bake run `scripts/blender/fill_overlaps.py ROOM`: it mends the small black squares Cycles leaves where
-   two faces share a plane (a rail crossing a post), without a re-bake.
-   Live sites: beta and prod have the rooms of PR #79 since 2026-12-22 17:07 UTC; the polish round goes out with the
-   next deploy from main.
+2. **Blender table** (PR #79, merged 2026-12-22): the owner approved the look on 2026-12-18 ("The lights and all are a lot
+   better with Blender"). Table mesh `scripts/blender/table_model.py` (packed into `src/render/tableMesh.gen.ts`). The rooms of
+   that round were one baked picture each; item 3 replaced all of them, and their loader is gone. The painted room is still
+   what appears when a room's files cannot be had. The Atelier and the profile show photographs of the real rooms
+   (`rooms/<id>-view.webp`, taken by `perf/room-view.cjs`, shown by `src/render/roomArt.ts`). **`index.html`, `rooms/` and
+   `scans/` must be deployed together.**
 3. **Visual upscale** (owner's go-ahead 2026-12-24; plan: https://claude.ai/artifact/AzYHgZkj3Ghqzki9uoq65m): every
    tile set, room and area to a new standard, one stage at a time. `docs/visual-standard.md` says how it is built, its
    limits and how to measure them. **Stage 1**, the pilot (Classic Ivory and the Private Club), was approved on
    2026-12-25 and is live. **Stage 2**, the table (the other 21 tile sets, 18 tables, 8 racks, dice and small pieces,
-   the cubes of Mahjong Dimensions), waits for the owner's look. **Stage 3**, rooms and people: an Indian room first
-   (the owner has yet to choose which), then the other eleven with their floors, rugs and side tables, whose light is
-   baked onto them. **Stage 4**: menus, World Tour, lessons, mini-games, effects, shop and website. The frame rate on a
+   the cubes of Mahjong Dimensions), is live since 2026-12-25. **Stage 3**, rooms and people: the new Jaipur haveli is live
+   since 2026-12-25; the other twelve rooms, with their floors, rugs, chairs, side tables and lamps, are built (each waits for
+   the owner's look before it goes live); the five regulars come next. **Stage 4**: menus, World Tour, lessons, mini-games, effects, shop and website. The frame rate on a
    real iPad and phone is still unmeasured: open the page with `#speed` at the end of its address.
 4. **Website**: PR #91 (31 December 2026) puts real 3D scenes from the game in place of the paintings, films all
    thirteen rooms, the lesson, the Club and a hand again, and adds the Jaipur Haveli. Once the owner has merged it, the

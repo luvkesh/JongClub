@@ -282,6 +282,14 @@ const TABLE_GOVERNOR_STEPS: GovernorStep[] = [
   { scale: 1, staticShadows: true, effects: false },
 ];
 
+/** Home's own ladder: nobody reads a tile there, so where the room is too much it is drawn less densely before anything goes. */
+const HOME_GOVERNOR_STEPS: GovernorStep[] = [
+  { scale: 1, staticShadows: false, effects: true },
+  { scale: 0.85, staticShadows: true, effects: true },
+  { scale: 0.72, staticShadows: true, effects: true },
+  { scale: 0.62, staticShadows: true, effects: false },
+];
+
 /** Most drawing-buffer pixels per frame, by tier (high about 3840 x 2200); see resize(). */
 // With 4x antialiasing each drawing-buffer pixel costs about 36 bytes of graphics memory, so phone and
 // tablet tiers stay near 160 MB for the buffer (about 4.4M px), leaving room for faces and the room.
@@ -372,6 +380,7 @@ export class TableRenderer {
   private q: QualitySpec;
   /** Steps resolution, shadow refresh and ambient effects down (and back up) to hold 60 fps. */
   readonly governor: FrameGovernor;
+  readonly homeGovernor: FrameGovernor;
   private fx: Effects;
   private envId = '';
   private tableId = '';
@@ -535,8 +544,9 @@ export class TableRenderer {
     // The table never lowers its resolution, not even mid-move: tiles stay crisp through every discard
     // (a dip while tiles slide read as a bug). Slow devices give up shadow refresh and ambient effects instead.
     this.governor = new FrameGovernor(() => this.applyDensity(), TABLE_GOVERNOR_STEPS);
+    this.homeGovernor = new FrameGovernor(() => this.applyDensity(), HOME_GOVERNOR_STEPS);
 
-    this.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+    this.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 160);
     this.camera.position.set(0, 7, 11);
 
     this.scene.environment = clubEnvironment(this.renderer);
@@ -546,7 +556,6 @@ export class TableRenderer {
 
     this.fx = new Effects(this.scene);
     this.backdrop = new Backdrop(this.q.paint, this.q, this.renderer.capabilities.getMaxAnisotropy());
-    this.backdrop.onBaked = (room) => this.room.setBakedLight(room);
     this.backdrop.env = this.scene.environment;
     this.backdrop.onLit = (room) => this.setLitRoom(room);
     this.pieces = new Pieces(this.q.tier, this.renderer.capabilities.getMaxAnisotropy());
@@ -1589,12 +1598,12 @@ export class TableRenderer {
   }
 
   /**
-   * The drawing density for a w x h view. The governor's lower resolution applies only while
-   * something moves (lowRes, see frame()): a still table, which is when tiles are read, is always
-   * drawn at the screen's full density within the pixel budget.
+   * The drawing density for a w x h view. The governor's lower resolution applies only on Home, and only while
+   * something moves (lowRes, see frame()): the table, where tiles are read, is always drawn at the screen's
+   * full density within the pixel budget.
    */
   private pixelRatioFor(w: number, h: number) {
-    const gs = this.lowRes ? this.governor.step.scale : 1;
+    const gs = this.lowRes ? this.pace.step.scale : 1;
     // The governor may go a little under 1x (never below 0.75x) only on its last rungs.
     const floor = gs <= 0.6 ? 0.75 : 1;
     const area = Math.max(1, w * h);
@@ -1609,6 +1618,11 @@ export class TableRenderer {
     return Math.max(Math.min(floor, this.prMax), pr * gs);
   }
 
+  /** The governor of what is on show: Home's, where the room fills the picture, or the table's. */
+  private get pace() {
+    return this.view === 'orbit' ? this.homeGovernor : this.governor;
+  }
+
   /** Drawn at the governor's reduced resolution (only while moving). */
   private lowRes = false;
   private stillSince = 0;
@@ -1618,7 +1632,7 @@ export class TableRenderer {
     let want = this.lowRes;
     if (moving) {
       this.stillSince = 0;
-      want = this.governor.step.scale < 1;
+      want = this.pace.step.scale < 1;
     } else if (this.lowRes) {
       this.stillSince ||= ms;
       if (ms - this.stillSince > 300) want = false;
@@ -3782,10 +3796,15 @@ export class TableRenderer {
     return false;
   }
 
+  private tilesMoving() {
+    for (const t of this.tiles.values()) if (t.tween && !this.hoverTweens.has(t.id)) return true;
+    return false;
+  }
+
   /** Whether anything on screen is in motion (tiles, camera, a gesture, the win moment); hover lifts don't count. */
   private moving(ms: number): boolean {
     if (ms < this.activeUntil || this.view === 'orbit' || this.walk || this.camT < 1 || this.shot || this.cine || this.gesture || this.room.sides.busy || this.freeMoving()) return true;
-    for (const t of this.tiles.values()) if (t.tween && !this.hoverTweens.has(t.id)) return true;
+    if (this.tilesMoving()) return true;
     const c = this.viewC,
       v = this.viewT;
     return Math.abs(c.zoom - v.zoom) + Math.abs(c.tilt - v.tilt) + Math.abs(c.yaw - v.yaw) > 1e-3 || Math.abs(this.viewW - (this.view === 'seat' ? 1 : 0)) > 1e-3;
@@ -3830,13 +3849,16 @@ export class TableRenderer {
     if (this.crawl.on && ms - this.lastRender < Math.min(1200, this.crawl.cost * 3)) return;
     this.lastRender = ms;
     // Only full-rate frames say anything about whether the device keeps up.
-    if (!moving) this.governor.pause();
+    if (!moving) this.pace.pause();
     this.settleResolution(moving, ms);
     // Shadows follow moving tiles every frame; otherwise a few times a second is plenty (seated figures breathe).
-    // When the governor asks, moving shadows update every third frame too.
-    const gov = this.crawl.on ? CRAWL_STEP : this.governor.step;
+    // When the governor asks, moving shadows update every third frame too. On Home only the view turns, which moves no
+    // shadow: there they wait for the tiles.
+    const gov = this.crawl.on ? CRAWL_STEP : this.pace.step;
+    const home = this.view === 'orbit';
+    const stir = home ? this.tilesMoving() : moving;
     this.shadowTick++;
-    if (gov.staticShadows ? this.shadowTick % (moving ? 3 : 9) === 0 : moving || this.shadowTick % 3 === 0) this.renderer.shadowMap.needsUpdate = true;
+    if (gov.staticShadows ? this.shadowTick % (stir ? 3 : 9) === 0 : stir || this.shadowTick % (home ? 9 : 3) === 0) this.renderer.shadowMap.needsUpdate = true;
     const calmFx = this.speed === 'minimal' || !gov.effects;
     const now = this.clock.getElapsedTime();
     const dt = Math.min(0.05, now - this.lastFrame);
@@ -3940,7 +3962,7 @@ export class TableRenderer {
     this.fillCarved();
     this.renderer.render(this.scene, this.camera);
     if (this.splitOn) this.renderHandStrip();
-    if (moving) this.governor.tick(performance.now());
+    if (moving) this.pace.tick(performance.now());
     this.crawl.drew = true;
     this.perfCount(ms, busy);
   }
@@ -3995,7 +4017,7 @@ export class TableRenderer {
 
   /** Average frame time (ms) over the last few seconds, 0 until measured. */
   get frameMs() {
-    return this.governor.avgMs;
+    return this.pace.avgMs;
   }
 
   private static v2 = new THREE.Vector2();
@@ -4014,7 +4036,7 @@ export class TableRenderer {
     }
     if (ms - w.t < 1000) return;
     const info = this.renderer.info.render;
-    this.perf = { fps: w.n ? (1000 * w.n) / w.sum : 0, avgMs: w.n ? w.sum / w.n : 0, worstMs: w.worst, level: this.governor.level, pixelRatio: this.renderer.getPixelRatio(), calls: info.calls, triangles: info.triangles, tier: this.q.tier, moving };
+    this.perf = { fps: w.n ? (1000 * w.n) / w.sum : 0, avgMs: w.n ? w.sum / w.n : 0, worstMs: w.worst, level: this.pace.level, pixelRatio: this.renderer.getPixelRatio(), calls: info.calls, triangles: info.triangles, tier: this.q.tier, moving };
     w.t = ms;
     w.n = w.sum = w.worst = 0;
   }

@@ -9,7 +9,6 @@ import { mix } from './tileFaces';
 import type { QualitySpec } from './quality';
 import { ChairSet } from './chairs';
 import { DRAWN } from './drawOrder';
-import type { BakedRoom } from './bakedRoom';
 import type { Piece } from './furniture';
 import type { LitRoom } from './litRoom';
 import { floorTone, knotted, layFloor, plain } from './surfaces';
@@ -917,9 +916,6 @@ function buildLamp(kind: EnvironmentStyle['lamp'], warm: string, lacquer: THREE.
 
 // ------------------------------------------------------------ the room
 
-/** How much of its own colour a sky-lit floor keeps under a baked light map. */
-const DAY_FLOOR = 0.6;
-
 export class Room {
   readonly group = new THREE.Group();
   private lamp = new THREE.Group();
@@ -945,9 +941,6 @@ export class Room {
   readonly sides: SideTables;
   private floor: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
   readonly floorMat: THREE.MeshStandardMaterial;
-  /** The floor's own tint, and whether the room is lit by the sky (setBakedLight dims it for both). */
-  private floorBase = '#c4a488';
-  private day = false;
   readonly lacquer: THREE.MeshPhysicalMaterial;
   readonly brass: THREE.MeshStandardMaterial;
 
@@ -1043,6 +1036,7 @@ export class Room {
     this.ownLamp = own;
     own?.place([new THREE.Matrix4()]);
     if (own) this.lamp.add(own.group);
+    this.lampGlow.position.y = own?.high ?? -0.28;
     for (const o of this.lampParts) o.visible = !own;
   }
 
@@ -1101,9 +1095,7 @@ export class Room {
     this.dust.material.color.set(mix('#ffe2b0', e.bokeh[0], 0.25));
     this.dust.material.opacity = day ? 0.2 : 0.55;
     this.floorMat.map = floorTexture(e.floor);
-    this.day = day;
-    this.floorBase = e.floor === 'parquet' ? '#c4a488' : '#ffffff';
-    this.floorMat.color.set(this.floorBase);
+    this.floorMat.color.set(e.floor === 'parquet' ? '#c4a488' : '#ffffff');
     this.floorMat.roughness = e.floor === 'whitemarble' || e.floor === 'checker' || e.floor === 'goldbrick' ? 0.25 : e.floor === 'tatami' ? 0.9 : 0.6;
     if (e.floor === 'carpet') this.floorMat.roughness = 0.95;
     else if (e.floor === 'mosaic') this.floorMat.roughness = 0.35;
@@ -1123,38 +1115,13 @@ export class Room {
   }
 
   /**
-   * A baked room (bakedRoom.ts) lends the floor and rug the light of its lamps, and the floor stays
-   * clear of the fog so it meets the lit walls; `null` returns both to the painted room's ways.
-   */
-  setBakedLight(room: BakedRoom | null) {
-    // A baked room carries its own hung lanterns.
-    this.hanging.visible = !room;
-    for (const [m, plane] of [[this.floorMat, 30], [this.rug.material, 7.5]] as const) {
-      m.lightMap?.dispose();
-      m.lightMap = null;
-      m.fog = !room;
-      // By day the light map already holds the sky's light, which the live lights would add again.
-      const base = m === this.floorMat ? this.floorBase : '#ffffff';
-      m.color.set(base).multiplyScalar(room && this.day ? DAY_FLOOR : 1);
-      if (room) {
-        const t = room.floorLight.clone();
-        const k = plane / room.meta.floorHalf;
-        t.repeat.set(k, k);
-        t.offset.set((1 - k) / 2, (1 - k) / 2);
-        t.needsUpdate = true;
-        m.lightMap = t;
-        m.lightMapIntensity = room.meta.floorScale * Math.PI;
-      }
-      m.needsUpdate = true;
-    }
-  }
-
-  /**
    * A lit room (litRoom.ts) lends the floor and rug the light of its lamps and the flicker of its fire, and they
    * are woven and laid board by board in the shader (surfaces.ts). `null` hands both back to the painted ways.
    */
   setLit(room: LitRoom | null) {
     this.hanging.visible = !room;
+    // It is furnished already.
+    this.venue.group.visible = !room;
     // Its glow is a flat card: in a room seen from every side it must not cut a line across the shade.
     this.lampGlow.material.depthTest = !room;
     this.wearLamp(room?.set?.lamp ?? null);

@@ -433,7 +433,7 @@ export class VenueProps {
         if (o.userData.spin) o.rotation.y += dt * o.userData.spin;
       });
     const g = this.current;
-    if (!g || minimal) return;
+    if (!g || minimal || !this.group.visible) return;
     for (const o of g.children) {
       if (o.userData.sway !== undefined) o.rotation.z = Math.sin(now * 0.6 + o.userData.sway) * 0.02;
       if (o.userData.flicker !== undefined) {

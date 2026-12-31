@@ -22,9 +22,9 @@ ART = art_.layout()[1]
 SKY = art_.SKY
 SUN = Vector((0.75, -0.60, -0.29)).normalized()
 
-TEAK = M('timber', '#a4683c', 0.95)
-TEAK2 = M('timber', '#8a5230', 0.95)     # mouldings and frames
-DARK = M('timber', '#5e3420', 0.9)
+TEAK = M('timber', '#946a4e', 0.95)
+TEAK2 = M('timber', '#7c5238', 0.95)     # mouldings and frames
+DARK = M('timber', '#54341f', 0.9)
 JADE = M('glaze', '#3f8f6c')
 BOTTLE = M('glaze', '#1f5742', 0.9)
 WHITE_TILE = M('glaze', '#fbf4e2')
@@ -34,7 +34,7 @@ VINYL = M('plain', '#1f5a43', 0.36)
 BAMBOO = M('plain', '#c9994e', 0.6)
 BAMBOO2 = M('plain', '#a87434', 0.6)
 IRON = M('plain', '#20262a', 0.45, 0.4)
-CHINA = M('plain', '#f4f1e6', 0.12)
+CHINA = M('plain', '#dfdacc', 0.12)
 GREEN = M('plain', '#2c7a58', 0.14)
 COPPER = M('plain', '#c8734a', 0.26, 1.0)
 LACQUER = M('plain', '#1d100b', 0.16)
@@ -206,9 +206,9 @@ def teahouse(seed=17):
             P.tube(BAMBOO2, T, [(x - 0.10, top + 0.12, z), (x - 0.06, top + 0.20, z), (x + 0.06, top + 0.20, z), (x + 0.10, top + 0.12, z)], 0.018, 5)
         else:
             P.lathe(M('plain', '#e9dfc4', 0.9), T, [(0.0, -0.10), (r * 0.93, -0.10)][::-1], x, top, z, seg)
-            c = rnd.choice(('#f5ece6', '#f0c84a', '#f7f3ea'))
-            for i in range(4 if c != '#f7f3ea' else 3):
-                a = 2 * math.pi * i / (4 if c != '#f7f3ea' else 3) + 0.4
+            c = rnd.choice(('#e2d5c8', '#dfb544', '#e6decd'))
+            for i in range(4 if c != '#e6decd' else 3):
+                a = 2 * math.pi * i / (4 if c != '#e6decd' else 3) + 0.4
                 P.lathe(M('plain', c, 0.45), T, [(0.11, 0.0), (0.135, 0.05), (0.10, 0.11), (0.035, 0.145), (0.0, 0.13)], x + r * 0.45 * math.cos(a), top - 0.095, z + r * 0.45 * math.sin(a), 8, hard=70)
         return top
 
@@ -662,12 +662,9 @@ def teahouse(seed=17):
             w = dw - 0.08
             for a, b, y0, y1 in ((0.0, 0.34, FLOOR_Y + 0.04, 3.70), (w - 0.34, w, FLOOR_Y + 0.04, 3.70), (0.34, w - 0.34, FLOOR_Y + 0.04, FLOOR_Y + 0.60), (0.34, w - 0.34, 3.34, 3.70), (0.34, w - 0.34, 0.30, 0.62)):
                 P.block(TEAK, T, a, b, y0, y1, -0.07, 0.07, 0.015, None, '')
-            for y0, y1, c in ((FLOOR_Y + 0.60, 0.30, None), (0.62, 3.34, '#cfe0d0')):
-                for f in (-1, 1):
-                    if c:
-                        P.poly(M('glow', c, emit=0.62), T, [(0.34, y0, 0.01 * f), (w - 0.34, y0, 0.01 * f), (w - 0.34, y1, 0.01 * f), (0.34, y1, 0.01 * f)], (0, 0, f))
-                    else:
-                        P.poly(TEAK2, T, [(0.34, y0, 0.04 * f), (w - 0.34, y0, 0.04 * f), (w - 0.34, y1, 0.04 * f), (0.34, y1, 0.04 * f)], (0, 0, f))
+            pic(S, T, 'door', 0.34, w - 0.34, 0.62, 3.34, 0.01, 0.12, True)
+            for f in (-1, 1):
+                P.poly(TEAK2, T, [(0.34, FLOOR_Y + 0.60, 0.04 * f), (w - 0.34, FLOOR_Y + 0.60, 0.04 * f), (w - 0.34, 0.30, 0.04 * f), (0.34, 0.30, 0.04 * f)], (0, 0, f))
             for f in (-1, 1):
                 P.block(BRASS, T, w - 0.27, w - 0.07, 0.75, 1.75, 0.07 * f - 0.012, 0.07 * f + 0.012, 0.01, 'y')
                 P.block(BRASS, T, 0.36, w - 0.36, FLOOR_Y + 0.08, FLOOR_Y + 0.52, 0.075 * f - 0.01, 0.075 * f + 0.01, 0.0, 'x')
@@ -766,7 +763,7 @@ def teahouse(seed=17):
                         a, b = x0 + i * w, y0 + j * h
                         P.frame(CREAM, C, a + 0.05, a + w - 0.05, b + 0.05, b + h - 0.05, [(0.0, 0.02), (0.05, 0.09), (0.12, 0.09), (0.20, 0.02)])
                         r = min(w, h) * 0.24
-                        P.lathe(CREAM, C.at(a + w / 2, b + h / 2, 0.0, pitch=math.pi / 2), [(r, 0.02), (r * 0.86, 0.07), (r * 0.5, 0.05), (r * 0.26, 0.12), (0.0, 0.14)], seg=8, hard=60)
+                        P.lathe(CREAM, C.at(a + w / 2, b + h / 2, 0.0, pitch=math.pi / 2), [(r, 0.02), (r * 0.86, 0.07), (r * 0.5, 0.05), (r * 0.26, 0.12), (0.0, 0.14)], seg=12, hard=60)
 
     def fan(x, z, beat):
         """A ceiling fan of four teak blades, in no hurry."""
@@ -1000,7 +997,7 @@ def teahouse(seed=17):
             R.area(V, (x, 4.8, 0.10), (x, 4.0, 10), '#f2ecdc', 860, 11.0, 7.4)
         R.area(F, (0, 44, -52), (0, 0, -52), '#cfe3f6', 52000, 150, 66)          # the sky over the street and over the square
         R.area(F, (-60, 44, 10), (-52, 0, 8), '#cfe3f6', 30000, 60, 80)
-        R.lamp(F, (0, 9.7, 0), '#fff0d6', 420, 2.4)
+        R.lamp(F, (0, 9.7, 0), '#fff0d6', 300, 2.4)
 
     front()
     left()

@@ -1,8 +1,8 @@
 # The new visual standard: carved tiles and lit rooms
 
 How the new look of the December 2026 upscale is built, for whoever does the next tile set, table or room. It covers
-**all 22 tile sets, all 18 tables, all 8 racks**, the small pieces and the dice, and one room, the **Private Club**.
-The other rooms, their floors, rugs and side tables among them, are still drawn the older way (last section).
+**all 22 tile sets, all 18 tables, all 8 racks**, the small pieces and the dice, and **all 13 rooms** with their floors,
+rugs, chairs, side tables and lamps.
 
 ![Before on the left, the new standard on the right](pictures/private-club-pilot.jpg)
 
@@ -17,10 +17,10 @@ less memory than the pictures it replaces.
 | --- | --- | --- | --- |
 | Texture memory at the table | 150 MB iPad and phone, 250 MB desktop | whatever is worn: 95 phone, 143 iPad, 210 desktop (before: up to 237 and 454) | `WEAR=all node perf/gpu-memory.cjs ipad` |
 | Draws in play | 150 | 50 to 70 (before: up to 532) | `node perf/match-shot.cjs out.png ipad` |
-| Shading at the seat | about 1.3 times the older look, 1.45 at most | 0.9 as drawn; 1.4 on an iPhone or iPad, whose chips skip hidden things by themselves (Home: 1.8 and 2.7, to come down with the rooms) | `node perf/frame-cost.cjs medium 5312 5311`, the first an older checkout |
+| Shading at the seat | about 1.3 times the older look, 1.45 at most | 0.9 as drawn; 1.4 on an iPhone or iPad, whose chips skip hidden things by themselves (Home: 2.5 on those chips at full sharpness, and about 0.9 at the lowest step a slow device falls to by itself: `HOME_GOVERNOR_STEPS` in `table3d.ts`) | `node perf/frame-cost.cjs medium 5312 5311`, the first an older checkout |
 | Sharpness at the seat | 1 texel per screen pixel on floor, rug and cloth; 1.5 on tiles | floor 1.4 iPad, 2.3 desktop, 0.9 phone; tiles about 3 | |
-| The page itself | 2.1 MB compressed | 2.05 (2.09 before the new look) | `npm run build:artifact`, then `gzip -9 -c dist-artifact/index.html \| wc -c`. Models in the page go through `scripts/blender/pack.mjs`: the table's came down from 175 KB to 42 |
-| One room | 4 MB to download, after the page | 3.6 MB, scans included | `du -cb public/scans/* public/rooms/<id>*.webp`, and `cat public/rooms/<id>*.json \| gzip \| wc -c` (hosts send JSON compressed) |
+| The page itself | 2.1 MB compressed | 2.09 (2.09 before the new look) | `npm run build:artifact`, then `gzip -9 -c dist-artifact/index.html \| wc -c`. Models in the page go through `scripts/blender/pack.mjs`: the table's came down from 175 KB to 42 |
+| One room | 4 MB to download, after the page | 2.3 to 3.9 MB, scans included | `du -cb public/scans/* public/rooms/<id>*.webp`, and `cat public/rooms/<id>*.json \| gzip \| wc -c` (hosts send JSON compressed) |
 | Frame rate | 60 on the owner's iPad and phone | only a real device can say | open the page with `#speed` at the end |
 
 The three `perf/` checks take `WEAR=jade,calcutta-club,rack-jade`, a tile set, a table and a rack to wear, and the match picture
@@ -100,20 +100,26 @@ Blender supplies only light; the game holds the materials. `src/render/litRoom.t
 | --- | --- |
 | `scripts/blender/scans.py` | tiling materials from ambientCG scans (CC0): `public/scans/` |
 | `scripts/blender/lit_kit.py`, `lit_rooms.py`, `lit_parts.py`, `arches.py` | the joiner's kit; panelling, sofas, lamps, plants and books; stonework, pierced screens, glass lamps and soft goods |
-| `scripts/blender/lit_club.py`, `lit_haveli.py` | the rooms themselves, one file each (`ROOMS` in `lit_build.py`) |
-| `scripts/blender/lit_set.py`, `lit_haveli_set.py` | what stands on the rug: chair, side table, trays, and the lamp over the table |
-| `scripts/blender/rugs.py`, `room_art.py`, `haveli_art.py` | knot plans; paintings, book spines, inlay, cut-out plants and the view outside |
+| `scripts/blender/lit_club.py`, `lit_haveli.py`, `lit_teahouse.py`, `lit_janso.py`, `lit_fahidi.py`, `lit_tokyo.py`, `lit_taipei.py`, `lit_dubai.py`, `lit_newyork.py`, `lit_shanghai.py`, `lit_penthouse.py`, `lit_kyoto.py`, `lit_imperial.py` | the rooms themselves, one file each (`ROOMS` in `lit_build.py`) |
+| `scripts/blender/lit_set.py` and `lit_*_set.py` | what stands on the floor: chair, side table, what is on it, and the lamp over the table (`FILES` in `lit_set.py`) |
+| `scripts/blender/lit_gulf.py` | what the two rooms of the Gulf share: coffee pots, plain and pierced lanterns, baskets, a falcon, a dhow, date palms |
+| `scripts/blender/dragons.py`, `palace_things.py` | dragons, clouds, pearls and seas as drawings; dragons, cranes, elephants, lions' heads, palace lanterns, bells and fans in the round |
+| `scripts/blender/skies.py`, `kyoto_view.py`, `palace_view.py` | skies with lit clouds over a sea and islands; a garden and a palace court modelled and rendered once, to stand outside as a picture |
+| `scripts/blender/art_kit.py`, `letters.py` | the draughtsman's kit (pens that swell, leaves, flowers, letters, a sheet of pictures) and the signs' fonts |
+| `scripts/blender/room_art.py`, `*_art.py`, `rugs.py` | paintings, inlay, signs, cut-out plants and people, and the view outside; knot plans |
 | `scripts/blender/lit_build.py` | the bake: shapes, light map, the fire's own share, the floor's light |
 | `src/render/litRoom.ts`, `furniture.ts` | the room and its furniture in the game |
-| `src/render/surfaces.ts` | floor boards, inlaid marble, rug, cloth and table timber, worked out in the shader |
+| `src/render/surfaces.ts` | floors (boards, inlaid marble, mosaic, lino, stone slabs, tatami, clay tiles, zellige, planks, sawn stone, polished boards, gold brick), rug, cloth and table timber, worked out in the shader |
+| `src/render/airs.ts` | what hangs in the air: haloes, flames, water, steam, sunbeams, rain and wet window panes |
 | `src/render/contactShade.ts` | the soft shade under tiles, racks and dice |
 | `src/render/roomCamera.ts`, `src/ui/lookAround.ts` | walking in, the room turning behind the results, drag to look around |
 | `src/render/thrift.ts` | shading three.js does and nobody sees, left out for every material |
 
 ```bash
-cd scripts/blender     # Python with bpy, numpy, Pillow (haveli_art.py also wants skia-python)
+cd scripts/blender     # Python with bpy, numpy, Pillow and skia-python
 python scans.py MATDIR TEX                       # once; MATDIR holds the ambientCG pictures named in it
-python room_art.py TEX && python haveli_art.py TEX && python rugs.py TEX
+python letters.py                                # the signs' fonts, cut down to the letters used
+for a in room haveli teahouse janso fahidi tokyo taipei dubai newyork shanghai penthouse kyoto imperial; do python ${a}_art.py TEX; done; python rugs.py TEX
 VIEW_SIZE=1280x720 python lit_build.py view private-club OUT TEX 24 seat   # look before you bake
 THREADS=3 python lit_build.py bake private-club OUT TEX 2048 6             # a draft in ten minutes, to see it in the game
 THREADS=3 python lit_build.py bake private-club OUT TEX                    # the real one: about an hour
@@ -127,16 +133,51 @@ What a room can do besides stand there, all of it in its own file:
   light, and one colour of the art (`LEAF` in `scans.ts`) shines as gold leaf. Pictures with a soft edge also stand
   by themselves: a cypress or a fall of flowers is a few cut-out cards, not a thousand leaves.
 - **Mirror work** (`sheesh`) and **water** (`water`): both give back the room's flames one by one, and still water also
-  the sky (`sky` in what the room's function returns).
-- **Moving things** (`Room.moving`): a swing or a turning fan. Each is a draw or more of its own, so a room has one or
-  two. `kind='far'` marks what stands outside: it is measured in coarser steps.
+  the sky (`sky` in what the room's function returns; its `view` picture must then hold nothing but the sky). The
+  smoother its finish the calmer it lies: 0.06 under a fountain, 0.02 in a long pool.
+- **Moving things** (`Room.moving`): a swing, a turning fan, or somebody who passes now and then (`kind='pass'`: a
+  tram, a boat, a caravan, a person under an umbrella; `wait` is how long after you arrive). Each is a draw or more of its own, so a room has a few at most.
+  `kind='far'` marks what stands outside: it is measured in coarser steps.
+- **Far ground** (`heap` and `dune` in `lit_dubai.py`): hills that give off their own colour, worked out corner by corner from
+  where the sun stands and how far off they are. They cost no light map, and the haze between two of them is free.
+- **Air**: `R.steam` (a veil that takes a colour), `R.shaft` (a sunbeam through a window, barred by its glazing), `R.sun`
+  and `R.gel` (sun through coloured glass, baked), `R.rain`, and `R.wet` (a pane with drops that run). Look through them
+  from Home: they are drawn after everything else, in the order they were made.
+- **A street at night** (slot `street`): asphalt with puddles where it rains, dry granite slabs where it does not. It
+  mirrors the room's `signs`, each worked out from its place, size and colour, so it costs one flat face and no second
+  picture of the street.
+- **Letters**: signs are drawn as lit pictures (`view`) with real type. A picture wound round turned work reads the
+  right way round only with `u0` and `u1` of its region swapped.
+- **Clear glass** (slot `glass`): panes, bulbs, bottles, wine and sheer curtains. `emit` is how much body it has: 0.02 for
+  a window, 0.06 for a flask, 0.2 for an amber bulb, 0.6 for wine, 1 for sheer linen by day. A bulb needs only a faint
+  thread of light in it; its halo does the rest.
+- **Things outside that stand by themselves** (slot `cut`): a tree, a hedge or a pavilion cut out of the `view` sheet
+  (it needs a second file with its outline, `NAME-view-a.webp`) with its own light on it. Make the farthest first. A picture
+  that ends in the middle of foliage needs a torn edge (`_torn` in `kyoto_art.py`), or the tree ends in a straight line.
+- **Water that mirrors a picture of its own** (`mirror` in what the room's function returns: how far off, how wide, foot,
+  top, and where on the `view` sheet): a river gives back its far bank, and a floor its open door (`beyond` in
+  `surfaces.ts`). **Light thrown up off water** and the sun's glints on a far sea are the slot `dance`.
+- **Leaves, petals or snow on the air** (`R.fall`), a deer scarer that tips (`kind='tip'`).
+- **A larger floor**: `ground` in what the function returns is how far the game's floor reaches (20 without it). Whatever
+  stands outside within that reach must lie clearly above the floor.
+- **A lamp that hangs higher** than the others tells the game where its light sits: `high` in `SAYS` of its set.
 - **Fountains** (`R.waters`), **bare flames** that tremble (`lively` in `R.halo`) and a **lamp of its own** over the
   table (`lamp` in its set).
 - `balance` gives the lamps' light the white a person sitting under it would see: marble looks white, not amber.
 - Its **sound** is one function in `src/audio/ambience.ts`. `node perf/audio/render.cjs OUTDIR` records every room's to
   a file and says how loud it is; keep them within a decibel of each other.
 
-The scans (CC0) can be had in the cloud from the ambientCG copy at huggingface.co/datasets/nyuuzyou/ambientcg.
+The scans (CC0) can be had in the cloud from the ambientCG copy at huggingface.co/datasets/nyuuzyou/ambientcg. A scan is
+as pale as its stuff can be and each piece stains it (`dyed`, or a tint): `timber` is teak, cypress and red lacquer,
+`glaze` any wall tile, `gypsum` carved plaster, teak or chased brass. `fine` packs a scan closer. A room loads only what
+its own groups use, so its furniture and its floor may wear nothing else (`test/venues.test.ts`): when a floor needs a
+scan, some small thing in the room must be made of it too.
+
+Floors: a room without a rug says so by a rug of half width 0. A mosaic or a lino of squares is a small picture, one dot a
+tile (`plan`); slabs and tatami need no picture at all. Colours stay darker and quieter than the tiles on the table.
+
+A bake keeps each part it has finished and takes up again where it stopped if you start it with the same command, so a
+machine that goes down costs minutes. A room where nothing burns is `cold` and has no fire maps.
 
 Copy the results into `public/rooms/`, add the room to `LIT_ROOMS` (`litRoom.ts`) and take its menu picture with
 `perf/room-view.cjs`. If a file is missing the painted room appears, so a bad connection never stops a game.
@@ -171,6 +212,24 @@ nothing may stand there.
   in `litRoom.ts` does, with walls' paint first and cut-out cards after it.
 - A face lit at its corners (`Build('corner')`) needs corners where the light changes; a large flat wall belongs in the
   light map (`Build('map')`).
+- Such a face takes its light **only** at its corners, so a corner that is hidden inside another solid is black and drags
+  the whole face down with it. Cut a bar *between* its crossings and never at them, a rail just outside its posts, a turned
+  column just clear of the hoops round it, a long pole in the middle too. A picture in a frame goes on `S`, or is cut
+  into a few cells. The bake's own pictures do not show this fault, only the game does: look there before the final light.
+- **Metal is 0 or 1**, nothing between: shares of it come out of the packing as another roughness.
+- A floor gives back the room only through the two lines at the end of `shared()` in `surfaces.ts`; three.js adds a mirrored
+  room by itself for its own materials alone. Rugs leave them out (`polish = false`).
+- `Build.post` is open at its last edge: repeat the first point for a pillar seen from all round. A closed `run` whose corners
+  are rounder on the inside than the moulding is deep folds over itself. A panel set exactly edge to edge with its post shows
+  the sky between them: run it 3 cm in.
+- `glow`, `view` and paper do not hold back the sun in the bake. Put a plain face behind a papered window.
+- Dark timber high up needs a wide, weak area light just above the floor that points up, as a pale floor would light it.
+- Two faces in one plane bake black, and so does a face level with the floor, or with the sill of an arch cut by
+  `reveal()`. Lift one by 5 mm or cover the seam with a moulding.
+- Large flat gilding and brass mirror the dark of the room and look brown. Give brass relief (`gypsum`, metal 1), and paint
+  broad gold leaf as a warm satin colour.
+- Carving finer than a pixel is noise from the chair. Model few, larger cuts.
+- `glow`, `view` and `street` shine by themselves and must be built on the room's `P`.
 
 ## Before it goes out
 
@@ -181,6 +240,6 @@ nothing may stand there.
 
 ## The older way
 
-The other rooms are one baked picture each (`rooms.py`, `room_build.py`, `src/render/bakedRoom.ts`; after a bake run
-`fill_overlaps.py`). Painted tile faces on Blender's plain tile (`tileFaces.ts`, `tileMesh.gen.ts`) are what appears
+Every room is lit now. The room painted in `backdrop.ts` and `interior.ts` appears only when a file of a lit room cannot be
+had. Painted tile faces on Blender's plain tile (`tileFaces.ts`, `tileMesh.gen.ts`) are what appears
 when a set's maps do not load, and a table or rack without its sheet is dressed without its ornament.
