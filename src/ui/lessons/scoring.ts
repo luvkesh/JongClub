@@ -13,8 +13,8 @@ export const scoringLesson: Lesson = {
   id: 'scoring',
   title: 'Scoring in India Rules',
   scenes: [
-    S('Why keep score?', 'Winning is lovely. And in India Rules, how you win decides what you’re paid. There’s nothing to add up in your hand. A win pays a fixed amount, and the more of your hand you keep hidden, the more it pays. Let me show you!', { tiles: ['123m', '4m 5s 6p', '9m 9s 9p', 'RdRdRd', 'EE'] }),
-    S('Points to start', 'Everyone starts with thirty-five thousand points. At a club table they’re tokens, of ten thousand, one thousand, five hundred and one hundred. At JongClub we count the points for you.', {
+    S('Why keep score?', 'Winning is lovely. And in India Rules, how you win decides what you’re paid. There’s nothing to add up in your hand. A win pays a fixed amount, and the more of your hand you keep hidden, the more it pays. Let me show you.', { tiles: ['123m', '4m 5s 6p', '9m 9s 9p', 'RdRdRd', 'EE'] }),
+    S('Points to start', 'Everyone starts with thirty-five thousand points. At a club table they’re tokens of ten thousand, one thousand, five hundred and one hundred. At JongClub, we count them for you.', {
       table: {
         head: ['Token', 'Each player gets', 'Worth'],
         rows: [
@@ -37,7 +37,7 @@ export const scoringLesson: Lesson = {
       },
     }),
     S('Everyone pays the winner', 'When you win, each of the other three players pays you. It doesn’t matter who threw the winning tile. Everyone pays the same, so nobody is punished for one unlucky discard.', { board: 'seats' }),
-    S('East pays double', 'Here’s the big one. East always pays and receives double. When East wins, everyone pays East twice as much. When someone else wins, East pays them twice as much, and the other two pay the usual amount. That’s why being East is so exciting!', {
+    S('East pays double', 'Now the big one. East always pays and receives double. When East wins, everyone pays East twice as much. When someone else wins, East pays them twice as much, and the other two pay the usual amount. That’s what makes sitting East so exciting.', {
       table: {
         head: ['A normal hand', 'East pays', 'Each other player pays', 'The winner collects'],
         rows: [
@@ -46,7 +46,7 @@ export const scoringLesson: Lesson = {
         ],
       },
     }),
-    S('What keeps a hand concealed', 'So what spoils a concealed hand? Calling a discard for a pung, a chow or a kong. That set goes face up. A kong you draw all four of yourself stays concealed, and so does the discard that wins your hand. Remember, you can never call for a mixed chow, a crochet, a knit or a pair, so those always stay hidden.', {
+    S('What keeps a hand concealed', 'So what spoils a concealed hand? Calling a discard for a pung, a chow or a kong, because that set goes face up. A kong you draw all four of yourself stays concealed, and so does the discard that wins your hand. And since you can never call for a mixed chow, a crochet, a knit or a pair, those always stay hidden.', {
       list: [
         { tiles: '555s', title: 'A called pung, chow or kong', text: 'Goes face up: now it’s a normal hand.' },
         { tiles: '8888m', title: 'A kong you drew yourself', text: 'Still concealed.' },
@@ -95,7 +95,7 @@ export const scoringLesson: Lesson = {
         winner: 'You collect 4,000',
       },
     }),
-    S('Example three', 'Last one, and you’re East! No calls, and you drew the winning tile yourself. That’s fully concealed: two thousand. And East receives double, so all three players pay you four thousand each. That’s twelve thousand!', {
+    S('Example three', 'Last one, and you’re East! No calls, and you drew the winning tile yourself. That’s fully concealed: two thousand. And East receives double, so all three players pay you four thousand each. Twelve thousand!', {
       hand: {
         title: 'Example 3 · East, fully concealed · 2,000',
         groups: [
@@ -128,9 +128,9 @@ export const scoringLesson: Lesson = {
         ],
       },
     }),
-    S('East pays flowers the same', 'One small difference. For flowers and seasons, East pays the same as everyone else, not double. So if you sit South and hold flower two and season two, all three players pay you five hundred, East included. That’s fifteen hundred, win or lose.', { tiles: ['F2', 'F6'] }),
+    S('East pays flowers the same', 'One small difference. For flowers and seasons, East pays the same as everyone else, not double. So if you sit South holding flower two and season two, all three players pay you five hundred, East included. That’s fifteen hundred, win or lose.', { tiles: ['F2', 'F6'] }),
     S('When nobody wins', 'Sometimes the wall runs out and nobody wins. That’s a drawn game. Nobody is paid for a win, but flowers and seasons are still paid. Then the deal passes to the next player, just as it does after a win. East never keeps the deal.', { tiles: ['E'] }),
-    S('The table counts for you', 'You never have to count at JongClub. When a game ends, the score card shows every payment. In the Classic style, any four sets and a pair wins. In a full match, each round adds something of its own, like the East round’s passports. You’ll meet them later. Now, shall we try your test?', {
+    S('The table counts for you', 'You never have to count at JongClub. When a game ends, the score card shows every payment. In the Classic style, any four sets and a pair wins. In a full match, each round adds something of its own, like the East round’s passports. You’ll meet those later. Now, shall we try your test?', {
       list: [
         { tiles: '123m', title: 'JongClub counts for you', text: 'The score card shows every payment when a game ends.' },
         { tiles: '9m 9s 9p', title: 'Classic style', text: 'Any four sets and a pair wins.' },
@@ -140,10 +140,10 @@ export const scoringLesson: Lesson = {
   ],
   quiz: [
     Q('You win with a pung face up. What is it worth?', ['500, a normal hand', '1,000, a concealed hand', '2,000, fully concealed'], 0, 'Anything face up makes it a normal hand, worth five hundred.'),
-    Q('Nothing is face up, and you win on a discard. What is it?', ['A concealed hand, 1,000', 'A normal hand, 500', 'Fully concealed, 2,000'], 0, 'The winning discard doesn’t spoil it: nothing face up is a concealed hand.'),
+    Q('Nothing is face up, and you win on a discard. What is it?', ['A concealed hand, 1,000', 'A normal hand, 500', 'Fully concealed, 2,000'], 0, 'The winning discard doesn’t spoil it. Nothing face up means a concealed hand.'),
     Q('Who pays when you win on a discard?', ['All three other players', 'Only the player who threw it', 'Nobody'], 0, 'Everyone pays the winner, whoever threw the winning tile.'),
     Q('South wins a normal hand. What does East pay?', ['1,000, double', '500', 'Nothing'], 0, 'East always pays and receives double.'),
-    Q('You sit South with flower 2 and season 2. What happens?', ['Everyone pays you 500, win or draw', 'Nothing, unless you win', 'Only East pays'], 0, 'Your own flower and season are worth five hundred from each player, even on a drawn game. East pays the same as the others.'),
+    Q('You sit South with flower 2 and season 2. What happens?', ['Everyone pays you 500, win or draw', 'Nothing, unless you win', 'Only East pays'], 0, 'Your own flower and season are worth five hundred from each player, even in a drawn game. East pays the same as the others.'),
     Q('The wall runs out and nobody wins. Who deals next?', ['The next player', 'East plays again', 'Whoever holds most flowers'], 0, 'The deal passes after every game, won or drawn. East never keeps it.'),
   ],
 };

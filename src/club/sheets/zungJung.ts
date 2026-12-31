@@ -17,7 +17,7 @@ export const zungJungSheet: VariationSheet = {
     [tr('Calls'), tr('Chow, Pung, Kong, Mahjong')],
   ],
   win: tr('Any complete hand wins: four sets and a pair, seven pairs or thirteen terminals. A Chicken Hand is worth 1. A self-draw is paid by each other player; on a discard, the discarder pays three times the points (our reading).'),
-  mei: 'Zung Jung is a modern scoring system, designed in Hong Kong for fair and skilful play. The tiles and calls are just like Classic, without flowers. Every pattern is worth points, and the points simply add up, never doubling, to a limit of three hundred and twenty. Any complete hand wins, even a one-point chicken hand. Look for flushes, dragons and lovely shapes like the nine-tile straight.',
+  mei: 'Zung Jung is a modern scoring system, designed in Hong Kong for fair and skilful play. The tiles and calls are just like Classic, without flowers. Every pattern is worth points, and the points simply add up, never doubling, to a limit of three hundred and twenty. Any complete hand wins, even a one-point chicken hand. Look for flushes, dragons, and lovely shapes like the nine-tile straight.',
   level: { t: tr('Zung Jung'), d: tr('Points that add up, from a short list of patterns.') },
   notes: [
     tr('Patterns and points follow Alan Kwan’s published Zung Jung rules (2006).'),

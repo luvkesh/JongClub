@@ -65,18 +65,18 @@ export const LESSONS: Record<LessonId, Lesson> = {
     id: 'basics',
     title: 'Mahjong for beginners',
     scenes: [
-      S('Welcome to the club', 'Hello, and welcome to JongClub! I’m Mei. Come in, pull up a chair, the tea is still warm. If you’re new to Mahjong, all these tiles can look a little intimidating at first. Don’t worry, everyone feels that way on their first day. Once we break it down, it’s really quite simple. Let me show you!', { tiles: ['5p', 'Rd', 'E', '3s', '7m'] }),
+      S('Welcome to the club', 'Hello, and welcome to JongClub! I’m Mei. Come in and pull up a chair. The tea is still warm. If you’re new to Mahjong, all these tiles can look a little daunting. Everyone feels that way on their first evening. Once we take it piece by piece, it’s really quite simple. Let me show you.', { tiles: ['5p', 'Rd', 'E', '3s', '7m'] }),
       S('The table', 'This is our table. Four friends sit around it, and each seat is named after a wind. You’re East. South is on your right, West is across, and North is on your left. East is the dealer, which simply means the player who starts the hand. Tonight, that’s you.', { board: 'seats' }),
-      S('The shuffle', 'Before every hand, all the tiles are turned face down and mixed, with that lovely clatter you’ll soon come to love. Nobody can see which tile is which.', { video: 'wall', demo: 'wash', caption: 'At JongClub, the table washes the tiles and builds the wall for you.' }),
-      S('The wall', 'Then we build the tiles into four walls, two tiles high, pushed together into a square. Everyone draws from the wall, one tile at a time.', { demo: 'wall' }),
-      S('Three suits', 'Most of the tiles belong to three suits, each numbered one to nine: Cracks, Bamboos and Rings. Cracks are also called Characters, and Rings are also called Dots. If you’ve ever played cards, you already know the idea. They’re just like hearts, clubs and spades.', {
+      S('The shuffle', 'Before every hand, the tiles are turned face down and mixed, with that lovely clatter you’ll soon come to love. Nobody can tell which tile is which.', { video: 'wall', demo: 'wash', caption: 'At JongClub, the table washes the tiles and builds the wall for you.' }),
+      S('The wall', 'Then the tiles are built into four walls, two tiles high, pushed together into a square. Everyone draws from the wall, one tile at a time.', { demo: 'wall' }),
+      S('Three suits', 'Most tiles belong to three suits, each numbered one to nine: Cracks, Bamboos and Rings. You’ll also hear Cracks called Characters, and Rings called Dots. If you’ve played cards, you already know the idea. They’re just like hearts, clubs and spades.', {
         list: [
           { tiles: '123456789m', title: 'Cracks, also called Characters', text: 'A Chinese number on top, 萬 underneath.' },
           { tiles: '123456789s', title: 'Bamboos, also called Bams', text: 'Count the sticks. The 1 is a bird.' },
           { tiles: '123456789p', title: 'Rings, also called Dots', text: 'Count the rings.' },
         ],
       }),
-      S('Reading a tile', 'Reading a tile is easy. For Rings and Bamboos, just count. For Cracks, the top symbol is the number. And at JongClub, every tile has its number in the corner, so you never have to guess.', {
+      S('Reading a tile', 'Reading a tile is easy. For Rings and Bamboos, just count. For Cracks, the top symbol is the number. And at JongClub, every tile carries its number in the corner, so you never have to guess.', {
         list: [
           { tiles: '3p', title: 'Rings', text: 'Count the rings: three rings, the 3 of Rings.' },
           { tiles: '4s', title: 'Bamboos', text: 'Count the sticks: four sticks, the 4 of Bamboos.' },
@@ -84,13 +84,13 @@ export const LESSONS: Record<LessonId, Lesson> = {
           { tiles: '7m', title: 'Cracks', text: 'The top symbol is the number. Look at the corner: 7.' },
         ],
       }),
-      S('The honours', 'Then we have the honours, my favourites. Four winds: East, South, West and North. And three dragons: Red, Green and White. Honours have no numbers, so they can never be part of a run.', {
+      S('The honours', 'Then come the honours, my favourites. Four winds: East, South, West and North. And three dragons: Red, Green and White. Honours have no numbers, so they can never be part of a run.', {
         cards: [
           { tiles: 'E S W N', title: 'Four winds', alt: 'East · South · West · North', text: 'The four directions of the compass.' },
           { tiles: 'Rd Gd Wd', title: 'Three dragons', alt: 'Red · Green · White', text: 'The White Dragon is a plain frame.' },
         ],
       }),
-      S('Four of each', 'Here’s a little secret. There are four copies of every suit tile and every honour, one hundred and thirty-six tiles. Then come eight bonus tiles, just one of each: four flowers and four seasons. That makes one hundred and forty-four, the full set India Rules plays with.', {
+      S('Four of each', 'Let’s count them. There are four copies of every suit tile and every honour: one hundred and thirty-six tiles. Add eight bonus tiles, just one of each, and you have one hundred and forty-four, the full set India Rules plays with.', {
         table: {
           head: ['Tiles', 'Kinds', 'Copies', 'Total'],
           rows: [
@@ -102,7 +102,7 @@ export const LESSONS: Record<LessonId, Lesson> = {
           ],
         },
       }),
-      S('Flowers, seasons and jokers', 'Now the bonus tiles. Four flowers and four seasons, each numbered one to four. You never build sets with them. Draw one, put it aside, and take a new tile from the flower wall. Some India Rules games add jokers, wild tiles that can stand in for others. The traditional Chinese game uses none of these.', {
+      S('Flowers, seasons and jokers', 'Those eight bonus tiles are four flowers and four seasons, each numbered one to four. You never build sets with them. Draw one, put it aside, and take a new tile from the flower wall. Some India Rules games add jokers too, wild tiles that can stand in for others. The traditional Chinese game uses none of these.', {
         list: [
           { tiles: 'F1 F2 F3 F4', title: 'Flowers', text: 'Numbered 1 to 4. Used in India Rules.' },
           { tiles: 'F5 F6 F7 F8', title: 'Seasons', text: 'Numbered 1 to 4. Used in India Rules.' },
@@ -110,7 +110,7 @@ export const LESSONS: Record<LessonId, Lesson> = {
           { tiles: 'Rd 5p', title: 'The traditional Chinese game', text: 'Plays without flowers, seasons or jokers.' },
         ],
       }),
-      S('The goal', 'Now, the goal. You want four sets and one pair, fourteen tiles. A set can be a run, three of a kind, or one of the Indian sets, the mixed chow and the crochet. I’ll show you each in a moment. Complete that, and you call out, Mahjong! It’s the best feeling in the club, I promise!', {
+      S('The goal', 'Now, the goal. You want four sets and one pair: fourteen tiles. A set can be a run, three of a kind, or one of the two Indian sets, the mixed chow and the crochet. I’ll show you each in a moment. Complete your hand, and you call out: Mahjong! It’s the best feeling in the club, I promise.', {
         hand: {
           title: 'A winning hand: four sets and one pair',
           groups: [
@@ -123,7 +123,7 @@ export const LESSONS: Record<LessonId, Lesson> = {
           facts: ['4 sets × 3 tiles = 12', '+ 1 pair = 14 tiles'],
         },
       }),
-      S('Sets', 'So, what’s a set? Usually three tiles. A chow is a run in one suit, like three, four, five of Bamboos. A pung is three of the same tile. A kong is four of the same, but still just one set. And India Rules adds two more: a mixed chow, a run across the three suits, and a crochet, one number in all three suits.', {
+      S('Sets', 'So, what’s a set? Usually three tiles. A chow is a run in one suit, like three, four, five of Bamboos. A pung is three of the same tile. A kong is four of the same, but it still counts as one set. And India Rules adds two more: the mixed chow, a run across the three suits, and the crochet, one number in all three suits.', {
         cards: [
           { tiles: '345s', title: 'Chow', alt: 'a run', text: 'Three numbers in a row, all in one suit.' },
           { tiles: 'EEE', title: 'Pung', alt: 'three the same', text: 'Any tile, three times.' },
@@ -132,7 +132,7 @@ export const LESSONS: Record<LessonId, Lesson> = {
           { tiles: '2m 2s 2p', title: 'Crochet', alt: 'one number, three suits', text: 'The same number in all three suits.' },
         ],
       }),
-      S('What isn’t a run', 'A few things look like runs, but aren’t. Numbers can’t skip, and they don’t go round the corner from nine back to one. A run in two suits is neither a chow nor a mixed chow. And honours never make runs at all, not even the three dragons, Red, Green and White.', {
+      S('What isn’t a run', 'Some things look like runs, but aren’t. Numbers can’t skip, and they don’t wrap round from nine back to one. A run spread over just two suits is neither a chow nor a mixed chow. And honours never make runs at all, not even the three dragons.', {
         list: [
           { tiles: '2s 4s 6s', title: 'Gaps', text: 'Not a run: the numbers must be next to each other.' },
           { tiles: '3s 4s 5m', title: 'Two suits', text: 'Not a run: a chow is one suit, a mixed chow uses all three.' },
@@ -141,17 +141,17 @@ export const LESSONS: Record<LessonId, Lesson> = {
           { tiles: 'Rd Gd Wd', title: 'Red, Green and White dragons', text: 'Not a chow. Dragons only make pungs and kongs.' },
         ],
       }),
-      S('The pair', 'The pair is the easy part. Any two matching tiles will do: that’s a pure pair. India Rules has one more pair, the knit: the same number in two suits. But a knit counts as your pair only when your hand also holds a crochet. Every winning hand needs exactly one pair.', {
+      S('The pair', 'The pair is the easy part. Any two matching tiles will do: that’s a pure pair. India Rules has one more kind, the knit, the same number in two suits. But a knit counts as your pair only when your hand also holds a crochet. Every winning hand needs exactly one pair.', {
         list: [
           { tiles: 'EE', title: 'A pure pair', text: 'Two of the same tile. Numbers or honours, both are fine.' },
           { tiles: '7m 7s', title: 'A knit', text: 'One number in two suits. Your pair only when your hand holds a crochet.' },
           { tiles: '2m 3m', title: 'Not a pair', text: 'The two tiles must match exactly.' },
         ],
       }),
-      S('Your turn', 'Every turn has the same gentle rhythm. Draw one tile from the wall, then throw one away, face up, into the middle of the table. That’s called a discard. Between turns, you’ll always hold thirteen. Draw, discard. You’ll find it quite relaxing.', { demo: 'turn' }),
-      S('Turn by turn', 'Turns go around the table to the right: East, then South, then West, then North, and back to East. When it isn’t your turn, just watch what the others throw away.', { board: 'turns' }),
-      S('Calling', 'Here’s the fun part! When someone discards a tile you need, you can call for it. Two that match? Call Pung, from anyone. Need it for a run? Call Chow, only from your left. Place the set face up in front of your rack, discard, and play carries on from you. And a tile that finishes your hand? Call Mahjong, from anyone, for any set: even a pair, knit, crochet or mixed chow!', { demo: 'call' }),
-      S('Which call when?', 'Here are the calls you can make, and the sets you can never call. Pung needs two matching tiles in your hand. Chow needs two tiles of a run, and only from your left. Kong needs three matching. But you can never call a tile for a pair, a mixed chow, a knit or a crochet. Those always come from your hand or the wall. Only Mahjong may take any tile, for any set.', {
+      S('Your turn', 'Every turn has the same gentle rhythm. Draw one tile from the wall, then throw one away, face up, into the middle of the table. That’s your discard. Between turns, you always hold thirteen tiles. Draw, discard. You’ll find it rather relaxing.', { demo: 'turn' }),
+      S('Turn by turn', 'Turns go around the table to the right: East, South, West, North, and back to East. When it isn’t your turn, watch what the others throw away.', { board: 'turns' }),
+      S('Calling', 'Now the fun part. When someone discards a tile you need, you can call for it. Holding two that match? Call Pung, from anyone. Need it for a run? Call Chow, but only from your left. Lay the set face up, discard, and play carries on from you. And the tile that finishes your hand? Call Mahjong, from anyone, for any set: even a pair, a knit, a crochet or a mixed chow!', { demo: 'call' }),
+      S('Which call when?', 'So, the calls. Pung needs two matching tiles in your hand. Chow needs two tiles of the run, and only from your left. Kong needs three matching. But you can never call a tile for a pair, a mixed chow, a knit or a crochet. Those always come from your hand or the wall. Only Mahjong may take any tile, for any set.', {
         tables: [
           {
             title: 'Calls you can make',
@@ -175,14 +175,14 @@ export const LESSONS: Record<LessonId, Lesson> = {
           },
         ],
       }, 'Pung, chow and kong.'),
-      S('A kong after a pung', 'One thing to know about kongs. Once your pung is face up, you can’t call a thrown tile to make it a kong. But if you draw the fourth tile yourself, you can add it on your turn: an added kong. Then draw a replacement tile from the flower wall.', {
+      S('A kong after a pung', 'One thing about kongs. Once your pung is face up, you can’t call a thrown tile to make it a kong. But if you draw the fourth tile yourself, you can add it on your turn. That’s an added kong. Then draw a replacement from the flower wall.', {
         list: [
           { tiles: '5s 5s 5s 5s', title: 'A thrown fourth tile: no', text: 'A face-up pung can’t claim a discard to become a kong' },
           { tiles: 'Gd Gd Gd Gd', title: 'Your own draw: an added kong', text: 'Add it to your face-up pung on your turn, then draw a replacement tile' },
         ],
       }),
-      S('Be quick to call', 'Calls happen in a short window, right after a tile is thrown. If you wait too long, the next player draws, and the chance is gone. Online, that window can be almost instant. When playing against AI players, the table’s timer can be set to relaxed, standard or competitive. While you’re learning, relaxed gives you plenty of time.', { tiles: ['5s', '5s'] }),
-      S('You are ready', 'And that’s really all there is to it. Draw, discard, build your sets, and find your pair. JongBot, our helper, will sit right beside you at the table whenever you’d like a hint. Before you play, let’s try a little test, just to be sure.', {
+      S('Be quick to call', 'Calls happen in a short window, right after a tile is thrown. Wait too long, and the next player draws: the chance is gone. Online, that window can be almost instant. Against AI players, you can set the table’s timer to relaxed, standard or competitive. While you’re learning, relaxed gives you plenty of time.', { tiles: ['5s', '5s'] }),
+      S('You are ready', 'And that really is the heart of it. Draw, discard, build your sets, and find your pair. JongBot, our helper, sits beside you at the table whenever you’d like a hint. Before you play, let’s try a little test, just to be sure.', {
         list: [
           { tiles: '5p', title: 'Draw', text: 'Take one tile from the wall.' },
           { tiles: 'N', title: 'Discard', text: 'Throw your loneliest tile into the middle.' },
@@ -193,12 +193,12 @@ export const LESSONS: Record<LessonId, Lesson> = {
     ],
     quiz: [
       Q('What makes a winning hand?', ['Four sets and one pair', 'Thirteen different tiles', 'Five pairs'], 0, 'A winning hand is four sets plus one pair: fourteen tiles.'),
-      Q('Which of these is a chow?', [['Run in one suit', '345s'], ['Numbers with a gap', '2s 4s 6s'], ['Three winds', 'E S W']], 0, 'A chow is three numbers in a row in the same suit. Gaps don’t count, and honours never make runs.'),
+      Q('Which of these is a chow?', [['Run in one suit', '345s'], ['Numbers with a gap', '2s 4s 6s'], ['Three winds', 'E S W']], 0, 'A chow is three numbers in a row, in the same suit. Gaps don’t count, and honours never make runs.'),
       Q('Which of these is a crochet?', [['One number in all three suits', '2m 2s 2p'], ['A run in one suit', '234p'], ['Three of one wind', 'NNN']], 0, 'A crochet is the same number in Cracks, Bamboos and Rings.'),
-      Q('Which tile is an honour?', [['Red Dragon', 'Rd'], ['5 Rings', '5p'], ['9 Bamboo', '9s']], 0, 'Winds and dragons are honours. Numbered tiles belong to suits.'),
-      Q('What do you do on your turn?', ['Draw one tile, then discard one', 'Discard two tiles', 'Draw until you win'], 0, 'Every turn: draw one, discard one. You keep thirteen.'),
-      Q('Someone discards a 5 Bamboo and you hold two 5 Bamboo. What can you call?', ['Pung', 'Nothing', 'Chow'], 0, 'Two matching tiles plus the discard make a pung, so you can call Pung.'),
-      Q('When can you call a discard?', ['Straight away, before the next player draws', 'Any time later in the hand', 'Only at the end of the hand'], 0, 'A call must be made quickly, right after the discard. Once the next player draws, the chance is gone.'),
+      Q('Which tile is an honour?', [['Red Dragon', 'Rd'], ['5 Rings', '5p'], ['9 Bamboo', '9s']], 0, 'Winds and dragons are honours. Numbered tiles belong to the suits.'),
+      Q('What do you do on your turn?', ['Draw one tile, then discard one', 'Discard two tiles', 'Draw until you win'], 0, 'Every turn: draw one, discard one. You always keep thirteen.'),
+      Q('Someone discards a 5 Bamboo, and you hold two 5 Bamboos. What can you call?', ['Pung', 'Nothing', 'Chow'], 0, 'Your two matching tiles plus the discard make a pung, so you can call Pung.'),
+      Q('When can you call a discard?', ['Straight away, before the next player draws', 'Any time later in the hand', 'Only at the end of the hand'], 0, 'A call must come quickly, right after the discard. Once the next player draws, the chance is gone.'),
       Q('Someone throws the tile your mixed chow needs. Can you call it?', ['Only if it finishes your hand', 'Yes, from anyone', 'Only from your left'], 0, 'Pairs, mixed chows, knits and crochets can’t be called. They come from your hand or the wall, unless the tile wins your hand.'),
     ],
   },
@@ -215,44 +215,44 @@ export const LESSONS: Record<LessonId, Lesson> = {
     id: 'riichi',
     title: 'Japanese Riichi',
     scenes: [
-      S('A trip to Tokyo', 'Hello again! Tonight, we’re off to Tokyo. Riichi is Japan’s favourite, played in busy parlours and online. Compared with Classic, the tiles are the same, and so is four sets and a pair. What’s new? Every win needs a named pattern, and scores are counted in han and fu. Let me show you!', { tiles: ['234m', '567p', '345s', '678s', '22p'] }),
-      S('New words', 'First, the words. You’ll call Chi for a chow, Pon for a pung, and Kan for a kong. A win on a discard is Ron. A win on your own draw is Tsumo. And a ready hand, one tile from winning, is tenpai.', { tiles: ['345s', '555p', '9999m'] }),
-      S('Every win needs a yaku', 'Here’s the most important rule. Every win needs at least one yaku, a named scoring pattern. No yaku, no win, even if your hand is complete. It catches everyone out once, so now you know!', { tiles: ['234m', '567p', '345s', '678s', '22p'] }),
-      S('Declare riichi', 'The easiest yaku is riichi itself. Keep your hand closed, with no calls. When you’re tenpai, declare riichi and place a one thousand point stick on the table. From then on your hand is locked, and you’re waiting for that one lucky tile.', { tiles: ['234m', '567p', '345s', '678s', '2p'] }),
-      S('Other easy yaku', 'Here are two more you can use right away. All simples, a hand with only twos to eights, so no ones, nines or honours. And a value pung: three dragons, your seat wind, or the round wind.', { tiles: ['RdRdRd', '456s', '33p'] }),
-      S('Dora', 'Now for a little treasure. The last fourteen tiles of the wall are kept aside, and we call them the dead wall. One of them is turned face up as the indicator. The next tile in order is the dora, and each one in your hand adds a han. Dora adds value, but on its own it isn’t a yaku.', { tiles: ['3s', '4s'] }),
-      S('Furiten', 'You can win by Ron or by Tsumo. But be careful! If you’ve already discarded one of your own winning tiles, you’re furiten, and then only Tsumo will do.', { tiles: ['3m', '6m'] }),
-      S('Han and fu', 'Now scoring, at a gentle level. Han are the doubles. Each yaku and each dora adds han. Fu are small extra points for how the hand is built, and most hands have thirty. A one han, thirty fu hand won by Ron is worth one thousand points. Each extra han roughly doubles it, and five han is a mangan, eight thousand.', { tiles: ['234m', '567p', '345s', '678s', '22p'] }),
-      S('Who pays', 'Win by Ron, and the discarder pays it all. Win by Tsumo, and everyone pays a share, with the dealer paying double. And the dealer’s own wins are worth half as much again. Don’t worry, the table does the maths for you.', { tiles: ['5p'] }),
-      S('A hanchan', 'Riichi players in Japan usually play the East and South rounds, which they call a hanchan, or half game. The dealer keeps the deal by winning, or by being ready when the wall runs out. At JongClub, a Riichi table plays a hanchan unless you choose otherwise.', { tiles: ['E', 'S'] }),
+      S('A trip to Tokyo', 'Tonight, we’re off to Tokyo. Riichi is Japan’s favourite, played in busy parlours and all over the internet. The tiles are the same as in Classic, and so is four sets and a pair. What’s new? Every win needs a named pattern, and scores are counted in han and fu. Let me show you.', { tiles: ['234m', '567p', '345s', '678s', '22p'] }),
+      S('New words', 'First, the words. You call Chi for a chow, Pon for a pung, and Kan for a kong. A win on a discard is Ron. A win on your own draw is Tsumo. And a ready hand, one tile from winning, is tenpai.', { tiles: ['345s', '555p', '9999m'] }),
+      S('Every win needs a yaku', 'Now the most important rule. Every win needs at least one yaku, a named scoring pattern. No yaku, no win, even if your hand is complete. It catches everyone out once, so now you know.', { tiles: ['234m', '567p', '345s', '678s', '22p'] }),
+      S('Declare riichi', 'The easiest yaku is riichi itself. Keep your hand closed, with no calls. When you’re tenpai, declare riichi and place a thousand-point stick on the table. From then on your hand is locked, and you’re waiting for that one lucky tile.', { tiles: ['234m', '567p', '345s', '678s', '2p'] }),
+      S('Other easy yaku', 'Here are two more you can use straight away. All simples: a hand of only twos to eights, so no ones, nines or honours. And a value pung: three of a dragon, your seat wind, or the round wind.', { tiles: ['RdRdRd', '456s', '33p'] }),
+      S('Dora', 'Now, a little treasure. The last fourteen tiles of the wall are set aside as the dead wall. One of them is turned face up as the indicator. The next tile in order is the dora, and each one in your hand adds a han. Dora adds value, but on its own it isn’t a yaku.', { tiles: ['3s', '4s'] }),
+      S('Furiten', 'You can win by Ron or by Tsumo. But careful! If you’ve already discarded one of your own winning tiles, you’re furiten, and then only Tsumo will do.', { tiles: ['3m', '6m'] }),
+      S('Han and fu', 'Now scoring, gently. Han are the doubles: each yaku and each dora adds han. Fu are small extra points for how the hand is built, and most hands have thirty. One han and thirty fu, won by Ron, is worth a thousand points. Each extra han roughly doubles it, and five han is a mangan: eight thousand.', { tiles: ['234m', '567p', '345s', '678s', '22p'] }),
+      S('Who pays', 'Win by Ron, and the discarder pays it all. Win by Tsumo, and everyone pays a share, the dealer paying double. And the dealer’s own wins are worth half as much again. The table does the maths for you.', { tiles: ['5p'] }),
+      S('A hanchan', 'In Japan, Riichi players usually play the East and South rounds, which they call a hanchan, or half game. The dealer keeps the deal by winning, or by being ready when the wall runs out. At JongClub, a Riichi table plays a hanchan unless you choose otherwise.', { tiles: ['E', 'S'] }),
     ],
     quiz: [
       Q('Your hand is complete but has no yaku. Can you win?', ['No, every win needs a yaku', 'Yes, any complete hand wins', 'Only on a discard'], 0, 'In Riichi, a complete hand still needs at least one yaku.'),
-      Q('What does declaring riichi cost?', ['A 1,000 point stick', 'Nothing', 'Half your points'], 0, 'You put a 1,000 point stick on the table when your riichi stands.'),
-      Q('The dora indicator is a 3 Bamboo. Which tile is dora?', [['4 Bamboo', '4s'], ['3 Bamboo', '3s'], ['2 Bamboo', '2s']], 0, 'Dora is the tile after the indicator: 3 Bamboo points to 4 Bamboo.'),
-      Q('You wait on 3 and 6 Characters, and you already discarded a 6. What can you do?', ['Only win by Tsumo', 'Win on any discard', 'Nothing until next hand'], 0, 'Discarding one of your winning tiles makes you furiten: Tsumo only.'),
+      Q('What does declaring riichi cost?', ['A 1,000 point stick', 'Nothing', 'Half your points'], 0, 'You put a 1,000-point stick on the table when your riichi stands.'),
+      Q('The dora indicator is a 3 Bamboo. Which tile is dora?', [['4 Bamboo', '4s'], ['3 Bamboo', '3s'], ['2 Bamboo', '2s']], 0, 'Dora is the tile after the indicator: a 3 Bamboo points to the 4 Bamboo.'),
+      Q('You wait on 3 and 6 Characters, and you already discarded a 6. What can you do?', ['Only win by Tsumo', 'Win on any discard', 'Nothing until next hand'], 0, 'Discarding one of your own winning tiles makes you furiten: Tsumo only.'),
       Q('What does Ron mean?', ['Winning on another player’s discard', 'Winning on your own draw', 'Calling a pung'], 0, 'Ron is a win on a discard. Tsumo is a win on your own draw.'),
-      Q('A one han, thirty fu hand won by Ron. What is it worth?', ['1,000 points', '8,000 points', '30 points'], 0, 'One han and thirty fu is worth one thousand points. Five han is a mangan, eight thousand.'),
+      Q('A one han, thirty fu hand won by Ron. What is it worth?', ['1,000 points', '8,000 points', '30 points'], 0, 'One han and thirty fu is worth a thousand points. Five han is a mangan, eight thousand.'),
     ],
   },
   taiwanese: {
     id: 'taiwanese',
     title: 'Taiwanese Mahjong',
     scenes: [
-      S('Welcome to Taipei', 'Hi, welcome back! Next stop, Taipei. Taiwanese Mahjong is played across Taiwan, and by Taiwanese families everywhere. Compared with Classic, you hold more tiles, flowers are always in, and hands are scored in tai. Let me show you around!', { tiles: ['123m', '456m', '789p', '345s', 'EEE', 'WdWd'] }),
-      S('New words', 'Here you’ll call Chi for a chow, Pong for a pung, and Gang for a kong. A win on a discard is Hu, and a win on your own draw is Zimo.', { tiles: ['345s', '555p', '9999m'] }),
-      S('Sixteen tiles', 'First, you’ll hold sixteen tiles, not thirteen. So a winning hand is five sets and a pair, seventeen tiles in total.', { tiles: ['123m', '456m', '789p', '345s', 'EEE', 'WdWd'] }),
-      S('Flowers', 'See these pretty ones? There are eight flower tiles in the wall. When you draw one, set it aside face up and draw a replacement. If it’s your own seat flower, it’s worth a tai.', { tiles: ['F1', 'F2', 'F5', 'F6'] }),
-      S('Tai', 'Tai are simply added up, never doubled. A concealed hand is one tai, and a self-draw is one. Both together make three. A pung of dragons, your seat wind or the round wind, or waiting on a single tile, adds one each.', { tiles: ['RdRdRd', 'EEE'] }),
-      S('Counting the score', 'Each hand is worth a base of three hundred, plus one hundred for every tai. So a hand with no tai is worth three hundred, and a three tai hand is worth six hundred.', { tiles: ['RdRdRd', 'EEE'] }),
-      S('Who pays', 'Here’s how paying works. Win on a discard, and only the player who discarded pays. Win on your own draw, and all three players pay that amount.', { tiles: ['5p'] }),
-      S('The dealer', 'And the dealer? They add a tai to any hand they win or pay for, plus two more for every hand they keep the deal. So keep an eye on a dealer who’s on a streak!', { tiles: ['E'] }),
-      S('A long evening', 'Taiwanese tables love a long game, all the way through the four winds: East, South, West and North. The dealer keeps the deal on a win, or when nobody wins, so a lucky dealer can stay East for a while.', { tiles: ['E', 'S', 'W', 'N'] }),
+      S('Welcome to Taipei', 'Next stop, Taipei. Taiwanese Mahjong is played right across Taiwan, and by Taiwanese families everywhere. Compared with Classic, you hold more tiles, flowers are always in, and hands are scored in tai. Let me show you around.', { tiles: ['123m', '456m', '789p', '345s', 'EEE', 'WdWd'] }),
+      S('New words', 'Here you call Chi for a chow, Pong for a pung, and Gang for a kong. A win on a discard is Hu, and a win on your own draw is Zimo.', { tiles: ['345s', '555p', '9999m'] }),
+      S('Sixteen tiles', 'First, you hold sixteen tiles, not thirteen. So a winning hand is five sets and a pair: seventeen tiles in all.', { tiles: ['123m', '456m', '789p', '345s', 'EEE', 'WdWd'] }),
+      S('Flowers', 'See these pretty ones? There are eight flower tiles in the wall. Draw one, set it aside face up, and draw a replacement. If it’s your own seat flower, it’s worth a tai.', { tiles: ['F1', 'F2', 'F5', 'F6'] }),
+      S('Tai', 'Tai are simply added up, never doubled. A concealed hand is one tai, and a self-draw is one. Both together make three. A pung of dragons, of your seat wind or of the round wind adds one each, and so does waiting on a single tile.', { tiles: ['RdRdRd', 'EEE'] }),
+      S('Counting the score', 'Each hand is worth a base of three hundred, plus one hundred for every tai. So a hand with no tai is worth three hundred, and a three-tai hand is worth six hundred.', { tiles: ['RdRdRd', 'EEE'] }),
+      S('Who pays', 'Here’s how paying works. Win on a discard, and only the discarder pays. Win on your own draw, and all three players pay that amount.', { tiles: ['5p'] }),
+      S('The dealer', 'And the dealer? They add a tai to any hand they win or pay for, plus two more for every hand they keep the deal. So watch out for a dealer on a streak!', { tiles: ['E'] }),
+      S('A long evening', 'Taiwanese tables love a long game, all the way through the four winds: East, South, West and North. The dealer keeps the deal on a win, or when nobody wins, so a lucky dealer can stay East for quite a while.', { tiles: ['E', 'S', 'W', 'N'] }),
     ],
     quiz: [
       Q('How many tiles do you hold between turns?', ['16', '13', '14'], 0, 'Taiwanese hands are sixteen tiles.'),
-      Q('What is a winning hand?', ['Five sets and a pair', 'Four sets and a pair', 'Eight pairs'], 0, 'Five sets plus a pair makes seventeen tiles.'),
-      Q('You draw a flower. What happens?', ['Set it aside and draw a replacement', 'Discard it', 'Keep it in your hand'], 0, 'Flowers go face up beside you and you draw again.'),
+      Q('What is a winning hand?', ['Five sets and a pair', 'Four sets and a pair', 'Eight pairs'], 0, 'Five sets plus a pair: seventeen tiles.'),
+      Q('You draw a flower. What happens?', ['Set it aside and draw a replacement', 'Discard it', 'Keep it in your hand'], 0, 'Flowers go face up beside you, and you draw again.'),
       Q('You win on a discard. Who pays?', ['Only the discarder', 'Everyone', 'Nobody'], 0, 'On a discard win, only the player who discarded pays.'),
       Q('What is a two tai hand worth?', ['Five hundred', 'Two hundred', 'One thousand two hundred'], 0, 'Three hundred for the win, plus one hundred for each tai: five hundred.'),
     ],
@@ -261,22 +261,22 @@ export const LESSONS: Record<LessonId, Lesson> = {
     id: 'american',
     title: 'American Mahjong',
     scenes: [
-      S('New York, New York', 'Hello, hello! Now we’re in New York. American Mahjong is played across the United States, often by groups who meet every week. It’s a game all of its own, so set aside the Asian rules for tonight. There are no chows, and you can’t just build any sets you like. Instead, you play from a card. Let me show you how it works!', { tiles: ['NNNN', 'EEE', 'WWW', 'SSSS'] }),
-      S('New words', 'Tonight’s new words are the card, jokers, the Charleston, and exposures. A win is called Mah Jongg. You’ll call Pung for three of a kind, and Kong for four. And here, groups can be bigger: five of a kind is a quint.', { tiles: ['5555s J'] }),
-      S('The card', 'Real American groups play from the National Mah Jongg League’s card, printed fresh every year. It lists every hand you’re allowed to win with. Look at your tiles, pick one or two hands that match, and build toward them exactly. At the table, just tap Card to see JongClub’s own card.', { tiles: ['F1 F5', '2222m', '44p', '66p', '8888m'] }),
-      S('Jokers and flowers', 'There are eight jokers. A joker can stand in for any tile in a group of three or more, but never in a pair, and never on its own. The eight flowers all count as the same tile here, and they stay in your hand.', { tiles: ['J', 'J', 'F1', 'F5'] }),
-      S('The Charleston', 'Before play begins, there’s a lovely tradition called the Charleston. Everyone passes three tiles at the same time: to the right, then across, then to the left. If everyone agrees, you pass again: left, across, right. Just remember, jokers can never be passed.', { demo: 'charleston' }),
+      S('New York, New York', 'Now we’re in New York. American Mahjong is played across the United States, often by groups who meet every week. It’s a game all of its own, so set the Asian rules aside for tonight. There are no chows, and you can’t build just any sets you like. Instead, you play from a card. Let me show you how.', { tiles: ['NNNN', 'EEE', 'WWW', 'SSSS'] }),
+      S('New words', 'Tonight’s new words are the card, jokers, the Charleston and exposures. A win is called Mah Jongg. You call Pung for three of a kind, and Kong for four. And here, groups can grow bigger: five of a kind is a quint.', { tiles: ['5555s J'] }),
+      S('The card', 'Real American groups play from the National Mah Jongg League’s card, printed fresh every year. It lists every hand you may win with. Look at your tiles, pick one or two hands that match, and build toward them exactly. At the table, tap Card to see JongClub’s own card.', { tiles: ['F1 F5', '2222m', '44p', '66p', '8888m'] }),
+      S('Jokers and flowers', 'There are eight jokers. A joker can stand in for any tile in a group of three or more, but never in a pair, and never on its own. All eight flowers count as the same tile here, and they stay in your hand.', { tiles: ['J', 'J', 'F1', 'F5'] }),
+      S('The Charleston', 'Before play begins comes a lovely tradition, the Charleston. Everyone passes three tiles at once: to the right, then across, then to the left. If everyone agrees, you pass again: left, across, right. Just remember, jokers can never be passed.', { demo: 'charleston' }),
       S('Calling and swapping', 'You can call a discard only to complete a group of three or more. Then you lay the group face up, and that’s called an exposure. Pairs and single tiles can only be called for Mah Jongg. And here’s a clever move: on your turn, you may swap a real tile for a joker in anyone’s exposure.', { tiles: ['5s', '5s', 'J'] }),
-      S('Paying', 'Every hand on the card has its value printed beside it, like twenty-five or fifty. Win on a discard, and the discarder pays double, while the others pay the value once. Win on your own draw, and everyone pays double. If your hand has no jokers at all, the value doubles too.', { tiles: ['2m', 'Wd', '2m', '6m'] }),
+      S('Paying', 'Every hand on the card has its value printed beside it, like twenty-five or fifty. Win on a discard, and the discarder pays double, while the others pay the value once. Win on your own draw, and everyone pays double. And if your hand has no jokers at all, the value doubles too.', { tiles: ['2m', 'Wd', '2m', '6m'] }),
       S('A quick example', 'Say you win a twenty-five hand on a discard. The discarder pays you fifty, and the other two pay twenty-five each. Draw it yourself instead, and all three pay you fifty.', { tiles: ['5p'] }),
       S('The deal and the round', 'American play keeps things simple. The deal passes every hand, and there’s no round wind to score, because every hand is matched against the card.', { tiles: ['E', 'S', 'W', 'N'] }),
-      S('A goulash', 'Some groups add a custom after a wall game, when nobody wins: a goulash. East keeps the deal for one more hand, which starts with a Charleston, and the house may let jokers be passed. Why give one away? A joker can’t stand in for a pair or a single tile, so a player chasing a hand of pairs can’t use it, and would rather swap it for a tile they need.', { tiles: ['J', 'J', '9p'] }),
+      S('A goulash', 'Some groups add a custom after a wall game, when nobody wins: a goulash. East keeps the deal for one more hand, which starts with a Charleston, and the house may let jokers be passed. Why give one away? A joker can’t stand in for a pair or a single tile, so a player chasing a hand of pairs can’t use it, and would rather trade it for a tile they need.', { tiles: ['J', 'J', '9p'] }),
     ],
     quiz: [
       Q('How do you win in American Mahjong?', ['Match a hand on the card exactly', 'Any four sets and a pair', 'Seven pairs of anything'], 0, 'You must complete one hand from the card.'),
-      Q('Can a joker be part of a pair?', ['No, only groups of three or more', 'Yes, anywhere', 'Only with flowers'], 0, 'Jokers fill pungs, kongs and bigger groups, never pairs or singles.'),
+      Q('Can a joker be part of a pair?', ['No, only groups of three or more', 'Yes, anywhere', 'Only with flowers'], 0, 'Jokers fill pungs, kongs and bigger groups, never pairs or single tiles.'),
       Q('What order is the first Charleston?', ['Right, across, left', 'Left, left, left', 'Across, right, left'], 0, 'The first Charleston passes right, then across, then left.'),
-      Q('A discard would finish a pair for you, but not your hand. Can you call it?', ['No, pairs only for Mah Jongg', 'Yes, always', 'Only if it is a joker'], 0, 'You may only call for a pair or single when it completes your hand.'),
+      Q('A discard would finish a pair for you, but not your hand. Can you call it?', ['No, pairs only for Mah Jongg', 'Yes, always', 'Only if it is a joker'], 0, 'You may only call for a pair or a single tile when it completes your hand.'),
       Q('You win a twenty-five hand on a discard. What does the discarder pay?', ['Fifty', 'Twenty-five', 'Nothing'], 0, 'The discarder pays double, so fifty. The other two pay twenty-five each.'),
     ],
   },
@@ -284,18 +284,18 @@ export const LESSONS: Record<LessonId, Lesson> = {
     id: 'uae',
     title: 'Dubai Asian club play',
     scenes: [
-      S('An evening in Dubai', 'Hello, and welcome to the Marina club in Dubai! The Emirates are home to players from all over the world, and people play with many different house rules. There’s no single official UAE way, so JongClub has several Dubai tables. This lesson is the Dubai Asian table: much like Classic, with flowers, faan, and a goulash. Let me show you!', { tiles: ['123m', '456p', '789s', 'RdRdRd', 'EE'] }),
+      S('An evening in Dubai', 'Welcome to the Marina club in Dubai! The Emirates are home to players from all over the world, and they play with many different house rules. There’s no single official UAE way, so JongClub has several Dubai tables. This lesson is the Dubai Asian table: much like Classic, with flowers, faan, and a goulash. Let me show you.', { tiles: ['123m', '456p', '789s', 'RdRdRd', 'EE'] }),
       S('House rules', 'House rules are simply the choices a table makes before it plays. Here, the host sets the minimum faan to win, whether flowers and chows are allowed, whether seven pairs counts, and when the dealer keeps the deal.', { tiles: ['345s'] }),
-      S('Flowers', 'If flowers are on, a drawn flower goes aside and you draw again. Your own seat flower is worth one faan, a full set is worth two, and having no flowers at all also earns a faan.', { tiles: ['F1', 'F5'] }),
-      S('Counting faan', 'Scoring works just like Classic. Add up your faan, and each one doubles the points. One faan is thirty-two, two is sixty-four, and three is one hundred and twenty-eight. Most hosts ask for at least one faan to win.', { tiles: ['RdRdRd', 'F1'] }),
+      S('Flowers', 'If flowers are on, a drawn flower goes aside and you draw again. Your own seat flower is worth one faan, a full set is worth two, and holding no flowers at all also earns a faan.', { tiles: ['F1', 'F5'] }),
+      S('Counting faan', 'Scoring works just like Classic. Add up your faan, and each one doubles the points. One faan is thirty-two, two is sixty-four, three is one hundred and twenty-eight. Most hosts ask for at least one faan to win.', { tiles: ['RdRdRd', 'F1'] }),
       S('Who pays', 'On a discard, there are three ways to pay. In club slang, the discarder is the gun. Half gun: the discarder pays double, and the others pay half. Full gun: the discarder pays for everyone. Or equal: everyone pays the same. Win by self-draw, and everyone pays you in full.', { tiles: ['7p'] }),
       S('The goulash', 'When the wall runs out and nobody wins, the Dubai Asian table plays a goulash. East keeps the deal, and everyone passes three tiles before play: right, across, then left. By default, a goulash win pays double. The host can also add jokers, or a pot that grows until someone wins.', { tiles: ['9p', 'Rd', '1s'] }),
-      S('Other Dubai tables', 'JongClub also has Dubai Taiwanese, Dubai American, and a custom UAE table, each with a short lesson of its own.', { tiles: ['E', 'S', 'W', 'N'] }),
-      S('Check the table', 'Since the rules change from table to table, always check the table’s choices first. If you’re ever unsure, just ask the host. Everyone here is happy to help. Now, shall we try your test?', { board: 'seats' }),
+      S('Other Dubai tables', 'JongClub also has Dubai Taiwanese, Dubai American and a custom UAE table, each with a short lesson of its own.', { tiles: ['E', 'S', 'W', 'N'] }),
+      S('Check the table', 'Since the rules change from table to table, always check the table’s choices first. And if you’re ever unsure, ask the host. Everyone here is happy to help. Now, shall we try your test?', { board: 'seats' }),
     ],
     quiz: [
-      Q('Is there one official UAE ruleset?', ['No, the host sets house rules', 'Yes, everyone uses it', 'Only in Abu Dhabi'], 0, 'UAE play varies, so the table host chooses the rules.'),
-      Q('What does full gun mean?', ['The discarder pays for everyone', 'Everyone pays the same', 'Nobody pays'], 0, 'Full gun: the player who discarded the winning tile pays the whole table.'),
+      Q('Is there one official UAE ruleset?', ['No, the host sets house rules', 'Yes, everyone uses it', 'Only in Abu Dhabi'], 0, 'UAE play varies, so the table’s host chooses the rules.'),
+      Q('What does full gun mean?', ['The discarder pays for everyone', 'Everyone pays the same', 'Nobody pays'], 0, 'Full gun: the player who discarded the winning tile pays for the whole table.'),
       Q('With flowers on, what is your own seat flower worth?', ['1 faan', 'Nothing', 'An instant win'], 0, 'Your seat flower adds one faan.'),
       Q('After a wall game at the Dubai Asian table, what happens?', ['A goulash: East stays and three tiles are passed', 'Everyone pays the dealer', 'The game ends'], 0, 'East keeps the deal, everyone passes three tiles, and a goulash win pays double by default.'),
       Q('How do faan work at a Dubai table?', ['Each one doubles the points', 'They’re added, ten points each', 'Only the biggest counts'], 0, 'Just like Classic, each faan doubles the points: thirty-two, sixty-four, one hundred and twenty-eight.'),
@@ -513,12 +513,22 @@ function tilesRow(specs: string[], labels: boolean) {
 const passedQuiz = (firstTry: number, total: number) => Math.round((firstTry / total) * 100) >= 80;
 
 function resultLine(firstTry: number, total: number) {
-  return passedQuiz(firstTry, total)
-    ? `Wonderful! You got ${firstTry} of ${total} right first time. You’re ready for the table. Shall we play?`
-    : `You got ${firstTry} of ${total} right first time. That’s a good start! Let’s go through it once more together, then try again.`;
+  if (firstTry === total) return `Perfect! ${total} out of ${total}, all right first time. You’re ready for the table. Shall we play?`;
+  if (passedQuiz(firstTry, total)) return `Well done! You got ${firstTry} of ${total} right first time. You’re ready for the table. Shall we play?`;
+  return firstTry * 2 >= total
+    ? `You got ${firstTry} of ${total} right first time. Nearly there! Let’s look at it once more, then try again.`
+    : `You got ${firstTry} of ${total} right first time. That’s a start. Let’s go through it together once more, then try again.`;
 }
 
-const wrongLine = (explain: string) => `Not quite. ${explain} Have another go!`;
+// Mei varies how she opens and closes a correction, so a test never sounds like a recording on repeat.
+// The choice depends only on the explanation, so every line stays fixed text and is recorded once.
+const WRONG_OPEN = ['Not quite.', 'Close, but not quite.', 'Not this time.'];
+const WRONG_CLOSE = ['Have another go!', 'Try again.', 'Give it another try!'];
+const wrongLine = (explain: string) => {
+  let n = 0;
+  for (const c of explain) n = (n * 31 + c.charCodeAt(0)) >>> 0;
+  return `${WRONG_OPEN[n % 3]} ${explain} ${WRONG_CLOSE[Math.floor(n / 3) % 3]}`;
+};
 
 /** Every line Mei can say, for recording the narration clips. */
 export function narrationLines(): string[] {

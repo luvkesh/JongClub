@@ -17,7 +17,7 @@ export const beijingSheet: VariationSheet = {
     [tr('Calls'), tr('Chi, Peng, Gang, Hu, Zimo. A discarded hun’er is dead: nobody may claim it')],
   ],
   win: tr('Four sets and a pair, or seven pairs. Self-draw, a plain win with no hun’er, all pungs, flushes, seven pairs and dragon pungs each double. On a self-draw everyone pays; on a discard the discarder pays for the whole table.'),
-  mei: 'Beijing Mahjong is the game of the city’s courtyards and parks. After the deal, a tile is turned up, and the next tile in order becomes the hun’er, wild for anything in your concealed hand. Win without one for a plain win double. Each double doubles a single point, up to five. On a self-draw everyone pays, but throw the winning tile and you pay for the whole table. So mind your discards!',
+  mei: 'Beijing Mahjong is the game of the city’s courtyards and parks. After the deal a tile is turned up, and the next tile in order becomes the hun’er, wild for anything in your concealed hand. Win without one for a plain-win double. Each double doubles a single point, up to five. On a self-draw everyone pays, but throw the winning tile and you pay for the whole table. So mind your discards!',
   level: { t: tr('Beijing Mahjong'), d: tr('The hun’er wild tile, doubles on a small base, and the discarder pays for the table.') },
   notes: [
     tr('Beijing rules vary from courtyard to courtyard. JongClub plays its own reading: no flowers, one hun’er each hand, and a five-double cap the host can set at four, five or six.'),

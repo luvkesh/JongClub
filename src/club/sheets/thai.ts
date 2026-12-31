@@ -17,7 +17,7 @@ export const thaiSheet: VariationSheet = {
     [tr('Calls'), tr('Sheung, Pung, Gong, Sik Wu, Zi Mo')],
   ],
   win: tr('Four sets and a pair, seven pairs or thirteen orphans, worth at least one faan. On a discard the discarder pays for the whole table, double the points (full gun); a self-draw is paid by all three.'),
-  mei: 'In Thailand, Mahjong lives at family tables, at Chinese New Year and big gatherings. There’s no written Thai rulebook, so most families play Hong Kong-style Mahjong in their own way. Our table keeps the Hong Kong faan and the flowers, but you need only one faan to win. And watch your discards: on a discard win, the discarder pays for the whole table. That’s full gun.',
+  mei: 'In Thailand, Mahjong lives at family tables, at Chinese New Year and big gatherings. There’s no written Thai rulebook, so most families play Hong Kong-style Mahjong in their own way. Our table keeps the Hong Kong faan and the flowers, but you need only one faan to win. And mind your discards: on a discard win, the discarder pays for the whole table. That’s full gun.',
   level: { t: tr('Thai Mahjong'), d: tr('Hong Kong faan with flowers, one faan to win, and full gun on a discard.') },
   notes: [
     tr('Thailand has no written rulebook. Families mostly play Cantonese, Hong Kong-style Mahjong with their own customs, so this is JongClub’s reading, built on the Hong Kong table.'),

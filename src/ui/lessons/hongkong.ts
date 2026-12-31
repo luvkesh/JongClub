@@ -10,13 +10,13 @@ export const hongKongLesson: Lesson = {
   id: 'hongkong',
   title: 'Hong Kong Mahjong',
   scenes: [
-    S('Welcome to Hong Kong', 'Hello, and welcome to Hong Kong! This is the lively Cantonese game, played in homes and clubs across the city, and in Cantonese communities all over the world. It’s very close to Classic. What’s different? Flowers are in, you need three faan to win, and points follow a special table. Let me show you!', { tiles: ['123m', '456p', '789s', 'RdRdRd', 'EE'] }),
+    S('Welcome to Hong Kong', 'Welcome to Hong Kong! This is the lively Cantonese game, played in homes and clubs across the city, and in Cantonese communities all over the world. It’s very close to Classic. What’s different? Flowers are in, you need three faan to win, and points follow a special table. Let me show you.', { tiles: ['123m', '456p', '789s', 'RdRdRd', 'EE'] }),
     S('New words', 'The calls have Cantonese names. Sheung is a chow, Pung is a pung, and Gong is a kong. When you win, you call Sik Wu. And a win on your own draw is Zi Mo.', { tiles: ['345s', '555p', '9999m'] }),
-    S('Three faan to win', 'At our table, a hand needs at least three faan to win. So a plain hand won’t do. Aim for a flush, a dragon pung, or a concealed hand you draw yourself. The host can lower the minimum, if you’d like a gentler game.', { tiles: ['RdRdRd', '234m', '567p', '678s', '99s'] }),
-    S('Counting faan', 'Most faan are the ones you know from Classic. Self-draw is one, a concealed hand is one, and each dragon pung is one, and so is your seat or round wind. Half flush, one suit plus honours, is three. Full flush is seven. With flowers on, no flowers at all is a faan, and so is your seat flower.', { tiles: ['123s', '456s', '789s', 'EEE', '55s'] }),
-    S('The half-spicy table', 'Here’s the Hong Kong twist. Up to four faan, each faan doubles the points: eight, sixteen, thirty-two, sixty-four, one hundred and twenty-eight. After that, points rise by half steps. Five faan is one hundred and ninety-two, and six is two hundred and fifty-six. Ten faan is the limit, one thousand and twenty-four.', { tiles: ['RdRdRd'] }),
-    S('Who pays', 'Win by self-draw, and everyone pays you the points. Win on a discard, and the discarder pays the points, while the other two pay half. That’s called half gun. Some hosts choose full gun instead, where the discarder pays for everyone.', { tiles: ['5p'] }),
-    S('An example', 'Here’s a winning hand. You called a chow, every number tile is Bamboo, and you have a pung of East in the East round. No flowers came your way. Half flush is three faan. Round wind is one. No flowers is one more. Five faan in all, one hundred and ninety-two points.', {
+    S('Three faan to win', 'At our table, a hand needs at least three faan to win, so a plain hand won’t do. Aim for a flush, a dragon pung, or a concealed hand you draw yourself. The host can lower the minimum, if you’d like a gentler game.', { tiles: ['RdRdRd', '234m', '567p', '678s', '99s'] }),
+    S('Counting faan', 'Most faan are the ones you know from Classic. Self-draw is one, a concealed hand is one, and each dragon pung is one, as is your seat or round wind. Half flush, one suit plus honours, is three. Full flush is seven. With flowers on, no flowers at all is a faan, and so is your seat flower.', { tiles: ['123s', '456s', '789s', 'EEE', '55s'] }),
+    S('The half-spicy table', 'Now the Hong Kong twist. Up to four faan, each faan doubles the points: eight, sixteen, thirty-two, sixty-four, one hundred and twenty-eight. After that, points rise by half steps. Five faan is one hundred and ninety-two, and six is two hundred and fifty-six. Ten faan is the limit: one thousand and twenty-four.', { tiles: ['RdRdRd'] }),
+    S('Who pays', 'Win by self-draw, and everyone pays you the points. Win on a discard, and the discarder pays the points while the other two pay half. That’s called half gun. Some hosts choose full gun instead, where the discarder pays for everyone.', { tiles: ['5p'] }),
+    S('An example', 'Here’s a winning hand. You called a chow, every number tile is a Bamboo, and you hold a pung of East in the East round. No flowers came your way. Half flush is three faan. Round wind is one. No flowers is one more. Five faan in all: one hundred and ninety-two points.', {
       hand: {
         title: 'Hong Kong · Half flush · 5 faan, 192 points',
         groups: [
@@ -51,8 +51,8 @@ export const hongKongLesson: Lesson = {
   quiz: [
     Q('At our default Hong Kong table, how many faan do you need to win?', ['Three', 'None', 'Eight'], 0, 'Our default table needs three faan. The host can lower it.'),
     Q('What is Sheung?', [['A chow', '345s'], ['A kong', '9999m'], ['A win', '123m']], 0, 'Sheung is the Cantonese call for a chow. Gong is a kong, and Sik Wu is the win.'),
-    Q('On the half-spicy table, what is a five faan hand worth?', ['One hundred and ninety-two', 'Two hundred and fifty-six', 'Five hundred and twelve'], 0, 'Up to four faan the points double. Then they rise by half steps, so five faan is one hundred and ninety-two.'),
-    Q('Half gun: you win on a discard. Who pays what?', ['The discarder pays the points, the others half', 'Everyone pays the same', 'Only the dealer pays'], 0, 'With half gun, the discarder pays the full points and the other two pay half.'),
+    Q('On the half-spicy table, what is a five faan hand worth?', ['One hundred and ninety-two', 'Two hundred and fifty-six', 'Five hundred and twelve'], 0, 'Up to four faan, the points double. Then they rise by half steps, so five faan is one hundred and ninety-two.'),
+    Q('Half gun: you win on a discard. Who pays what?', ['The discarder pays the points, the others half', 'Everyone pays the same', 'Only the dealer pays'], 0, 'With half gun, the discarder pays the full points, and the other two pay half.'),
     Q('What does Zi Mo mean?', ['A win on your own draw', 'A win on a discard', 'Three of a kind'], 0, 'Zi Mo is a self-draw win. Sik Wu is the call for any win.'),
   ],
 };
