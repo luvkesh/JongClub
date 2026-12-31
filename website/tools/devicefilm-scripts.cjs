@@ -4,7 +4,14 @@ const seg = (F, k) => F.press(`css:.lesson-progress .lp-seg:nth-child(${k})`, { 
 // Learn: the academy, then the first lesson with Mei, one short scene after another.
 exports.learn = async (F) => {
   await F.go('learn');
-  await F.eval(() => { const f = window.__film; f.ptr.x = 1060; f.ptr.y = 700; f.place(); });
+  // Down by a hair, so the lower three cards stand whole on the screen.
+  const rest = await F.eval(() => {
+    const m = document.querySelector('main#screen'), f = window.__film;
+    m.scrollTop = Math.max(0, Math.round(m.querySelector('.lx-choices').getBoundingClientRect().bottom - innerHeight + 18));
+    f.ptr.x = 1060; f.ptr.y = 700; f.place();
+    return m.scrollTop;
+  });
+  console.log(`the academy rests ${rest} px down`);
   await F.run(200);
   F.start();
   await F.rest(1500);
@@ -29,6 +36,11 @@ exports.learn = async (F) => {
   await seg(F, 14);
   await F.aside(1330, 640);
   await F.rest(4600);
+  // Back to the academy, the arrow where it began: the film goes round without a cut.
+  await F.press('css:[data-screen=learn]', { after: 500 });
+  await F.scroll(rest, 500);
+  await F.aside(1060, 700);
+  await F.rest(1200);
 };
 
 // The Club: the season and its reward track, the rankings, the leagues and the tournaments.
@@ -62,4 +74,8 @@ exports.club = async (F) => {
   await F.rest(900);
   await F.scroll(262);
   await F.rest(2600);
+  // Back to the club's first page, where the film begins: it goes round without a cut.
+  await F.press('css:[data-screen=club]', { after: 900 });
+  await F.scroll(0, 400);
+  await F.rest(900);
 };

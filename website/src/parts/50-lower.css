@@ -79,7 +79,7 @@
 .vr-card:hover { transform: translateY(-2px); border-color: var(--card-line-hi); }
 .vr-flag { flex: none; width: 40px; height: 30px; border-radius: 4px; object-fit: cover; box-shadow: 0 0 0 1px rgba(255, 240, 200, 0.35), 0 6px 12px rgba(0, 0, 0, 0.45); }
 .vr-card span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.vr-card b { font: 600 19px/1.15 var(--display-clear); color: #fbf3df; }
+.vr-card b { font: 600 19px/1.15 var(--display-clear); color: #fbf3df; text-wrap: balance; }
 .vr-card small { font: 500 12px/1.35 var(--ui); letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
 .vr-card.lead { grid-column: 1 / -1; padding: 18px 22px; border-color: rgb(var(--gold-hi-rgb) / 0.75); background: radial-gradient(60% 140% at 0% 50%, rgba(214, 178, 106, 0.2), transparent 70%), var(--card-bg); }
 .vr-card.lead .vr-flag { width: 52px; height: 39px; }
@@ -115,6 +115,8 @@
 .vr-stamp:hover { transform: rotate(0) scale(1.06); }
 .vr-stamp img { width: 34px; height: 25px; border-radius: 3px; object-fit: cover; box-shadow: 0 0 0 1px rgba(255, 240, 200, 0.35); }
 .vr-stamp b { font: 600 10.5px/1.1 var(--ui); letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold-hi); text-align: center; max-width: 72px; }
+/* Singapore, the longest name, stays clear of the ring */
+.vr-stamp:nth-child(6) b { letter-spacing: 0.02em; font-size: 10px; max-width: none; }
 .vr-stamp.more b { font: 600 26px/1 "Playfair Display", Georgia, serif; letter-spacing: 0; }
 .vr-stamp.more span { font: 500 11px/1 var(--ui); letter-spacing: 0.16em; text-transform: uppercase; color: #d8d1bd; }
 @media (max-width: 1180px) {
@@ -158,6 +160,7 @@
   .vr-stamp { width: 76px; height: 76px; gap: 5px; }
   .vr-stamp img { width: 28px; height: 21px; }
   .vr-stamp b { font-size: 9.5px; max-width: 60px; letter-spacing: 0.08em; }
+  .vr-stamp:nth-child(6) b { font-size: 9px; letter-spacing: 0; }
   .vr-stamps { gap: 8px; justify-content: center; }
 }
 
@@ -177,8 +180,8 @@
 .mg-card::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; box-shadow: inset 0 1px 0 rgba(255, 236, 190, 0.25), inset 0 0 60px rgba(0, 0, 0, 0.35); }
 .mg-card:hover img, .mg-card:focus-visible img { transform: scale(1.035); filter: brightness(1.06); }
 .mg-card:focus-visible { outline: 2px solid #fff1c8; outline-offset: 4px; }
-.mg-cap { position: absolute; z-index: 3; left: clamp(16px, 2vw, 28px); right: 110px; bottom: clamp(14px, 1.8vw, 24px); display: flex; flex-direction: column; gap: 4px; }
-[dir="rtl"] .mg-cap { left: 110px; right: clamp(16px, 2vw, 28px); }
+.mg-cap { position: absolute; z-index: 3; left: clamp(16px, 2vw, 28px); right: 140px; bottom: clamp(14px, 1.8vw, 24px); display: flex; flex-direction: column; gap: 4px; }
+[dir="rtl"] .mg-cap { left: 140px; right: clamp(16px, 2vw, 28px); }
 .mg-cap b { font: 600 clamp(21px, 1.9vw, 30px)/1.12 var(--display-clear); color: #fdf6e3; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8); }
 .mg-card.main .mg-cap b { font-size: clamp(26px, 2.6vw, 42px); }
 .mg-line { font-size: 14.5px; line-height: 1.4; color: #e9e2cf; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9); }
@@ -234,8 +237,8 @@
   .mg-card { aspect-ratio: 16 / 10; border-radius: 16px; }
   .mg-card.main { aspect-ratio: 4 / 3.3; }
   .mg-card:not(.main) .mg-line { display: none; }
-  .mg-cap { right: 96px; }
-  [dir="rtl"] .mg-cap { left: 96px; }
+  .mg-cap { right: 120px; }
+  [dir="rtl"] .mg-cap { left: 120px; }
   .mg-go { padding: 0 14px 0 12px; min-height: 40px; }
   .mg-line { font-size: 13.5px; }
   .mg-notes { grid-template-columns: 1fr; }
@@ -351,14 +354,16 @@ html:not([lang="en"]) .thumbs .tn { letter-spacing: 0.02em; text-transform: none
   .at-head { text-align: center; justify-items: center; }
   .at-title, .at-intro { align-items: center; }
   .at-title .kicker { justify-content: center; }
-  .car-tabs { align-self: stretch; justify-content: space-between; gap: 2px; }
-  .car-tabs button { flex: 1; justify-content: center; padding: 0 8px; gap: 6px; letter-spacing: 0.06em; font-size: 12px; min-height: 44px; }
-  .car-tabs button .icon { display: none; }
+  /* four tabs in two rows: in one row the last of them ran off the screen */
+  .car-tabs { align-self: stretch; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; border-radius: 27px; }
+  .car-tabs button { justify-content: center; padding: 0 6px; gap: 8px; letter-spacing: 0.08em; font-size: 13px; min-height: 44px; }
+  .car-tabs button .icon { width: 16px; height: 16px; }
   .at-stage { border-radius: 14px; }
   .at-plaque { padding: 18px 16px; }
   .tarrow { display: none; }
   .thumbs button { width: 112px; }
 }
+@media (max-width: 350px) { .car-tabs button .icon { display: none; } }
 
 /* ---------- And the Details: seven cards, four then three, each with its piece in a gold medallion */
 .dt, .er { display: flex; flex-direction: column; gap: clamp(24px, 2.6vw, 38px); scroll-margin-top: 80px; }
@@ -430,9 +435,13 @@ html:not([lang="en"]) .thumbs .tn { letter-spacing: 0.02em; text-transform: none
   .hs-contact { margin-top: 0; }
   .hs-tile { display: block; width: 100%; height: auto; border-radius: 14px; margin-top: 6px; -webkit-mask-image: radial-gradient(90% 90% at 50% 50%, #000 60%, transparent); mask-image: radial-gradient(90% 90% at 50% 50%, #000 60%, transparent); }
 }
-[dir="rtl"] .hs::before { background: linear-gradient(270deg, rgb(var(--velvet-rgb) / 0.7), rgb(var(--velvet-rgb) / 0.25) 55%, transparent); }
 /* the card stops short of the candle; Arabic keeps the tile on the right, so the columns stay put and only the text turns */
-@media (min-width: 1000px) { .hs-contact { margin-right: 3.2vw; } [dir="rtl"] .hs-grid { direction: ltr; } [dir="rtl"] .hs-grid > * { direction: rtl; } }
+@media (min-width: 1000px) {
+  .hs-contact { margin-right: 3.2vw; }
+  [dir="rtl"] .hs-grid { direction: ltr; } [dir="rtl"] .hs-grid > * { direction: rtl; }
+  /* its lines end near the middle, where the candles are: the shade reaches that far */
+  [dir="rtl"] .hs .sc-cover::after { content: ""; position: absolute; inset: 0; background: radial-gradient(26% 40% at 51% 17%, rgb(4 14 10 / 0.78), rgb(4 14 10 / 0.5) 55%, transparent), linear-gradient(90deg, rgb(4 14 10 / 0.5), rgb(4 14 10 / 0.42) 50%, transparent 68%); }
+}
 
 .ft { position: relative; border-top: 1px solid rgba(227, 194, 124, 0.35); background: linear-gradient(180deg, var(--velvet), var(--sunken)); }
 /* Room under the footer for Mei's floating button, which otherwise sits on the copyright line at the end of the page */

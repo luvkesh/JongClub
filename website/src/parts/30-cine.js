@@ -7,6 +7,7 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Phones and tablets get the 720p films.
   const small = Math.min(innerWidth, innerHeight) <= 820 || (navigator.maxTouchPoints > 1 && innerWidth <= 1100);
+  const phone = matchMedia('(max-width: 599px)');
   const saver = !!(navigator.connection && navigator.connection.saveData);
   const motion = !still && !saver;
 
@@ -32,13 +33,14 @@
   };
   if (!motion) return;
 
-  // Looping films: hero, prologue, the close.
+  // Looping films: hero, prologue, the chapters, the close. A film with data-src-phone has a cut of its own for an
+  // upright phone (as its still has, in the page), where the wide one would have to be cropped to fit.
   document.querySelectorAll('video.cine-video').forEach((v) => {
-    const src = (small && v.dataset.srcSm) || v.dataset.src;
-    new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) start(v, src, () => v.classList.add('on'));
-      else release(v, 'on');
-    }, { rootMargin: '300px 0px' }).observe(v);
+    const src = () => (phone.matches && v.dataset.srcPhone) || (small && v.dataset.srcSm) || v.dataset.src;
+    let near = false;
+    const show = () => { if (near) start(v, src(), () => v.classList.add('on')); else release(v, 'on'); };
+    new IntersectionObserver(([e]) => { near = e.isIntersecting; show(); }, { rootMargin: '300px 0px' }).observe(v);
+    if (v.dataset.srcPhone) phone.addEventListener('change', () => { release(v, 'on'); show(); });
   });
 
   // World Tour: one film per room; two players take turns so each room dissolves into the next.

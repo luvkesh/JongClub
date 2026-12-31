@@ -7,6 +7,7 @@ import sys
 
 import numpy as np
 from PIL import Image
+from scipy.ndimage import gaussian_filter
 
 from finish import develop, load
 
@@ -16,6 +17,9 @@ ROOM = dict(look='agx', sat=1.15)
 FRONT = dict(look='neutral', glow=0.03, warm=-0.03, toe=0.012, sat=0.95)
 BOUGH = dict(look='agx', ev=0.6, sat=1.1, glow=0.0)
 MEND = {'play-top-room': ((344, 273, 354, 440), (1451, 361, 1460, 440))}     # two seams of the room's own mesh that leak light, in scene pixels
+# the lamp mirrored white in the polished table: by the tablet's rim (the table's own grain, taken `dx` to the right, goes over it)
+# and by the brass inlay (which keeps `k` of the light above `t`, in brass). Scene pixels.
+GLARE = {'club-front': dict(rim=(74, 655, 134, 821, 68), inlay=(0, 820, 330, 842, 0.022, 0.05))}
 PIECE = dict(look='neutral', ev=0.5, glow=0.03, warm=-0.02, toe=0.01, sat=1.0)
 S, F, C, M, N, D = 'scenes/', 'assets/feat/', 'assets/club/', 'minigames/', 'assets/stats/', 'assets/details/'
 MINIS = 'solitaire connect cascade dimensions triple slide tower shuffle memory match3 timed blitz hex colour survival treasure boss chain rush dungeon'.split()
@@ -54,6 +58,23 @@ def mend(im, spots, base):
         x0, y0, x1, y1 = (round(v * k) for v in (x0, y0, x1, y1))
         t = np.linspace(0, 1, x1 - x0)[None, :, None]
         im[y0:y1, x0:x1] = im[y0:y1, x0 - 3:x0 - 2] * (1 - t) + im[y0:y1, x1 + 2:x1 + 3] * t
+
+
+def unglare(im, how, base):
+    """Takes the two white mirror images of the lamp off the table."""
+    f = im.shape[1] / base
+    x0, y0, x1, y1, dx = (round(v * f) for v in how['rim'])
+    p = im[y0:y1, x0:x1, :3]
+    m = np.clip((p.mean(-1) - 0.034) / 0.03, 0, 1)
+    m = gaussian_filter(np.clip(gaussian_filter(m, 1.6 * f) * 3.2, 0, 1), 0.9 * f)[..., None]
+    im[y0:y1, x0:x1, :3] = p * (1 - m) + im[y0:y1, x0 + dx:x1 + dx, :3] * m
+    x0, y0, x1, y1 = (round(v * f) for v in how['inlay'][:4])
+    t, k = how['inlay'][4:]
+    p = im[y0:y1, x0:x1, :3]
+    lum = p.mean(-1, keepdims=True)
+    over = np.clip(lum - t, 0, None)
+    p *= np.where(lum > t, t / np.maximum(lum, 1e-6), 1)
+    p += over * k * np.array([1.75, 0.95, 0.30])
 
 
 def flame(im, x, y, h):
@@ -106,6 +127,8 @@ def main(src, names):
             raw = load(p)
             if render in MEND:
                 mend(raw, MEND[render], 1500)
+            if render in GLARE:
+                unglare(raw, GLARE[render], 1700)
             im = np.clip(develop(raw, **how), 0, 1)
             if solid:
                 im[..., 3] = 1

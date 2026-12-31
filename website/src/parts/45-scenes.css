@@ -49,7 +49,8 @@
 @media (max-width: 1099px) { .c-ln-bough { width: 160%; } .c-ln-bough, .c-cl-bough { -webkit-mask-image: linear-gradient(transparent 3%, #000 34%); mask-image: linear-gradient(transparent 3%, #000 34%); } }
 
 /* The Regulars: the table in the club, the four walls built and waiting */
-.c-rg-fit { --sw: 1672; --sh: 1045; left: 0; }
+/* the last 1.5% of the picture is the table's wooden rail: a strip that thin reads as a cut edge, so it stays below */
+.c-rg-fit { --sw: 1672; --sh: 1045; left: 0; transform: translateY(1.6%); }
 .c-reg .sc-cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, transparent 88%, var(--velvet)), radial-gradient(74% 45% at 18% 46%, rgb(4 14 10 / 0.86), rgb(4 14 10 / 0.66) 55%, transparent), linear-gradient(90deg, transparent 36%, rgb(4 14 10 / 0.42)); }
 /* words and cards one under the other: the table comes in below them, with the tile that waits in front */
 @media (max-width: 1099px) {
@@ -62,6 +63,8 @@
 /* the words stand on the dark side of it */
 .c-pl-top::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgb(5 18 13 / 0.94), rgb(5 18 13 / 0.86) 17%, rgb(5 18 13 / 0.5) 28%, rgb(5 18 13 / 0.14) 42%, transparent 54%); }
 @media (max-width: 699px) { .c-pl-top::before { background: linear-gradient(90deg, rgb(5 18 13 / 0.72) 40%, rgb(5 18 13 / 0.52) 62%, rgb(5 18 13 / 0.18)); } }
+/* Arabic starts at the right: the whole room turns round, so its dark side is there (nothing in it is written) */
+[dir="rtl"] .c-pl-top { transform: translateX(-50%) scaleX(-1); }
 .c-pl-bough { z-index: 2; right: 0; width: max(52%, 520px); transform-origin: 104% 80%; }
 /* The House: the studio's own shelf */
 .hs-fit { --sw: 1746; --sh: 1060; right: 0; }

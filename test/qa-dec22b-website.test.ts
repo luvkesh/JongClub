@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ENVIRONMENTS } from '../src/cosmetics/catalog';
 // The project has no Node typings; vitest runs on Node.
 // @ts-expect-error node:child_process has no type declarations in this project
 import { execFileSync } from 'node:child_process';
@@ -59,6 +60,33 @@ describe('website: links and files', () => {
       expect(present(`tour/mei-${k}.mp3`), k).toBe(true);
       expect(page.includes(k.startsWith('item-') ? `data-voice="${k}"` : `id="${k}"`), k).toBe(true);
     }
+  });
+});
+
+describe('website: films and pictures for every screen', () => {
+  const page = read(join(SITE, 'index.html'));
+  const here = (rel: string) => existsSync(join(SITE, rel));
+  it('the cuts for tablets and phones exist as well as the full ones', () => {
+    const named = [
+      ...[...page.matchAll(/data-src-(?:sm|phone)="([^"]+)"/g)].map((m) => m[1]),
+      ...[...page.matchAll(/srcset="([^"]+)"/g)].flatMap((m) => m[1].split(',').map((u) => u.trim().split(' ')[0])),
+    ];
+    expect(named.length).toBeGreaterThan(20);
+    expect(named.filter((u) => !here(u))).toEqual([]);
+  });
+  it('every room is one of the game\'s, and has its still, its orbit and its World Tour film in both sizes', () => {
+    const rooms: string[] = JSON.parse(read(join(SRC, 'collection.json'))).envs.map((e: { id: string }) => e.id);
+    const game = new Set(ENVIRONMENTS.map((e) => e.id));
+    expect(rooms.filter((id) => !game.has(id))).toEqual([]);
+    const tour: string[] = JSON.parse(page.match(/data-clips="([^"]+)"/)![1].replaceAll('&quot;', '"'));
+    expect(tour.map((c) => c.replace('video/room-', '')).sort()).toEqual([...rooms].sort());
+    const files = rooms.flatMap((id) => [`rooms/room-${id}-1800.jpg`, `video/orbit-${id}.mp4`, `video/room-${id}.mp4`, `video/room-${id}-720.mp4`, `video/room-${id}-poster.jpg`]);
+    expect(files.filter((f) => !here(f))).toEqual([]);
+  });
+  it('phones get a hand filmed in the game\'s own phone layout, not a wide film with its sides cut off', () => {
+    const fig = page.match(/<figure class="c-pl-shot">.*?<\/figure>/s)![0];
+    expect(fig).toMatch(/<source media="\(max-width: 599px\)" srcset="shots\/play-phone\.jpg"/);
+    expect(fig).toContain('data-src-phone="video/play-phone.mp4"');
   });
 });
 

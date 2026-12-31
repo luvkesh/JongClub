@@ -345,7 +345,11 @@ body { background: var(--velvet); }
 .kicker { white-space: nowrap; }
 .kicker::after, .kicker::before { min-width: 0 !important; }
 html:not([lang="en"]) .kicker { white-space: normal; }
+/* the hairline takes only the room that is left, so the words break into two lines only when they truly do not fit
+   (a line that shrinks beside them takes a hair of their width too, and that is enough to break them) */
+:is(.head, .vr-head, .hs-story) > .kicker::after { flex: 1 1 0 !important; max-width: 140px; }
 @media (max-width: 640px) { .kicker { letter-spacing: 0.2em; font-size: 12px; gap: 12px; } }
+@media (max-width: 380px) { html[lang="en"] .kicker { letter-spacing: 0.1em; } }
 /* 3D objects on their stands (website/tools/featicons.*) in Play for It and The Club */
 .feat-ic { display: block; flex: none; height: auto; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.45)); transition: transform 0.6s cubic-bezier(.2, .7, .2, 1); }
 

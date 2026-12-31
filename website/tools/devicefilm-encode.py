@@ -1,15 +1,20 @@
 """Frames from devicefilm.cjs -> website/video/screen-learn.mp4 or screen-club.mp4, a small copy for phones, and the poster.
 python3 website/tools/devicefilm-encode.py learn|club FRAMES_DIR
 60 frames a second, each frame drawn at twice the size and reduced, so slow scrolling moves by less than a pixel.
-The last half second dissolves back into the first frame. The poster is that first frame, so film and still line up."""
+Both films end on the page they began with, so the short dissolve into the first frame is not seen: no cut, and never two
+pages through each other. The poster is that first frame, so film and still line up."""
 import io, json, os, subprocess, sys
 from PIL import Image
 which, src = sys.argv[1:3]
-SIZE = {"learn": ((1600, 1000), (960, 600)), "club": ((1440, 1000), (864, 600))}[which]
+# The small copy is for iPads and phones: the screens there are up to 1190 of the device's own pixels wide.
+SIZE = {"learn": ((1600, 1000), (1216, 760)), "club": ((1440, 1000), (1180, 820))}[which]
+FULL = {"learn": (3040, 1900), "club": (2360, 1640)}[which]
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "video")
 fr = json.load(open(os.path.join(src, "frames.json")))
-FPS, TAIL = 60, 30
+FPS, TAIL = 60, 12
 head = Image.open(os.path.join(src, fr[0])).convert("RGB")
+if head.size != FULL:
+    sys.exit(f"the frames are {head.size}, not {FULL}")
 cache = {}
 def jpeg(i):
     k = (i - (len(fr) - TAIL - 1)) / TAIL

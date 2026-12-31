@@ -282,7 +282,7 @@ cats = [
     ("tiles", "Tile sets", "gem", [(t, f"collection/tiles-{t['id']}.jpg", f"The {t['name']} tile set.", "The masterpiece" if t["id"] == STAR else "Tile set") for t in tiles]
      + [(t, f"collection/tiles-{t['id']}.jpg", f"The {t['name']} season tile set.", "Season exclusive") for t in seasons]),
     ("tables", "Tables", "grid", [(r, f"collection/tables-{r['id']}.jpg", f"The {r['name']}." if r["name"].endswith("Cloth") else f"The {r['name']} table.", "Season exclusive" if r["id"].startswith("season-") else "Table") for r in tables]),
-    ("racks", "Racks", "armchair", [(r, f"collection/racks-{r['id']}.jpg", f"The {r['name']} tile rack.", "Tile rack") for r in racks]),
+    ("racks", "Racks", "rack", [(r, f"collection/racks-{r['id']}.jpg", f"The {r['name']} tile rack.", "Tile rack") for r in racks]),
     ("rooms", "Rooms", "lamp-ceiling", [(e, f"rooms/room-{e['id']}-1800.jpg", e["name"] + (" room." if not e["name"].startswith("The ") else "."), "Room") for e in cat["envs"]]),
 ]
 # the selected tab is the one Tab stop; arrow keys move between tabs (src/parts/50-lower.js)

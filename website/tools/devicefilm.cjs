@@ -36,7 +36,9 @@ const MEMBER = {
 const SEASON = { 3: { season: 3, xp: 1980, claimed: [1, 2, 3, 4], bySource: { game: 1980 } } };
 
 (async () => {
-  const b = await pw.chromium.launch({ args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--hide-scrollbars'] });
+  // The browser itself works at the film's pixel density: with only the page's own set, pictures taken straight from the
+  // compositor come out at one pixel per point, and slow movement goes in whole points.
+  const b = await pw.chromium.launch({ args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--hide-scrollbars', `--force-device-scale-factor=${D.dpr}`] });
   const ctx = await b.newContext({ viewport: { width: D.width, height: D.height }, deviceScaleFactor: D.dpr, hasTouch: D.touch, isMobile: D.touch, timezoneId: 'Asia/Kolkata', locale: 'en-IN' });
   await ctx.addInitScript(({ member, season }) => {
     if (!sessionStorage.getItem('film')) {
@@ -109,9 +111,10 @@ const SEASON = { 3: { season: 3, xp: 1980, claimed: [1, 2, 3, 4], bySource: { ga
     };
     place();
 
+    // A key for Mei's chat belongs to the live club. Gone from the first moment: the game measures the page before it scrolls.
+    document.head.append(Object.assign(document.createElement('style'), { textContent: '.lx-ask { display: none !important; }' }));
     const tidy = () => {
-      // A key for Mei's chat belongs to the live club; and the speaker is an emoji of whatever machine films it.
-      document.querySelector('.lx-ask')?.style.setProperty('display', 'none');
+      // The speaker is an emoji of whatever machine films it.
       for (const v of document.querySelectorAll('.voice-btn')) if (/^\W+ /.test(v.textContent)) v.textContent = v.textContent.replace(/^\W+ /, '');
     };
 
@@ -160,7 +163,12 @@ const SEASON = { 3: { season: 3, xp: 1980, claimed: [1, 2, 3, 4], bySource: { ga
   const grab = async () => {
     const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 96, optimizeForSpeed: true });
     const f = `f${String(n).padStart(5, '0')}.jpg`;
-    fs.writeFileSync(path.join(dir, f), Buffer.from(data, 'base64'));
+    const jpg = Buffer.from(data, 'base64');
+    if (!shots) {
+      const at = jpg.indexOf(Buffer.from([0xff, 0xc0])) + 5, size = [jpg.readUInt16BE(at + 2), jpg.readUInt16BE(at)];
+      if (size[0] !== D.width * D.dpr || size[1] !== D.height * D.dpr) throw new Error(`the pictures are ${size.join(' x ')}, not ${D.width * D.dpr} x ${D.height * D.dpr}`);
+    }
+    fs.writeFileSync(path.join(dir, f), jpg);
     shots++;
     return f;
   };
