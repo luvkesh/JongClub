@@ -721,7 +721,8 @@
     const tr = (en) => { const k = en.trim(); const t = d[k]; return t ? en.replace(k, t) : en; };
     // The last two words of a sentence travel together, so no line ends on one lonely word.
     // A slash stays with the words on both sides, so "UAE / Dubai" never breaks round it (a lone slash ended a line in Arabic).
-    const glue = (t) => { t = t.replace(/ \/ /g, '\u00a0/\u00a0'); return t.trim().split(/\s+/).length > 3 && !t.includes('/') ? t.replace(/ (\S{1,14}\s*)$/, '\u00a0$1') : t; };
+    // A dot between two facts stays with the first, so no line begins with it ("The club’s main game · four rounds" on a phone).
+    const glue = (t) => { t = t.replace(/ \/ /g, '\u00a0/\u00a0').replace(/ · /g, '\u00a0· '); return t.trim().split(/\s+/).length > 3 && !t.includes('/') ? t.replace(/ (\S{1,14}\s*)$/, '\u00a0$1') : t; };
     texts.forEach(([n, en]) => { if (n.isConnected) n.nodeValue = glue(tr(en)); });
     attrs.forEach(([el, a, en]) => el.setAttribute(a, tr(en)));
     document.documentElement.lang = l;

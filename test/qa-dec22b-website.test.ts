@@ -78,7 +78,7 @@ describe('website: films and pictures for every screen', () => {
     const rooms: string[] = JSON.parse(read(join(SRC, 'collection.json'))).envs.map((e: { id: string }) => e.id);
     const game = new Set(ENVIRONMENTS.map((e) => e.id));
     expect(rooms.filter((id) => !game.has(id))).toEqual([]);
-    const tour: string[] = JSON.parse(page.match(/data-clips="([^"]+)"/)![1].replaceAll('&quot;', '"'));
+    const tour: string[] = JSON.parse(page.match(/data-clips="([^"]+)"/)![1].replace(/&quot;/g, '"'));
     expect(tour.map((c) => c.replace('video/room-', '')).sort()).toEqual([...rooms].sort());
     const files = rooms.flatMap((id) => [`rooms/room-${id}-1800.jpg`, `video/orbit-${id}.mp4`, `video/room-${id}.mp4`, `video/room-${id}-720.mp4`, `video/room-${id}-poster.jpg`]);
     expect(files.filter((f) => !here(f))).toEqual([]);
