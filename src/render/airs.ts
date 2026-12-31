@@ -25,6 +25,8 @@ export interface Airs {
   wets?: number[][];
   /** Rain falling in a box of air: from and to across, up and along, and how hard. */
   rains?: number[][];
+  /** Leaves coming down in a box of air: from and to across, up and along, how many, and their colours. */
+  falls?: (number | string)[][];
 }
 
 type Shared = { uTime: THREE.IUniform<number>; uLevel: THREE.IUniform<number>; envMap: THREE.IUniform<THREE.Texture | null> };
@@ -418,6 +420,47 @@ void main() {
   gl_FragColor = vec4(vec3(0.62, 0.72, 0.92) * (vLit * (1.0 - vAlong * vAlong) * uLevel), 1.0);
 }`;
 
+/** Maple leaves coming down one by one: each turns as it falls and swings from side to side, and sets out again from somewhere else. */
+const LEAF_VERT = /* glsl */ `
+attribute vec4 at;
+attribute vec4 box;
+attribute vec3 hue;
+uniform float uTime;
+varying vec2 vUv;
+varying vec4 vHue;
+void main() {
+  float s = at.w * 40.0, t = uTime * box.z + at.y, f = fract(t), n = floor(t);
+  vec3 c = vec3(at.x + 0.7 * sin(uTime * 0.8 + s) + 1.6 * sin(n * 12.9 + s) - 1.4 * f, box.x + box.y * (1.0 - f), at.z + 0.5 * cos(uTime * 0.63 + s * 1.7) + 1.6 * cos(n * 7.7 + s));
+  float a = uTime * (0.8 + at.w) + s, b = uTime * (0.5 + fract(s)) + s * 2.0;
+  float ca = cos(a), sa = sin(a), cb = cos(b), sb = sin(b);
+  vec3 u = vec3(ca * cb, sb, -sa * cb), v = vec3(-ca * sb * 0.8 + sa * 0.6, cb * 0.8, sa * sb * 0.8 + ca * 0.6);
+  gl_Position = projectionMatrix * viewMatrix * vec4(c + (u * position.x + v * position.y) * box.w, 1.0);
+  vUv = position.xy;
+  // It shows its lit side, then its shaded one.
+  float side = dot(normalize(cross(u, v)), vec3(0.52, 0.42, -0.74));
+  vHue = vec4(hue * (0.42 + 0.75 * abs(side)), smoothstep(0.0, 0.05, f) * smoothstep(1.0, 0.95, f));
+}`;
+const LEAF_FRAG = /* glsl */ `
+varying vec2 vUv;
+varying vec4 vHue;
+uniform float uLevel;
+/** How far inside one pointed lobe a place is: L long, W wide, turned by a. */
+float lobe(vec2 p, float a, float L, float W) {
+  p = vec2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a));
+  float t = clamp(p.y / L, 0.0, 1.0);
+  return W * (t < 0.45 ? 0.55 + t : (1.0 - t) * 1.818) - abs(p.x) - max(0.0, -p.y) - max(0.0, p.y - L);
+}
+void main() {
+  vec2 p = vUv + vec2(0.0, 0.25);
+  float d = lobe(p, 0.0, 1.15, 0.24);
+  p.x = abs(p.x);
+  d = max(d, max(lobe(p, 0.80, 1.02, 0.22), lobe(p, 1.62, 0.70, 0.17)));
+  d = max(d, 0.028 - p.x - max(0.0, p.y) - max(0.0, -p.y - 0.62));
+  float w = max(fwidth(d), 1e-4), k = clamp(d / w + 0.5, 0.0, 1.0) * vHue.a;
+  if (k < 0.02) discard;
+  gl_FragColor = vec4(vHue.rgb * uLevel, k);
+}`;
+
 /** The same numbers every time, so a room looks the same whenever it is drawn. */
 function dice(seed: number) {
   return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -564,6 +607,21 @@ export function airsOf(room: Airs, q: QualitySpec, shared: Shared): (THREE.Mesh 
     const m = add(WATER_VERT, WATER_FRAG);
     m.uniforms = { ...m.uniforms, uPixels: { value: 500 } };
     out.push(drops(room.waters, q.tier === 'high' ? 420 : 260, m));
+  }
+  if (room.falls?.length) {
+    const m = add(LEAF_VERT, LEAF_FRAG);
+    m.blending = THREE.NormalBlending;
+    m.side = THREE.DoubleSide;
+    const rnd = dice(29), at: number[][] = [], box: number[] = [], hue: number[] = [];
+    for (const [x0, x1, y0, y1, z0, z1, n, ...tones] of room.falls as [number, number, number, number, number, number, number, ...string[]][])
+      for (let i = 0; i < Math.round(n * (q.tier === 'high' ? 1 : 0.6)); i++) {
+        at.push([x0 + (x1 - x0) * rnd(), rnd(), z0 + (z1 - z0) * rnd(), rnd()]);
+        box.push(y0, y1 - y0, (0.75 + 0.5 * rnd()) / (y1 - y0), 0.13 + 0.06 * rnd());
+        hue.push(...new THREE.Color(tones[Math.floor(rnd() * tones.length)]).toArray());
+      }
+    const leaves = cards(at, m, { box: { each: 4, of: box }, hue: { each: 3, of: hue } });
+    leaves.userData.drifts = true;
+    out.push(leaves);
   }
   if (room.steams?.length) {
     const rnd = dice(5), each = q.tier === 'high' ? 14 : 9, at: number[][] = [], puff: number[] = [], tone: number[] = [];

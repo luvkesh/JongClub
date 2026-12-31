@@ -26,6 +26,10 @@ export const SCANS = {
   gypsum: { units: 2.4, mean: '#ceccc6', rough: 0.801 },
   tatami: { units: 2.56, mean: '#baa76d', rough: 0.52 },
   brick: { units: 3.84, mean: '#a5735c', rough: 0.8 },
+  wave: { units: 7.0, mean: '#d8d3cc', rough: 0.104 },
+  travertine: { units: 6.0, mean: '#9a8f82', rough: 0.3 },
+  moss: { units: 4.2, mean: '#657030', rough: 0.95 },
+  gravel: { units: 2.6, mean: '#c4bdb0', rough: 0.9 },
 } as const;
 
 export type ScanId = keyof typeof SCANS;

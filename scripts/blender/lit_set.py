@@ -565,7 +565,9 @@ def side_table():
 SET = dict(chair=chair, side=side_table, ware=ware)
 # Where each room's furniture is built. Each file has a SET: chair, side and ware, and may have a lamp for over the table.
 FILES = {'private-club': 'lit_set', 'jaipur': 'lit_haveli_set', 'hk-teahouse': 'lit_teahouse_set', 'tokyo-janso': 'lit_janso_set',
-         'al-fahidi-majlis': 'lit_fahidi_set', 'tokyo': 'lit_tokyo_set', 'taipei': 'lit_taipei_set', 'dubai': 'lit_dubai_set'}
+         'al-fahidi-majlis': 'lit_fahidi_set', 'tokyo': 'lit_tokyo_set', 'taipei': 'lit_taipei_set', 'dubai': 'lit_dubai_set',
+         'new-york': 'lit_newyork_set', 'shanghai': 'lit_shanghai_set',
+         'modern-luxury': 'lit_penthouse_set', 'kyoto': 'lit_kyoto_set', 'imperial': 'lit_imperial_set'}
 
 
 def pieces(room_id):

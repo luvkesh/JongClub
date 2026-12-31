@@ -31,17 +31,23 @@ import room_kit as OLD       # noqa: E402
 import table_model as T      # noqa: E402
 from lit_kit import FLOOR_Y  # noqa: E402
 
-FLOOR_HALF = 20.0
+FLOOR_HALF = 20.0                             # how far the game's floor reaches, unless a room asks for more (`ground`)
 # Each room: the file that builds it and the function in there. It returns dict(room, floor=(colour, the rug's colour,
 # the rug's half width), pendant=(colour, power), exposure, sheets={slot: picture}[, fire=the flames' colour]).
 ROOMS = {'private-club': ('lit_club', 'club'), 'jaipur': ('lit_haveli', 'haveli'), 'hk-teahouse': ('lit_teahouse', 'teahouse'), 'tokyo-janso': ('lit_janso', 'janso'),
-         'al-fahidi-majlis': ('lit_fahidi', 'fahidi'), 'tokyo': ('lit_tokyo', 'tokyo'), 'taipei': ('lit_taipei', 'taipei'), 'dubai': ('lit_dubai', 'dubai')}
-# `street` is a wet road at night: the game draws it from the room's `signs`, here it is only dark.
-UNLIT = ('glow', 'view', 'street')
+         'al-fahidi-majlis': ('lit_fahidi', 'fahidi'), 'tokyo': ('lit_tokyo', 'tokyo'), 'taipei': ('lit_taipei', 'taipei'), 'dubai': ('lit_dubai', 'dubai'),
+         'new-york': ('lit_newyork', 'newyork'), 'shanghai': ('lit_shanghai', 'shanghai'), 'modern-luxury': ('lit_penthouse', 'penthouse'),
+         'kyoto': ('lit_kyoto', 'kyoto'), 'imperial': ('lit_imperial', 'imperial')}
+# `street` is a wet road at night: the game draws it from the room's `signs`, here it is only dark. `dance` is light thrown up
+# off water, which only the game can show: it is left out here altogether.
+# `cut` is cut out of the sheet that shines: a tree drawn with its own light on it, which shades what is behind it like any other.
+UNLIT = ('glow', 'view', 'street', 'dance', 'cut')
+AIR = ('dance',)
+CUT = ('cut',)
 # Light passes through clear glass here; the game draws its edges and what it mirrors over whatever is behind it. How much
 # colour of its own it has (0 to 1) stands where a lamp has its strength.
 CLEAR = ('glass',)
-PICTURES = ('art', 'paint', 'books', 'view')
+PICTURES = ('art', 'paint', 'books', 'view', 'cut')
 FIRE = '#ff8a3c'
 
 
@@ -99,7 +105,7 @@ def material(slot, tex, info, sheets=None):
     sep = N.new('ShaderNodeSeparateColor')
     L.new(fin.outputs['Color'], sep.inputs[0])
     col = tint.outputs['Color']
-    name = slot if slot in info else (sheets or {}).get('art' if slot == 'paint' else slot)
+    name = slot if slot in info else (sheets or {}).get(dict(paint='art', cut='view').get(slot, slot))
     if name:
         im = N.new('ShaderNodeTexImage')
         im.image = bpy.data.images.load(os.path.join(tex, name + '.webp'), check_existing=True)
@@ -129,10 +135,26 @@ def material(slot, tex, info, sheets=None):
             L.new(col, lime.inputs[6])
             L.new(tint.outputs['Color'], lime.inputs[7])
             col = lime.outputs[2]
+        if slot == 'cloth':                                               # undyed linen (`metal`): the colour it was given
+            own = N.new('ShaderNodeMix')
+            own.data_type = 'RGBA'
+            L.new(sep.outputs[1], own.inputs[0])
+            L.new(col, own.inputs[6])
+            L.new(tint.outputs['Color'], own.inputs[7])
+            col = own.outputs[2]
     if slot in UNLIT:
         e = N.new('ShaderNodeEmission')
         L.new(col, e.inputs[0])
         L.new(sep.outputs[2], e.inputs[1])
+        if slot in CUT:
+            a, clear = N.new('ShaderNodeTexImage'), N.new('ShaderNodeMixShader')
+            a.image = bpy.data.images.load(os.path.join(tex, name + '-a.webp'), check_existing=True)
+            a.image.colorspace_settings.name = 'Non-Color'
+            L.new(uv.outputs[0], a.inputs[0])
+            L.new(a.outputs[0], clear.inputs[0])
+            L.new(N.new('ShaderNodeBsdfTransparent').outputs[0], clear.inputs[1])
+            L.new(e.outputs[0], clear.inputs[2])
+            e = clear
         L.new(e.outputs[0], N['Material Output'].inputs[0])
         return m
     if slot in CLEAR:
@@ -150,13 +172,20 @@ def material(slot, tex, info, sheets=None):
         L.new(shine.outputs[0], thick.inputs[2])
         L.new(thick.outputs[0], N['Material Output'].inputs[0])
         return m
+    if slot == 'water':                                                   # little of what falls into it comes out again, and that greyer
+        deep = N.new('ShaderNodeMix')
+        deep.data_type = 'RGBA'
+        deep.inputs[0].default_value = 0.72
+        deep.inputs[7].default_value = (0.055, 0.075, 0.080, 1.0)
+        L.new(col, deep.inputs[6])
+        col = deep.outputs[2]
     L.new(col, b.inputs['Base Color'])
     rough = N.new('ShaderNodeMath')
     rough.operation = 'MULTIPLY'
     rough.inputs[1].default_value = info.get(slot, {}).get('rough', 1.0)
     L.new(sep.outputs[0], rough.inputs[0])
     L.new(rough.outputs[0], b.inputs['Roughness'])
-    if slot != 'brick':
+    if slot not in ('brick', 'cloth', 'water'):                           # `metal` says something else of these: limewash, undyed linen, a pool with a light floor
         L.new(sep.outputs[1], b.inputs['Metallic'])
     if slot == 'paint':
         a = N.new('ShaderNodeTexImage')
@@ -275,16 +304,19 @@ def build(room_id, tex, atlas=4096, pad=6):
     luv, dens = room.S.pack(atlas, pad)
     ob = {'shell': mesh('shell', room.S, lambda s: s not in UNLIT, mats, info, luv)[0],
           'small': mesh('small', room.P, lambda s: s not in UNLIT and s not in CLEAR, mats, info)[0],
-          'glow': unseen(mesh('glow', room.P, lambda s: s in UNLIT, mats, info)[0]),
+          'glow': unseen(mesh('glow', room.P, lambda s: s in UNLIT and s not in AIR + CUT, mats, info)[0]),
+          'cut': mesh('cut', room.P, lambda s: s in CUT, mats, info)[0],
           'glass': unseen(mesh('glass', room.P, lambda s: s in CLEAR, mats, info)[0])}
     ob['paint'] = mesh('paint', room.D, lambda s: True, mats, info)[0]
+    if ob['cut']:
+        ob['cut'].visible_diffuse = False                                 # it lights nothing, but its leaves let the sun through or not
     if room.gels:
         ob['gel'] = panes(room.gels)
     for d in room.lights:
         lamp(sc, d)
     fc, rc, rh = spec['floor']
     from room_build import plane
-    ob['floor'] = plane('floor', FLOOR_HALF, FLOOR_Y, OLD.mat_plain('floor', fc, 0.35))
+    ob['floor'] = plane('floor', spec.get('ground', FLOOR_HALF), FLOOR_Y, OLD.mat_plain('floor', fc, 0.35))
     if rh:
         ob['rug'] = plane('rug', rh, FLOOR_Y + 0.02, OLD.mat_plain('rug', rc, 0.95))
     t = T.build_table()
@@ -329,7 +361,8 @@ VIEWS = {'pane': ((1.5, 2.6, -8), (0, 3.6, -40), 50), 'shop': ((2, 3.2, -3), (18
          'near': ((-6, 3.0, -10), (-4, 3.6, -18), 40), **{f'h{a}': home(a) for a in range(0, 360, 45)},
          'seat': ((0, 4.4, 14.2), (0, 2.5, -4), 48), 'fire': ((1.5, 3.4, -4), (0, 2.6, -18), 34), 'case': ((4, 4, -4), (12.7, 3.6, -12.7), 40),
          'window': ((3, 3.6, 2), (18, 2.8, 0), 40), 'bar': ((3, 3.8, 3), (12.7, 2.4, 12.7), 42), 'sofa': ((-3, 3.6, 3), (-12.7, 2.4, 12.7), 42),
-         'door': ((0, 3.8, 2), (0, 3.0, 18), 42), 'up': ((0, 2.0, 12), (0, 12.0, -4), 60)}
+         'door': ((0, 3.8, 2), (0, 3.0, 18), 42), 'up': ((0, 2.0, 12), (0, 12.0, -4), 60), 'ceil': ((0, 1.5, 4), (0, 12, -9), 46), 'walk': ((0.3, 2.1, 16.9), (0, 1.5, 0), 38),
+         'wnear': ((-5.5, 2.6, 1.0), (-18, 1.7, 0), 48), 'enear': ((6.5, 2.6, -2.0), (18, 1.9, 0.6), 50), 'snear': ((5.0, 2.4, 8.0), (8.6, 1.9, 18), 46), 'sleft': ((-5.0, 2.2, 8.0), (-9.4, 1.7, 18), 46)}
 
 
 def view(room_id, out, tex, samples, names, exposure=0.0):
@@ -594,6 +627,8 @@ def write(path, room, info, luv, corner_light, meta):
         for part, slot in sorted(set(zip(parts.tolist(), slots.tolist()))):
             f = np.where((slots == slot) & (parts == part))[0]
             tri = np.concatenate([np.stack([start[f[count[f] > k + 1]], start[f[count[f] > k + 1]] + k, start[f[count[f] > k + 1]] + k + 1], 1) for k in range(1, count[f].max() - 1)])
+            if slot in CUT:                                  # whole face after whole face: what stands farther back is drawn first
+                tri = tri[np.argsort(tri[:, 0], kind='stable')]
             ids = tri.ravel()
             uv = U[ids] / units(slot, info)
             # Each chart's tiling starts near zero, so the numbers stay small.
@@ -607,7 +642,9 @@ def write(path, room, info, luv, corner_light, meta):
                 uv = np.zeros_like(uv)
             k = min(32000 / max(1.0, np.abs(uv).max()), 2048 if slot in info else 32000)
             size = SCALE if np.abs(P[ids]).max() * SCALE < 32700 else 32700 / np.abs(P[ids]).max()
-            pos = np.concatenate([np.round(P[ids] * size), np.round(np.minimum(F[ids, :1], 3.99) * 1000 + F[ids, 1:2] * 4000)], 1).astype('<i2')
+            # The game knows metal or no metal. Where a preview mixes the two, a dark tint is iron under paint or soot.
+            metal = np.where(F[ids, 1:2] < 1, (F[ids, 1:2] >= 0.5) & (K[ids].mean(1, keepdims=True) > 0.35), 1)
+            pos = np.concatenate([np.round(P[ids] * size), np.round(np.minimum(F[ids, :1], 3.99) * 1000 + metal * 4000)], 1).astype('<i2')
             nr = oct16(N[ids])
             tx = np.round(uv * k).astype('<i2')
             if name != 'corner':
@@ -743,12 +780,13 @@ def finish(room_id, out, tex, made=None, size=2048):
     corner = np.zeros((len(lit), 4), np.float32)
     corner[lit] = np.concatenate([enc(small / top), enc(sfire / ftop)[:, None]], 1)
     write(os.path.join(out, f'{room_id}.room.json'), room, info, luv, np.round(corner * 255), dict(
-        id=room_id, light=top, fire=ftop, floor=gtop, fireColor=flame, floorHalf=FLOOR_HALF, moves=room.moves[1:], waters=room.waters,
-        **{k: spec[k] for k in ('shell', 'sky') if k in spec},
+        id=room_id, light=top, fire=ftop, floor=gtop, fireColor=flame, floorHalf=spec.get('ground', FLOOR_HALF), moves=room.moves[1:], waters=room.waters,
+        **{k: spec[k] for k in ('shell', 'sky', 'mirror') if k in spec},
         **({'steams': [[v if isinstance(v, str) else round(v, 3) for v in s] for s in room.steams]} if room.steams else {}),
         **({'shafts': [[round(v, 3) if isinstance(v, float) else v for v in s] for s in room.shafts]} if room.shafts else {}),
         **({'wets': [[round(v, 3) for v in s] for s in room.wets]} if room.wets else {}),
         **({'rains': [[round(v, 3) for v in s] for s in room.rains]} if room.rains else {}),
+        **({'falls': [[v if isinstance(v, str) else round(v, 3) for v in s] for s in room.falls]} if room.falls else {}),
         **{k: spec[k] for k in ('plan', 'reach', 'signs') if k in spec}, **({} if spec['floor'][2] else {'bare': True}), **({} if hot else {'cold': True}),
         glows=[[round(v, 3) if isinstance(v, float) else v for v in g] for g in room.glows], flames=[[round(v, 3) for v in f] for f in room.flames]))
     for f in ('light', 'floor', 'fire', 'floor-fire')[:4 if hot else 2]:

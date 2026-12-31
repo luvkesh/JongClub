@@ -122,8 +122,9 @@ function gpuName(table: TableRenderer) {
 export async function measure(app: App, progress: (p: number, what: string) => void): Promise<SpeedResult> {
   const table = app.table;
   // The governor would shed work as the ladder climbs: hold it still while measuring.
-  const tick = table.governor.tick;
-  table.governor.tick = () => {};
+  const governors = [table.governor, table.homeGovernor];
+  const ticks = governors.map((g) => g.tick);
+  for (const g of governors) g.tick = () => {};
   const speed = app.settings.speed;
   try {
     progress(0.04, 'Drawing the room');
@@ -165,7 +166,7 @@ export async function measure(app: App, progress: (p: number, what: string) => v
       ...table.newLook,
     };
   } finally {
-    table.governor.tick = tick;
+    governors.forEach((g, i) => (g.tick = ticks[i]));
     app.settings.speed = speed;
     app.match?.abort();
   }

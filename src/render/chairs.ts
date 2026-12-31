@@ -13,7 +13,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import type { EnvironmentStyle } from '../cosmetics/catalog';
 import type { Piece } from './furniture';
 
-export type ChairKind = 'plain' | 'carved' | 'deco' | 'teahouse' | 'parlour' | 'majlis' | 'haveli' | 'zashiki' | 'moongate' | 'mashrabiya' | 'luxe' | 'throne';
+export type ChairKind = 'plain' | 'carved' | 'deco' | 'teahouse' | 'parlour' | 'majlis' | 'haveli' | 'zashiki' | 'moongate' | 'mashrabiya' | 'loft' | 'torii' | 'luxe' | 'throne';
 
 /** Which chair each room gets. Rooms not listed get the plain chair. */
 export const CHAIR_FOR_ROOM: Record<string, ChairKind> = {
@@ -21,8 +21,8 @@ export const CHAIR_FOR_ROOM: Record<string, ChairKind> = {
   tokyo: 'zashiki',
   taipei: 'moongate',
   dubai: 'mashrabiya',
-  kyoto: 'carved',
-  'new-york': 'deco',
+  kyoto: 'torii',
+  'new-york': 'loft',
   shanghai: 'deco',
   'hk-teahouse': 'teahouse',
   'tokyo-janso': 'parlour',
@@ -44,12 +44,14 @@ const TRIM: Record<ChairKind, { color: string; roughness: number }> = {
   zashiki: { color: '#d8ab50', roughness: 0.28 },
   moongate: { color: '#d8ab50', roughness: 0.28 },
   mashrabiya: { color: '#d8ab50', roughness: 0.28 },
+  loft: { color: '#8a857c', roughness: 0.4 },
+  torii: { color: '#c79a4e', roughness: 0.3 },
   luxe: { color: '#e6c271', roughness: 0.18 },
-  throne: { color: '#f0c45a', roughness: 0.2 },
+  throne: { color: '#dcae52', roughness: 0.25 },
 };
 
 /** Upholstery: silk and velvet are matte, the parlour's vinyl and the deco leather shine a little. */
-const CLOTH: Record<ChairKind, number> = { plain: 0.7, carved: 0.75, deco: 0.5, teahouse: 0.6, parlour: 0.42, majlis: 0.9, haveli: 0.92, zashiki: 0.85, moongate: 0.9, mashrabiya: 0.9, luxe: 0.85, throne: 0.55 };
+const CLOTH: Record<ChairKind, number> = { plain: 0.7, carved: 0.75, deco: 0.8, teahouse: 0.6, parlour: 0.42, majlis: 0.9, haveli: 0.92, zashiki: 0.85, moongate: 0.9, mashrabiya: 0.9, loft: 0.55, torii: 0.85, luxe: 0.85, throne: 0.55 };
 
 type Parts = { frame: THREE.BufferGeometry[]; cushion: THREE.BufferGeometry[]; trim: THREE.BufferGeometry[] };
 
@@ -353,7 +355,7 @@ function throne(): Parts {
 }
 
 // The haveli brings its own (rooms/jaipur.set.json); a carved one stands in until then.
-const BUILD: Record<ChairKind, () => Parts> = { plain, carved, deco, teahouse, parlour, majlis, haveli: carved, zashiki: carved, moongate: carved, mashrabiya: carved, luxe, throne };
+const BUILD: Record<ChairKind, () => Parts> = { plain, carved, deco, teahouse, parlour, majlis, haveli: carved, zashiki: carved, moongate: carved, mashrabiya: carved, loft: deco, torii: carved, luxe, throne };
 
 function merge(list: THREE.BufferGeometry[]) {
   if (!list.length) return null;

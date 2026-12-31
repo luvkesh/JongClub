@@ -10,10 +10,8 @@ import { IN_FLOOR, IN_RADIUS, IN_REPEAT, IN_TOP, hasOpenings, paintInterior } fr
 import { floorCanvas, rugCanvas } from './room';
 import { paintHkStreet } from './venueRooms';
 import { environmentStyle } from '../cosmetics/catalog';
-import { BAKED_ROOMS, loadBakedRoom, type BakedRoom } from './bakedRoom';
 import { DRAWN } from './drawOrder';
 import { LIT_ROOMS, loadLitRoom, type LitRoom } from './litRoom';
-import { softGlow } from './room';
 import { qualitySpec, type QualitySpec } from './quality';
 
 const W = 2048;
@@ -536,16 +534,12 @@ export class Backdrop {
   private band: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshBasicMaterial>;
   private room: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshBasicMaterial>;
   private bokeh?: THREE.Points;
-  /** The room built in Blender, where this environment has one (bakedRoom.ts). */
-  private baked?: BakedRoom;
-  /** The same at the new standard: real surfaces under a light map (litRoom.ts). */
+  /** The room built in Blender: real surfaces under a light map (litRoom.ts). */
   lit?: LitRoom;
   /** How far its lamps have come up since it arrived. */
   private rise = 1;
   /** Counts environment changes, so a room that finishes loading late is dropped. */
   private epoch = 0;
-  /** Told when a baked room arrives or leaves, so the floor can take its light. */
-  onBaked?: (room: BakedRoom | null) => void;
   /** Told when a lit room arrives (it is shown once this resolves) or leaves. */
   onLit?: (room: LitRoom | null) => void | Promise<void>;
   /** What a lit room's polish mirrors before it has seen itself. */
@@ -570,7 +564,7 @@ export class Backdrop {
 
   set(e: EnvironmentStyle) {
     const epoch = ++this.epoch;
-    this.dropBaked();
+    this.dropRoom();
     this.room.visible = true;
     if (LIT_ROOMS.has(e.id)) {
       // Until the room arrives the walls stay dark, and if it cannot be had they are painted.
@@ -592,40 +586,16 @@ export class Backdrop {
       );
       return;
     }
-    if (BAKED_ROOMS.has(e.id)) {
-      // Blender's room: until it arrives the walls stay dark, and if it cannot be had they are painted.
-      this.room.visible = false;
-      this.setView(e);
-      this.clearBokeh();
-      loadBakedRoom(e.id, this.q, softGlow(), this.anisotropy).then(
-        (room) => {
-          if (epoch !== this.epoch) return room.dispose();
-          this.baked = room;
-          this.group.add(room.group);
-          this.onBaked?.(room);
-        },
-        () => {
-          if (epoch === this.epoch) this.paintRoom(e);
-        },
-      );
-      return;
-    }
     this.paintRoom(e);
   }
 
-  private dropBaked() {
-    if (this.lit) {
-      this.group.remove(this.lit.group);
-      this.onLit?.(null);
-      this.lit.dispose();
-      this.lit = undefined;
-      this.band.visible = true;
-    }
-    if (!this.baked) return;
-    this.group.remove(this.baked.group);
-    this.baked.dispose();
-    this.baked = undefined;
-    this.onBaked?.(null);
+  private dropRoom() {
+    if (!this.lit) return;
+    this.group.remove(this.lit.group);
+    this.onLit?.(null);
+    this.lit.dispose();
+    this.lit = undefined;
+    this.band.visible = true;
   }
 
   private clearBokeh() {

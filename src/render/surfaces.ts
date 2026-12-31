@@ -11,7 +11,12 @@ import { SCANS, type Scan } from './scans';
 type Shader = Parameters<THREE.Material['onBeforeCompile']>[0];
 
 /** World place of a pixel, and reflections that follow the room's real walls instead of lying at infinity. */
-function shared(shader: Shader, room: LitRoom) {
+const MIRROR = /* glsl */ `
+#if defined(USE_ENVMAP) && defined(RE_IndirectSpecular)
+radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness);
+#endif`;
+
+function shared(shader: Shader, room: LitRoom, polish = true) {
   Object.assign(shader.uniforms, {
     uFloorLight: { value: room.floor.light },
     uFloorFire: { value: room.floor.fire },
@@ -53,7 +58,7 @@ vec2 hash2(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
     .replace(
       '#include <lights_fragment_maps>',
       /* glsl */ `vec2 spot = vec2(0.5) + vAt.xz * uFloor.x;
-irradiance += (texture2D(uFloorLight, spot).rgb * uFloor.y + uFireColor * (texture2D(uFloorFire, spot).r * uFloor.z * uFire)) * (PI * uLevel);`,
+irradiance += (texture2D(uFloorLight, spot).rgb * uFloor.y + uFireColor * (texture2D(uFloorFire, spot).r * uFloor.z * uFire)) * (PI * uLevel);${polish ? MIRROR : ''}`,
     );
 }
 
@@ -669,7 +674,392 @@ ${worn(4.2)}
   m.needsUpdate = true;
 }
 
+/**
+ * The boards of an old workshop, dark with a hundred years of oil: broad ones and narrow ones side by side, their ends
+ * where the timber ran out, nailed in pairs to every joist below, and paler where people have walked.
+ */
+export function planks(m: THREE.MeshStandardMaterial, timber: Scan, room: LitRoom) {
+  const U = timber.units.toFixed(2);
+  m.onBeforeCompile = (shader) => {
+    shared(shader, room);
+    Object.assign(shader.uniforms, { uWood: { value: timber.color }, uLean: { value: timber.lean } });
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'uniform sampler2D uWood;\nuniform sampler2D uLean;\nfloat plankRough;\nvec3 plankN;\nvoid main() {')
+      .replace(
+        '#include <map_fragment>',
+        /* glsl */ `{
+  // Four widths that come round again every 2.5; no two boards share a length or a tone, so nobody will find out.
+  const float ROUND = 2.5, LONG = 7.1, JOIST = 2.125;
+  vec2 p = vAt.xz, px = dFdx(p), py = dFdy(p);
+  float lap = floor(p.x / ROUND), x = p.x - lap * ROUND;
+  vec2 lane = x < 0.72 ? vec2(0.0, 0.72) : x < 1.24 ? vec2(0.72, 0.52) : x < 1.92 ? vec2(1.24, 0.68) : vec2(1.92, 0.58);
+  float row = lap * 5.0 + floor(lane.x * 2.1);
+  float z = p.y + hash1(vec2(row, 5.0)) * LONG, n = floor(z / LONG);
+  // Some were laid in one length and some in two.
+  float cut = hash1(vec2(row, n + 41.0)) < 0.55 ? (0.30 + 0.4 * hash1(vec2(row, n + 71.0))) * LONG : LONG;
+  float t = z - n * LONG;
+  vec2 end = t < cut ? vec2(0.0, cut) : vec2(cut, LONG - cut);
+  vec2 id = vec2(row, n * 2.0 + (t < cut ? 0.0 : 1.0));
+  float h = hash1(id), fa = x - lane.x, fb = t - end.x;
+  // The scan's grain runs across the picture.
+  vec2 off = hash2(id + 17.0) * 9.0;
+  float flip = hash1(id + 5.0) < 0.5 ? -1.0 : 1.0;
+  vec2 uv = p.yx / ${U} * flip + off, gx = px.yx / ${U} * flip, gy = py.yx / ${U} * flip;
+  vec4 wood = textureGrad(uWood, uv, gx, gy);
+  vec2 lean = (textureGrad(uLean, uv, gx, gy).rg * 2.0 - 1.0) * flip;
+  float w = length(vec2(length(px), length(py))) * 0.75;
+  float e1 = min(fa, lane.y - fa), e2 = min(fb, end.y - fb), e = min(e1, e2);
+  float seam = clamp((0.009 - e) / max(w, 0.004) + 0.5, 0.0, 1.0) * min(1.0, 0.018 / w + 0.10);
+  float ease = (1.0 - smoothstep(0.0, 0.035, e)) * (1.0 - smoothstep(0.01, 0.05, w));
+  vec3 out2 = e1 < e2 ? vec3(fa < lane.y * 0.5 ? -1.0 : 1.0, 0.0, 0.0) : vec3(0.0, 0.0, fb < end.y * 0.5 ? -1.0 : 1.0);
+  // Cut nails, two to a joist, and two more where a board ends.
+  float fine = 1.0 - smoothstep(0.02, 0.06, w);
+  float over = abs(mod(p.y, JOIST) - JOIST * 0.5);
+  vec2 nail = vec2(abs(fa - lane.y * 0.5) - lane.y * 0.29, e2 < 0.30 ? e2 - 0.075 : over);
+  float iron = clamp((0.017 - max(abs(nail.x), abs(nail.y) * 0.62)) / max(w, 0.003) + 0.5, 0.0, 1.0) * fine;
+  float rust = exp(-dot(nail, nail) * 260.0) * fine;
+  vec2 k = p;
+${worn(4.6)}
+  vec3 grain = wood.rgb / vec3(0.716, 0.497, 0.283);
+  grain = min(grain * (0.45 + 0.55 * grain), vec3(1.4));
+  vec3 oil = mix(vec3(0.108, 0.058, 0.032), vec3(0.205, 0.116, 0.064), h) * mix(vec3(1.05, 0.98, 0.90), vec3(0.96, 1.0, 1.06), hash1(id + 9.0));
+  vec3 c = oil * grain * mix(0.90, 1.22, worn * worn);
+  c *= 1.0 - 0.42 * rust;
+  c = mix(c, vec3(0.012, 0.008, 0.006), seam * 0.92);
+  c = mix(c, vec3(0.030, 0.026, 0.024), iron * 0.9);
+  diffuseColor.rgb *= c;
+  plankRough = clamp(mix(0.30, 0.46, worn) + 0.42 * (wood.a - 0.5) + 0.10 * hash1(id + 13.0) + 0.4 * seam, 0.12, 1.0);
+  vec2 tip = (hash2(id + 29.0) - 0.5) * 0.016;
+  // Every board has cupped a little.
+  tip.x += (fa / lane.y - 0.5) * 0.034;
+  plankN = normalize(vec3(tip.x, 1.0, tip.y) + out2 * ease * 0.4 + vec3(lean.y, 0.0, lean.x) * 0.55);
+}`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = plankRough * roughness;')
+      .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(plankN, 0.0)).xyz);');
+  };
+  m.customProgramCacheKey = () => 'planks';
+  m.needsUpdate = true;
+}
+
+/**
+ * A ballroom's floor: fans of polished marble between lines of brass, row upon row of them opening from the table toward
+ * each of the four walls, `side` away, with a band of black along their foot.
+ */
+export function scallops(m: THREE.MeshStandardMaterial, stone: Scan, room: LitRoom, side: number) {
+  m.onBeforeCompile = (shader) => {
+    shared(shader, room);
+    Object.assign(shader.uniforms, { uStone: { value: stone.color } });
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        'void main() {',
+        /* glsl */ `uniform sampler2D uStone;
+float slabRough;
+vec3 slabN;
+/** How much of a pixel lies within hw of a line, d away from it, for a pixel w wide. */
+float ruled(float d, float hw, float w) { return clamp((hw - abs(d)) / w + 0.5, 0.0, 1.0) * min(1.0, 2.0 * hw / w + 0.02); }
+float within(float d, float w) { return clamp(0.5 - d / w, 0.0, 1.0); }
+void main() {`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        /* glsl */ `{
+  const float R = 1.5, WEDGE = 0.2244;
+  vec2 p = vAt.xz, px = dFdx(p), py = dFdy(p), a = abs(p);
+  float w = max(length(vec2(length(px), length(py))) * 0.8, 1e-4);
+  // Which wall this place looks toward, how far along it (u) and how near to it (v).
+  bool eastWest = a.x > a.y;
+  float u = eastWest ? p.y * sign(p.x) : -p.x * sign(p.y), v = max(a.x, a.y), in_ = ${side.toFixed(2)} - v;
+  float row = floor(v / R), off = 0.5 * mod(row, 2.0), col = floor(u / (2.0 * R) - off + 0.5) + off;
+  vec2 d = vec2(u - col * 2.0 * R, v - row * R);
+  if (length(d) > R) {
+    row += 1.0;
+    off = 0.5 - off;
+    col = floor(u / (2.0 * R) - off + 0.5) + off;
+    d = vec2(u - col * 2.0 * R, v - row * R);
+  }
+  // d is where we are from the middle of the fan's arc; its ribs meet one radius below that.
+  float rim = R - length(d), edge = min(rim, min(length(d + vec2(R)), length(d + vec2(-R, R))) - R);
+  vec2 q = d + vec2(0.0, R);
+  float s = length(q), k = atan(q.x, q.y) / WEDGE + 0.5, blade = floor(k), rib = (0.5 - abs(fract(k) - 0.5)) * WEDGE * s;
+  vec2 id = vec2(col * 2.0 + (eastWest ? 40.0 : 90.0) + sign(eastWest ? p.x : p.y) * 13.0, row);
+  // Every piece has its own cut of the stone.
+  float part = rim < 0.24 ? 9.0 : s < 0.98 ? 11.0 : blade;
+  if (in_ < 1.3) { id = vec2(floor(u / 2.4) + (eastWest ? 40.0 : 90.0), 77.0 + sign(eastWest ? p.x : p.y)); part = 3.0; }
+  float h = hash1(id * 1.7 + part * 5.3), ang = h * 6.2831853;
+  mat2 T = mat2(cos(ang), sin(ang), -sin(ang), cos(ang));
+  vec4 slab = textureGrad(uStone, T * p / ${stone.units.toFixed(2)} + hash2(id + part * 3.1) * 7.0, T * px / ${stone.units.toFixed(2)}, T * py / ${stone.units.toFixed(2)});
+  float tone = dot(slab.rgb, vec3(0.2126, 0.7152, 0.0722)) / 0.044;
+  const vec3 BLACK = vec3(0.030, 0.027, 0.029), PLUM = vec3(0.044, 0.030, 0.066), SMOKE = vec3(0.080, 0.056, 0.040), GOLD = vec3(0.40, 0.25, 0.085);
+  // Blades of black and plum by turns, one shade where they are finer than a pixel.
+  float odd = mod(blade, 2.0), fine = smoothstep(0.3, 0.9, w / (WEDGE * max(s, 0.5)));
+  vec3 c = mix(mix(BLACK, PLUM, odd), mix(BLACK, PLUM, 0.5), fine);
+  c = mix(c, SMOKE, max(within(rim - 0.24, w), within(s - 0.98, w)));
+  if (in_ < 1.3) c = BLACK;
+  c = c * (0.62 + 0.38 * min(tone, 3.0)) * (0.88 + 0.24 * h) + vec3(0.17, 0.12, 0.07) * smoothstep(1.7, 4.2, tone) * 0.35;
+  float line = max(ruled(edge, 0.017, w), max(ruled(rim - 0.24, 0.008, w), ruled(s - 0.98, 0.008, w)));
+  line = max(line, ruled(rib, 0.005, w) * step(0.98, s) * step(0.24, rim));
+  line = max(line, ruled((a.x - a.y) * 0.70710678, 0.022, w));
+  if (in_ < 1.3) line = 0.0;
+  line = max(line, max(ruled(in_ - 1.3, 0.030, w), ruled(in_ - 1.08, 0.012, w)));
+  c = mix(c, GOLD, line);
+  diffuseColor.rgb *= c;
+  slabRough = mix(clamp(slab.a * (0.9 + 0.9 * hash1(id + part)) + 0.035, 0.08, 1.0), 0.30, line);
+  vec2 tip = (hash2(id + part * 7.0) - 0.5) * 0.005;
+  slabN = normalize(vec3(tip.x, 1.0, tip.y));
+}`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = slabRough * roughness;')
+      .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(slabN, 0.0)).xyz);');
+  };
+  m.customProgramCacheKey = () => 'scallops';
+  m.needsUpdate = true;
+}
+
 /** Each lit room's own floor, and its colour from afar, which is all that anything polished mirrors of it. */
+/**
+ * Travertine sawn along its bed, in long honed slabs that run toward the sea, half a slab on from lane to lane. The joints
+ * are hairlines; what tells one slab from the next is where in the block it was cut.
+ */
+export function sawn(m: THREE.MeshStandardMaterial, stone: Scan, room: LitRoom) {
+  const U = stone.units.toFixed(2);
+  m.onBeforeCompile = (shader) => {
+    shared(shader, room);
+    Object.assign(shader.uniforms, { uStone: { value: stone.color } });
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'uniform sampler2D uStone;\nfloat slabRough;\nvec3 slabN;\nvoid main() {')
+      .replace(
+        '#include <map_fragment>',
+        /* glsl */ `{
+  const float WIDE = 2.4, LONG = 4.8;
+  vec2 p = vAt.xz, px = dFdx(p), py = dFdy(p);
+  float w = max(length(vec2(length(px), length(py))) * 0.75, 1e-4);
+  // One lane lies under the middle of the table.
+  float lane = floor(p.x / WIDE + 0.5), fa = p.x - (lane - 0.5) * WIDE;
+  float z = p.y + 0.5 * LONG * mod(lane, 2.0), n = floor(z / LONG), fb = z - n * LONG;
+  vec2 id = vec2(lane, n);
+  float flip = hash1(id + 5.0) < 0.5 ? -1.0 : 1.0;
+  vec2 uv = p.yx / ${U} * flip + hash2(id + 17.0) * 9.0, gx = px.yx / ${U} * flip, gy = py.yx / ${U} * flip;
+  vec4 s = textureGrad(uStone, uv, gx, gy);
+  vec3 c = (vec3(0.250, 0.219, 0.184) + s.rgb * 0.46) * mix(0.93, 1.06, hash1(id + 3.0)) * mix(vec3(1.02, 1.0, 0.97), vec3(0.98, 1.0, 1.03), hash1(id + 9.0));
+  float e1 = min(fa, WIDE - fa), e2 = min(fb, LONG - fb), e = min(e1, e2);
+  float joint = clamp((0.008 - e) / max(w, 0.004) + 0.5, 0.0, 1.0) * min(1.0, 0.016 / w + 0.10);
+  c = mix(c, vec3(0.115, 0.092, 0.070), joint * 0.85);
+  diffuseColor.rgb *= c;
+  vec2 k = p;
+${worn(5.2)}
+  slabRough = clamp(0.21 + 0.12 * worn + 0.20 * (s.a - 0.3) + 0.5 * joint, 0.10, 1.0);
+  float ease = (1.0 - smoothstep(0.0, 0.03, e)) * (1.0 - smoothstep(0.01, 0.05, w));
+  vec2 away = e1 < e2 ? vec2(fa < WIDE * 0.5 ? -1.0 : 1.0, 0.0) : vec2(0.0, fb < LONG * 0.5 ? -1.0 : 1.0);
+  vec2 tip = (hash2(id + 29.0) - 0.5) * 0.004 + away * ease * 0.28;
+  slabN = normalize(vec3(tip.x, 1.0, tip.y));
+}`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = slabRough * roughness;')
+      .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(slabN, 0.0)).xyz);');
+  };
+  m.customProgramCacheKey = () => 'sawn';
+  m.needsUpdate = true;
+}
+
+/** The three open sides of the pavilion in Kyoto as its floor mirrors them, where each ray leaves the house. */
+const GARDEN = /* glsl */ `uniform sampler2D uView;
+uniform vec4 uWay;
+uniform vec4 uPart;
+vec3 garden(vec3 at, vec3 r, float rough, vec3 inside) {
+  const float SIDE = 18.0, HEAD = 6.6;
+  if (r.y < 0.002) return inside;
+  vec2 d = vec2(abs(r.x) < 1e-4 ? 1e-4 : r.x, abs(r.z) < 1e-4 ? 1e-4 : r.z);
+  vec2 t = max((sign(d) * SIDE - at.xz) / d, 0.0);
+  bool across = t.x < t.y;
+  if (!across && d.y > 0.0) return inside;
+  float q = min(t.x, t.y), s = 0.02 + 1.6 * rough * rough * q;
+  vec3 h = at + r * q;
+  float u = across ? h.z : h.x;
+  float open = 1.0 - smoothstep(HEAD - s, HEAD + s, h.y);
+  float post = q > 0.01 ? smoothstep(0.31 - s, 0.31 + s, min(abs(abs(u) - 6.0), abs(abs(u) - 18.0))) : 1.0;
+  // Where that ray meets the picture of what lies outside.
+  float a = dot(r.xz, r.xz), b = dot(at.xz, r.xz);
+  vec3 f = at + r * ((-b + sqrt(max(b * b - a * (dot(at.xz, at.xz) - uWay.x * uWay.x), 0.0))) / a);
+  vec2 p = vec2(0.5 + 0.5 * atan(f.x, -f.z) / uWay.y, (f.y - uWay.z) / uWay.w);
+  p = mix(uPart.xy, uPart.zw, clamp(p, 0.006, 0.994));
+  p.y = 1.0 - p.y;
+  // Polish draws it out a little toward whoever looks.
+  float o = 0.0012 + 0.05 * rough * rough, l = 14.0 * rough * rough;
+  vec3 c = textureLod(uView, p, l).rgb * 0.4 + (textureLod(uView, p + vec2(0.0, o), l).rgb + textureLod(uView, p - vec2(0.0, o), l).rgb) * 0.3;
+  if (across && d.x < 0.0 && u > 6.0) c = vec3(0.34, 0.27, 0.16) * smoothstep(-0.35, 0.0, h.y);
+  if (!across) {
+    // The rail along the edge of the stage.
+    vec3 e = at + r * ((-21.26 - at.z) / d.y);
+    float k = 0.012 + 1.6 * rough * rough * (q + 3.3), y = e.y + 1.6;
+    float bar = max(max(1.0 - smoothstep(0.065 - k, 0.065 + k, abs(y - 0.345)), 1.0 - smoothstep(0.055 - k, 0.055 + k, abs(y - 0.855))), 1.0 - smoothstep(0.075 - k, 0.075 + k, abs(y - 1.30)));
+    bar = max(bar, (1.0 - smoothstep(0.13 - k, 0.13 + k, abs(mod(e.x + 3.0, 6.0) - 3.0))) * step(y, 2.2));
+    c = mix(c, vec3(0.045, 0.024, 0.014), bar * 0.9 * step(e.z, -21.2) * step(-21.3, e.z));
+  }
+  return mix(inside, mix(vec3(0.030, 0.016, 0.010), c * 1.9, post), open);
+}
+`;
+
+/**
+ * Cedar boards rubbed for so long that they have gone nearly black, and mirror the garden. They run toward the valley; a
+ * border of them follows the three open sides.
+ */
+export function polished(m: THREE.MeshStandardMaterial, wood: Scan, room: LitRoom) {
+  const U = wood.units.toFixed(2);
+  const [r, wide, foot, top, ...place] = room.beyond!.at;
+  m.onBeforeCompile = (shader) => {
+    shared(shader, room);
+    Object.assign(shader.uniforms, { uWood: { value: wood.color }, uLean: { value: wood.lean }, uView: { value: room.beyond!.map }, uWay: { value: new THREE.Vector4(r, wide, foot, top - foot) }, uPart: { value: new THREE.Vector4(...place) } });
+    const swap = (from: string, to: string) => {
+      if (!shader.fragmentShader.includes(from)) throw new Error(`the floor's shader has no ${from}`);
+      shader.fragmentShader = shader.fragmentShader.replace(from, to);
+    };
+    swap('float hash1(vec2 p)', `${GARDEN}float hash1(vec2 p)`);
+    swap('float a = max(dot(reflectVec.xz', 'vec3 straight = reflectVec;\n\t\t\tfloat a = max(dot(reflectVec.xz');
+    swap('vec4 envMapColor = textureCubeUV( envMap, reflectVec, roughness );', 'vec4 envMapColor = textureCubeUV( envMap, reflectVec, roughness );\n\t\t\tenvMapColor.rgb = garden(vAt, straight, roughness, envMapColor.rgb);');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'uniform sampler2D uWood;\nuniform sampler2D uLean;\nfloat boardRough;\nvec3 boardN;\nvoid main() {')
+      .replace(
+        '#include <map_fragment>',
+        /* glsl */ `{
+  const float WIDE = 1.2, LONG = 9.0;
+  vec2 p = vAt.xz, px = dFdx(p), py = dFdy(p);
+  float w = max(length(vec2(length(px), length(py))) * 0.75, 1e-4);
+  // Past the pillars the boards lie along the edge; before you they turn to do it.
+  bool turned = p.y < -18.0 && abs(p.x) < -p.y;
+  if (turned) { p = p.yx; px = px.yx; py = py.yx; }
+  float lane = floor(p.x / WIDE), fa = p.x - lane * WIDE;
+  float z = p.y + LONG * hash1(vec2(lane, 7.0)), n = floor(z / LONG), fb = z - n * LONG;
+  vec2 id = vec2(lane + (turned ? 60.0 : 0.0), n);
+  float flip = hash1(id + 5.0) < 0.5 ? -1.0 : 1.0;
+  vec2 uv = p.yx / ${U} * flip + hash2(id + 17.0) * 9.0, gx = px.yx / ${U} * flip, gy = py.yx / ${U} * flip;
+  vec4 s = textureGrad(uWood, uv, gx, gy);
+  vec2 lean = (textureGrad(uLean, uv, gx, gy).rg * 2.0 - 1.0) * flip;
+  float e1 = min(fa, WIDE - fa), e2 = min(fb, LONG - fb), e = min(e1, e2);
+  float seam = clamp((0.007 - e) / max(w, 0.004) + 0.5, 0.0, 1.0) * min(1.0, 0.014 / w + 0.12);
+  // The grain shows through the polish, its dark lines most.
+  vec3 c = vec3(0.058, 0.029, 0.018) * (0.30 + 1.05 * s.g) * mix(0.78, 1.22, hash1(id + 3.0)) * mix(vec3(1.08, 0.98, 0.90), vec3(0.94, 1.0, 1.04), hash1(id + 9.0));
+  diffuseColor.rgb *= c * (1.0 - 0.75 * seam);
+  vec2 k = vAt.xz;
+${worn(4.6)}
+  boardRough = clamp(0.075 + 0.085 * worn * worn + 0.10 * (s.a - 0.42) + 0.5 * seam, 0.05, 1.0);
+  float ease = (1.0 - smoothstep(0.0, 0.035, e)) * (1.0 - smoothstep(0.01, 0.05, w));
+  vec2 away = e1 < e2 ? vec2(fa < WIDE * 0.5 ? -1.0 : 1.0, 0.0) : vec2(0.0, fb < LONG * 0.5 ? -1.0 : 1.0);
+  // Each lies a hair out of level, and is hollowed a little across.
+  vec2 tip = (hash2(id + 29.0) - 0.5) * 0.008 + away * ease * 0.22 + vec2((fa / WIDE - 0.5) * 0.010, 0.0) + vec2(lean.y, lean.x) * 0.018;
+  if (turned) tip = tip.yx;
+  boardN = normalize(vec3(tip.x, 1.0, tip.y));
+}`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = boardRough * roughness;')
+      .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(boardN, 0.0)).xyz);');
+  };
+  m.customProgramCacheKey = () => 'polished';
+  m.needsUpdate = true;
+}
+
+/** What the floor of the great hall mirrors beside its walls: the open doors with the court in them, the papered windows to either side, and the columns. */
+const HALL = /* glsl */ `uniform sampler2D uView;
+uniform vec4 uWay;
+uniform vec4 uPart;
+vec3 hall(vec3 at, vec3 r, float rough, vec3 inside) {
+  if (r.y < 0.002) return inside;
+  vec3 c = inside;
+  float far = 60.0;
+  if (r.z > 1e-4 && at.z < 18.0) {
+    float q = (18.0 - at.z) / r.z, s = 0.02 + 1.7 * rough * rough * q;
+    vec3 h = at + r * q;
+    float x = abs(h.x);
+    if (x < 24.5 && h.y < 12.6) {
+      far = q;
+      c = mix(vec3(0.085, 0.018, 0.012), inside, smoothstep(8.4 - s, 8.4 + s, h.y));
+      float paper = smoothstep(6.95 - s, 6.95 + s, x) * (1.0 - smoothstep(17.2 - s, 17.2 + s, x)) * smoothstep(1.9 - s, 1.9 + s, h.y) * (1.0 - smoothstep(8.1 - s, 8.1 + s, h.y));
+      c = mix(c, vec3(0.62, 0.50, 0.36), paper * 0.8);
+      float open = (1.0 - smoothstep(5.45 - s, 5.45 + s, x)) * (1.0 - smoothstep(8.1 - s, 8.1 + s, h.y));
+      if (open > 0.001) {
+        // Where that ray meets the picture of the court.
+        float a = dot(r.xz, r.xz), b = dot(at.xz, r.xz);
+        vec3 f = at + r * ((-b + sqrt(max(b * b - a * (dot(at.xz, at.xz) - uWay.x * uWay.x), 0.0))) / a);
+        vec2 p = vec2(0.5 + 0.5 * atan(-f.x, f.z) / uWay.y, (f.y - uWay.z) / uWay.w);
+        p = mix(uPart.xy, uPart.zw, clamp(p, 0.01, 0.99));
+        p.y = 1.0 - p.y;
+        float o = 0.0012 + 0.05 * rough * rough, l = 14.0 * rough * rough;
+        vec3 v = textureLod(uView, p, l).rgb * 0.4 + (textureLod(uView, p + vec2(0.0, o), l).rgb + textureLod(uView, p - vec2(0.0, o), l).rgb) * 0.3;
+        c = mix(c, v * 1.7, open);
+      }
+    }
+  }
+  // The columns: the nearest that the ray passes, round and lacquered, gold beside the throne.
+  vec2 d = normalize(r.xz);
+  float k = length(r.xz);
+  vec2 g = abs(at.xz);
+  for (int i = 0; i < 7; i++) {
+    vec2 m = i < 4 ? vec2(d.x > 0.0 ? 18.0 : -18.0, i == 0 ? -18.0 : i == 1 ? -6.5 : i == 2 ? 6.5 : 18.0) : i < 6 ? vec2(i == 4 ? -1.0 : 1.0, d.y > 0.0 ? 1.0 : -1.0) * vec2(d.y > 0.0 ? 6.2 : 9.6, 18.0) : vec2(d.x > 0.0 ? 9.6 : -9.6, -27.5);
+    vec2 e = m - at.xz;
+    float t = dot(e, d), side = d.x * e.y - d.y * e.x;
+    bool gilt = m.y < -10.0 && abs(m.x) < 10.0;
+    float rc = gilt ? 0.85 : 0.78, q = t / k, y = at.y + r.y * q, s = 0.015 + 1.2 * rough * rough * q;
+    if (t < 0.0 || q > far + 0.5 || y > (gilt ? 10.3 : 8.6)) continue;
+    // Its marble foot stands wider.
+    rc = mix(1.12, rc, smoothstep(-1.35, -1.05, y));
+    float hit = 1.0 - smoothstep(rc - s, rc + s, abs(side));
+    float turn = clamp(side / rc, -1.0, 1.0);
+    vec3 body = y < -1.15 ? vec3(0.55, 0.50, 0.44) : gilt ? vec3(0.46, 0.27, 0.075) : vec3(0.200, 0.022, 0.012);
+    body *= 0.45 + 0.75 * sqrt(max(1.0 - turn * turn, 0.0)) + 0.35 * exp(-pow((turn + 0.45) * 5.0, 2.0));
+    c = mix(c, body, hit);
+  }
+  return c;
+}
+`;
+
+/** The bricks of the palace, called golden for what they cost: clay from Suzhou, ground for a year, fired for four months, soaked in tung oil, and dark as slate. */
+export function goldBrick(m: THREE.MeshStandardMaterial, clay: Scan, room: LitRoom) {
+  const U = clay.units.toFixed(2);
+  const [r, wide, foot, top, ...place] = room.beyond!.at;
+  m.onBeforeCompile = (shader) => {
+    shared(shader, room);
+    Object.assign(shader.uniforms, { uClay: { value: clay.color }, uView: { value: room.beyond!.map }, uWay: { value: new THREE.Vector4(r, wide, foot, top - foot) }, uPart: { value: new THREE.Vector4(...place) } });
+    const swap = (from: string, to: string) => {
+      if (!shader.fragmentShader.includes(from)) throw new Error(`the floor's shader has no ${from}`);
+      shader.fragmentShader = shader.fragmentShader.replace(from, to);
+    };
+    swap('float hash1(vec2 p)', `${HALL}float hash1(vec2 p)`);
+    swap('float a = max(dot(reflectVec.xz', 'vec3 straight = reflectVec;\n\t\t\tfloat a = max(dot(reflectVec.xz');
+    swap('vec4 envMapColor = textureCubeUV( envMap, reflectVec, roughness );', 'vec4 envMapColor = textureCubeUV( envMap, reflectVec, roughness );\n\t\t\tenvMapColor.rgb = hall(vAt, straight, roughness, envMapColor.rgb) * 1.8;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'uniform sampler2D uClay;\nfloat brickRough;\nvec3 brickN;\nvoid main() {')
+      .replace(
+        '#include <map_fragment>',
+        /* glsl */ `{
+  const float WIDE = 1.7;
+  vec2 p = vAt.xz + 0.85, px = dFdx(p), py = dFdy(p);
+  float w = max(length(vec2(length(px), length(py))) * 0.75, 1e-4);
+  vec2 id = floor(p / WIDE), f = p - id * WIDE, e2 = min(f, WIDE - f);
+  float e = min(e2.x, e2.y), turn = hash1(id + 5.0) < 0.5 ? -1.0 : 1.0;
+  vec4 s = textureGrad(uClay, p * turn / ${U} + hash2(id + 17.0) * 7.0, px * turn / ${U}, py * turn / ${U});
+  float cloud = textureLod(uClay, p / 13.0 + 0.3, 4.0).g;
+  // No two came out of the kiln alike: some bluer, some browner, a few paler.
+  vec3 c = mix(vec3(0.047, 0.051, 0.056), vec3(0.057, 0.054, 0.050), hash1(id + 3.0)) * mix(0.88, 1.14, hash1(id + 9.0)) * (0.62 + 0.62 * s.g) * (0.80 + 0.34 * cloud);
+  float joint = clamp((0.008 - e) / max(w, 0.004) + 0.5, 0.0, 1.0) * min(1.0, 0.016 / w + 0.10);
+  c = mix(c, vec3(0.016, 0.014, 0.012), joint * 0.9);
+  diffuseColor.rgb *= c;
+  vec2 k = vAt.xz;
+${worn(4.2)}
+  brickRough = clamp(0.105 + 0.085 * worn * worn + 0.16 * (s.a - 0.4) + 0.06 * hash1(id + 13.0) + 0.5 * joint, 0.07, 1.0);
+  float ease = (1.0 - smoothstep(0.0, 0.035, e)) * (1.0 - smoothstep(0.01, 0.05, w));
+  vec2 away = e2.x < e2.y ? vec2(f.x < WIDE * 0.5 ? -1.0 : 1.0, 0.0) : vec2(0.0, f.y < WIDE * 0.5 ? -1.0 : 1.0);
+  // Laid by hand: each a hair out of level, and a little hollow from three hundred years of feet.
+  vec2 tip = (hash2(id + 29.0) - 0.5) * 0.007 + away * ease * 0.24 + (f / WIDE - 0.5) * 0.007;
+  brickN = normalize(vec3(tip.x, 1.0, tip.y));
+}`,
+      )
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = brickRough * roughness;')
+      .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(brickN, 0.0)).xyz);');
+  };
+  m.customProgramCacheKey = () => 'goldbrick';
+  m.needsUpdate = true;
+}
+
 const FLOORS: Record<string, { lay: (m: THREE.MeshStandardMaterial, room: LitRoom) => void; tone: string }> = {
   'private-club': { lay: (m, room) => parquet(m, room.scans.get('walnut')!, room), tone: SCANS.walnut.mean },
   jaipur: { lay: (m, room) => inlaid(m, room.scans.get('pale')!, room, [18, 21.567]), tone: '#cdb8a2' },
@@ -679,6 +1069,11 @@ const FLOORS: Record<string, { lay: (m: THREE.MeshStandardMaterial, room: LitRoo
   tokyo: { lay: (m, room) => tatami(m, room.scans.get('tatami')!, room, 18.4, 18), tone: '#9c8c58' },
   taipei: { lay: (m, room) => clay(m, room.scans.get('plaster')!, room, 17.96), tone: '#7c4632' },
   dubai: { lay: (m, room) => zellige(m, room.scans.get('pale')!, room), tone: '#8d8069' },
+  'new-york': { lay: (m, room) => planks(m, room.scans.get('timber')!, room), tone: '#4c3221' },
+  shanghai: { lay: (m, room) => scallops(m, room.scans.get('marble')!, room, 18), tone: '#33211f' },
+  'modern-luxury': { lay: (m, room) => sawn(m, room.scans.get('travertine')!, room), tone: '#9a8f82' },
+  kyoto: { lay: (m, room) => polished(m, room.scans.get('timber')!, room), tone: '#4d3223' },
+  imperial: { lay: (m, room) => goldBrick(m, room.scans.get('plaster')!, room), tone: '#3b3c3e' },
 };
 const floorOf = (room: LitRoom) => FLOORS[room.id] ?? FLOORS['private-club'];
 export const layFloor = (m: THREE.MeshStandardMaterial, room: LitRoom) => floorOf(room).lay(m, room);
@@ -688,7 +1083,7 @@ export const floorTone = (room: LitRoom) => floorOf(room).tone;
 export function knotted(m: THREE.MeshStandardMaterial, plan: THREE.Texture, room: LitRoom, half: number) {
   const n = (plan.image as { width: number }).width;
   m.onBeforeCompile = (shader) => {
-    shared(shader, room);
+    shared(shader, room, false);
     Object.assign(shader.uniforms, { uPlan: { value: plan } });
     shader.fragmentShader = shader.fragmentShader
       .replace('void main() {', 'uniform sampler2D uPlan;\nvec3 pileN;\nvoid main() {')

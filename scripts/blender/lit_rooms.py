@@ -75,6 +75,7 @@ class Room:
         self.lights, self.glows, self.flames, self.waters = [], [], [], []
         self.gels, self.steams, self.shafts, self.wets = [], [], [], []
         self.rains = []
+        self.falls = []
         self.moves = [None]                 # how each part moves: [None, dict(...), ...]; see moving()
 
     # ------------------------------------------------------------ parts
@@ -153,6 +154,10 @@ class Room:
     def rain(self, x0, x1, y0, y1, z0, z1, k=1.0):
         """Rain falling in a box of air, `k` times a steady shower."""
         self.rains.append((x0, x1, y0, y1, z0, z1, k))
+
+    def fall(self, x0, x1, y0, y1, z0, z1, n, *colors):
+        """`n` leaves on their way down in a box of air."""
+        self.falls.append((x0, x1, y0, y1, z0, z1, n, *colors))
 
     def halo(self, X, p, size, color='#ffb866', lively=0.0):
         """`lively` is how much a small flame's light trembles."""

@@ -643,7 +643,53 @@ def brick(src, size=1024):
     return np.clip(c, 0, 1), n * 1.15, np.clip(0.80 + (r - r.mean()) * 0.6, 0, 1), 3.84
 
 
-MADE = {'walnut': walnut, 'marble': marble, 'leather': leather, 'cloth': cloth, 'silk': silk, 'pale': pale, 'plaster': plaster, 'sheesh': sheesh, 'timber': timber, 'glaze': glaze, 'coral': coral, 'mat': mat, 'gypsum': gypsum, 'tatami': tatami, 'brick': brick}
+def wave(src):
+    """White marble whose grey runs through it in long waves: slabs of it laid open like a book make mountains or surf."""
+    c, n, r = scan(src, 'Onyx015', 1024, flat=260)
+    g = lum(c)[..., None]
+    c = g + (c - g) * 0.70
+    c = c / lum(c).mean() * 0.70
+    c = np.clip(0.835 + (c - 0.70) * 1.35, 0, 1)
+    deep = np.clip((0.78 - lum(c)) / 0.3, 0, 1)[..., None]                    # a breath of ochre where the grey is deepest
+    c = c * (1 - deep * np.array([0.0, 0.035, 0.10], np.float32)) * np.array([1.0, 0.988, 0.965], np.float32)
+    return np.clip(c, 0, 0.98), n * 0.06, 0.10 + 0.10 * r, 7.0
+
+
+def travertine(src):
+    """Travertine sawn along its beds, honed and filled: taupe, with paler and darker beds."""
+    c, n, r = scan(src, 'Travertine004', 1024, flat=240)
+    g = lum(c)[..., None]
+    c = g + (c - g) * 0.82
+    c = np.clip(c * (0.56 / lum(c).mean()), 0, 1)
+    return c, n * 0.30, np.clip(0.30 + (r - r.mean()) * 0.5, 0.12, 1), 6.0
+
+
+def moss(src, size=1024):
+    """Garden moss, deep and springing, with a little sun in its tips."""
+    c, n, r = scan(src, 'Moss003', size, flat=110, normal=1.0)
+    y = lum(c)
+    y = y / y.mean()
+    low, high = np.array((0.200, 0.262, 0.085), np.float32), np.array((0.640, 0.690, 0.290), np.float32)
+    t = np.clip(0.36 * y ** 1.25, 0, 1)[..., None]
+    own = c / np.maximum(lum(c)[..., None], 1e-3)                              # what is left of the scan's own hues
+    out = (low * (1 - t) + high * t) * (0.55 + 0.45 * own / own.reshape(-1, 3).mean(0)) * (0.62 + 0.38 * y[..., None])
+    return np.clip(out, 0, 1), n * 1.1, np.clip(0.95 + 0 * r, 0, 1), 4.2
+
+
+def gravel(src, size=1024):
+    """White granite grit raked into even furrows that run along the picture, as before a temple."""
+    c, n, r = scan(src, 'Gravel023', size, flat=70, normal=0.8)
+    v = (np.arange(size, dtype=np.float32) + 0.5) / size * 6                   # six furrows a repeat
+    p = np.mod(v[:, None] + 0.05 * warped(size, 40, 71), 1.0) * 2 - 1          # -1 and 1 on the crests, 0 in the bed between them
+    h = np.abs(p) ** 0.8
+    y = lum(c)
+    c = np.clip(0.80 + (c - y.mean()) * 1.15, 0, 1) * np.array((1.0, 0.985, 0.955), np.float32)
+    c = c * (0.80 + 0.24 * h)[..., None]
+    n = np.stack([n[..., 0], np.clip(n[..., 1] + 0.42 * np.tanh(p * 5) * np.clip((1 - np.abs(p)) * 9, 0, 1), -0.9, 0.9)], -1)
+    return np.clip(c, 0, 1), n, np.clip(0.9 + 0 * r, 0, 1), 2.6
+
+
+MADE = {'walnut': walnut, 'marble': marble, 'leather': leather, 'cloth': cloth, 'silk': silk, 'pale': pale, 'plaster': plaster, 'sheesh': sheesh, 'timber': timber, 'glaze': glaze, 'coral': coral, 'mat': mat, 'gypsum': gypsum, 'tatami': tatami, 'brick': brick, 'wave': wave, 'travertine': travertine, 'moss': moss, 'gravel': gravel}
 
 
 def main(src, out, names):
@@ -655,7 +701,7 @@ def main(src, out, names):
         rgb = lambda v: Image.fromarray((v * 255 + 0.5).astype(np.uint8))
         rgb(c).save(os.path.join(out, name + '.webp'), 'WEBP', quality=78, method=6)
         # Fine noise all over packs badly and is never seen that close: those keep their relief at half size.
-        w = 512 if name in ('leather', 'cloth', 'silk', 'plaster', 'coral', 'mat', 'tatami', 'brick') else 1024
+        w = 512 if name in ('leather', 'cloth', 'silk', 'plaster', 'coral', 'mat', 'tatami', 'brick', 'moss', 'gravel') else 1024
         d = [rgb(np.clip(v, 0, 1)).resize((w, w), Image.LANCZOS) for v in (n[..., 0] * 0.5 + 0.5, n[..., 1] * 0.5 + 0.5, r)]
         Image.fromarray(np.concatenate([np.asarray(v) for v in d], 0)).save(os.path.join(out, name + '-d.webp'), 'WEBP', quality=68 if name == 'sheesh' else 80, method=6)
         mean = enc(lin(c).reshape(-1, 3).mean(0))

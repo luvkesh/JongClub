@@ -27,9 +27,11 @@ export interface PieceFile {
   solid?: boolean;
   /** Where its teapot pours from, in its side table's own frame: a room that brings its own tea service says so. */
   spout?: [x: number, y: number, z: number];
+  /** How far over the place where lamps hang this one's light stands: a lantern hangs higher in a high hall. */
+  high?: number;
 }
 
-/** How each scan is worn on furniture: finer than on a wall, and hide dyed more evenly than an old sofa. */
+/** How each scan is worn on furniture: finer than on a wall, and hide dyed more evenly than an old sofa. Cloth that calls itself metal is undyed linen, as in litRoom.ts. */
 const WEAR: Record<string, { fine: number; keep: number; relief: number }> = {
   walnut: { fine: 1.3, keep: 1, relief: 0.5 },
   leather: { fine: 2.4, keep: 0.42, relief: 0.7 },
@@ -131,7 +133,7 @@ function material(slot: string, scan: Scan | undefined, picture: THREE.Texture |
   m.normalScale.set(w.relief, -w.relief);
   m.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 fin;\nvarying vec2 vFin;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFin = fin;');
-    const f = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFin;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFin.y;');
+    const f = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFin;').replace('#include <metalnessmap_fragment>', slot === 'cloth' ? 'float metalnessFactor = 0.0;' : 'float metalnessFactor = vFin.y;');
     if (!scan) {
       shader.fragmentShader = f.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFin.x;');
       return;
@@ -139,7 +141,7 @@ function material(slot: string, scan: Scan | undefined, picture: THREE.Texture |
     shader.uniforms.uMean = { value: new THREE.Color(scan.mean) };
     shader.fragmentShader = f
       .replace('void main() {', `uniform vec3 uMean;\nvoid main() {`)
-      .replace('#include <map_fragment>', `vec4 scan = texture2D(map, vMapUv);\ndiffuseColor.rgb *= mix(uMean, scan.rgb, ${w.keep.toFixed(2)});`)
+      .replace('#include <map_fragment>', `vec4 scan = texture2D(map, vMapUv);\ndiffuseColor.rgb *= ${slot === 'cloth' ? `mix(mix(uMean, scan.rgb, ${w.keep.toFixed(2)}), vec3(0.78 + 0.62 * scan.g), vFin.y)` : `mix(uMean, scan.rgb, ${w.keep.toFixed(2)})`};`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vFin.x * scan.a, 0.05, 1.0);')
       .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', 'vec3 mapN = vec3( texture2D( normalMap, vNormalMapUv ).rg * 2.0 - 1.0, 1.0 );'));
   };
@@ -151,10 +153,12 @@ function material(slot: string, scan: Scan | undefined, picture: THREE.Texture |
 export class Piece {
   readonly group = new THREE.Group();
   readonly spout: PieceFile['spout'];
+  readonly high: PieceFile['high'];
 
   constructor(file: PieceFile, scans: Map<string, Scan>, art: THREE.Texture | null = null, max = 4) {
     const buf = bytes(file.data);
     this.spout = file.spout;
+    this.high = file.high;
     for (const g of file.groups) {
       const mesh = new THREE.InstancedMesh(geometry(g, buf, file.scale, WEAR[g.slot]?.fine ?? 1), material(g.slot, scans.get(g.slot), art), max);
       mesh.count = 0;
