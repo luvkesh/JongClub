@@ -395,7 +395,6 @@ html:not([lang="en"]) .thumbs .tn { letter-spacing: 0.02em; text-transform: none
    The House and the footer
    ------------------------------------------------------------------------------------------ */
 .hs { background: var(--velvet); }
-.hs-bg { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; object-position: right bottom; pointer-events: none; }
 .hs::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(90deg, rgb(var(--velvet-rgb) / 0.7), rgb(var(--velvet-rgb) / 0.25) 55%, transparent); }
 .hs > .lw { padding-block: clamp(64px, 7vw, 112px) clamp(56px, 6vw, 96px); }
 .hs-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, 0.85fr); gap: clamp(28px, 5vw, 88px); align-items: start; }
@@ -427,8 +426,8 @@ html:not([lang="en"]) .thumbs .tn { letter-spacing: 0.02em; text-transform: none
   .hs-tile { display: block; width: 100%; height: auto; border-radius: 14px; margin-top: 6px; -webkit-mask-image: radial-gradient(90% 90% at 50% 50%, #000 60%, transparent); mask-image: radial-gradient(90% 90% at 50% 50%, #000 60%, transparent); }
 }
 [dir="rtl"] .hs::before { background: linear-gradient(270deg, rgb(var(--velvet-rgb) / 0.7), rgb(var(--velvet-rgb) / 0.25) 55%, transparent); }
-/* Arabic keeps the painting's tile on the right, so the columns stay put and only the text turns */
-@media (min-width: 1000px) { [dir="rtl"] .hs-grid { direction: ltr; } [dir="rtl"] .hs-grid > * { direction: rtl; } }
+/* the card stops short of the candle; Arabic keeps the tile on the right, so the columns stay put and only the text turns */
+@media (min-width: 1000px) { .hs-contact { margin-right: 3.2vw; } [dir="rtl"] .hs-grid { direction: ltr; } [dir="rtl"] .hs-grid > * { direction: rtl; } }
 
 .ft { position: relative; border-top: 1px solid rgba(227, 194, 124, 0.35); background: linear-gradient(180deg, var(--velvet), var(--sunken)); }
 /* Room under the footer for Mei's floating button, which otherwise sits on the copyright line at the end of the page */

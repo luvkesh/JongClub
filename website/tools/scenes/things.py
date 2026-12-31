@@ -510,11 +510,16 @@ def branch(path, thick=0.075, seed=3, twigs=9, spread=1.0, size=0.155, density=1
 
 
 def fallen(spots, seed=1, size=0.155):
-    """Petals, and a whole flower where `spots` says so, dropped on the table: (x, y, z, kind) with kind 0 a petal, 1 a flower."""
+    """Petals, and a whole flower where `spots` says so, dropped on the table: (x, y, z, kind) with kind 0 a petal, 1 a flower.
+    None in the list leaves that one out."""
     rnd = random.Random(seed)
     stuffs = (bloom_stuff(), stuff('stamen', '#ffe9dc', 0.5), stuff('pollen', '#e9b23a', 0.6), stuff('calyx', '#7a2030', 0.55, sss=0.1))
     out = []
-    for i, (x, y, z, kind) in enumerate(spots):
+    for i, spot_ in enumerate(spots):
+        if not spot_:                                       # one taken away, the others stay as they fell
+            [rnd.random() for _ in range(3)]
+            continue
+        x, y, z, kind = spot_
         if kind:
             o = blossom(size, 900 + seed + i, stuffs, 1.0)
             o.location = (x, y, z + size * 0.16)
@@ -693,7 +698,7 @@ def tablet(lean=14, power=7.0, glow='#a9c2a2', metal='#c9a15c', film=None):
     return root, (lid, quad)
 
 
-def trophy(h=168 * MM):
+def trophy(h=0.168):
     """The Season Finals cup: gold, two scrolled handles, on a stepped foot of green marble with a brass plate."""
     g, stone = gold(), verde()
     k = h / 0.168

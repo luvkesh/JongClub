@@ -65,29 +65,51 @@ def lit(obs, name='lit'):
 LEARN = dict(at=(0.25, -10.2, 2.62), to=(0.25, 0.0, 1.07), lens=42, fstop=0.75, focus=(-0.4, -0.9, 0.6))
 
 
-def learn():
-    """Half past seven: the first lesson, on a desk in the corner by the prints."""
+def learn(tall=False):
+    """Half past seven: the first lesson, on a desk in the corner by the prints. `tall` is the same moment for a phone:
+    the left half of the picture, a little deeper, with the tiles drawn up in front of the laptop."""
     sc, spec, room = club(3.4, before(PRINTS, 9.0, -1.2, 1.95), PRINTS)
-    desk(20, 9, at=(0, 0.9, 0))
+    if tall:
+        desk(20, 12, at=(0, -0.6, 0))
+    else:
+        desk(20, 9, at=(0, 0.9, 0))
     L, (lid, quad) = T.laptop()
     L.location, L.rotation_euler, L.scale = (-1.62, 0.35, 0), (0, 0, math.radians(7)), (1.14,) * 3
     C, (steam, r) = T.bowl()
-    C.location, C.scale = (-2.66, -2.35, 0), (1.05,) * 3
+    C.location, C.scale = ((-2.27, -2.42, 0) if tall else (-2.24, -2.38, 0)), (1.05,) * 3
     S = tiles()
     row = []
-    for k, at, yaw in ((31, (0.70, -1.80, 0), -0.20), (18, (1.32, -1.99, 0), 0.05), (34, (1.97, -2.02, 0), 0.28)):
+    stood = ((31, (-1.02, -3.02, 0), -0.20), (18, (-0.42, -3.17, 0), 0.05), (34, (0.20, -3.14, 0), 0.28)) if tall else ((31, (0.70, -1.80, 0), -0.20), (18, (1.32, -1.99, 0), 0.05), (34, (1.97, -2.02, 0), 0.28))
+    for k, at, yaw in stood:
         o = tile(S, k, at, yaw)
         o.scale = (1.45,) * 3
         row.append(o)
-    B = T.book()
-    B.location, B.rotation_euler, B.scale = (3.85, -1.25, 0), (0, 0, math.radians(-66)), (1.05,) * 3
-    T.fallen([(3.42, -1.62, 24 * MM * 1.05, 1), (2.66, -2.55, 0, 0), (2.98, -2.78, 0, 0), (0.05, -2.75, 0, 0), (-1.25, -2.95, 0, 0), (4.35, -2.55, 0, 0)], 4)
+    if tall:
+        T.fallen([(-1.30, -3.72, 0, 0), (0.16, -3.86, 0, 1), (-2.30, -3.70, 0, 0)], 4)
+    else:
+        B = T.book()
+        B.location, B.rotation_euler, B.scale = (3.85, -1.25, 0), (0, 0, math.radians(-66)), (1.05,) * 3
+        T.fallen([(3.42, -1.62, 24 * MM * 1.05, 1), (2.66, -2.55, 0, 0), (2.98, -2.78, 0, 0), (0.05, -2.75, 0, 0), (-1.25, -2.95, 0, 0), (4.35, -2.55, 0, 0)], 4)
     camera(**LEARN)
+    size = (1788, 920)
+    if tall:
+        size = window(size, -10, 60, 1000, 1000)
     area('key', (-6.5, -5.5, 6.5), (-1.5, 0, 0.4), (2.2, 2.2), 420, (1, 0.86, 0.66))
     area('back', (3.5, 6, 5.0), (-1, 0, 0.4), (2.5, 1.0), 240, (1, 0.78, 0.5), seen=False)
     area('rim', (-3.5, 4.6, 4.6), (-1.6, 1.4, 2.2), (4.0, 0.7), 90, (1, 0.80, 0.55), only=lit([L], 'laptop'))
-    area('faces', (1.0, -8.0, 4.0), (1.2, -1.9, 0.2), (3.0, 1.6), 130, (1, 0.97, 0.93), only=lit(row, 'tiles'))
-    return dict(size=(1788, 920), exposure=spec['exposure'] - 0.2, screen=(lid, quad), steam=[(C, steam, r)])
+    at = (-0.4, -3.1, 0.2) if tall else (1.2, -1.9, 0.2)
+    area('faces', (at[0] - 0.2, at[1] - 6.1, 4.0), at, (3.0, 1.6), 130, (1, 0.97, 0.93), only=lit(row, 'tiles'))
+    return dict(size=size, exposure=spec['exposure'] - 0.2, screen=(lid, quad), steam=[(C, steam, r)])
+
+
+def window(size, x, y, w, h):
+    """Turns the camera's picture (`size` pixels) into the part of it at x, y that is `w` by `h`: same lens, same place."""
+    c = bpy.context.scene.camera.data
+    W, H = size
+    big = max(w, h)
+    c.sensor_width = c.sensor_width * big / W
+    c.shift_x, c.shift_y = (x + w / 2 - W / 2) / big, (H / 2 - y - h / 2) / big
+    return (w, h)
 
 
 def studio():
@@ -264,7 +286,7 @@ def winds(lit=False):
         P[1].data.materials[0] = line
         g = group('plate_', P, Vector(((x0 + x) * 0.94, -0.165, 0.1375)), (math.radians(66), 0, 0))        # under its tile, seen from the lens
         marks[('east', 'south', 'west', 'north')[i]] = (g, (0, 0, 0.0135))
-    T.fallen([(-0.62, -0.42, 0, 0), (-0.38, -0.52, 0, 0), (-0.95, -0.30, 0, 1), (0.02, -0.56, 0, 0)], 33, 0.105)
+    T.fallen([(-0.62, -0.42, 0, 0), (-0.38, -0.52, 0, 0), None, (0.02, -0.56, 0, 0)], 33, 0.105)      # none under the words
     camera((0.0, -3.98, 0.66), (0.0, 0.0, 0.295), 42, 0.26, (0.7, -0.04, 0.3))
     area('key', (-2.2, -3.4, 3.2), (0.7, 0, 0.2), (1.2, 1.2), 88, (1, 0.93, 0.82))
     area('rim', (2.6, 2.4, 1.8), (0.8, 0, 0.25), (1.2, 0.6), 60, (1, 0.72, 0.42), seen=False)
@@ -358,6 +380,12 @@ def candle(at):
     o.visible_camera = False
 
 
-PINK_TOP = [(-85, 293), (59, 176), (226, 91), (405, 56), (582, 49), (759, 65)]
-SCENES = {'learn': learn, 'club': night, 'ritual': ritual, 'rounds': winds, 'rounds-lit': lambda: winds(True), 'arrive': arrive, 'play-top': play_top, 'house': house,
-          'bough-learn': lambda: bough(PINK_TOP, 23)}
+BOUGHS = {
+    'learn': dict(path=[(-85, 293), (59, 176), (226, 91), (405, 56), (582, 49), (759, 65)], seed=23),
+    'club': dict(path=[(-70, 300), (50, 190), (200, 112), (370, 74), (540, 66)], seed=44, twigs=9, frame=(900, 460)),
+    'arrive': dict(path=[(-70, 250), (90, 150), (270, 92), (470, 70), (680, 84), (880, 60)], seed=5, white=True, frame=(1200, 520)),
+    'house': dict(path=[(1270, 300), (1120, 190), (950, 110), (760, 84), (560, 100), (380, 70)], seed=11, white=True, frame=(1200, 560)),
+    'play': dict(path=[(1370, 330), (1230, 210), (1050, 130), (850, 90), (640, 100), (440, 66)], seed=31, frame=(1300, 560)),
+}
+SCENES = {'learn': learn, 'learn-tall': lambda: learn(True), 'club': night, 'ritual': ritual, 'rounds': winds, 'rounds-lit': lambda: winds(True), 'arrive': arrive, 'play-top': play_top, 'house': house,
+          **{f'{n}-bough': (lambda k=k: bough(**k)) for n, k in BOUGHS.items()}}

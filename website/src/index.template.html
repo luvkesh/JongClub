@@ -88,7 +88,14 @@
 
   <!-- I. The Regulars: AI players -->
   <section class="chapter c-reg" id="arrive">
-    <img class="c-bg" src="scenes/regulars.jpg" data-live='{"pale":1,"sway":[[0,-40,470,2.2]],"lamp":[[40,440,90],[1640,70,100]]}' srcset="scenes/regulars-1200.jpg 1200w, scenes/regulars.jpg 1672w" sizes="100vw" alt="" aria-hidden="true" width="1672" height="941" loading="lazy">
+    <div class="sc-cover sc" aria-hidden="true">
+      <div class="sc-fit c-rg-fit">
+        <img class="sc-room" src="scenes/arrive-room.webp" alt="" width="1100" height="688" loading="lazy">
+        <i class="sc-glow c-rg-fire"></i>
+        <img class="sc-front" src="scenes/arrive-1400.webp" srcset="scenes/arrive-1400.webp 1400w, scenes/arrive.webp 2400w" sizes="max(100vw, 1500px)" alt="" width="2400" height="1500" loading="lazy">
+      </div>
+      <img class="sc-bough c-rg-bough" src="scenes/arrive-bough-1000.webp" srcset="scenes/arrive-bough-1000.webp 1000w, scenes/arrive-bough.webp 1800w" sizes="max(46vw, 520px)" alt="" width="1800" height="346" loading="lazy">
+    </div>
     <div class="wrap c-reg-in">
       <div class="head">
         <p class="kicker"><span class="ring"><span class="icon">{{ICON:armchair}}</span></span><span class="k-t">7 pm</span>You arrive</p>
@@ -116,16 +123,19 @@
 
   <!-- II. Learn -->
   <section class="chapter alt c-learn" id="learn">
-    <div class="c-clip">
+    <div class="c-clip sc">
       <div class="c-stage c-ln-stage">
-        <img class="c-ln-art" src="scenes/learn.jpg" data-live='{"sway":[[-60,60,640,1.8]],"steam":[[160,500,95,190]],"lamp":[[25,290,110],[1745,300,70]]}' srcset="scenes/learn-1200.jpg 1200w, scenes/learn.jpg 1788w" sizes="(min-width: 1100px) 100vw, 180vw" alt="" aria-hidden="true" width="1788" height="880" loading="lazy">
+        <picture><source media="(max-width: 1099px)" srcset="scenes/learn-tall-room.webp"><img class="sc-room" src="scenes/learn-room.webp" alt="" aria-hidden="true" width="1100" height="566" loading="lazy"></picture>
         <div class="c-ln-screen scr" role="img" aria-label="A lesson playing on a laptop: Mei teaches the tiles, the wall and scoring, one short scene at a time.">
-          <img src="video/screen-learn-poster.jpg" alt="" width="1320" height="760" loading="lazy">
+          <img src="video/screen-learn-poster.jpg" alt="" width="1600" height="1000" loading="lazy">
           <video class="cine-video" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" data-src="video/screen-learn.mp4" data-src-sm="video/screen-learn-720.mp4"></video>
         </div>
+        <picture><source media="(max-width: 1099px)" srcset="scenes/learn-tall-1000.webp 1000w, scenes/learn-tall.webp 1300w" sizes="100vw"><img class="sc-front" src="scenes/learn-1400.webp" srcset="scenes/learn-1400.webp 1400w, scenes/learn.webp 2400w" sizes="min(100vw, 2200px)" alt="" aria-hidden="true" width="2400" height="1235" loading="lazy"></picture>
+        <video class="cine-video sc-steam c-ln-steam" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" data-src="video/steam-cup.mp4"></video>
+        <img class="sc-bough c-ln-bough" src="scenes/learn-bough-1000.webp" srcset="scenes/learn-bough-1000.webp 1000w, scenes/learn-bough.webp 1800w" sizes="min(100vw, 2200px)" alt="" aria-hidden="true" width="1800" height="195" loading="lazy">
       </div>
     </div>
-    <div class="wrap c-ln-in">
+    <div class="wrap c-over">
       <div class="head">
         <p class="kicker"><span class="ring"><span class="icon">{{ICON:book}}</span></span><span class="k-t">7:30 pm</span>A first lesson</p>
         <h2 class="title">Learn</h2>
@@ -136,19 +146,23 @@
           <p>Then the Academy takes you from your first pung to reading the whole table, one short voiced lesson at a time.</p>
         </div>
       </div>
-      <ol class="c-ln-feats">
-        <li style="--x: 318"><span class="c-dot">{{ICON:lesson}}</span><h4 role="heading" aria-level="3">Guided Game</h4><p>A real hand, with Mei beside you.</p></li>
-        <li style="--x: 601"><span class="c-dot">{{ICON:mic}}</span><h4 role="heading" aria-level="3">Voiced Lessons</h4><p>Captioned lessons, each with a quick test.</p></li>
-        <li style="--x: 893"><span class="c-dot">{{ICON:target}}</span><h4 role="heading" aria-level="3">Placement</h4><p>Already play? A short test finds your level.</p></li>
-        <li style="--x: 1180"><span class="c-dot">{{ICON:calendar-check}}</span><h4 role="heading" aria-level="3">Daily Drills</h4><p>Eight quick questions a day.</p></li>
-        <li style="--x: 1468"><span class="c-dot">{{ICON:chart-line}}</span><h4 role="heading" aria-level="3">Game Analysis</h4><p>See what went right and wrong.</p></li>
-      </ol>
     </div>
+    <ol class="c-list c-ln-feats">
+      <li><span class="c-dot">{{ICON:lesson}}</span><h4 role="heading" aria-level="3">Guided Game</h4><p>A real hand, with Mei beside you.</p></li>
+      <li><span class="c-dot">{{ICON:mic}}</span><h4 role="heading" aria-level="3">Voiced Lessons</h4><p>Captioned lessons, each with a quick test.</p></li>
+      <li><span class="c-dot">{{ICON:target}}</span><h4 role="heading" aria-level="3">Placement</h4><p>Already play? A short test finds your level.</p></li>
+      <li><span class="c-dot">{{ICON:calendar-check}}</span><h4 role="heading" aria-level="3">Daily Drills</h4><p>Eight quick questions a day.</p></li>
+      <li><span class="c-dot">{{ICON:chart-line}}</span><h4 role="heading" aria-level="3">Game Analysis</h4><p>See what went right and wrong.</p></li>
+    </ol>
   </section>
 
   <!-- III. Play -->
   <section class="chapter c-play" id="play">
-    <img class="c-pl-top" src="scenes/play-top.jpg" data-live='{"sway":[[1240,50,380,2.0]],"lamp":[[578,95,75],[1165,240,60]]}' alt="" aria-hidden="true" width="1182" height="290" loading="lazy">
+    <div class="c-pl-top sc" aria-hidden="true">
+      <img class="sc-room" src="scenes/play-top-1400.webp" srcset="scenes/play-top-1400.webp 1400w, scenes/play-top.webp 1950w" sizes="max(100vw, 980px)" alt="" width="1950" height="572" loading="lazy">
+      <i class="sc-glow c-pl-fire"></i>
+      <img class="sc-bough c-pl-bough" src="scenes/play-bough-1000.webp" srcset="scenes/play-bough-1000.webp 1000w, scenes/play-bough.webp 1800w" sizes="max(52vw, 520px)" alt="" width="1800" height="434" loading="lazy">
+    </div>
     <div class="wrap c-pl-in">
       <div class="head">
         <p class="kicker"><span class="ring"><span class="icon">{{ICON:play}}</span></span><span class="k-t">8 pm</span>Your first hand</p>
@@ -173,13 +187,18 @@
   </section>
 
   <section class="chapter alt c-rounds" id="rounds">
-    <div class="c-clip">
+    <div class="c-clip sc">
       <div class="c-stage c-sr-stage">
-        <img src="scenes/rounds.jpg" data-live='{"sway":[[1640,70,640,1.7]],"lamp":[[25,95,90],[700,150,45]]}' srcset="scenes/rounds-1200.jpg 1200w, scenes/rounds.jpg 1570w" sizes="(min-width: 1100px) 100vw, 200vw" alt="Four ivory wind tiles with painted scenes standing on a lacquer stand" width="1570" height="482" loading="lazy">
-        <ul class="c-sr-winds"><li style="--x: 803">East</li><li style="--x: 989">South</li><li style="--x: 1174">West</li><li style="--x: 1360">North</li></ul>
+        <img class="sc-room" src="scenes/rounds-room.webp" alt="" aria-hidden="true" width="1100" height="378" loading="lazy">
+        <img class="sc-front" src="scenes/rounds-1400.webp" srcset="scenes/rounds-1400.webp 1400w, scenes/rounds.webp 2400w" sizes="(min-width: 1100px) min(100vw, 2200px), 164vw" alt="Four white tiles, East, South, West and North, standing in brass holders on a walnut stand. The light passes from one to the next." width="2400" height="825" loading="lazy">
+        <span class="c-sr-lit" style="--x: 809.7; --i: 0" aria-hidden="true"><img src="scenes/rounds-lit-1400.webp" srcset="scenes/rounds-lit-1400.webp 1400w, scenes/rounds-lit.webp 2400w" sizes="(min-width: 1100px) min(100vw, 2200px), 164vw" alt="" width="2400" height="825" loading="lazy"></span>
+        <span class="c-sr-lit" style="--x: 991.6; --i: 1" aria-hidden="true"><img src="scenes/rounds-lit-1400.webp" srcset="scenes/rounds-lit-1400.webp 1400w, scenes/rounds-lit.webp 2400w" sizes="(min-width: 1100px) min(100vw, 2200px), 164vw" alt="" width="2400" height="825" loading="lazy"></span>
+        <span class="c-sr-lit" style="--x: 1173.5; --i: 2" aria-hidden="true"><img src="scenes/rounds-lit-1400.webp" srcset="scenes/rounds-lit-1400.webp 1400w, scenes/rounds-lit.webp 2400w" sizes="(min-width: 1100px) min(100vw, 2200px), 164vw" alt="" width="2400" height="825" loading="lazy"></span>
+        <span class="c-sr-lit" style="--x: 1355.3; --i: 3" aria-hidden="true"><img src="scenes/rounds-lit-1400.webp" srcset="scenes/rounds-lit-1400.webp 1400w, scenes/rounds-lit.webp 2400w" sizes="(min-width: 1100px) min(100vw, 2200px), 164vw" alt="" width="2400" height="825" loading="lazy"></span>
+        <ul class="c-sr-winds"><li style="--x: 809.7; --i: 0"><span>East</span></li><li style="--x: 991.6; --i: 1"><span>South</span></li><li style="--x: 1173.5; --i: 2"><span>West</span></li><li style="--x: 1355.3; --i: 3"><span>North</span></li></ul>
       </div>
     </div>
-    <div class="wrap c-sr-in">
+    <div class="wrap c-over">
       <div class="head">
         <p class="kicker"><span class="ring"><span class="icon">{{ICON:clock}}</span></span><span class="k-t">9 pm</span>Round the table</p>
         <h2 class="title">Rounds</h2>
@@ -194,22 +213,28 @@
 
 
   <section class="chapter c-ritual" id="ritual">
-    <div class="c-clip">
-      <div class="c-stage c-rt-stage"><img src="scenes/ritual.jpg" data-live='{"sway":[[-50,120,170,2.4]],"steam":[[952,112,62,118]],"lamp":[[1500,115,110]]}' srcset="scenes/ritual-1200.jpg 1200w, scenes/ritual.jpg 1570w" sizes="(min-width: 1100px) 100vw, 200vw" alt="A lacquer tray with a steaming tea bowl, a red tea caddy, bone dice on a brass dish and gold ingots." width="1570" height="520" loading="lazy"></div>
+    <div class="c-clip sc">
+      <div class="c-stage c-rt-stage">
+        <img class="sc-room" src="scenes/ritual-room.webp" alt="" aria-hidden="true" width="1100" height="420" loading="lazy">
+        <i class="sc-glow c-rt-fire" aria-hidden="true"></i>
+        <img class="sc-front" src="scenes/ritual-1400.webp" srcset="scenes/ritual-1400.webp 1400w, scenes/ritual.webp 2400w" sizes="(min-width: 1100px) min(100vw, 2200px), 160vw" alt="A black lacquer tray by the fire: a jade teapot, a steaming bowl of tea, a red and gold jar, stacks of gold coins, ingots, and three dice in a brass dish." width="2400" height="917" loading="lazy">
+        <video class="cine-video sc-steam c-rt-steam" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" data-src="video/steam-cup.mp4"></video>
+        <video class="cine-video sc-steam c-rt-spout" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" data-src="video/steam-spout.mp4"></video>
+      </div>
     </div>
-    <div class="wrap c-rt-in">
+    <div class="wrap c-over">
       <div class="head">
         <p class="kicker"><span class="ring"><span class="icon">{{ICON:tea}}</span></span><span class="k-t">9:30 pm</span>Tea goes round</p>
         <h2 class="title">Tea, Gold &amp; Dice</h2>
         <div class="rule"></div>
         <p class="sub">A side table at every corner, as fine clubs lay it.</p>
       </div>
-      <ul class="c-rt-cards">
-        <li style="--x: 103"><span class="c-badge">{{ICON:tea}}</span><div><h4 role="heading" aria-level="3">Pass the Tea</h4><p>Once a hand, pour a bowl for another player.</p></div></li>
-        <li style="--x: 566"><span class="c-badge">{{ICON:coins}}</span><div><h4 role="heading" aria-level="3">Your Score, in Gold</h4><p>Coins and ingots rise and fall with your score.</p></div></li>
-        <li style="--x: 1030"><span class="c-badge">{{ICON:dice}}</span><div><h4 role="heading" aria-level="3">The Dice Tray</h4><p>Two or three dice, rolled to break the wall.</p></div></li>
-      </ul>
     </div>
+    <ul class="c-list c-rt-cards">
+      <li><span class="c-badge">{{ICON:tea}}</span><div><h4 role="heading" aria-level="3">Pass the Tea</h4><p>Once a hand, pour a bowl for another player.</p></div></li>
+      <li><span class="c-badge">{{ICON:coins}}</span><div><h4 role="heading" aria-level="3">Your Score, in Gold</h4><p>Coins and ingots rise and fall with your score.</p></div></li>
+      <li><span class="c-badge">{{ICON:dice}}</span><div><h4 role="heading" aria-level="3">The Dice Tray</h4><p>Two or three dice, rolled to break the wall.</p></div></li>
+    </ul>
   </section>
 
   <section class="chapter vr" id="variations">
@@ -374,20 +399,20 @@
           <section class="er-group earned" aria-labelledby="er-earned">
             <h4 class="er-label" id="er-earned"><span class="icon">{{ICON:trophy}}</span>Earned in play</h4>
             <div class="er-cards">
-              <article><span class="er-obj" style="--m: url(assets/feat/coins.webp)"><img src="assets/feat/coins.webp" alt="" width="480" height="480" loading="lazy"></span><h5>Jong Points</h5><p>Earned at the table, in lessons, challenges and Mini-games. Spent in the Atelier.</p></article>
-              <article><span class="er-obj" style="--m: url(assets/feat/stamp.webp)"><img src="assets/feat/stamp.webp" alt="" width="480" height="480" loading="lazy"></span><h5>World Tour Stamps</h5><p>Seven destinations give you their table cloth when you play there, and a win in Hong Kong, Tokyo or a Dubai club opens that city's own room.</p></article>
+              <article><span class="er-obj" style="--m: url(assets/feat/points.webp)"><img src="assets/feat/points.webp" alt="" width="640" height="640" loading="lazy"></span><h5>Jong Points</h5><p>Earned at the table, in lessons, challenges and Mini-games. Spent in the Atelier.</p></article>
+              <article><span class="er-obj" style="--m: url(assets/feat/stamps.webp)"><img src="assets/feat/stamps.webp" alt="" width="640" height="640" loading="lazy"></span><h5>World Tour Stamps</h5><p>Seven destinations give you their table cloth when you play there, and a win in Hong Kong, Tokyo or a Dubai club opens that city's own room.</p></article>
             </div>
           </section>
           <section class="er-group seasonal" aria-labelledby="er-season">
             <h4 class="er-label" id="er-season"><span class="icon">{{ICON:calendar}}</span>Seasonal rewards</h4>
             <div class="er-cards">
-              <article><span class="er-obj" style="--m: url(assets/feat/calendar.webp)"><img src="assets/feat/calendar.webp" alt="" width="480" height="480" loading="lazy"></span><h5>The Season Track</h5><p>Twenty reward steps each season. Nothing on it is for sale.</p></article>
+              <article><span class="er-obj" style="--m: url(assets/feat/season.webp)"><img src="assets/feat/season.webp" alt="" width="640" height="640" loading="lazy"></span><h5>The Season Track</h5><p>Twenty reward steps each season. Nothing on it is for sale.</p></article>
             </div>
           </section>
           <section class="er-group bought" aria-labelledby="er-buy">
             <h4 class="er-label" id="er-buy"><span class="icon">{{ICON:wallet}}</span>Purchasable</h4>
             <div class="er-cards">
-              <article><span class="er-obj" style="--m: url(assets/feat/tag.webp)"><img src="assets/feat/tag.webp" alt="" width="480" height="480" loading="lazy"></span><h5>Buy Jong Points</h5><p>From launch, top up to reach a piece sooner. Season rewards stay earned only.</p></article>
+              <article><span class="er-obj" style="--m: url(assets/feat/purse.webp)"><img src="assets/feat/purse.webp" alt="" width="640" height="640" loading="lazy"></span><h5>Buy Jong Points</h5><p>From launch, top up to reach a piece sooner. Season rewards stay earned only.</p></article>
             </div>
           </section>
         </div>
@@ -406,16 +431,18 @@
 
   <!-- VI. Compete -->
   <section class="chapter alt c-club" id="club">
-    <div class="c-clip">
+    <div class="c-clip sc">
       <div class="c-stage c-cl-stage">
-        <img class="c-cl-art" src="scenes/club.jpg" data-live='{"sway":[[-60,20,560,1.9]]}' srcset="scenes/club-1200.jpg 1200w, scenes/club.jpg 1880w" sizes="(min-width: 1100px) 100vw, 190vw" alt="" aria-hidden="true" width="1880" height="837" loading="lazy">
+        <img class="sc-room" src="scenes/club-room.webp" alt="" aria-hidden="true" width="1100" height="550" loading="lazy">
         <div class="c-cl-screen scr" role="img" aria-label="The Club playing on a tablet: members in the club now, the season's reward track and the tournaments.">
-          <img src="video/screen-club-poster.jpg" alt="" width="1320" height="730" loading="lazy">
+          <img src="video/screen-club-poster.jpg" alt="" width="1440" height="1000" loading="lazy">
           <video class="cine-video" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" data-src="video/screen-club.mp4" data-src-sm="video/screen-club-720.mp4"></video>
         </div>
+        <img class="sc-front" src="scenes/club-1400.webp" srcset="scenes/club-1400.webp 1400w, scenes/club.webp 2380w" sizes="(min-width: 1100px) min(100vw, 2200px), 174vw" alt="" aria-hidden="true" width="2380" height="1190" loading="lazy">
+        <img class="sc-bough c-cl-bough" src="scenes/club-bough-1000.webp" srcset="scenes/club-bough-1000.webp 1000w, scenes/club-bough.webp 1800w" sizes="(min-width: 1100px) 53vw, 92vw" alt="" aria-hidden="true" width="1440" height="492" loading="lazy">
       </div>
     </div>
-    <div class="wrap c-cl-in">
+    <div class="wrap c-over">
       <div class="head">
         <p class="kicker"><span class="ring"><span class="icon">{{ICON:trophy}}</span></span><span class="k-t">Midnight</span>Stronger company</p>
         <h2 class="title">The Club</h2>
@@ -426,13 +453,13 @@
           <p>Or start a private club for your own circle.</p>
         </div>
       </div>
-      <ul class="c-cl-cards">
-        <li style="--x: 116; --w: 400"><img src="cards/club-ratings.webp" alt="" width="824" height="264" loading="lazy" aria-hidden="true"><div><b>Ratings</b><span>One per variation</span></div></li>
-        <li style="--x: 543; --w: 373"><img src="cards/club-seasons.webp" alt="" width="824" height="264" loading="lazy" aria-hidden="true"><div><b>Seasons</b><span>Six weeks, one city</span></div></li>
-        <li style="--x: 943; --w: 395"><img src="cards/club-tournaments.webp" alt="" width="824" height="264" loading="lazy" aria-hidden="true"><div><b>Tournaments</b><span>Daily to Season Finals</span></div></li>
-        <li style="--x: 1365; --w: 399"><img src="cards/club-clubs.webp" alt="" width="824" height="264" loading="lazy" aria-hidden="true"><div><b>Private Clubs</b><span>Your own weekly league</span></div></li>
-      </ul>
     </div>
+    <ul class="c-list c-cl-cards">
+      <li><img src="assets/club/ratings.webp" alt="" aria-hidden="true" width="400" height="400" loading="lazy"><div><b>Ratings</b><span>One per variation</span></div></li>
+      <li><img src="assets/club/seasons.webp" alt="" aria-hidden="true" width="400" height="400" loading="lazy"><div><b>Seasons</b><span>Six weeks, one city</span></div></li>
+      <li><img src="assets/club/tournaments.webp" alt="" aria-hidden="true" width="400" height="400" loading="lazy"><div><b>Tournaments</b><span>Daily to Season Finals</span></div></li>
+      <li><img src="assets/club/clubs.webp" alt="" aria-hidden="true" width="400" height="400" loading="lazy"><div><b>Private Clubs</b><span>Your own weekly league</span></div></li>
+    </ul>
   </section>
 
   <section class="cine cine-final" id="final">
@@ -454,7 +481,15 @@
   </section>
 
   <section class="chapter hs" id="about">
-    <img class="hs-bg" src="scenes/about.jpg" data-live='{"pale":1,"sway":[[1820,60,560,1.8]]}' srcset="scenes/about-1200.jpg 1200w, scenes/about.jpg 1746w" sizes="100vw" alt="" aria-hidden="true" width="1746" height="800" loading="lazy">
+    <div class="hs-bg sc-cover sc" aria-hidden="true">
+      <div class="sc-fit hs-fit">
+        <img class="sc-room" src="scenes/house-room.webp" alt="" width="1100" height="668" loading="lazy">
+        <i class="sc-glow hs-fire"></i>
+        <img class="sc-front" src="scenes/house-1400.webp" srcset="scenes/house-1400.webp 1400w, scenes/house.webp 2400w" sizes="max(100vw, 1500px)" alt="" width="2400" height="1457" loading="lazy">
+        <i class="sc-glow hs-candle"></i><i class="sc-flame hs-flame"></i>
+      </div>
+      <img class="sc-bough hs-bough" src="scenes/house-bough-1000.webp" srcset="scenes/house-bough-1000.webp 1000w, scenes/house-bough.webp 1800w" sizes="max(44vw, 480px)" alt="" width="1800" height="424" loading="lazy">
+    </div>
     <div class="lw">
       <div class="hs-grid">
         <div class="hs-story">
@@ -473,7 +508,7 @@
             <li><span class="icon">{{ICON:mail}}</span><a href="mailto:bite@chacklate.com" dir="ltr">bite@chacklate.com</a></li>
             <li><span class="icon">{{ICON:instagram}}</span><span class="hs-socials" dir="ltr"><a href="https://www.instagram.com/chacklate/" target="_blank" rel="noopener" aria-label="Chacklate on Instagram">@chacklate</a><a href="https://www.instagram.com/jongclub/" target="_blank" rel="noopener" aria-label="JongClub on Instagram">@JongClub</a></span></li>
           </ul>
-          <img class="hs-tile" src="scenes/about-tile.jpg" alt="" aria-hidden="true" width="596" height="420" loading="lazy">
+          <img class="hs-tile" src="scenes/house-tile.webp" alt="" aria-hidden="true" width="900" height="640" loading="lazy">
         </aside>
       </div>
     </div>

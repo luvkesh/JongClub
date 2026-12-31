@@ -5,7 +5,7 @@
 A scene comes as two layers, so that the page can move them apart a little and set a film between them: `room`, the club
 in soft focus, and `front`, what stands on the table, with the window of a screen left open. `part` renders only that
 piece (in the scene's own pixels), to look at closely. Beside the light itself (OpenEXR, linear; finish.py develops it)
-it writes OUT.json: where a film, the steam and the labels belong, in the scene's own pixels.
+it writes OUT.json: where a film, the steam and the labels belong, in the scene's own pixels (samples=0 writes only that).
 """
 import json
 import os
@@ -18,18 +18,21 @@ from bpy_extras.object_utils import world_to_camera_view   # noqa: E402
 from mathutils import Vector                # noqa: E402
 
 import bench                                # noqa: E402
+import minis                                # noqa: E402
+import objects                              # noqa: E402
 import shots                                # noqa: E402
 
 
 def main(name, out, layer='front', k=1.0, samples=48, part=None, seed=0):
     t = time.time()
-    spec = shots.SCENES[name]()
+    spec = {**shots.SCENES, **objects.SCENES, **minis.SCENES}[name]()
     sc = bpy.context.scene
     W, H = spec['size']
     r = sc.render
     r.resolution_x, r.resolution_y, r.resolution_percentage = round(W * k), round(H * k), 100
     r.film_transparent = True
     c = sc.cycles
+    c.film_transparent_glass = True
     c.samples, c.seed = samples, seed
     c.use_adaptive_sampling, c.adaptive_threshold = True, 0.012
     c.use_denoising, c.denoising_input_passes = True, 'RGB_ALBEDO_NORMAL'
@@ -67,6 +70,8 @@ def main(name, out, layer='front', k=1.0, samples=48, part=None, seed=0):
     info['marks'] = {n: px(ob.matrix_world @ Vector(p) if ob else p) for n, (ob, p) in spec.get('marks', {}).items()}
     json.dump(info, open(os.path.splitext(out)[0] + '.json', 'w'), indent=1)
     print('built in %.1f s' % (time.time() - t), info, flush=True)
+    if not samples:                                       # only where things are
+        return
     bpy.ops.render.render(write_still=True)
     print('lit in %.1f s' % (time.time() - t), flush=True)
 

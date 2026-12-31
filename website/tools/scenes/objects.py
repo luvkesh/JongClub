@@ -56,7 +56,7 @@ def clover(d, cx, cy, r, t):
 
 def struck():
     """The face of a Jong Points coin."""
-    m = stuff('points_face', '#e8b551', 0.24, 1.0)
+    m = stuff('points_face', '#eebb52', 0.24, 1.0)
     if m.get('drawn'):
         return m
 
@@ -122,21 +122,50 @@ def stand(r=1.0):
     return group('stand', [base, top]), 0.142
 
 
-def light(power=1.0):
-    """A shop window at night: one big soft lamp, a long strip that runs down the gold, a warm edge behind."""
-    sc = T.studio_() if hasattr(T, 'studio_') else bench.bare()
-    bg = sc.world.node_tree.nodes['Background']
-    bg.inputs[0].default_value, bg.inputs[1].default_value = (0.085, 0.075, 0.055, 1), 0.55
-    area('key', (-3.4, -4.2, 5.4), (0, 0, 0.55), (2.6, 2.6), 520 * power, (1, 0.93, 0.82))
-    area('strip', (3.6, -3.2, 2.4), (0, 0, 0.6), (0.5, 4.2), 190 * power, (1, 0.90, 0.74))
-    area('back', (2.2, 4.2, 3.6), (0, 0, 0.6), (2.4, 1.6), 420 * power, (1, 0.80, 0.55))
+def gold():
+    """Polished gold, a shade yellower than the club's fittings: it is seen small."""
+    return stuff('gold_small', '#f2bd52', 0.19, 1.0)
+
+
+T.gold = gold
+
+
+def light(power=1.0, front=46, low=1.0):
+    """A shop window at night: one big soft lamp, a long strip that runs down the gold, a warm edge behind. What the gold
+    mirrors is a bright ceiling that falls away to a dark floor; that ceiling lights nothing by itself."""
+    sc = bench.bare()
+    nt = sc.world.node_tree
+    N, L = nt.nodes, nt.links
+    bg = N['Background']
+    tc, sep, ramp, lp, mix = (N.new('ShaderNode' + k) for k in ('TexCoord', 'SeparateXYZ', 'ValToRGB', 'LightPath', 'Mix'))
+    L.new(tc.outputs['Generated'], sep.inputs[0])
+    half = N.new('ShaderNodeMapRange')
+    half.inputs['From Min'].default_value = -1.0
+    L.new(sep.outputs['Z'], half.inputs['Value'])
+    L.new(half.outputs[0], ramp.inputs[0])
+    e = ramp.color_ramp.elements
+    stops = ((0.0, (0.008, 0.016, 0.012)), (0.42, (0.030, 0.034, 0.026)), (0.56, (0.17, 0.145, 0.105)), (0.68, (0.50, 0.45, 0.36)), (0.84, (0.95, 0.90, 0.80)), (1.0, (0.55, 0.52, 0.47)))
+    stops = [(p, [v * (low if p < 0.5 else 1 + (low - 1) * 0.22 if p < 0.6 else 1) for v in c]) for p, c in stops]      # `low` lifts the floor
+    e[0].position, e[0].color = stops[0][0], (*stops[0][1], 1)
+    e[1].position, e[1].color = stops[-1][0], (*stops[-1][1], 1)
+    for p, c in stops[1:-1]:
+        e.new(p).color = (*c, 1)
+    mix.data_type = 'RGBA'
+    mix.inputs[6].default_value = (0.047, 0.041, 0.030, 1)
+    L.new(lp.outputs['Is Glossy Ray'], mix.inputs[0])
+    L.new(ramp.outputs[0], mix.inputs[7])
+    L.new(mix.outputs[2], bg.inputs[0])
+    bg.inputs[1].default_value = 1.0
+    area('key', (-3.4, -4.2, 5.4), (0, 0, 0.55), (2.6, 2.6), 470 * power, (1, 0.965, 0.90))
+    area('strip', (3.6, -3.2, 2.4), (0, 0, 0.6), (0.5, 4.2), 180 * power, (1, 0.94, 0.84))
+    area('back', (2.2, 4.2, 3.6), (0, 0, 0.6), (2.4, 1.6), 400 * power, (1, 0.86, 0.66))
     area('back2', (-3.6, 3.0, 2.0), (0, 0, 0.6), (0.7, 3.0), 170 * power, (0.80, 0.95, 0.86))
-    area('front', (0.2, -6.5, 1.1), (0, 0, 0.6), (3.2, 0.7), 46 * power, (1, 0.94, 0.86))
+    area('front', (0.2, -6.5, 1.1), (0, 0, 0.6), (3.2, 0.7), front * power, (1, 0.965, 0.90), seen=False)      # fills, and is not mirrored
     return sc
 
 
 def pose():
-    camera((0.0, -8.6, 3.55), (0.0, 0.0, 0.62), 112)
+    camera((0.0, -8.6, 3.55), (0.0, 0.0, 0.60), 139)
     return dict(size=(640, 640))
 
 
@@ -147,7 +176,7 @@ def points():
     light()
     S, z = stand()
     c = points_coin()
-    c.location, c.rotation_euler = (0.36, 0.28, z + 0.405), (math.radians(80), 0, math.radians(20))
+    c.location, c.rotation_euler = (0.36, 0.28, z + 0.405), (math.radians(80), 0, math.radians(5))
     rnd = random.Random(3)
     for x, y, n in ((-0.44, 0.12, 6), (0.02, -0.44, 3)):
         for i in range(n):
@@ -320,7 +349,7 @@ def season():
 
         def draw(d, W, H):
             im = d._image
-            bh = int(H * 0.42)
+            bh = int(H * 0.255)
             q = spray.resize((int(spray.width * bh / spray.height), bh), Image.LANCZOS)
             im.paste(255, (int(W * 0.945 - q.width), int(H * 0.045)), q)
             d.rectangle([W * 0.030, H * 0.040, W * 0.970, H * 0.960], outline=255, width=int(W * 0.0045))
@@ -481,7 +510,7 @@ def purse():
         cord('tie', spline(pts, 16), 0.0105, g, 12)
         tassel(pts[-1], k)
     c = points_coin(0.30, 0.066)
-    c.location, c.rotation_euler = (0.53, -0.18, z + 0.31), (math.radians(74), 0, math.radians(24))
+    c.location, c.rotation_euler = (0.53, -0.18, z + 0.31), (math.radians(74), 0, math.radians(3))
     for x, yy, i, a in ((-0.56, -0.42, 0, 0.4), (-0.55, -0.43, 1, 1.4), (-0.30, -0.66, 0, 2.2), (0.56, -0.47, 0, 0.9), (0.20, -0.70, 0, 0.1)):
         o = again(c)
         o.location, o.rotation_euler = (x, yy, z + i * 0.068), (0, 0, a)
@@ -495,12 +524,16 @@ def sign(dist=112):
     return dict(size=(512, 512))
 
 
-def heater(w, h, n=22):
-    """A shield: a shallow dip along the top, straight shoulders, then in to a point."""
-    out = [(-w / 2, h * 0.40)]
-    out += [(-w / 2 + (w * 0.0) + 0.0 * i, h * 0.40 - h * 0.30 * i / 5) for i in range(1, 6)]
-    a = [(-w / 2, h * 0.10), (-w * 0.465, -h * 0.12), (-w * 0.33, -h * 0.34), (0, -h * 0.56)]
-    out += [(p.x, p.y) for p in spline([(x, y, 0) for x, y in a], n)[1:]]
+def heater(w, h, n=26, tip=0.10):
+    """A shield: a shallow dip along the top, straight shoulders, then in to a point that is a little rounded."""
+    P = [Vector(p) for p in ((-w / 2, h * 0.10), (-w * 0.50, -h * 0.20), (-w * 0.24, -h * 0.44), (0, -h * 0.56))]
+    bez = lambda t: P[0] * (1 - t) ** 3 + P[1] * 3 * t * (1 - t) ** 2 + P[2] * 3 * t * t * (1 - t) + P[3] * t ** 3
+    out = [(-w / 2, h * (0.40 - 0.30 * i / 6)) for i in range(6)]
+    out += [tuple(bez((1 - tip) * i / n)) for i in range(n + 1)]
+    a = Vector(out[-1])
+    for i in range(1, 5):                                   # half the round of the tip; the other half is its mirror
+        t = i / 8
+        out.append(tuple(a * (1 - t) ** 2 + P[3] * 2 * t * (1 - t) + Vector((-a.x, a.y)) * t * t))
     right = [(-x, y) for x, y in reversed(out[:-1])]
     top = []
     for i in range(1, 24):
@@ -526,7 +559,7 @@ def star(r, q, z):
 
 
 def ratings():
-    light(0.9)
+    light(0.9, low=4)
     g = T.gold()
     w, h = 1.42, 1.66
     P = heater(w, h)
@@ -548,15 +581,15 @@ def ratings():
             leaves.append(lf)
     e = group('ratings', [rim, field, line, st, *leaves])
     e.rotation_euler = (math.radians(90), 0, math.radians(-17))
-    e.location = (0, 0, 0.09)
-    return sign()
+    e.location = (0, 0, 0.115)
+    return sign(176)
 
 
 def seasons():
     """A silk lantern, lit."""
-    light(0.62)
+    light(0.62, low=3)
     g = T.gold()
-    m = silk('silk_lantern', '#b3121f', '#ff8a5a')
+    m = silk('silk_lantern', '#9c0d1a', '#ff6a4a')
     b = m.node_tree.nodes['Principled BSDF']
     N, L = m.node_tree.nodes, m.node_tree.links
     # the candle inside: brightest at its height, seen through the silk
@@ -570,9 +603,9 @@ def seasons():
     e2.color = (0.10, 0.10, 0.10, 1)
     mul = N.new('ShaderNodeMath')
     mul.operation = 'MULTIPLY'
-    mul.inputs[1].default_value = 1.5
+    mul.inputs[1].default_value = 0.42
     L.new(rm.outputs[0], mul.inputs[0])
-    b.inputs['Emission Color'].default_value = rgb('#ff3a12')
+    b.inputs['Emission Color'].default_value = rgb('#ff5a1c')
     L.new(mul.outputs[0], b.inputs['Emission Strength'])
     R, H, ribs, seg, rows = 0.70, 1.06, 14, 336, 80
     prof = lambda t: 0.40 + 0.60 * math.sin(math.pi * (0.10 + 0.80 * t)) ** 0.85
@@ -598,24 +631,19 @@ def seasons():
     out.append(tube('hook', [(0, 0.085 * math.sin(a) * 0.9, H / 2 + 0.205 - 0.085 * math.cos(a)) for a in (2 * math.pi * i / 40 for i in range(40))], 0.016, g, 12, True))
     ts = tassel((0, 0, -H / 2 - 0.135), 1.7, silk('silk_thread', '#a30f1e', '#ff8a5a'))
     e = group('lantern_', [*out, ts])
-    e.location, e.rotation_euler = (0, 0, 0.10), (0, 0, 0.12)
-    return sign(100)
+    e.location, e.rotation_euler = (0, 0, 0.16), (0, 0, 0.12)
+    return sign(150)
 
 
 def tournaments():
-    light(0.9)
-    C = T.trophy()
-    if isinstance(C, tuple):
-        C = C[0]
-    k = 1.66 / (168 * bench.MM)
-    C.scale = tuple(s * k for s in C.scale)
-    C.location, C.rotation_euler = (0, 0, -0.83), (0, 0, math.radians(-16))
-    return sign()
+    light(0.9, low=5)
+    C = T.trophy(0.160)
+    C.location, C.rotation_euler = (0, 0, -0.80), (0, 0, math.radians(-16))
+    return sign(160)
 
 
-def clubs():
-    """The key to your own club: the club's four rings for a bow, and a crimson tassel."""
-    light(0.95)
+def key():
+    """The club's key: its four rings for a bow."""
     g = T.gold()
     out = []
     for x, y in ((0, 1), (1, 0), (0, -1), (-1, 0)):
@@ -631,15 +659,21 @@ def clubs():
     bits = [slab('bit', rounded(w, h, 0.012, 3), -0.028, 0.028, g, 0.010, 3) for w, h in ((0.225, 0.075), (0.225, 0.075), (0.170, 0.060), (0.10, 0.27))]
     for o, (x, y) in zip(bits, ((0.140, -0.62), (0.140, -0.44), (0.115, -0.53), (0.080, -0.53))):
         o.location = (x, y, 0)
-    e = group('key', [*out, gem, set_, shaft, *bits])
+    return group('key', [*out, gem, set_, shaft, *bits])
+
+
+def clubs():
+    """The key to your own club: the club's four rings for a bow, and a crimson tassel."""
+    light(1.4, 80, low=3)
+    e = key()
     e.rotation_euler = (Matrix.Rotation(math.radians(-14), 3, 'Z') @ Matrix.Rotation(math.radians(84), 3, 'X') @ Matrix.Rotation(math.radians(-34), 3, 'Z')).to_euler()
-    e.location = (-0.10, 0, 0.02)
+    e.location = (-0.02, 0, -0.01)
     bpy.context.view_layer.update()
     p = e.matrix_world @ Vector((-0.20, 0.42, 0.0))
     red = silk('silk_thread', '#a30f1e', '#ff8a5a')
     cord('ribbon', spline([p + Vector((0.02, 0.05, 0.02)), p + Vector((-0.02, -0.06, -0.06)), p + Vector((-0.05, -0.07, -0.26)), p + Vector((-0.05, -0.07, -0.44))], 14), 0.0115, red, 9)
     tassel(tuple(p + Vector((-0.05, -0.07, -0.43))), 1.75, red)
-    return sign(100)
+    return sign(188)
 
 
 SCENES = {f.__name__: f for f in (points, stamps, season, purse, ratings, seasons, tournaments, clubs)}

@@ -1,0 +1,87 @@
+/* ---- the scenes' layers (rendered by website/tools/scenes, moved by parts/55-scenes.js). From the back:
+   the room, out of focus > the film on a screen > everything on the table, with a window where the glass is >
+   steam > a plum bough. Numbers are the scene's own pixels (--k in the page). */
+.sc-room, .sc-front { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; display: block; }
+.sc-room { transform: scale(1.03); }
+.sc-bough { position: absolute; top: 0; max-width: none; height: auto; display: block; pointer-events: none; }
+.sc-cover { position: absolute; inset: 0; z-index: 0; overflow: hidden; container-type: size; isolation: isolate; pointer-events: none; }
+.sc-fit { position: absolute; bottom: 0; width: max(100cqw, calc(100cqh * var(--sw) / var(--sh))); aspect-ratio: var(--sw) / var(--sh); }
+
+/* ---- the screens: films of the game itself (website/tools/devicefilm.cjs), laid behind the glass of the laptop and the
+   tablet by website/tools/scenes/place.py and loaded like every other film (parts/30-cine.js). The bezel lies over
+   the film's edge, so nothing of the screen is lost and no gap can show. */
+.scr { position: absolute; overflow: hidden; background: var(--lacquer); transform-origin: 0 0; }
+.scr > img, .scr > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; display: block; }
+.scr > video { opacity: 0; transition: opacity 0.9s ease; }
+.scr > video.on { opacity: 1; }
+/* the room's light on the glass */
+.scr::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(112deg, rgba(255, 244, 214, 0.07), transparent 30%, transparent 74%, rgba(255, 214, 150, 0.035)); }
+.c-ln-screen { left: calc((199.44 + var(--ox)) * var(--k)); top: calc((127.59 + var(--oy)) * var(--k)); width: calc(664 * var(--k)); height: calc(415 * var(--k));
+  transform: matrix(1.04351, 0.000816, -0.015633, 0.971032, 0, 0) perspective(calc(1000 * var(--k))) matrix3d(1, 0, -0.057989, 0, 0, 1, 0.076874, 0, 0, 0, 1, 0, 0, 0, 0, 1); }
+.c-cl-screen { left: calc(96.37 * var(--k)); top: calc(113.16 * var(--k)); width: calc(660 * var(--k)); height: calc(458.33 * var(--k));
+  transform: matrix(1.039402, 0.003154, -0.013142, 0.977314, 0, 0) perspective(calc(1000 * var(--k))) matrix3d(1, 0, -0.060521, 0, 0, 1, 0.056339, 0, 0, 0, 1, 0, 0, 0, 0, 1); }
+@media (prefers-reduced-motion: reduce) { .scr > video { display: none; } }
+
+/* ---- steam: a film of white ribbons on black (website/tools/scenes/steam.py), laid on as light. It thins out and is
+   gone before any edge of its own, and it always stands inside its scene. */
+.sc-steam { position: absolute; left: calc((var(--x) - var(--w) / 2) * var(--k)); top: calc((var(--y) - var(--h)) * var(--k)); width: calc(var(--w) * var(--k)); height: calc(var(--h) * var(--k)); object-fit: fill; mix-blend-mode: screen; pointer-events: none; opacity: 0; transition: opacity 1.8s ease; }
+.sc-steam.on { opacity: var(--o, 0.9); }
+.c-ln-steam { --x: 248; --y: 708; --w: 338; --h: 507; }
+.c-rt-steam { --x: 907; --y: 270; --w: 172; --h: 258; }
+.c-rt-spout { --x: 1062; --y: 150; --w: 70; --h: 140; --o: 0.75; }
+@media (max-width: 1099px) { .c-ln-steam { --x: 248; --y: 651; } }
+
+/* ---- fire and candle light, which breathes; lamps do not */
+.sc-glow { position: absolute; pointer-events: none; mix-blend-mode: screen; opacity: 0.6; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgb(255 120 40 / 0.55), rgb(230 60 16 / 0.24) 46%, transparent); }
+.c-rg-fire { left: 48.1%; top: 56.5%; width: 30%; height: 25%; }
+.c-pl-fire { left: 34.5%; top: 90%; width: 22%; height: 46%; }
+.c-rt-fire { left: 82%; top: 1%; width: 34%; height: 26%; }
+.hs-fire { left: 38%; top: 61%; width: 34%; height: 18%; }
+.hs-candle { left: 95.8%; top: 47%; width: 34%; height: 56%; background: radial-gradient(closest-side, rgb(255 190 96 / 0.42), rgb(255 140 50 / 0.16) 42%, transparent); }
+.sc-flame { position: absolute; pointer-events: none; transform: translate(-50%, -100%); transform-origin: 50% 100%; }
+.sc-flame::before { content: ""; position: absolute; inset: 0; border-radius: 50% 50% 50% 50% / 74% 74% 26% 26%; background: radial-gradient(44% 30% at 50% 76%, #fffdf2 0 36%, #ffeab0 74%, transparent), radial-gradient(56% 60% at 50% 68%, #ffdf8c 0 30%, #ffb347 60%, rgb(255 120 30 / 0.5) 82%, transparent); filter: blur(1px); }
+.hs-flame { left: 95.8%; top: 51.4%; width: 1.5%; height: 6.4%; }
+
+/* ---- where each bough hangs */
+.c-ln-bough { left: 0; width: 100%; transform-origin: -2% 60%; }
+.c-cl-bough { left: -3%; top: -7%; width: calc(900 / 1700 * 100%); transform-origin: -3% 90%; }
+/* over a scene that stands between words and list, a bough fades in from the scene's own edge */
+@media (max-width: 1099px) { .c-ln-bough { width: 160%; } .c-ln-bough, .c-cl-bough { -webkit-mask-image: linear-gradient(transparent 3%, #000 34%); mask-image: linear-gradient(transparent 3%, #000 34%); } }
+
+/* The Regulars: the table in the club, the four walls built and waiting */
+.c-rg-fit { --sw: 1672; --sh: 1045; left: 0; }
+.c-reg .sc-cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, transparent 88%, var(--velvet)), radial-gradient(74% 45% at 18% 46%, rgb(4 14 10 / 0.86), rgb(4 14 10 / 0.66) 55%, transparent), linear-gradient(90deg, transparent 36%, rgb(4 14 10 / 0.42)); }
+/* words and cards one under the other: the table comes in below them, with the tile that waits in front */
+@media (max-width: 1099px) {
+  .c-rg-fit { width: max(100cqw, calc(66cqh * var(--sw) / var(--sh))); -webkit-mask-image: linear-gradient(transparent, #000 34%); mask-image: linear-gradient(transparent, #000 34%); }
+  .c-reg .sc-cover::after { background: linear-gradient(0deg, transparent 93%, var(--velvet)), linear-gradient(rgb(4 14 10 / 0.6), rgb(4 14 10 / 0.42) 58%, transparent 78%); }
+}
+.c-rg-bough { left: 0; width: max(46cqw, 520px); transform-origin: -3% 90%; }
+/* Play: the shelves and the fire across the room */
+.c-pl-top { position: absolute; top: 0; left: 50%; z-index: 0; width: max(100%, 980px); aspect-ratio: 1500 / 440; transform: translateX(-50%); overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(#000 38%, transparent); mask-image: linear-gradient(#000 38%, transparent); }
+/* the words stand on the dark side of it */
+.c-pl-top::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgb(5 18 13 / 0.94), rgb(5 18 13 / 0.86) 17%, rgb(5 18 13 / 0.5) 28%, rgb(5 18 13 / 0.14) 42%, transparent 54%); }
+@media (max-width: 699px) { .c-pl-top::before { background: linear-gradient(90deg, rgb(5 18 13 / 0.72) 40%, rgb(5 18 13 / 0.52) 62%, rgb(5 18 13 / 0.18)); } }
+.c-pl-bough { z-index: 2; right: 0; width: max(52%, 520px); transform-origin: 104% 80%; }
+/* The House: the studio's own shelf */
+.hs-fit { --sw: 1746; --sh: 1060; right: 0; }
+.hs-bough { right: 0; width: max(44cqw, 480px); transform-origin: 104% 70%; }
+
+/* ---- petals that fall across the page */
+.live-sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 40; pointer-events: none; }
+
+/* Play for It: each piece floats a breath above its card while lamplight travels across the gold.
+   Every card has its own tempo and start, and two unequal rhythms each, so the four never move together. */
+.er-obj { position: relative; display: block; width: clamp(172px, 15.4vw, 252px); margin: -26px 0 -18px; filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.5)); animation: er-float var(--f, 7s) ease-in-out var(--fd, 0s) infinite alternate; }
+.er-cards .er-obj img { display: block; width: 100%; height: auto; margin: 0; filter: none; }
+.er-obj::before { content: ""; position: absolute; left: 6%; right: 6%; top: 42%; bottom: 0; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 196, 96, 0.42), rgba(255, 170, 60, 0.13) 55%, transparent); filter: blur(10px); animation: er-halo var(--h, 5.3s) ease-in-out var(--fd, 0s) infinite alternate; }
+.er-obj::after { content: ""; position: absolute; inset: 0; -webkit-mask: var(--m) center / 100% 100% no-repeat; mask: var(--m) center / 100% 100% no-repeat; background: linear-gradient(105deg, transparent 40%, rgba(255, 246, 220, 0.42) 50%, transparent 60%) 150% 0 / 260% 100% no-repeat; mix-blend-mode: screen; animation: er-glint var(--g, 9s) cubic-bezier(.4, 0, .3, 1) var(--gd, 1s) infinite; }
+.er-cards article:nth-child(1) .er-obj { --f: 6.7s; --h: 5.1s; --g: 8.3s; --gd: 1.2s; }
+.er-cards article:nth-child(2) .er-obj { --f: 8.1s; --h: 6.4s; --g: 11.9s; --gd: 4.6s; --fd: -3s; }
+.seasonal .er-obj { --f: 7.4s; --h: 4.7s; --g: 10.1s; --gd: 2.9s; --fd: -5s; }
+.bought .er-obj { --f: 9.2s; --h: 5.9s; --g: 13.7s; --gd: 6.8s; --fd: -1.5s; }
+@keyframes er-float { from { transform: translateY(2px) rotate(-0.4deg); } to { transform: translateY(-5px) rotate(0.5deg); } }
+@keyframes er-halo { from { opacity: 0.55; transform: scale(0.94); } to { opacity: 1; transform: scale(1.06); } }
+/* the light crosses in the first third of each turn and rests for the remainder */
+@keyframes er-glint { 0% { background-position: 150% 0; } 32%, 100% { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { .er-obj, .er-obj::before, .er-obj::after { animation: none; } .er-obj::after { display: none; } }

@@ -1,4 +1,4 @@
-"""Turns the full-size renders into the pictures the page loads (website/scenes/*.webp).
+"""Turns the full-size renders into the pictures the page loads (website/scenes/*.webp, website/assets/feat and club).
     python publish.py RENDERS_DIR [scene ...]
 Each scene is layers: the room behind (out of focus, so a small file is enough), then everything on the table with a
 window where the screen is, then a plum branch of its own that can sway. How each is developed is written here."""
@@ -11,41 +11,109 @@ from PIL import Image
 from finish import develop, load
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, '..', '..', 'scenes')
+SITE = os.path.join(HERE, '..', '..')
 ROOM = dict(look='agx', sat=1.15)
 FRONT = dict(look='neutral', glow=0.03, warm=-0.03, toe=0.012, sat=0.95)
 BOUGH = dict(look='agx', ev=0.6, sat=1.1, glow=0.0)
-# scene: {render: (output, develop settings, widths, quality)}
+MEND = {'play-top-room': ((344, 273, 354, 440), (1451, 361, 1460, 440))}     # two seams of the room's own mesh that leak light, in scene pixels
+PIECE = dict(look='neutral', ev=0.5, glow=0.03, warm=-0.02, toe=0.01, sat=1.0)
+S, F, C, M = 'scenes/', 'assets/feat/', 'assets/club/', 'minigames/'
+MINIS = 'solitaire connect cascade dimensions triple slide tower shuffle memory match3 timed blitz hex colour survival treasure boss chain rush dungeon'.split()
+
+
+def front(ev, **k):
+    return {**FRONT, 'ev': ev, **k}
+
+
+def room(ev, **k):
+    return {**ROOM, 'ev': ev, **k}
+
+
+# scene: {render: (output, develop settings, widths, quality, solid)}; a `solid` layer has nothing behind it
 SCENES = {
-    'learn': {'learn-room': ('learn-room', {**ROOM, 'ev': 1.2}, (1100,), 78), 'learn-front': ('learn', {**FRONT, 'ev': 1.35, 'warm': -0.05, 'toe': 0.02, 'sat': 0.94}, (2400, 1400), 84),
-              'learn-bough-front': ('learn-bough', BOUGH, (1800, 1000), 84)},
-    'club': {'club-room': ('club-room', {**ROOM, 'ev': 0.1}, (1100,), 80), 'club-front': ('club', {**FRONT, 'ev': 1.2}, (2400, 1400), 84), 'club-bough-front': ('club-bough', BOUGH, (1800, 1000), 84)},
-    'ritual': {'ritual-room': ('ritual-room', {**ROOM, 'ev': 1.0}, (1100,), 78), 'ritual-front': ('ritual', {**FRONT, 'ev': 0.6}, (2400, 1400), 84)},
-    'rounds': {'rounds-room': ('rounds-room', {**ROOM, 'ev': 0.9}, (1100,), 78), 'rounds-front': ('rounds', {**FRONT, 'ev': 0.6}, (2400, 1400), 84), 'rounds-lit-front': ('rounds-lit', {**FRONT, 'ev': 0.6}, (2400, 1400), 82)},
-    'arrive': {'arrive-room': ('arrive-room', {**ROOM, 'ev': 0.8}, (1100,), 78), 'arrive-front': ('arrive', {**FRONT, 'ev': 0.8}, (2400, 1400), 84), 'arrive-bough-front': ('arrive-bough', BOUGH, (1800, 1000), 84)},
-    'house': {'house-room': ('house-room', {**ROOM, 'ev': 0.8}, (1100,), 78), 'house-front': ('house', {**FRONT, 'ev': 1.0}, (2400, 1400), 84), 'house-bough-front': ('house-bough', BOUGH, (1800, 1000), 84)},
-    'play': {'play-top-room': ('play-top', {**ROOM, 'ev': 1.0}, (2400, 1400), 80), 'play-bough-front': ('play-bough', BOUGH, (1800, 1000), 84)},
+    'learn': {'learn-room': (S + 'learn-room', room(1.2), (1100,), 92, True), 'learn-front': (S + 'learn', front(1.35, warm=-0.05, toe=0.02, sat=0.94), (2400, 1400), 88, False),
+              'learn-bough-front': (S + 'learn-bough', BOUGH, (1800, 1000), 84, False),
+              'learn-tall-room': (S + 'learn-tall-room', room(1.2), (1000,), 92, True), 'learn-tall-front': (S + 'learn-tall', front(1.35, warm=-0.05, toe=0.02, sat=0.94), (1800, 1000), 88, False)},
+    'club': {'club-room': (S + 'club-room', room(0.1), (1100,), 92, True), 'club-front': (S + 'club', front(1.2), (2400, 1400), 88, False), 'club-bough-front': (S + 'club-bough', BOUGH, (1800, 1000), 84, False)},
+    'ritual': {'ritual-room': (S + 'ritual-room', room(1.0), (1100,), 92, True), 'ritual-front': (S + 'ritual', front(0.6), (2400, 1400), 88, False)},
+    'rounds': {'rounds-room': (S + 'rounds-room', room(0.9), (1100,), 92, True), 'rounds-front': (S + 'rounds', front(1.2, warm=-0.1), (2400, 1400), 88, False), 'rounds-lit-front': (S + 'rounds-lit', front(1.0, warm=-0.08), (2400, 1400), 86, False)},
+    'arrive': {'arrive-room': (S + 'arrive-room', room(0.8), (1100,), 92, True), 'arrive-front': (S + 'arrive', front(0.8), (2400, 1400), 88, False), 'arrive-bough-front': (S + 'arrive-bough', BOUGH, (1800, 1000), 84, False)},
+    'house': {'house-room': (S + 'house-room', room(0.8), (1100,), 92, True), 'house-front': (S + 'house', front(1.0), (2400, 1400), 88, False), 'house-bough-front': (S + 'house-bough', BOUGH, (1800, 1000), 84, False)},
+    'play': {'play-top-room': (S + 'play-top', room(1.0), (2400, 1400), 84, True), 'play-bough-front': (S + 'play-bough', BOUGH, (1800, 1000), 84, False)},
+    'pieces': {**{n: (F + n, PIECE, (640,), 88, False) for n in ('points', 'stamps', 'season', 'purse')}, **{n: (C + n, PIECE, (400,), 88, False) for n in ('ratings', 'seasons', 'tournaments', 'clubs')}},
+    'minis': {f'mini-{n}': (M + n, PIECE, (320,), 88, False) for n in MINIS},
 }
 
 
+def mend(im, spots, base):
+    """Fills upright slits from what stands on either side of them."""
+    k = im.shape[1] / base
+    for x0, y0, x1, y1 in spots:
+        x0, y0, x1, y1 = (round(v * k) for v in (x0, y0, x1, y1))
+        t = np.linspace(0, 1, x1 - x0)[None, :, None]
+        im[y0:y1, x0:x1] = im[y0:y1, x0 - 3:x0 - 2] * (1 - t) + im[y0:y1, x1 + 2:x1 + 3] * t
+
+
+def flame(im, x, y, h):
+    """A candle's flame with its foot at (x, y), h high, laid on as light."""
+    H, W = im.shape[:2]
+    Y, X = np.mgrid[0:H, 0:W]
+    v = (y - Y) / h                                         # 0 at the foot, 1 at the tip
+    half = h * 0.205 * np.sqrt(np.clip(v * 3.4, 0, 1)) * np.clip(1 - v, 0, 1) ** 0.62
+    d = np.abs(X - x) / np.maximum(half, 1e-3)
+    body = np.clip((1.06 - d) / 0.34, 0, 1) * (v > 0) * (v < 1)
+    core = np.clip((0.78 - d) / 0.5, 0, 1) * np.clip((v - 0.06) / 0.12, 0, 1) * np.clip((0.74 - v) / 0.3, 0, 1)
+    r = np.hypot(X - x, (Y - (y - h * 0.5)) * 0.92) / h
+    halo = np.exp(-(r / 1.05) ** 2) * 0.34 + np.exp(-(r / 3.1) ** 2) * 0.13
+    light = halo[..., None] * np.array([1, 0.60, 0.24])
+    im[..., :3] = 1 - (1 - im[..., :3]) * (1 - np.clip(light, 0, 1))
+    for m, c in ((body, (1.0, 0.76, 0.34)), (core, (1.0, 0.985, 0.90))):
+        im[..., :3] = im[..., :3] * (1 - m[..., None]) + np.array(c) * m[..., None]
+
+
+def tile(src):
+    """The House's tile and candle on their own, for the contact card on a phone."""
+    a, b = (np.clip(develop(load(os.path.join(src, f'house-{n}.exr')), **how), 0, 1) for n, how in (('room', room(0.8)), ('front', front(1.0))))
+    h, w = b.shape[:2]
+    back = Image.fromarray((a[..., :3] * 255 + 0.5).astype(np.uint8)).resize((w, h), Image.LANCZOS).convert('RGBA')
+    back.alpha_composite(Image.fromarray((b * 255 + 0.5).astype(np.uint8), 'RGBA'))
+    k = w / 1746
+    im = np.asarray(back.convert('RGB'), np.float32) / 255
+    im = np.array(im)
+    flame(im, 1672.9 * k, 543 * k, 66 * k)
+    x = Image.fromarray((np.clip(im, 0, 1) * 255 + 0.5).astype(np.uint8)).crop(tuple(round(v * k) for v in (1006, 446, 1746, 972))).resize((900, 640), Image.LANCZOS)
+    x.save(os.path.join(SITE, S, 'house-tile.webp'), quality=88, method=5)
+    print('scenes/house-tile.webp', x.size)
+
+
 def main(src, names):
-    os.makedirs(OUT, exist_ok=True)
     for n in names or SCENES:
-        for render, (out, how, widths, q) in SCENES[n].items():
+        for render, (out, how, widths, q, solid) in SCENES[n].items():
             p = os.path.join(src, render + '.exr')
             if not os.path.exists(p):
                 print('not rendered yet:', render)
                 continue
-            im = np.clip(develop(load(p), **how), 0, 1)
+            raw = load(p)
+            if render in MEND:
+                mend(raw, MEND[render], 1500)
+            im = np.clip(develop(raw, **how), 0, 1)
+            if solid:
+                im[..., 3] = 1
             full = Image.fromarray((im * 255 + 0.5).astype(np.uint8), 'RGBA')
+            if how is BOUGH:                                # what hangs from the top edge: the empty air under it goes
+                a = np.where(im[..., 3].max(1) > 0.01)[0][-1] + 4
+                full = full.crop((0, 0, full.width, min(full.height, a // 2 * 2)))
             for i, w in enumerate(widths):
                 w = min(w, full.width) if i == 0 else w
                 x = full.resize((w, round(full.height * w / full.width)), Image.LANCZOS) if w != full.width else full
-                if np.asarray(x)[..., 3].min() == 255:
+                if solid:
                     x = x.convert('RGB')
-                f = f'{out}.webp' if i == 0 else f'{out}-{w}.webp'
-                x.save(os.path.join(OUT, f), quality=q, method=5, alpha_quality=92)
-                print(f, x.size, x.mode, os.path.getsize(os.path.join(OUT, f)) // 1024, 'KB', flush=True)
+                f = os.path.join(SITE, f'{out}.webp' if i == 0 else f'{out}-{w}.webp')
+                os.makedirs(os.path.dirname(f), exist_ok=True)
+                x.save(f, quality=q, method=5, alpha_quality=95)
+                print(os.path.relpath(f, SITE), x.size, x.mode, os.path.getsize(f) // 1024, 'KB', flush=True)
+        if n == 'house':
+            tile(src)
 
 
 if __name__ == '__main__':
