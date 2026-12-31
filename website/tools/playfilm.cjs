@@ -1,18 +1,23 @@
-// The Play chapter's film (website/video/play*.mp4): a real India Rules hand, filmed in the game on a fake clock.
-//   npx vite --port 5311 &  then  node website/tools/playfilm.cjs FRAMES_DIR [seconds=13] [warm discards=1] [seed=5]
-//   python3 website/tools/playfilm-encode.py FRAMES_DIR   (seeds differ run to run: retry another seed when a hand ends too soon)
+// The Play chapter's films (website/video/play*.mp4): a real India Rules hand, filmed in the game on a fake clock.
+//   npx vite --port 5311 &  then  node website/tools/playfilm.cjs FRAMES_DIR [seconds=13] [warm discards=1] [seed=5] [wide|phone]
+//   python3 website/tools/playfilm-encode.py FRAMES_DIR [play|play-phone]   (seeds differ run to run: retry another seed when a hand ends too soon)
+// `phone` films the game as it stands on an upright phone, for the page on phones: a wide film cropped to fit there
+// lost the players at both sides and the ends of the hand.
 // Every timer, animation frame and clock in the page runs on Playwright's fake clock, stepped one film frame at a time,
 // so the game keeps its own pace however slowly software drawing goes. You play as a newcomer: hints on, and your
 // discard follows a short think.
 const pw = require('/opt/node-tools/node_modules/playwright');
 const fs = require('fs');
-const [dir, secs = '13', warm = '1', seed = '5'] = process.argv.slice(2);
-const FPS = 30, W = 960, H = 480, DPR = 2;
+const [dir, secs = '13', warm = '1', seed = '5', shape = 'wide'] = process.argv.slice(2);
+const FPS = 30;
+// Under 501 px tall the game takes its classic layout (plates over the table): the table fills the wide picture.
+const [W, H, DPR] = shape === 'phone' ? [390, 844, 2.5] : [960, 480, 2];
 fs.mkdirSync(dir, { recursive: true });
 
 (async () => {
-  const b = await pw.chromium.launch({ args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  // Under 501 px tall the game takes its classic layout (plates over the table): the table fills the picture.
+  // The browser itself works at the film's pixel density. With only the page's own set, pictures taken straight from the
+  // compositor come out at one pixel per point: half the size, and soft on the site.
+  const b = await pw.chromium.launch({ args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', `--force-device-scale-factor=${DPR}`] });
   const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DPR, hasTouch: true, isMobile: true });
   await ctx.addInitScript(() => {
     localStorage.setItem('jongclub.quality.v1', 'high');
@@ -106,7 +111,12 @@ fs.mkdirSync(dir, { recursive: true });
     await tick(17);
     // Straight from the compositor: Playwright's own screenshot waits on an animation frame the fake clock never gives.
     const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 93 });
-    fs.writeFileSync(`${dir}/f${String(f).padStart(5, '0')}.jpg`, Buffer.from(data, 'base64'));
+    const jpg = Buffer.from(data, 'base64');
+    if (f === 0) {
+      const at = jpg.indexOf(Buffer.from([0xff, 0xc0])) + 5, size = [jpg.readUInt16BE(at + 2), jpg.readUInt16BE(at)];
+      if (size[0] !== W * DPR || size[1] !== H * DPR) throw new Error(`the pictures are ${size.join(' x ')}, not ${W * DPR} x ${H * DPR}`);
+    }
+    fs.writeFileSync(`${dir}/f${String(f).padStart(5, '0')}.jpg`, jpg);
     if (f % 30 === 0) console.log(`frame ${f}/${frames}, ${s.n} discards, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   }
   await b.close();

@@ -104,6 +104,7 @@ the owner's other products. Do not touch them.
 - The website is deployed **by the owner's separate Chacklate project**, into the `chacklate` Pages project at
   `/jongclub`. A Pages upload replaces the whole site, so **never upload only `/jongclub` from here**. Your job
   ends at a ready, checked website folder (and merged `main`); tell the owner to have the Chacklate side redeploy.
+- Browser check: `python3 -m http.server 4216 -d website`, then `node website/tools/qa-site.mjs http://localhost:4216/`.
 - Check every change at phone, iPad and desktop sizes. A headless full-page screenshot can show a black box
   under the Club tablet; a clipped capture of the same spot is correct.
 
@@ -189,8 +190,10 @@ and ask only when a choice changes the goal or can't be undone. Merging needs th
    (the owner has yet to choose which), then the other eleven with their floors, rugs and side tables, whose light is
    baked onto them. **Stage 4**: menus, World Tour, lessons, mini-games, effects, shop and website. The frame rate on a
    real iPad and phone is still unmeasured: open the page with `#speed` at the end of its address.
-4. **Website redeploy**: `main` has all website work (PRs #68-#73). Waiting on the owner's Chacklate project to
-   redeploy chacklate.com/jongclub.
+4. **Website**: PR #91 (31 December 2026) puts real 3D scenes from the game in place of the paintings, films all
+   thirteen rooms, the lesson, the Club and a hand again, and adds the Jaipur Haveli. Once the owner has merged it, the
+   Chacklate project has to redeploy chacklate.com/jongclub. How each picture and film is made stands at the head of its
+   file in `website/tools/`. When a room changes in the game, film it again: `website/tools/cine/rooms.sh WORKDIR ROOM`.
 5. **Branch `claude/preview-sfx-sidecar`**: already in main since 2026-12-17; can be deleted with the owner's OK.
 6. **Go-live items the owner still owes**: payment provider (Razorpay / Play / App Store), ad network, email
    provider, Google OAuth web client ID, Apple Services ID, and hosting for the Node club server (`server/`, not

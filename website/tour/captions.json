@@ -801,6 +801,20 @@
       "text": "Nothing in the Atelier is grander."
     }
   ],
+  "item-rooms-jaipur": [
+    {
+      "t": 0,
+      "text": "Welcome to a Jaipur haveli at dusk."
+    },
+    {
+      "t": 3.15,
+      "text": "White marble arches open onto a courtyard fountain, a hundred little flames dance in a ceiling of mirrors, and there is a swing by the window."
+    },
+    {
+      "t": 11.97,
+      "text": "That is, if you can bear to leave the table."
+    }
+  ],
   "item-rooms-private-club": [
     {
       "t": 0,
