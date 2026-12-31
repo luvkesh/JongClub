@@ -116,8 +116,6 @@ p { margin: 0; }
 /* ---------- no lonely last words */
 h1, h2, h3, h4, .title, .sub { text-wrap: balance; }
 p, li span { text-wrap: pretty; }
-/* ---------- mini-games */
-/* Each icon is the game's own 24-frame sprite sheet: still at rest, swaying like the hub when you point at it (or while it is on screen, on touch). */
 /* ---------- variations */
 /* Gold numerals paint only inside their box; tight line heights cut the glyph tops, so the box grows without moving the layout. */
 /* India Rules, the club's main game, leads on a row of its own so the other thirty keep even rows. */
@@ -347,7 +345,12 @@ body { background: var(--velvet); }
 .kicker { white-space: nowrap; }
 .kicker::after, .kicker::before { min-width: 0 !important; }
 html:not([lang="en"]) .kicker { white-space: normal; }
+/* the hairline takes only the room that is left, so the words break into two lines only when they truly do not fit
+   (a line that shrinks beside them takes a hair of their width too, and that is enough to break them) */
+:is(.head, .vr-head, .hs-story) > .kicker::after { flex: 1 1 0 !important; max-width: 140px; }
 @media (max-width: 640px) { .kicker { letter-spacing: 0.2em; font-size: 12px; gap: 12px; } }
+@media (max-width: 380px) { html[lang="en"] .kicker { letter-spacing: 0.1em; } }
+@media (max-width: 345px) { .kicker { gap: 8px; font-size: 11px; } .kicker .k-t { gap: 8px; } }
 /* 3D objects on their stands (website/tools/featicons.*) in Play for It and The Club */
 .feat-ic { display: block; flex: none; height: auto; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.45)); transition: transform 0.6s cubic-bezier(.2, .7, .2, 1); }
 
@@ -424,9 +427,16 @@ html:not([lang="en"]) .kicker { white-space: normal; }
 /* Big numerals (user 2026-11-13: "use a different font for the numbers"): the reference's high-contrast serif. */
 /* Retest 2026-11-13: Cormorant's old-style figures made "11 Portrait Frames" read as "ıı" and "3D" drop below the line; lining figures everywhere */
 body { font-variant-numeric: lining-nums; }
+/* a `font:` shorthand puts the old-style figures back: the lines that carry a number ask for lining ones again */
+body :is(.k-t, .vr-stamp.more b, .mg-sub, .mg-cap b, .mg-txt b, .at-nav .count b, .at-info h3, .dt-card b, .ct-n) { font-variant-numeric: lining-nums; }
 /* Retest: a sideways swipe on the collection picture reaches the page script instead of being taken by the browser */
 /* Retest 2026-11-13, languages: numbers and prices keep their order in Arabic; Devanagari letters never get pulled apart; Japanese breaks at phrase boundaries */
 html:lang(hi) body * { letter-spacing: normal !important; }
+/* Gold lettering is painted only inside its own box, so the signs over Hindi and Arabic letters need a taller one, and
+   the bar that joins Hindi letters a wider one. The margins take the extra back: nothing moves. */
+html:is(:lang(hi), :lang(ar)) body :is(.title, .sub, .ch-tag, .lh h3, .vr-tour h3, .mg-all-head h3, .cine-final h2, .th-wk) { padding-top: 0.36em; margin-top: calc(var(--mt, 0px) - 0.30em); padding-inline: 0.1em; margin-inline: -0.1em; }
+html:is(:lang(hi), :lang(ar)) .ch-tag { --mt: clamp(4px, 1svh, 12px); }
+html:is(:lang(hi), :lang(ar)) .cine-final h2 { --mt: clamp(10px, 1.2vw, 20px); }
 :lang(ja) { word-break: auto-phrase; }
 /* Retest 2026-11-13: between phone and full desktop (iPad portrait and landscape) the stacked sections sat 16px from the screen edge while their neighbours had wide margins */
 @media (min-width: 760px) and (max-width: 1279.98px) { main .wrap { --g: max(16px, min(40px, calc(40px - (100vw - 1200px) / 2))); padding-left: max(var(--g), env(safe-area-inset-left, 0px)); padding-right: max(var(--g), env(safe-area-inset-right, 0px)); } }

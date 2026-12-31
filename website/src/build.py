@@ -44,7 +44,7 @@ def data_uri(path, mime):
 
 
 # The World Tour: every room of the club, in the order the film visits them (ids and names from the game's catalogue).
-ROOM_TOUR = [("imperial", "Forbidden City"), ("kyoto", "Kyoto Garden"), ("tokyo-janso", "Tokyo Jansō"), ("hk-teahouse", "Hong Kong Tea House"),
+ROOM_TOUR = [("jaipur", "Jaipur Haveli"), ("imperial", "Forbidden City"), ("kyoto", "Kyoto Garden"), ("tokyo-janso", "Tokyo Jansō"), ("hk-teahouse", "Hong Kong Tea House"),
              ("taipei", "Taipei Night Market"), ("shanghai", "Shanghai 1930s"), ("al-fahidi-majlis", "Al Fahidi Majlis"), ("dubai", "Dubai Majlis"),
              ("new-york", "Manhattan Loft"), ("modern-luxury", "Sky Penthouse"), ("tokyo", "Tokyo Neon"), ("private-club", "The Private Club")]
 
@@ -197,6 +197,7 @@ SHORT = {
     "rack-pearl": "Gloss ebony inlaid with mother-of-pearl on midnight velvet.",
     "rack-jade": "Dark zitan with carved jade cartouches framed in gold.",
     "rack-gilt": "Solid gilt engraved with clouds, set with jade and rubies. The emperor’s own.",
+    "jaipur": "White marble arches, a ceiling of tiny mirrors and a hundred little flames.",
     "private-club": "Walnut panelling, porcelain shelves, low light, leather and brass.",
     "tokyo": "A tatami room behind shoji screens, neon rain beyond.",
     "taipei": "Red lacquer columns, a moon gate and strings of lanterns.",
@@ -281,7 +282,7 @@ cats = [
     ("tiles", "Tile sets", "gem", [(t, f"collection/tiles-{t['id']}.jpg", f"The {t['name']} tile set.", "The masterpiece" if t["id"] == STAR else "Tile set") for t in tiles]
      + [(t, f"collection/tiles-{t['id']}.jpg", f"The {t['name']} season tile set.", "Season exclusive") for t in seasons]),
     ("tables", "Tables", "grid", [(r, f"collection/tables-{r['id']}.jpg", f"The {r['name']}." if r["name"].endswith("Cloth") else f"The {r['name']} table.", "Season exclusive" if r["id"].startswith("season-") else "Table") for r in tables]),
-    ("racks", "Racks", "armchair", [(r, f"collection/racks-{r['id']}.jpg", f"The {r['name']} tile rack.", "Tile rack") for r in racks]),
+    ("racks", "Racks", "rack", [(r, f"collection/racks-{r['id']}.jpg", f"The {r['name']} tile rack.", "Tile rack") for r in racks]),
     ("rooms", "Rooms", "lamp-ceiling", [(e, f"rooms/room-{e['id']}-1800.jpg", e["name"] + (" room." if not e["name"].startswith("The ") else "."), "Room") for e in cat["envs"]]),
 ]
 # the selected tab is the one Tab stop; arrow keys move between tabs (src/parts/50-lower.js)
@@ -369,7 +370,7 @@ MINIS = [
 ]
 assert len(MINIS) == 20
 def mcard(k, c, n, d):
-    return (f'<li data-c="{c}"><a href="{GAME}?mini={k}" target="_blank" rel="noopener"><span class="gicon" style="background-image:url(minigames/sheet-{k}.webp)" aria-hidden="true"></span>'
+    return (f'<li data-c="{c}"><a href="{GAME}?mini={k}" target="_blank" rel="noopener"><img class="gicon" src="minigames/{k}.webp" width="320" height="320" loading="lazy" alt="">'
             f'<span class="mg-txt"><b>{html.escape(n)}</b><span>{html.escape(d)}</span></span><span class="mg-arrow" aria-hidden="true"><span class="icon">{icon("play")}</span></span></a></li>')
 mini_cards = "".join(mcard(*m) for m in MINIS)
 
@@ -409,7 +410,7 @@ page = (page
         .replace("{{COMPANY}}", COMPANY)
         .replace("{{GAME}}", GAME)
         .replace("{{CAROUSEL}}", carousel)
-        .replace("{{BAND_ROOMS}}", rooms_tour("A slow walk through the club's twelve rooms, from the Forbidden City to Kyoto, Hong Kong, Dubai and Manhattan."))
+        .replace("{{BAND_ROOMS}}", rooms_tour("A slow walk through the club's thirteen rooms, from a Jaipur haveli to Kyoto, Hong Kong, Dubai and Manhattan."))
         .replace("{{EXTRAS}}", "\n".join(extras))
         .replace("{{VARIATION_CARDS}}", variation_cards).replace("{{TOUR_STAMPS}}", tour_stamps).replace("{{MINI_CARDS}}", mini_cards)
         .replace("{{N_TILESETS}}", str(len(cat["tiles"]))).replace("{{N_ROOMS}}", str(len(cat["envs"]))))
