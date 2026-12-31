@@ -350,6 +350,7 @@ html:not([lang="en"]) .kicker { white-space: normal; }
 :is(.head, .vr-head, .hs-story) > .kicker::after { flex: 1 1 0 !important; max-width: 140px; }
 @media (max-width: 640px) { .kicker { letter-spacing: 0.2em; font-size: 12px; gap: 12px; } }
 @media (max-width: 380px) { html[lang="en"] .kicker { letter-spacing: 0.1em; } }
+@media (max-width: 345px) { .kicker { gap: 8px; font-size: 11px; } .kicker .k-t { gap: 8px; } }
 /* 3D objects on their stands (website/tools/featicons.*) in Play for It and The Club */
 .feat-ic { display: block; flex: none; height: auto; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.45)); transition: transform 0.6s cubic-bezier(.2, .7, .2, 1); }
 

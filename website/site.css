@@ -836,6 +836,7 @@ html:not([lang="en"]) .kicker { white-space: normal; }
 :is(.head, .vr-head, .hs-story) > .kicker::after { flex: 1 1 0 !important; max-width: 140px; }
 @media (max-width: 640px) { .kicker { letter-spacing: 0.2em; font-size: 12px; gap: 12px; } }
 @media (max-width: 380px) { html[lang="en"] .kicker { letter-spacing: 0.1em; } }
+@media (max-width: 345px) { .kicker { gap: 8px; font-size: 11px; } .kicker .k-t { gap: 8px; } }
 /* 3D objects on their stands (website/tools/featicons.*) in Play for It and The Club */
 .feat-ic { display: block; flex: none; height: auto; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.45)); transition: transform 0.6s cubic-bezier(.2, .7, .2, 1); }
 
@@ -1341,6 +1342,8 @@ html:not([lang="en"]) .cine-quote, html:not([lang="en"]) .ch-tag, html:not([lang
 .cine-tour .cine-quote { max-width: 13em; font-size: clamp(28px, 3.7vw, 62px); }
 .cine-tour > .wrap { padding-bottom: clamp(74px, 8vw, 130px); }
 .ct-title { position: absolute; z-index: 1; left: 0; right: 0; top: clamp(22px, 3.2vw, 60px); margin: 0; display: grid; justify-items: center; pointer-events: none; }
+/* bright rooms pass behind the name (Jaipur's arches, Kyoto's paper doors): a soft dark cloud keeps every letter clear */
+.ct-title::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: min(140vw, clamp(520px, 58vw, 1080px)); height: 340%; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgb(var(--ink-rgb) / 0.6), rgb(var(--ink-rgb) / 0.4) 32%, rgb(var(--ink-rgb) / 0.13) 66%, transparent); }
 .ct-n { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 0.9vw, 14px); padding: 0 16px; text-align: center; font: 500 clamp(14px, 1.5vw, 26px)/1.2 var(--display-title); letter-spacing: 0.34em; margin-inline-end: -0.34em; text-transform: uppercase; color: #fbf1d8; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.75), 0 2px 26px rgba(0, 0, 0, 0.9); opacity: 0; transform: translateY(8px); transition: opacity 0.9s ease, transform 0.9s ease; }
 .ct-n::before { content: ""; width: clamp(26px, 2.4vw, 42px); aspect-ratio: 1; background: var(--knot) center / contain no-repeat; }
 .ct-n::after { content: ""; width: clamp(120px, 16vw, 300px); height: 1px; background: linear-gradient(90deg, transparent, var(--gold-hi), transparent); }
@@ -2035,6 +2038,11 @@ html:not([lang="en"]) .cine-quote, html:not([lang="en"]) .ch-tag, html:not([lang
 .tarrow.off { display: none; }
 .thumbs { flex: 1; min-width: 0; display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px; scrollbar-width: none; scroll-snap-type: x proximity; }
 .thumbs::-webkit-scrollbar { display: none; }
+/* where more pieces follow, the row fades away instead of stopping at half a picture (.off: src/parts/50-lower.js) */
+.thumbs { --near: 0px; --far: 0px; --fade: to right, transparent, #000 var(--near), #000 calc(100% - var(--far)), transparent; -webkit-mask-image: linear-gradient(var(--fade)); mask-image: linear-gradient(var(--fade)); }
+[dir="rtl"] .thumbs { --fade: to left, transparent, #000 var(--near), #000 calc(100% - var(--far)), transparent; }
+.tarrow.l:not(.off) + .thumbs { --near: 56px; }
+.thumbs:has(+ .tarrow.r:not(.off)) { --far: 56px; }
 .thumbs button { flex: none; width: clamp(118px, 10vw, 150px); padding: 0; border: 1px solid rgba(227, 194, 124, 0.25); border-radius: 10px; overflow: hidden; background: rgba(12, 30, 24, 0.9); color: inherit; cursor: pointer; opacity: 0.72; scroll-snap-align: center; transition: opacity 0.25s, border-color 0.25s, transform 0.25s; }
 .thumbs button:hover { opacity: 1; transform: translateY(-2px); }
 .thumbs button[aria-current="true"] { opacity: 1; border-color: var(--gold-hi); box-shadow: 0 0 0 1px var(--gold-hi), 0 8px 18px rgba(0, 0, 0, 0.5); }

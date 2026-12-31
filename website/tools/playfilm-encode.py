@@ -1,4 +1,5 @@
-"""Frames from playfilm.cjs -> website/video/play.mp4 (1920 x 960), play-720.mp4 (1280 x 640)
+"""Frames from playfilm.cjs -> website/video/play.mp4 (1920 x 960), play-720.mp4 (1600 x 800: only tablets take it, and
+they show it 1490 of their own pixels wide; the tiles must stay crisp)
 python3 website/tools/playfilm-encode.py FRAMES_DIR [NAME=play]
 play-phone: one film, 900 x 1948 (300 px wide on a 3x phone), and its still, website/shots/play-phone.jpg.
 No grade: it is the game's own picture. At the end the lights go down on the table and come up again on the start of the
@@ -48,5 +49,5 @@ if name == "play-phone":
     head.resize((900, 1948), Image.LANCZOS).save(os.path.join(out, "..", "shots", "play-phone.jpg"), quality=88, progressive=True)
 else:
     enc("play.mp4", (1920, 960), 24)
-    enc("play-720.mp4", (1280, 640), 26)
+    enc("play-720.mp4", (1600, 800), 25)
     # The page keeps its sharper 3600 px still under the film (shots/play*.jpg), so no poster is written.

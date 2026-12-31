@@ -4,10 +4,10 @@ const seg = (F, k) => F.press(`css:.lesson-progress .lp-seg:nth-child(${k})`, { 
 // Learn: the academy, then the first lesson with Mei, one short scene after another.
 exports.learn = async (F) => {
   await F.go('learn');
-  // Down by a hair, so the lower three cards stand whole on the screen.
+  // Down by a hair, so the lower three cards stand whole on the screen and the words over the heading stay clear of the bar.
   const rest = await F.eval(() => {
     const m = document.querySelector('main#screen'), f = window.__film;
-    m.scrollTop = Math.max(0, Math.round(m.querySelector('.lx-choices').getBoundingClientRect().bottom - innerHeight + 18));
+    m.scrollTop = Math.max(0, Math.round(m.querySelector('.lx-choices').getBoundingClientRect().bottom - innerHeight + 9));
     f.ptr.x = 1060; f.ptr.y = 700; f.place();
     return m.scrollTop;
   });

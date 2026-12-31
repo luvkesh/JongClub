@@ -335,6 +335,11 @@
 .tarrow.off { display: none; }
 .thumbs { flex: 1; min-width: 0; display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px; scrollbar-width: none; scroll-snap-type: x proximity; }
 .thumbs::-webkit-scrollbar { display: none; }
+/* where more pieces follow, the row fades away instead of stopping at half a picture (.off: src/parts/50-lower.js) */
+.thumbs { --near: 0px; --far: 0px; --fade: to right, transparent, #000 var(--near), #000 calc(100% - var(--far)), transparent; -webkit-mask-image: linear-gradient(var(--fade)); mask-image: linear-gradient(var(--fade)); }
+[dir="rtl"] .thumbs { --fade: to left, transparent, #000 var(--near), #000 calc(100% - var(--far)), transparent; }
+.tarrow.l:not(.off) + .thumbs { --near: 56px; }
+.thumbs:has(+ .tarrow.r:not(.off)) { --far: 56px; }
 .thumbs button { flex: none; width: clamp(118px, 10vw, 150px); padding: 0; border: 1px solid rgba(227, 194, 124, 0.25); border-radius: 10px; overflow: hidden; background: rgba(12, 30, 24, 0.9); color: inherit; cursor: pointer; opacity: 0.72; scroll-snap-align: center; transition: opacity 0.25s, border-color 0.25s, transform 0.25s; }
 .thumbs button:hover { opacity: 1; transform: translateY(-2px); }
 .thumbs button[aria-current="true"] { opacity: 1; border-color: var(--gold-hi); box-shadow: 0 0 0 1px var(--gold-hi), 0 8px 18px rgba(0, 0, 0, 0.5); }

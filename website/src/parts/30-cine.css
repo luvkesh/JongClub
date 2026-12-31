@@ -73,6 +73,8 @@ html:not([lang="en"]) .cine-quote, html:not([lang="en"]) .ch-tag, html:not([lang
 .cine-tour .cine-quote { max-width: 13em; font-size: clamp(28px, 3.7vw, 62px); }
 .cine-tour > .wrap { padding-bottom: clamp(74px, 8vw, 130px); }
 .ct-title { position: absolute; z-index: 1; left: 0; right: 0; top: clamp(22px, 3.2vw, 60px); margin: 0; display: grid; justify-items: center; pointer-events: none; }
+/* bright rooms pass behind the name (Jaipur's arches, Kyoto's paper doors): a soft dark cloud keeps every letter clear */
+.ct-title::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: min(140vw, clamp(520px, 58vw, 1080px)); height: 340%; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgb(var(--ink-rgb) / 0.6), rgb(var(--ink-rgb) / 0.4) 32%, rgb(var(--ink-rgb) / 0.13) 66%, transparent); }
 .ct-n { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 0.9vw, 14px); padding: 0 16px; text-align: center; font: 500 clamp(14px, 1.5vw, 26px)/1.2 var(--display-title); letter-spacing: 0.34em; margin-inline-end: -0.34em; text-transform: uppercase; color: #fbf1d8; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.75), 0 2px 26px rgba(0, 0, 0, 0.9); opacity: 0; transform: translateY(8px); transition: opacity 0.9s ease, transform 0.9s ease; }
 .ct-n::before { content: ""; width: clamp(26px, 2.4vw, 42px); aspect-ratio: 1; background: var(--knot) center / contain no-repeat; }
 .ct-n::after { content: ""; width: clamp(120px, 16vw, 300px); height: 1px; background: linear-gradient(90deg, transparent, var(--gold-hi), transparent); }
