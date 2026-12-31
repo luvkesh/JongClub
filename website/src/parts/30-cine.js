@@ -69,6 +69,7 @@
       const a = vs[cur], b = vs[1 - cur], id = ++busy;
       i = k; mark(k);
       if (!seen) { settle(); return; }
+      if (dots[k]) dots[k].style.setProperty('--p', '0'); // its tick fills from the start, not from full
       t.classList.add('dark');
       prime(b, k);
       try { b.currentTime = 0; } catch {}
