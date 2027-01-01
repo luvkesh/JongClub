@@ -9,6 +9,7 @@ import { tileGeometry } from './tileShape';
 import { backReady, carvedLayer, isCarved, loadBack } from './carvedFaces';
 import { backCells } from './carvedLooks';
 import { CARVED_R, CarvedMaps, CarvedTiles, carvedMaterial, farGeometry, ownGrain, placeGrain } from './carvedTiles';
+import { clearView, ROUND, TABLE } from './clearView';
 import type { GameState } from '../engine/state';
 import { TILE_ID_COUNT, kindOfTileId, WINDS, compareTiles, type HandSort, type Tile, type Wind } from '../engine/tiles';
 import { ContactShade } from './contactShade';
@@ -3972,6 +3973,8 @@ export class TableRenderer {
       }
     }
     this.fillCarved();
+    // Home's slow round of the room shows all of it; once you look down on the table, no lamp or beam comes in between.
+    clearView(this.camera, this.view === 'orbit' && !this.walk ? null : this.freeCur ? ROUND : TABLE);
     this.renderer.render(this.scene, this.camera);
     if (this.splitOn) this.renderHandStrip();
     if (moving) this.pace.tick(performance.now());

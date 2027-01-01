@@ -202,6 +202,11 @@ export class BoardCamera {
     return Math.abs(this.yaw - this.home.yaw) > 1 || Math.abs(this.pitch - this.home.pitch) > 1 || Math.abs(this.zoom - 1) > 0.02;
   }
 
+  /** What is framed: the board and all that lies round it, in world space. */
+  get bounds(): Readonly<THREE.Box3> {
+    return this.box;
+  }
+
   /**
    * Frame these bounds (world space). `snap` jumps there instead of easing. `points` (optional) hold
    * the board more tightly than the box's corners (a stacked board), and are what is fitted to the screen.
