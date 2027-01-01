@@ -22,7 +22,7 @@
   background: radial-gradient(circle at 50% 35%, rgb(var(--jade-rgb) / 0.45), var(--sunken) 72%);
   box-shadow: 0 0 0 3px var(--metal-400), 0 0 0 6px var(--shade-90), 0 0 0 7px rgb(var(--gold-rgb) / 0.45), 0 14px 34px var(--shade-60);
 }
-.pf-portrait-img, .pf-portrait-svg, .pf-portrait-svg svg { width: 100%; height: 100%; display: block; object-fit: cover; }
+.pf-portrait-img, .pf-portrait-img > *, .av-stage-portrait > * { width: 100%; height: 100%; display: block; object-fit: cover; }
 .pf-edit {
   position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%); width: 38px; height: 38px; display: grid; place-items: center; padding: 10px; cursor: pointer;
   border: 1.5px solid var(--gold); border-radius: 50%; background: radial-gradient(circle at 50% 35%, var(--raised), var(--sunken) 75%); color: var(--gold-hi);

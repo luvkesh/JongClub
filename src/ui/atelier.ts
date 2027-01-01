@@ -2,11 +2,9 @@
 // and Atelier screens live in screens/collection.ts. Cosmetics never affect
 // gameplay or rating; they are acquired with Jong Points only.
 
-import { avatarSvg } from '../cosmetics/avatar';
 import { showTileSetArt } from '../render/tileRenders';
 import { roomArt } from '../render/roomArt';
 import { shopPicture } from '../render/shopArt';
-import { avatarPortraitUrl } from '../render/avatar3d';
 import { effectPreview } from '../render/effectArt';
 import { CATALOG, VARIATION_TABLE, type Cosmetic, type CosmeticCategory, type Loadout } from '../cosmetics/catalog';
 import { VARIATIONS } from '../engine/rules';
@@ -14,6 +12,7 @@ import { saveProfile, unlock, type Profile } from '../progression/profile';
 import { venueStampEarned } from '../cosmetics/venues';
 import type { AppCtx } from './ctx';
 import { clear, fmt, h } from './dom';
+import { shotOf, showFace, wearing } from './face';
 import { glyph } from './glyphs';
 import { tr } from '../i18n';
 
@@ -60,9 +59,7 @@ export function equip(ctx: AppCtx, c: Cosmetic) {
   const p = ctx.profile;
   const slot = SLOT[c.category];
   if (slot) p.loadout = { ...p.loadout, [slot]: c.id };
-  else if (c.category === 'avatar') p.avatar = { ...p.avatar, outfit: c.id.replace('outfit-', '') as Profile['avatar']['outfit'] };
-  else if (c.category === 'accessory') p.avatar = { ...p.avatar, accessory: c.id as Profile['avatar']['accessory'] };
-  else if (c.category === 'frame') p.avatar = { ...p.avatar, frame: c.id };
+  else if (c.category === 'avatar' || c.category === 'accessory' || c.category === 'frame') p.avatar = wearing(p.avatar, c);
   saveProfile(p);
   ctx.applyLoadout();
   ctx.club?.setWho(ctx.who());
@@ -118,20 +115,8 @@ export function preview(ctx: AppCtx, c: Cosmetic): HTMLElement {
     }
     case 'avatar':
     case 'accessory':
-    case 'frame': {
-      const p = ctx.profile.avatar;
-      const spec = c.category === 'avatar' ? { ...p, outfit: c.id.replace('outfit-', '') as typeof p.outfit } : c.category === 'accessory' ? { ...p, accessory: c.id as typeof p.accessory } : { ...p, frame: c.id };
-      // The drawn bust at once, then the 3D portrait (with its jewelled frame) when it is ready.
-      // The fan is held low, below the 3D bust's crop, so it keeps the drawing.
-      const el = h('div', { class: 'item-prev av-prev', html: avatarSvg(spec, 72) });
-      if (c.id !== 'fan')
-        later(() => {
-          if (!el.isConnected) return;
-          const url = avatarPortraitUrl(spec, 180);
-          if (url) clear(el).append(h('img', { src: url, alt: '', width: 180, height: 180 }));
-        });
-      return el;
-    }
+    case 'frame':
+      return showFace(h('div', { class: 'item-prev av-prev' }), wearing(ctx.profile.avatar, c), 180, shotOf(c));
     default:
       // The effect painted over the table as it plays (effectArt.ts); its glyph until that is ready.
       return picture('fx-prev', () => effectPreview(c.id), `radial-gradient(circle at 50% 60%, ${a}66, transparent 55%), radial-gradient(circle at 30% 30%, ${b}55, transparent 40%), #101411`, '#0a0d0b', h('span', { class: 'fx-glyph', html: glyph(c.category === 'sound' ? 'note' : c.category === 'winAnimation' ? 'sparkle' : 'wand') }));

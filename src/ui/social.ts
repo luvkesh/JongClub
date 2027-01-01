@@ -1,7 +1,6 @@
 // Passport (World Tour). The Club and Profile screens live in screens/club.ts and screens/profile.ts.
 
 import { VARIATION_IDS } from '../club/roster';
-import { avatarSvg } from '../cosmetics/avatar';
 import { VARIATION_TABLE, byId, type AvatarSpec } from '../cosmetics/catalog';
 import { GAME_LENGTHS } from '../engine/rounds';
 import { VARIATIONS, variationTitle } from '../engine/rules';
@@ -11,6 +10,7 @@ import { ACHIEVEMENTS, emptyVarStats, leagueOf, type Profile } from '../progress
 import { dailyKey, variationChallenge } from '../club/daily';
 import type { AppCtx } from './ctx';
 import { clear, fmt, h } from './dom';
+import { showFace } from './face';
 import { listSep, tr } from '../i18n';
 import { worldTourScreen } from './worldTour';
 
@@ -42,7 +42,7 @@ const lessonOf = (id: string) => SHARED_LESSON[id] ?? id;
 
 export function avatarNode(spec: AvatarSpec | undefined, name: string, size = 40, cls = '') {
   if (!spec) return h('div', { class: `avatar ${cls}`, 'aria-hidden': 'true' }, (name[0] ?? '?').toUpperCase());
-  return h('div', { class: `avatar svg ${cls}`, 'aria-hidden': 'true', style: { width: `${size}px`, height: `${size}px` }, html: avatarSvg(spec, size) });
+  return showFace(h('div', { class: `avatar svg ${cls}`, 'aria-hidden': 'true', style: { width: `${size}px`, height: `${size}px` } }), spec, size);
 }
 
 // ================================================================ passport

@@ -1,7 +1,10 @@
 """The sheet that every regular's hair is cut from: seven locks side by side, roots at the top, and lashes in the eighth column
 (roots on the left; the upper lid's in the top half, the lower lid's below). Grey only, since the game dyes them: red says how
 bright a strand is, green is a number of its own, blue which way it faces across the lock (half is straight ahead). Where there is hair at all is a picture of
-its own on the right, because a browser may spoil the colours under what is see-through.   python hair_art.py OUT.webp"""
+its own on the right, because a browser may spoil the colours under what is see-through.   python hair_art.py OUT.webp
+
+`python hair_art.py --curls OUT.webp` draws the second sheet, for curly hair: four columns of eight tufts of tight coils, of which the
+upper two are close, for the inside of a head of hair."""
 import math
 import os
 import random
@@ -84,17 +87,47 @@ def lashes(cv, x0, rnd):
                 cv.drawLine(*f(s), *f(e + 0.02), skia.Paint(Color=skia.Color(int(255 * lum), int(255 * rnd.random()), 200), AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=max(0.9, thick * (1 - s) ** 0.8), StrokeCap=skia.Paint.kButt_Cap))
 
 
-def sheet():
-    s = skia.Surface(W, H)
-    cv = s.getCanvas()
-    cv.clear(skia.Color4f(0, 0, 0, 0))
-    rnd = random.Random(11)
+def strand(cv, pts, wide, tones, num):
+    """One hair through `pts`, each piece with a brightness and a side of its own."""
+    for (a, b, (l, face)) in zip(pts, pts[1:], tones):
+        cv.drawLine(*a, *b, skia.Paint(Color=skia.Color(*(int(255 * min(1, max(0, z))) for z in (l, num, face))), AntiAlias=True, Style=skia.Paint.kStroke_Style, StrokeWidth=wide, StrokeCap=skia.Paint.kRound_Cap))
+
+
+def tuft(cv, x0, y0, rnd, close, w=W / N):
+    """A handful of tight coils, seen from all sides. What lies deep is dark."""
+    mid = (x0 + w / 2, y0 + w / 2); q = skia.Path(); r = w * (0.43 if close else 0.27); f = rnd.uniform(0, 6)
+    for i in range(24): a = 6.283 * i / 24; k = r * (1 + 0.10 * math.sin(3 * a + f) + rnd.uniform(-0.06, 0.06)); (q.lineTo if i else q.moveTo)(mid[0] + math.cos(a) * k, mid[1] + math.sin(a) * k)
+    q.close(); cv.drawPath(q, skia.Paint(Color=skia.Color(44, 128, 128), AntiAlias=True)); n = 46 if close else 26
+    for i in range(n):
+        deep = (i + rnd.random()) / n; R = rnd.uniform(0.065, 0.125) * w; a = rnd.uniform(0, 6.283); far = (w * 0.47 - R * (0.9 if close else 1.5)) * rnd.random() ** 0.55; c = (mid[0] + math.cos(a) * far, mid[1] + math.sin(a) * far); th = rnd.uniform(0, 6.283); flat = rnd.uniform(0.42, 0.95); turns = rnd.uniform(1.0, 2.1); f0 = rnd.uniform(0, 6.283); M = int(16 * turns); num = rnd.random(); tone = rnd.gauss(0, 0.05)
+        for k in range(6):
+            s = (k - 2.5) / 2.5; rr = R * (1 + 0.17 * s + rnd.uniform(-0.03, 0.03)); pts, tones = [], []
+            for j in range(M + 1):
+                t = j / M; f = f0 + 6.283 * turns * t; x, y = rr * math.cos(f) * (1 - 0.35 * t), rr * flat * math.sin(f) * (1 - 0.35 * t) + (t - 0.5) * R * 1.5; pts.append((c[0] + x * math.cos(th) - y * math.sin(th), c[1] + x * math.sin(th) + y * math.cos(th)))
+                front = 0.5 + 0.5 * math.sin(f); tones.append((0.10 + 0.34 * deep + 0.34 * front * (1 - 0.5 * abs(s)) + tone, 0.5 + 0.36 * math.cos(f + th)))
+            strand(cv, pts, 2.0 - 0.3 * abs(s), tones, 0.7 * num + 0.3 * rnd.random())
+
+
+def locks_and_lashes(cv, rnd):
     for i, k in enumerate(KINDS):
         cv.save()
         cv.clipRect(skia.Rect.MakeXYWH(i * W / N + 1, 0, W / N - 2, H))
         lock(cv, i * W / N, k, rnd)
         cv.restore()
     lashes(cv, 7 * W / N, rnd)
+
+
+def coils(cv, rnd):
+    c = W // N
+    for i in range(N // 2):
+        for j in range(8): tuft(cv, i * c, j * c, rnd, j < 2)
+
+
+def sheet(what=locks_and_lashes, seed=11):
+    s = skia.Surface(W, H)
+    cv = s.getCanvas()
+    cv.clear(skia.Color4f(0, 0, 0, 0))
+    what(cv, random.Random(seed))
     a = s.makeImageSnapshot().toarray(colorType=skia.kRGBA_8888_ColorType).astype('f4') / 255
     al = a[..., 3:4]
     rgb = np.where(al > 0, a[..., :3] / np.maximum(al, 1e-3), 0)            # unpremultiplied
@@ -118,6 +151,8 @@ def sheet():
 
 if __name__ == '__main__':
     from PIL import Image
-    a = sheet(); im = Image.fromarray((np.concatenate([a[..., :3], np.repeat(a[..., 3:], 3, 2)], 1) * 255 + 0.5).astype('u1'))
-    im.save(sys.argv[1], quality=84, method=6)
-    print(sys.argv[1], im.size, os.path.getsize(sys.argv[1]) // 1024, 'KB')
+    curly = sys.argv[1] == '--curls'; to = sys.argv[-1]; a = sheet(coils, 5) if curly else sheet()
+    if curly: a = a[:, :W // 2].reshape(H // 2, 2, W // 4, 2, 4).mean((1, 3))           # half of it is empty, and it is seen smaller: half as large is fine enough
+    im = Image.fromarray((np.concatenate([a[..., :3], np.repeat(a[..., 3:], 3, 2)], 1) * 255 + 0.5).astype('u1'))
+    im.save(to, quality=84, method=6)
+    print(to, im.size, os.path.getsize(to) // 1024, 'KB')

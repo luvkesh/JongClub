@@ -2,13 +2,14 @@
 // room before a multiplayer game starts.
 
 import { seatNames, type Personality } from '../ai/players';
-import { avatarSvg, cleanAvatar } from '../cosmetics/avatar';
+import { cleanAvatar } from '../cosmetics/avatar';
 import type { AvatarSpec } from '../cosmetics/catalog';
 import { GAME_LENGTHS, liveSafeLength, type GameLength } from '../engine/rounds';
 import { VARIATIONS } from '../engine/rules';
 import { randomSeed } from '../engine/rng';
 import type { Club, TableSession, Who } from '../net/session';
 import { clear, copyWithNote, flashNote, h } from './dom';
+import { showFace } from './face';
 import { icon } from './icons';
 import './live.css';
 import './etiquette.css';
@@ -38,7 +39,7 @@ const varName = (id: string) => VARIATIONS.find((v) => v.id === id) ?? VARIATION
 
 export function avatarEl(spec: AvatarSpec | undefined, name: string, size = 40) {
   if (!spec) return h('div', { class: 'avatar', 'aria-hidden': 'true', style: { width: `${size}px`, height: `${size}px` } }, (name[0] ?? '?').toUpperCase());
-  return h('div', { class: 'avatar svg', 'aria-hidden': 'true', html: avatarSvg(spec, size), style: { width: `${size}px`, height: `${size}px` } });
+  return showFace(h('div', { class: 'avatar svg', 'aria-hidden': 'true', style: { width: `${size}px`, height: `${size}px` } }), spec, size);
 }
 
 /** The "Live tables" section of the Play screen: one bar to host, open a private table or join by code, then the tables people are hosting. */

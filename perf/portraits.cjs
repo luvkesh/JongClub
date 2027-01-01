@@ -1,8 +1,8 @@
-// Portraits of the regulars as they sit at the table, in the light and on the green of their painted ones:
+// Portraits of the ten who sit at the table, in the light and on the green of the five painted ones:
 //   npx vite --port 5311 &  then  node perf/portraits.cjs OUTFOLDER [WHO,WHO…]
 // OUTFOLDER/NAME.png, SIZE dots square (1280), drawn twice as fine and brought down. PORT.
 const pw = require('/opt/node-tools/node_modules/playwright'), fs = require('fs');
-const [out, who = 'mei,rex,hiro,lucky,amara'] = process.argv.slice(2), env = process.env, N = +(env.SIZE || 1280);
+const [out, who = 'mei,rex,hiro,lucky,amara,lau,vanessa,greta,dominic,sora'] = process.argv.slice(2), env = process.env, N = +(env.SIZE || 1280);
 // How far round and how far up the camera stands from straight ahead (degrees), where the face turns (right, up), how glad,
 // how high the picture's middle lies above the eyes and how much it shows from top to bottom (metres).
 const POSE = {
@@ -11,6 +11,11 @@ const POSE = {
   hiro: { round: 28, up: -6, face: [0.04, 0.06], joy: 0.5, at: 0.002, tall: 0.29 },
   lucky: { round: 24, up: -5, face: [0.04, 0.02], joy: 0.95, at: 0.004, tall: 0.30, fill: 1.9 },
   amara: { round: 28, up: -7, face: [0.06, 0.10], joy: 0.65, at: 0.006, tall: 0.285, rim: 0.5 },
+  lau: { round: 30, up: -4, face: [0.05, 0.0], joy: 0.6, at: 0.006, tall: 0.30, rim: 0.4 },
+  vanessa: { round: 30, up: -5, face: [0.07, 0.02], joy: 0.4, at: 0.0, tall: 0.30, rim: 0.6, fill: 0.9 },
+  greta: { round: 26, up: -4, face: [0.07, 0.0], joy: 0.6, at: -0.002, tall: 0.295, rim: 0.5 },
+  dominic: { round: 27, up: -5, face: [0.05, 0.02], joy: 0.5, at: 0.024, tall: 0.345, fill: 1.6 },
+  sora: { round: 30, up: -4, face: [0.07, 0.02], joy: 0.5, at: 0.012, tall: 0.31, rim: 0.5 },
 };
 (async () => {
   const b = await pw.chromium.launch({ args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -27,7 +32,7 @@ const POSE = {
     const url = await page.evaluate(async ({ name, N, p }) => {
       const from = (await (await fetch('/src/render/people.ts')).text()).match(/from "(\/node_modules\/\.vite\/deps\/three\.js[^"]*)"/)[1], THREE = await import(from);
       const { CAST } = await import('/src/cosmetics/cast.ts'), { TABLE_LIGHT } = await import('/src/render/people.ts'), t = window.jongclub.table, r = t.renderer;
-      t.setSeatAvatars([null, null, { ...CAST[name[0].toUpperCase() + name.slice(1)] }, null]);
+      t.setSeatAvatars([null, null, { ...CAST[Object.keys(CAST).find((k) => k.toLowerCase().split(' ').pop() === name)] }, null]);
       const f = t.figures[2];
       await f.ready;
       const scene = new THREE.Scene(), g = f.group, rad = Math.PI / 180;
@@ -48,9 +53,8 @@ const POSE = {
       const map = new THREE.CanvasTexture(k); map.colorSpace = THREE.SRGBColorSpace; const wall = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, toneMapped: false })), deep = 1.2 * m, w = (p.tall / 3.2) * (far + deep) * 1.02;
       wall.scale.set(w, w, 1); wall.position.copy(mid).addScaledVector(way(p.round, p.up), -deep); wall.quaternion.copy(c.quaternion); scene.add(wall);
       // Look where the face turns, and hold still.
-      const at = eye.clone().addScaledVector(ahead, 8).addScaledVector(side, p.face[0] * 8).add(new THREE.Vector3(0, p.face[1] * 8, 0)); f.now = 5; f.glances = [{ at, until: 1e9 }]; f.cheer(p.joy, 60); f.glances = [{ at, until: 1e9 }]; f.nodT = -1;
+      const at = eye.clone().addScaledVector(ahead, 8).addScaledVector(side, p.face[0] * 8).add(new THREE.Vector3(0, p.face[1] * 8, 0)); f.now = 5; f.glances = [{ at, until: 1e9 }]; f.cheer(p.joy, 60); f.glances = [{ at, until: 1e9 }]; f.nodT = -1; f.blinkAt = 1e9;
       for (let i = 0; i < 90; i++) f.update(5 + i * 0.05, 0.05, null);
-      f.u.uBlink.value = Math.min(0.04, f.u.uBlink.value);
       const was = r.toneMappingExposure; r.toneMappingExposure = was * 1.32; r.setPixelRatio(1); r.setSize(N * 2, N * 2, false); r.render(scene, c); r.toneMappingExposure = was;
       const big = r.domElement, half = document.createElement('canvas'); half.width = half.height = N; const y = half.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(big, 0, 0, N, N);
       TABLE_LIGHT.uLamp.value.copy(lamp); t.scene.add(g); map.dispose();

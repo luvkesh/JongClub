@@ -3,6 +3,8 @@
 // Limits (textures): 150 MB on an iPad or phone, 250 MB on a desktop. TOP=1 lists the biggest.
 // WEAR='cinnabar,calcutta-club,rack-lacquer;jade,,' puts a tile set, table and rack on, one outfit after the other
 // (a gap keeps what is worn); WEAR=all goes through every one of them and back to the first: nothing may stay behind.
+// SEATS=rohan-kapoor,Mei,priya-raman is who sits with you. FACES=1 then goes through The Atelier's outfits and accessories,
+// which are drawn on your own figure, and counts again.
 const pw = require('/opt/node-tools/node_modules/playwright');
 const { playOn } = require('./lib/devices.cjs');
 const [dev = 'ipad', port = '5311'] = process.argv.slice(2);
@@ -82,7 +84,7 @@ const count = () => {
   };
   await step(10);
   await show('Home');
-  const n = await play(16);
+  const n = await play(16, 1, (process.env.SEATS || '').split(',').filter(Boolean));
   const calls = await step(60);
   await show(`the table with ${n} discards, ${calls} draws`);
   let outfits = (process.env.WEAR || '').split(';').filter(Boolean).map((o) => o.split(','));
@@ -97,6 +99,20 @@ const count = () => {
     await wear(set, table, rack);
     const calls = await step(3);
     await show(`in ${[set, table, rack].filter(Boolean).join(', ')}, ${calls} draws`);
+  }
+  if (process.env.FACES) {
+    for (const [i, kind] of ['Avatars', 'Avatar accessories', 'Frames', 'Avatars'].entries()) {
+      await page.evaluate((kind) => {
+        const app = window.jongclub;
+        app.match?.abort();
+        if (app.screen !== 'atelier') app.go('atelier');
+        setTimeout(() => [...document.querySelectorAll('.cc-cats button')].find((b) => b.textContent.trim() === kind)?.click(), 300);
+      }, kind);
+      await page.waitForTimeout(1500);
+      await page.waitForFunction(() => document.querySelector('.av-prev > img') && !document.querySelector('.av-prev > svg'), null, { timeout: 60000 }).catch(() => console.log(kind, 'still has flat drawings'));
+      await step(3);
+      await show(`${kind} in The Atelier${i === 3 ? ' again' : ''}`);
+    }
   }
   await b.close();
 })().catch((e) => {

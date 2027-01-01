@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import type { AvatarSpec } from '../cosmetics/catalog';
 import { castNameFor } from '../cosmetics/cast';
-import { SeatFigure } from './avatar3d';
+import { IRIS, aim, headOf, openings, type Eyeball, type Head, type Opening } from './gaze';
 import { bytes, octets, shorts, triangles } from './packed';
 
 type V3 = [number, number, number];
@@ -25,7 +25,7 @@ export interface PartFile {
 }
 export interface PersonFile {
   name: string;
-  eyes: { c: V3; r: number; d: V3 }[];
+  eyes: Eyeball[];
   pivot: V3;
   /** The eyes are closed: `blink` opens them. */
   shut: boolean;
@@ -41,11 +41,11 @@ const METRE = 2.92;
 // ------------------------------------------------------------ what each one is dyed
 
 /** What the cloth is cut from, in the order in which the builder numbers it. */
-const WEAR = ['main', 'turn', 'tee', 'rib', 'button', 'hat', 'band', 'legs', 'shoe', 'metal', 'dark', 'stalk', 'jade', 'pearl'] as const;
-type Wear = (typeof WEAR)[number];
+const WEAR = ['main', 'turn', 'tee', 'rib', 'button', 'hat', 'band', 'legs', 'shoe', 'metal', 'dark', 'stalk', 'jade', 'pearl', 'tie', 'fan'] as const;
+export type Wear = (typeof WEAR)[number];
 /** Layers of cloth.webp. */
-const WEAVE = { twill: 0, knit: 1, rib: 2, jersey: 3, felt: 4 } as const;
-interface Cloth {
+const WEAVE = { twill: 0, knit: 1, rib: 2, jersey: 3, felt: 4, brocade: 5 } as const;
+export interface Cloth {
   dye: string;
   weave?: keyof typeof WEAVE;
   /** Repeats of the weave to a metre. */
@@ -55,7 +55,7 @@ interface Cloth {
   nap?: number;
   metal?: number;
 }
-interface Look {
+export interface Look {
   hair: string;
   roots: string;
   /** Lighter locks among the others. */
@@ -66,12 +66,14 @@ interface Look {
   lips: number;
   /** How much of a smile there is when nothing has happened. */
   smile: number;
+  /** How much of the iris shows between the lids when they look straight ahead (1: all of it). */
+  open?: number;
   wear: Partial<Record<Wear, Cloth>>;
   tint?: number;
 }
 
-const wool = (dye: string): Partial<Record<Wear, Cloth>> => ({ main: { dye, weave: 'twill', fine: 27, nap: 0.5 }, turn: { dye, weave: 'twill', fine: 27, nap: 0.5 }, button: { dye, rough: 0.32 } });
-const jumper = (dye: string, weave: 'knit' | 'rib', fine: number): Partial<Record<Wear, Cloth>> => ({ main: { dye, weave, fine, nap: 0.9 }, rib: { dye, weave: 'rib', fine: 26, nap: 0.9 } });
+export const wool = (dye: string): Partial<Record<Wear, Cloth>> => ({ main: { dye, weave: 'twill', fine: 27, nap: 0.5 }, turn: { dye, weave: 'twill', fine: 27, nap: 0.5 }, button: { dye, rough: 0.32 } });
+export const jumper = (dye: string, weave: 'knit' | 'rib', fine: number): Partial<Record<Wear, Cloth>> => ({ main: { dye, weave, fine, nap: 0.9 }, rib: { dye, weave: 'rib', fine: 26, nap: 0.9 } });
 const SHARED: Record<Wear, Cloth> = {
   main: { dye: '#2c3550', weave: 'twill', fine: 26 },
   turn: { dye: '#2c3550', weave: 'twill', fine: 26 },
@@ -87,26 +89,37 @@ const SHARED: Record<Wear, Cloth> = {
   stalk: { dye: '#5a3d24', weave: 'felt', fine: 40 },
   jade: { dye: '#3f8a63', rough: 0.2 },
   pearl: { dye: '#efe6da', rough: 0.22 },
+  tie: { dye: '#2a2622', weave: 'rib', fine: 34, rough: 0.5, nap: 0.15 },
+  fan: { dye: '#a3231c', weave: 'twill', fine: 90, rough: 0.5, nap: 0.5 },
 };
+/** Heavy silk: smooth, with a light of its own at the edges. */
+export const silk = (dye: string, collar: string, sash: string): Partial<Record<Wear, Cloth>> => ({ main: { dye, weave: 'twill', fine: 66, nap: 0.7, rough: 0.56 }, turn: { dye: collar, weave: 'twill', fine: 66, nap: 0.6, rough: 0.56 }, tee: { dye: '#ece7dc', weave: 'twill', fine: 90, nap: 0.3, rough: 0.7 }, band: { dye: sash, weave: 'rib', fine: 40, nap: 0.4, rough: 0.6 }, legs: { dye: '#1f2a26', weave: 'twill', fine: 40, nap: 0.4 } });
+/** A suit is worn with a shirt: its front and its collar are of one smooth cloth. */
+export const suit = (dye: string, tie: string, shirt = '#eceae4'): Partial<Record<Wear, Cloth>> => ({ ...wool(dye), tee: { dye: shirt, weave: 'twill', fine: 90, nap: 0.2, rough: 0.8 }, rib: { dye: shirt, weave: 'twill', fine: 90, nap: 0.2, rough: 0.8 }, tie: { ...SHARED.tie, dye: tie } });
 const LOOKS: Record<string, Look> = {
-  mei: { hair: '#322016', roots: '#170d08', streak: '#52331f', shine: 1, iris: '#4e2a15', lips: 1.95, smile: 0.35, wear: wool('#232a3f') },
+  mei: { hair: '#322016', roots: '#170d08', streak: '#52331f', shine: 1, iris: '#4e2a15', lips: 1.95, smile: 0.35, open: 0.84, wear: wool('#232a3f') },
   rex: { hair: '#b3aea6', roots: '#96918a', streak: '#d2cec6', shine: 0.55, iris: '#3a2013', lips: 2.15, smile: 0.18, wear: wool('#2f2d2b'), tint: 0.93 },
   hiro: { hair: '#241b17', roots: '#0f0b0a', streak: '#3a2a22', shine: 1.15, iris: '#3b2114', lips: 1.85, smile: 0.32, wear: { ...jumper('#e3d8c2', 'knit', 12), hat: { dye: '#c25f22', weave: 'felt', fine: 34, nap: 0.9 } } },
   lucky: { hair: '#2b1c14', roots: '#110a07', streak: '#4d3020', shine: 1.05, iris: '#4a2913', lips: 2.6, smile: 0.45, wear: { ...wool('#7f2f26'), hat: { dye: '#2e2622', weave: 'felt', fine: 34, nap: 0.7 } } },
   amara: { hair: '#8f8a83', roots: '#79746e', streak: '#b9b4ac', shine: 0.6, iris: '#4a2c1a', lips: 2.0, smile: 0.32, wear: jumper('#665d3c', 'rib', 15) },
+  lau: { hair: '#a29d95', roots: '#827d76', streak: '#c9c5bd', shine: 0.55, iris: '#3a2214', lips: 2.2, smile: 0.35, open: 0.62, wear: suit('#4b372a', '#47191a') },
+  vanessa: { hair: '#6b2a14', roots: '#3a150a', streak: '#96431f', shine: 1, iris: '#3d6a5a', lips: 2.1, smile: 0.25, wear: wool('#1a1a1e'), tint: 0.93 },
+  greta: { hair: '#c39f68', roots: '#8f7047', streak: '#d3b27c', shine: 0.7, iris: '#3a5f92', lips: 1.75, smile: 0.32, open: 0.84, wear: jumper('#27503d', 'knit', 12) },
+  dominic: { hair: '#15100d', roots: '#0b0807', streak: '#241b16', shine: 0.5, iris: '#2e1b10', lips: 2.9, smile: 0.4, open: 0.74, wear: { ...suit('#191d2c', '#6f5023'), hat: { dye: '#b58f56', weave: 'felt', fine: 34, nap: 0.9 }, band: { dye: '#2a2018', rough: 0.5, nap: 0.3 } } },
+  sora: { hair: '#1c1512', roots: '#0c0908', streak: '#33261f', shine: 1.1, iris: '#331d11', lips: 1.9, smile: 0.25, open: 0.61, wear: silk('#2f5446', '#264438', '#8d7440') },
 };
 
 // ------------------------------------------------------------ files
 
-const get = (file: string) =>
+export const get = (file: string) =>
   fetch(BASE + file).then((r) => (r.ok ? r : Promise.reject(new Error(`${file}: ${r.status}`))));
 
-function picture(file: string): Promise<HTMLImageElement> {
+export function picture(file: string): Promise<HTMLImageElement> {
   return new Promise((ok, no) => new THREE.ImageLoader().load(BASE + file, ok, undefined, no));
 }
 
 /** The dots of a picture, `w` across. */
-function dots(img: HTMLImageElement, w = img.width, h = img.height): Uint8ClampedArray {
+export function dots(img: HTMLImageElement, w = img.width, h = img.height): Uint8ClampedArray {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -119,24 +132,35 @@ interface Shared {
   hair: THREE.DataTexture;
   cloth: THREE.DataArrayTexture;
 }
-let sharedP: Promise<Shared> | null = null;
+let sharedP: Promise<Shared> | null = null, curlsP: Promise<THREE.DataTexture> | null = null;
+
+/** A sheet of hair: colours on the left, where there is hair on the right. */
+function strands(h: HTMLImageElement): THREE.DataTexture {
+  const w = h.width / 2, n = h.height, a = dots(h), px = new Uint8Array(w * n * 4);
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < w; x++) {
+      const from = (y * w * 2 + x) * 4, to = (y * w + x) * 4;
+      px[to] = a[from];
+      px[to + 1] = a[from + 1];
+      px[to + 2] = a[from + 2];
+      px[to + 3] = a[from + w * 4];
+    }
+  const t = new THREE.DataTexture(px, w, n, THREE.RGBAFormat);
+  t.anisotropy = 4;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
+}
+/** Tight coils, which only curly heads use. */
+export const coils = () => (curlsP ??= picture('curls.webp').then(strands));
 
 /** The sheet of locks and the weaves, which every figure uses. */
 function shared(): Promise<Shared> {
   sharedP ??= Promise.all([picture('hair.webp'), picture('cloth.webp')]).then(([h, c]) => {
-    // Colours on the left, where there is hair on the right.
-    const w = h.width / 2, n = h.height, a = dots(h), px = new Uint8Array(w * n * 4);
-    for (let y = 0; y < n; y++)
-      for (let x = 0; x < w; x++) {
-        const from = (y * w * 2 + x) * 4, to = (y * w + x) * 4;
-        px[to] = a[from];
-        px[to + 1] = a[from + 1];
-        px[to + 2] = a[from + 2];
-        px[to + 3] = a[from + w * 4];
-      }
-    const hair = new THREE.DataTexture(px, w, n, THREE.RGBAFormat);
-    hair.anisotropy = 4;
-    // Five weaves under one another; height on the left, tone on the right.
+    const hair = strands(h);
+    // The weaves under one another; height on the left, tone on the right.
     const s = c.width / 2, layers = c.height / s, b = dots(c), rg = new Uint8Array(s * s * layers * 2);
     for (let y = 0; y < c.height; y++)
       for (let x = 0; x < s; x++) {
@@ -147,62 +171,95 @@ function shared(): Promise<Shared> {
     cloth.format = THREE.RGFormat;
     cloth.wrapS = cloth.wrapT = THREE.RepeatWrapping;
     cloth.anisotropy = 4;
-    for (const t of [hair, cloth]) {
-      t.minFilter = THREE.LinearMipmapLinearFilter;
-      t.magFilter = THREE.LinearFilter;
-      t.generateMipmaps = true;
-      t.needsUpdate = true;
-    }
+    cloth.minFilter = THREE.LinearMipmapLinearFilter;
+    cloth.magFilter = THREE.LinearFilter;
+    cloth.generateMipmaps = true;
+    cloth.needsUpdate = true;
     return { hair, cloth };
   });
   sharedP.catch(() => (sharedP = null));
   return sharedP;
 }
 
-interface Person extends Omit<PersonFile, 'parts' | 'data'> {
+export interface Person extends Omit<PersonFile, 'parts' | 'data'> {
   parts: { name: PartFile['name']; geo: THREE.BufferGeometry }[];
   skin: THREE.Texture;
+  /** What they are dyed, where that is only known once the parts are here. */
+  look?: Look;
+  /** The second sheet of hair, for a curly head. */
+  coils?: THREE.Texture;
+}
+
+/** A part's plain numbers, before they become a geometry. */
+export interface Raw {
+  n: number;
+  /** In steps. */
+  places: Int16Array<ArrayBuffer>;
+  /** Four to a corner, the last of them empty. */
+  normal: Int8Array<ArrayBuffer>;
+  uv: Float32Array<ArrayBuffer>;
+  /** How open, how much of the lamp, how far it follows the head, and a number. */
+  mix: Uint8Array<ArrayBuffer>;
+  index: Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>;
+  /** Four to a corner, in steps. */
+  blink: Int16Array<ArrayBuffer>;
+  joy: Int16Array<ArrayBuffer>;
+}
+
+/** Offsets that are written only for the corners that move. */
+export function moves(buf: Uint8Array, n: number, list?: [at: number, count: number]): Int16Array<ArrayBuffer> {
+  const all = new Int16Array(n * 4);
+  if (list) {
+    const [from, count] = list, which = shorts(buf, from, count, 1), by = shorts(buf, from + count * 2, count, 3);
+    for (let j = 0, i = 0; j < count; j++) {
+      i += which[j];
+      for (let c = 0; c < 3; c++) all[i * 4 + c] = by[j * 3 + c];
+    }
+  }
+  return all;
+}
+
+export function raw(buf: Uint8Array, p: PartFile): Raw {
+  const { n, tris } = p, nr = octets(buf, p.at + n * 6, n, 3), normal = new Int8Array(n * 4), face = p.name === 'skin' || p.name === 'hair';
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) normal[i * 4 + k] = nr[i * 3 + k];
+  return {
+    n,
+    places: shorts(buf, p.at, n, 3),
+    normal,
+    uv: Float32Array.from(shorts(buf, p.at + n * 9, n, 2), (v) => v * p.uv),
+    mix: octets(buf, p.at + n * 13, n, 4),
+    index: triangles(buf, p.at + n * 17, tris, n),
+    blink: face ? moves(buf, n, p.blink) : new Int16Array(0),
+    joy: face ? moves(buf, n, p.joy) : new Int16Array(0),
+  };
 }
 
 /** A part's corners and triangles, in metres. */
-export function geometry(buf: Uint8Array, p: PartFile, step: number): THREE.BufferGeometry {
-  const { n, tris } = p, g = new THREE.BufferGeometry(), places = shorts(buf, p.at, n, 3);
-  const at = Float32Array.from(places, (v) => v * step);
-  const nr = octets(buf, p.at + n * 6, n, 3), uv = Float32Array.from(shorts(buf, p.at + n * 9, n, 2), (v) => v * p.uv);
-  const mixed = octets(buf, p.at + n * 13, n, 4), index = triangles(buf, p.at + n * 17, tris, n);
-  const four = new Int8Array(n * 4);
-  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) four[i * 4 + k] = nr[i * 3 + k];
+export function built(name: PartFile['name'], r: Raw, step: number): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry(), at = Float32Array.from(r.places, (v) => v * step);
   g.setAttribute('position', new THREE.BufferAttribute(at, 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(four, 4, true));
-  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  g.setAttribute('aMix', new THREE.BufferAttribute(mixed, 4, true));
-  g.setIndex(new THREE.BufferAttribute(index, 1));
-  if (p.name === 'shade') {
+  g.setAttribute('normal', new THREE.BufferAttribute(r.normal, 4, true));
+  g.setAttribute('uv', new THREE.BufferAttribute(r.uv, 2));
+  g.setAttribute('aMix', new THREE.BufferAttribute(r.mix, 4, true));
+  g.setIndex(new THREE.BufferAttribute(r.index, 1));
+  if (name === 'shade') {
     // Black, as much of it as the net says.
-    const ink = new Uint8Array(n * 4);
-    for (let i = 0; i < n; i++) ink[i * 4 + 3] = mixed[i * 4];
+    const ink = new Uint8Array(r.n * 4);
+    for (let i = 0; i < r.n; i++) ink[i * 4 + 3] = r.mix[i * 4];
     g.setAttribute('color', new THREE.BufferAttribute(ink, 4, true));
   }
-  for (const k of ['blink', 'joy'] as const) {
-    if (p.name !== 'skin' && p.name !== 'hair') continue;
-    const all = new Int16Array(n * 4);
-    if (p[k]) {
-      const [from, count] = p[k], which = shorts(buf, from, count, 1), by = shorts(buf, from + count * 2, count, 3);
-      for (let j = 0, i = 0; j < count; j++) {
-        i += which[j];
-        for (let c = 0; c < 3; c++) all[i * 4 + c] = by[j * 3 + c];
-      }
-    }
-    g.setAttribute(k === 'blink' ? 'aBlink' : 'aJoy', new THREE.BufferAttribute(all, 4));
-    if (k === 'joy' && p.name === 'skin') g.setAttribute('aSmile', new THREE.BufferAttribute(smiling(places, all, four, index), 4, true));
+  if (name === 'skin' || name === 'hair') {
+    g.setAttribute('aBlink', new THREE.BufferAttribute(r.blink, 4));
+    g.setAttribute('aJoy', new THREE.BufferAttribute(r.joy, 4));
   }
-  if (p.name === 'hair') g.setAttribute('aAlong', new THREE.BufferAttribute(along(at, uv, index), 4, true));
+  if (name === 'skin') g.setAttribute('aSmile', new THREE.BufferAttribute(smiling(r.places, r.joy, r.normal, r.index), 4, true));
+  if (name === 'hair') g.setAttribute('aAlong', new THREE.BufferAttribute(along(at, r.uv, r.index), 4, true));
   g.computeBoundingSphere();
   return g;
 }
 
 /** A face's normals once it smiles: cheeks that rise catch the light. Corners that share a place turn together. */
-function smiling(at: ArrayLike<number>, by: Int16Array, normal: Int8Array, index: ArrayLike<number>): Int8Array<ArrayBuffer> {
+export function smiling(at: ArrayLike<number>, by: Int16Array, normal: Int8Array, index: ArrayLike<number>): Int8Array<ArrayBuffer> {
   const n = at.length / 3, same = new Int32Array(n), first = new Map<number, number>();
   for (let i = 0; i < n; i++) {
     const key = ((at[i * 3] + 32768) * 65536 + at[i * 3 + 1] + 32768) * 65536 + at[i * 3 + 2] + 32768;
@@ -246,7 +303,7 @@ function along(at: Float32Array, uv: Float32Array, index: ArrayLike<number>): In
   for (let i = 0; i < index.length; i += 3) {
     const [a, b, c] = [index[i], index[i + 1], index[i + 2]];
     // Lashes lie across their column of the sheet.
-    const lash = uv[a * 2] > 7 / 8, u = lash ? 1 : 0, v = 1 - u;
+    const lash = uv[a * 2] > 7 / 8 && uv[a * 2] < 1, u = lash ? 1 : 0, v = 1 - u;
     const u1 = uv[b * 2 + u] - uv[a * 2 + u], u2 = uv[c * 2 + u] - uv[a * 2 + u], v1 = uv[b * 2 + v] - uv[a * 2 + v], v2 = uv[c * 2 + v] - uv[a * 2 + v];
     const s = Math.sign(u1 * v2 - u2 * v1);
     for (let k = 0; k < 3; k++) {
@@ -263,7 +320,8 @@ function along(at: Float32Array, uv: Float32Array, index: ArrayLike<number>): In
 
 const people = new Map<string, Promise<Person>>();
 
-function load(name: string): Promise<Person> {
+/** One of the ten, from a file of their own. */
+export function load(name: string): Promise<Person> {
   let p = people.get(name);
   if (!p) {
     p = Promise.all([get(`${name}.person.json`).then((r) => r.json() as Promise<PersonFile>), picture(`${name}-skin.webp`)]).then(([f, img]) => {
@@ -273,7 +331,7 @@ function load(name: string): Promise<Person> {
       skin.anisotropy = 8;
       skin.needsUpdate = true;
       const { data: _, parts, ...rest } = f;
-      return { ...rest, skin, parts: parts.map((q) => ({ name: q.name, geo: geometry(buf, q, f.step) })) };
+      return { ...rest, skin, parts: parts.map((q) => ({ name: q.name, geo: built(q.name, raw(buf, q), f.step) })) };
     });
     people.set(name, p);
     p.catch(() => people.delete(name));
@@ -302,6 +360,9 @@ varying vec4 vMix;
 #ifdef FACE
 attribute vec3 aBlink, aJoy;
 uniform float uBlink, uJoy;
+uniform vec4 uBall[2];
+uniform vec3 uAcross;
+uniform vec2 uLids, uMid;
 #endif
 #ifdef SMILE
 attribute vec3 aSmile;
@@ -319,6 +380,18 @@ vMix = aMix;
 vec3 transformed = position;
 #ifdef FACE
 transformed += (aBlink * uBlink + aJoy * uJoy) * uStep;
+// Lids lie on the eye and go up and down with it, the lower one half as far; its corners stay. Lashes go with their lid.
+for (int i = 0; i < 2; i++) {
+  vec3 q = transformed - uBall[i].xyz, was = (position - uBall[i].xyz) / uBall[i].w;
+#ifdef SMILE
+  float near = 1.0 - smoothstep(1.25, 2.1, length(was));
+#else
+  float near = aMix.w > 0.95 ? step(length(was), 2.4) : 0.0;
+#endif
+  near *= (1.0 - smoothstep(0.45, 1.0, abs(dot(was, uAcross)))) * step(0.0, was.z);
+  float upper = smoothstep(-0.25, 0.25, was.y - uMid[i]), by = -uLids[i] * near * mix(0.5, mix(0.95, 0.5, saturate(uBlink)), upper);
+  transformed += cross(uAcross, q) * sin(by) + cross(uAcross, cross(uAcross, q)) * (1.0 - cos(by));
+}
 #endif
 transformed = turn * (transformed - uPivot) + uPivot;
 vec3 lung = (position - uChest) / vec3(0.22, 0.20, 0.19);
@@ -443,21 +516,21 @@ ${LIT}
 
 const EYES: Finish = {
   vertex: [
-    ['uv_vertex', 'vEye = normal;\n#include <uv_vertex>'],
-    ['uv_pars_vertex', 'varying vec3 vEye;'],
+    ['uv_vertex', 'vEye = normal;\nvGaze = distance(position, uBall[0].xyz) < distance(position, uBall[1].xyz) ? uGaze[0] : uGaze[1];\n#include <uv_vertex>'],
+    ['uv_pars_vertex', 'varying vec3 vEye, vGaze;\nuniform vec3 uGaze[2];\nuniform vec4 uBall[2];'],
   ],
   fragment: [
     CAST(0.5),
     ['map_pars_fragment', /* glsl */ `
-varying vec3 vEye;
-uniform vec3 uGaze, uIris;
+varying vec3 vEye, vGaze;
+uniform vec3 uIris;
 uniform mat3 uHead, normalMatrix;
 `],
     ['map_fragment', /* glsl */ `
-vec3 eye = normalize(vEye);
-vec3 across = eye - uGaze * dot(eye, uGaze);
+vec3 eye = normalize(vEye), gaze = normalize(vGaze);
+vec3 across = (eye - gaze * dot(eye, gaze)) * ${(0.483 / IRIS).toFixed(3)};
 float out_ = length(across), px = fwidth(out_) + 0.004;
-vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), uGaze)), top = cross(uGaze, side);
+vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), gaze)), top = cross(gaze, side);
 vec2 at = vec2(dot(across, side), dot(across, top));
 float iris = 1.0 - smoothstep(0.478 - px, 0.488 + px, out_), pupil = 1.0 - smoothstep(0.176 - px, 0.186 + px, out_);
 {
@@ -471,7 +544,7 @@ float iris = 1.0 - smoothstep(0.478 - px, 0.488 + px, out_), pupil = 1.0 - smoot
 }
 `],
     ['roughnessmap_fragment', 'float roughnessFactor = mix(0.16, 0.07, iris);'],
-    ['normal_fragment_maps', 'normal = normalize(normalMatrix * (uHead * normalize(eye - uGaze * 0.39 * (1.0 - smoothstep(0.44, 0.56, out_)))));'],
+    ['normal_fragment_maps', 'normal = normalize(normalMatrix * (uHead * normalize(eye - gaze * 0.39 * (1.0 - smoothstep(0.44, 0.56, out_)))));'],
     ['lights_fragment_begin', /* glsl */ `
 #include <lights_fragment_begin>
 ${LIT}
@@ -485,7 +558,7 @@ ${LIT}
   reflectedLight.directSpecular += lampLight * nl * 0.03 * D_GGX(a, saturate(dot(normal, h))) * V_GGX_SmithCorrelated(a, nl, nv);
   // The spark that makes an eye alive: the lit table, a little above and beside whoever looks.
   vec3 spark = normalize(geometryViewDir + vec3(-0.20, 0.34, 0.0));
-  reflectedLight.directSpecular += uLampColor * smoothstep(0.985 - px * 0.05, 0.996, dot(normal, spark)) * 0.42 * smoothstep(0.05, 0.35, vMix.x);
+  reflectedLight.directSpecular += uLampColor * smoothstep(0.988 - px * 0.05, 0.997, dot(normal, spark)) * 0.42 * smoothstep(0.05, 0.35, vMix.x);
   float up = saturate(dot(ball, fromCloth) * 0.6 + 0.4);
   reflectedLight.indirectDiffuse += uBounce * up * up * BRDF_Lambert(material.diffuseColor) * 3.0;
 }
@@ -518,9 +591,17 @@ const HAIR: Finish = {
 varying vec3 vAlong;
 uniform vec3 uHair, uRoots, uStreak;
 uniform float uShine;
+#ifdef COILS
+uniform sampler2D uCoils;
+#endif
 `],
     ['map_fragment', /* glsl */ `
 vec4 lock = texture2D(map, vMapUv);
+#ifdef COILS
+// Curls lie on a sheet of their own, beside the first.
+vec4 curl = texture2D(uCoils, vMapUv - vec2(1.0, 0.0));
+if (vMapUv.x > 1.0) lock = curl;
+#endif
 bool lash = vMix.w > 0.95;
 float own = fract(vMix.w * 47.0), tone = fract(vMix.w * 13.0);
 // Drawn small, thin hairs would fade away.
@@ -532,6 +613,15 @@ diffuseColor.a = min(1.0, lock.a * (1.0 + 0.22 * max(0.0, log2(max(fine.x, fine.
   // Light wanders on through fair hair: its hollows are never as dark as those of dark hair.
   float fair = smoothstep(0.02, 0.35, uHair.g);
   diffuseColor.rgb = lash ? vec3(0.015, 0.010, 0.008) : dye * (0.90 + 0.20 * own) * mix(0.30 + 1.30 * lock.r, 0.52 + 0.82 * lock.r, fair);
+}
+`],
+    // A lash is finer than a dot: a fringe is a soft shade along the lid, dark where it grows, and not a row of specks.
+    ['alphatest_fragment', /* glsl */ `
+if (lash) {
+  diffuseColor.a = min(1.0, lock.a * mix(1.9, 0.9, smoothstep(0.0, 0.6, vMapUv.x * 8.0 - 7.0)) * (vMapUv.y > 0.5 ? 0.6 : 1.0));
+  if (diffuseColor.a < 0.04) discard;
+} else {
+#include <alphatest_fragment>
 }
 `],
     ['roughnessmap_fragment', 'float roughnessFactor = 0.55;'],
@@ -561,9 +651,11 @@ ${LIT}
   float n = dot(lockNormal, toLamp), wave = (lock.g - 0.5) * 0.22 + (own - 0.5) * 0.10;
   float t1 = dot(normalize(strand + lockNormal * (-0.07 + wave)), h), t2 = dot(normalize(strand + lockNormal * (0.13 + wave)), h);
   float s1 = sqrt(max(0.0, 1.0 - t1 * t1)), s2 = sqrt(max(0.0, 1.0 - t2 * t2)), face = smoothstep(-0.15, 0.55, n);
-  vec3 body = lampLight * (0.16 + 0.84 * saturate(n * 0.75 + 0.25)) * sqrt(max(0.0, 1.0 - pow2(dot(strand, toLamp))));
+  // A lock of fair hair glows when the light is behind it, and the lamp finds its way to the locks that lie under others.
+  float fair = smoothstep(0.02, 0.35, uHair.g), turned = max(saturate(n * 0.75 + 0.25), 0.75 * fair * saturate(0.3 - n));
+  vec3 body = max(lampLight * (0.16 + 0.84 * turned), uLampColor * (40.0 / (lampFar * lampFar)) * 0.24 * fair) * sqrt(max(0.0, 1.0 - pow2(dot(strand, toLamp))));
   reflectedLight.directDiffuse += body * BRDF_Lambert(material.diffuseColor);
-  if (!lash) reflectedLight.directSpecular += lampLight * face * uShine * (vec3(0.045) * pow(s1, 110.0) * (0.4 + 1.2 * lock.r) + (material.diffuseColor * 1.1 + 0.004) * pow(s2, 18.0) * 0.55);
+  if (!lash) reflectedLight.directSpecular += lampLight * face * uShine * (vec3(0.045) * smoothstep(0.0, 0.18, vMapUv.y) * pow(s1, 110.0) * (0.4 + 1.2 * lock.r) + (material.diffuseColor * 1.1 + 0.004) * pow(s2, 18.0) * 0.55);
   float up = saturate(dot(lockNormal, fromCloth) * 0.6 + 0.4);
   reflectedLight.indirectDiffuse += uBounce * up * up * BRDF_Lambert(material.diffuseColor) * 2.0;
 }
@@ -572,10 +664,13 @@ ${LIT}
 {
   // Light wanders on through fair hair: its hollows are never as dark as those of dark hair.
   float open = pow(saturate(vMix.x), 1.0 - 0.8 * sqrt(saturate(material.diffuseColor.g)));
+  if (!lash) open = mix(open, 1.0, 0.25 * smoothstep(0.05, 0.6, uHair.g));
   reflectedLight.indirectDiffuse *= open * (0.35 + 0.65 * open);
   reflectedLight.directDiffuse *= 0.35 + 0.65 * open;
   reflectedLight.directSpecular *= open;
   reflectedLight.indirectSpecular *= open * open * 0.5 * (0.4 + 0.6 * material.diffuseColor / max(max(material.diffuseColor.r, material.diffuseColor.g), 0.02));
+  // On dark skin a lash that mirrored the room would be lighter than the lid.
+  if (lash) reflectedLight.indirectSpecular *= 0.12;
 }
 `],
   ],
@@ -603,10 +698,13 @@ vec3 yarn = vec3(vWeave.xy, floor(vWeave.z + 0.5));
 vec2 thread = woven ? texture(uCloth, yarn).rg : vec2(0.5);
 // Threads finer than a dot are left to their average.
 float close = 1.0 - smoothstep(0.7, 2.7, log2(max(length(dFdx(vWeave.xy)), length(dFdy(vWeave.xy))) * 256.0));
-if (woven) diffuseColor.rgb = vDye * mix(1.0, (0.72 + 0.34 * smoothstep(0.0, 0.7, thread.r)) * (0.72 + 0.56 * thread.g), 0.35 + 0.65 * close);
+bool silk = vWeave.z > 4.5;
+// On silk the tone says where the blossoms lie, which are worked in a pale gold.
+if (silk) diffuseColor.rgb = mix(vDye, vec3(0.56, 0.38, 0.16), 0.66 * thread.g);
+else if (woven) diffuseColor.rgb = vDye * mix(1.0, (0.72 + 0.34 * smoothstep(0.0, 0.7, thread.r)) * (0.72 + 0.56 * thread.g), 0.35 + 0.65 * close);
 else diffuseColor.rgb = vDye;
 `],
-    ['roughnessmap_fragment', 'float roughnessFactor = vWear.y;'],
+    ['roughnessmap_fragment', 'float roughnessFactor = silk ? mix(vWear.y, 0.55, thread.g) : vWear.y;'],
     ['metalnessmap_fragment', 'float metalnessFactor = vWear.w;'],
     // At an outline the far side of a sleeve shows for a dot: it is turned over only where one really looks into the cloth.
     ['normal_fragment_begin', 'vec3 normal = normalize(vNormal);\nif (dot(normal, normalize(vViewPosition)) < -0.3) normal = -normal;\nvec3 nonPerturbedNormal = normal;'],
@@ -617,7 +715,7 @@ if (woven) {
   vec2 rise = vec2(texture(uCloth, vec3(yarn.xy + dx, yarn.z)).r, texture(uCloth, vec3(yarn.xy + dy, yarn.z)).r) - thread.r;
   vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px);
   float area = dot(px, r1);
-  normal = normalize(abs(area) * normal - sign(area) * (rise.x * r1 + rise.y * r2) * (0.13 * close / max(vWear.x, 1.0)));
+  normal = normalize(abs(area) * normal - sign(area) * (rise.x * r1 + rise.y * r2) * ((silk ? 0.03 : 0.13) * close / max(vWear.x, 1.0)));
 }
 `],
     ['lights_fragment_begin', /* glsl */ `
@@ -666,7 +764,12 @@ const tmp = new THREE.Vector3();
 const size = new THREE.Vector2();
 /** How many dots high the picture is. */
 const uDots = { value: 900 };
+const way = new THREE.Vector3();
 const turn = new THREE.Matrix4();
+const back = new THREE.Matrix3();
+const angle = new THREE.Vector2();
+/** A place `far` metres off, `yaw` to the left and `pitch` up. */
+const towards = (yaw: number, pitch: number, far: number) => way.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(far);
 const angles = new THREE.Euler();
 const clamp = THREE.MathUtils.clamp;
 
@@ -683,12 +786,11 @@ class Eased {
   }
 }
 
-/** One of the regulars at the table. The same calls as SeatFigure, and `glance` and `cheer` besides. */
+/** Someone at the table. */
 export class PersonFigure {
   readonly group = new THREE.Group();
   private body = new THREE.Group();
   private mats: THREE.Material[] = [];
-  private stand: SeatFigure | null = null;
   private who: Person | null = null;
   private gone = false;
   private u = {
@@ -699,7 +801,13 @@ export class PersonFigure {
     uBreath: { value: 0 },
     uBlink: { value: 0 },
     uJoy: { value: 0 },
-    uGaze: { value: new THREE.Vector3(0, 0, 1) },
+    /** Each eye: where it looks, its middle and how large it is, and how far up it looks from the middle of its opening. */
+    uGaze: { value: [new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0, 1)] },
+    uBall: { value: [new THREE.Vector4(0, 0, 0, 1), new THREE.Vector4(0, 0, 0, 1)] },
+    uLids: { value: new THREE.Vector2() },
+    /** How far up that middle lies, and which way the head's left is. */
+    uMid: { value: new THREE.Vector2() },
+    uAcross: { value: new THREE.Vector3(1, 0, 0) },
     uStep: { value: 1 / 16000 },
     uRelief: { value: 0.0026 },
   };
@@ -709,6 +817,12 @@ export class PersonFigure {
   private roll = new Eased();
   private joy = new Eased();
   private gaze = new THREE.Vector2();
+  /** How near what they look at is (one over metres). */
+  private near = 1;
+  private head!: Head;
+  private open!: Opening[];
+  /** How far the lids come down, or go further up than they were built, when the eyes look straight ahead. */
+  private ease = 0;
   private flick = new THREE.Vector2();
   private flickAt = 0;
   private blinkAt = 1;
@@ -720,31 +834,28 @@ export class PersonFigure {
   /** Sit still: no breath, no blinking, no looking round. */
   calm = false;
 
-  constructor(readonly spec: AvatarSpec, readonly name: string) {
+  constructor(readonly spec: AvatarSpec, person: Promise<Person>, private look: Look, private done?: () => void) {
     this.body.scale.setScalar(METRE / 0.68);
     this.body.position.y = -0.04 / 0.68;
     this.group.add(this.body);
-    Promise.all([load(name), shared()]).then(
-      ([p, s]) => !this.gone && this.seat(p, s),
-      () => {
-        if (this.gone) return;
-        this.stand = new SeatFigure(spec);
-        this.group.add(this.stand.group);
-      },
+    Promise.all([person, shared()]).then(
+      ([p, s]) => (this.gone ? this.sat(false) : this.seat(p, s)),
+      () => this.sat(false),
     );
   }
 
-  /** Resolves once the figure is on its chair. */
-  readonly ready = new Promise<void>((ok) => (this.sat = ok));
-  private sat!: () => void;
+  /** Resolves once the figure is on its chair, or cannot come (false). */
+  readonly ready = new Promise<boolean>((ok) => (this.sat = ok));
+  private sat!: (here: boolean) => void;
 
   private seat(p: Person, s: Shared) {
-    const look = LOOKS[p.name], u = this.u, c = (v: string) => new THREE.Color(v);
+    const look = (this.look = p.look ?? this.look), u = this.u, c = (v: string) => new THREE.Color(v);
     this.who = p;
     u.uPivot.value.fromArray(p.pivot);
     u.uChest.value.fromArray(p.pivot).add(tmp.set(0, -0.25, 0.02));
     u.uStep.value = p.step;
     this.eye.fromArray(p.eyes[0].c).add(tmp.fromArray(p.eyes[1].c)).multiplyScalar(0.5);
+    this.fit(p);
     const wear = WEAR.map((k) => ({ ...SHARED[k], ...look.wear[k] }));
     const made: Record<PartFile['name'], () => THREE.Material> = {
       skin: () => finished(new THREE.MeshStandardMaterial({ map: p.skin }), 'skin', u, { ...SKIN, fragment: [['map_pars_fragment', '#include <map_pars_fragment>\nuniform float uRelief, uLips;'], ...SKIN.fragment], uniforms: { uLips: { value: look.lips } } }),
@@ -752,7 +863,8 @@ export class PersonFigure {
       hair: () =>
         finished(new THREE.MeshStandardMaterial({ map: s.hair, side: THREE.DoubleSide, alphaTest: 0.42, alphaToCoverage: true, ...SOLID }), 'hair', u, {
           ...HAIR,
-          uniforms: { uHair: { value: c(look.hair) }, uRoots: { value: c(look.roots) }, uStreak: { value: c(look.streak) }, uShine: { value: look.shine } },
+          ...(p.coils && { defines: { ...HAIR.defines, COILS: '' } }),
+          uniforms: { uHair: { value: c(look.hair) }, uRoots: { value: c(look.roots) }, uStreak: { value: c(look.streak) }, uShine: { value: look.shine }, ...(p.coils && { uCoils: { value: p.coils } }) },
         }),
       cloth: () =>
         finished(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), 'cloth', u, {
@@ -772,13 +884,37 @@ export class PersonFigure {
     for (const { name, geo } of p.parts) {
       const m = made[name](), mesh = new THREE.Mesh(geo, m);
       mesh.name = name;
-      if (name === 'cloth') mesh.onBeforeRender = (r) => void (uDots.value = r.getDrawingBufferSize(size).y);
+      if (name === 'cloth') mesh.onBeforeRender = (r) => void (uDots.value = r.getRenderTarget()?.height ?? r.getDrawingBufferSize(size).y);
       this.mats.push(m);
       this.body.add(mesh);
     }
     // Which way the table lies, for the light that its cloth throws up.
     this.group.updateWorldMatrix(true, false);
-    this.sat();
+    this.sat(true);
+  }
+
+  /** Where this face has its eyes, and how far its lids have to open. */
+  private fit(p: Pick<Person, 'eyes' | 'shut' | 'parts'>) {
+    const face = p.parts.find((q) => q.name === 'skin')!.geo, u = this.u;
+    this.head = headOf(p.eyes);
+    this.open = openings(p.eyes, face.attributes.position.array, face.index!.array);
+    this.ease = p.shut ? 0 : clamp(1 - ((this.look.open ?? 0.8) * 2 * IRIS * 2) / (this.open[0].high + this.open[1].high || 1), -0.45, 0.5);
+    p.eyes.forEach((e, i) => u.uBall.value[i].set(...e.c, e.r));
+    u.uAcross.value.set(...this.head.x);
+    u.uMid.value.set(...(this.open.map((o) => Math.sin(o.up)) as [number, number]));
+  }
+
+  /** Hold still for a picture, the face turned to the left and up by so many radians. Gives the place between the eyes. */
+  pose([yaw, pitch]: [number, number], joy: number): THREE.Vector3 {
+    const u = this.u, [hy, hp] = turned(yaw, pitch), smile = this.look.smile;
+    u.uJoy.value = smile + (1 - smile) * joy;
+    u.uBreath.value = 0;
+    u.uHead.value.setFromMatrix4(turn.makeRotationFromEuler(angles.set(-hp, hy, 0.02, 'YXZ')));
+    this.near = this.left(towards(yaw, pitch, 3).add(this.eye), this.gaze);
+    this.gazing();
+    this.lids();
+    this.group.updateWorldMatrix(true, true);
+    return this.body.localToWorld(this.eye.clone());
   }
 
   /** Look at something for a moment (a point in the room). */
@@ -798,14 +934,13 @@ export class PersonFigure {
 
   /** Breathe and look (a world point, or null to look down at one's own tiles). */
   update(t: number, dt: number, look: THREE.Vector3 | null) {
-    if (this.stand) return this.stand.update(t, dt, look);
     this.now = t;
     const p = this.who, u = this.u, s = this.seed;
     if (!p) return;
     const m = this.group.matrixWorld.elements, l = Math.hypot(m[8], m[10]) || 1;
     u.uSeat.value.set(-m[8] / l, -m[10] / l);
     this.joy.to(t < this.joyful.until ? this.joyful.k : 0, dt, 5);
-    const smile = LOOKS[p.name].smile;
+    const smile = this.look.smile;
     u.uJoy.value = smile + (1 - smile) * this.joy.x;
     if (this.calm) return this.rest();
     const x = (t + s) * 1.45;
@@ -816,9 +951,10 @@ export class PersonFigure {
     // Mostly at what lies on the table, and now and then down at one's own row.
     const own = Math.sin(t * 0.29 + s * 1.7) > 0.45;
     let yaw = Math.sin(t * 0.19 + s) * 0.16, pitch = own ? -0.50 : -0.20 + Math.sin(t * 0.13 + s) * 0.07;
-    const at = this.glances[0]?.at ?? (look && wander > -0.35 ? look : null);
-    if (at) {
-      const q = this.body.worldToLocal(tmp.copy(at)).sub(this.eye);
+    const far = own ? 0.5 : 0.9;
+    const at = this.glances[0]?.at ?? (look && wander > -0.35 ? look : null), thing = at && this.body.worldToLocal(tmp.copy(at));
+    if (thing) {
+      const q = way.copy(thing).sub(this.eye);
       yaw = clamp(Math.atan2(q.x, q.z), -1.1, 1.1);
       pitch = clamp(Math.atan2(q.y, Math.hypot(q.x, q.z)), -0.7, 0.35 + 0.3 * this.joy.x);
     }
@@ -829,54 +965,71 @@ export class PersonFigure {
       nod = this.nodT > 0 ? Math.sin(Math.min(1, this.nodT / 0.85) * Math.PI * 2) * 0.10 * (1 - this.nodT / 1.1) : 0;
       if (this.nodT > 0.85) this.nodT = -1;
     }
-    const hy = this.yaw.to(yaw * 0.62, dt, 5.5), hp = this.pitch.to(clamp((pitch + 0.22) * 0.5, -0.16, 0.18 + 0.2 * this.joy.x), dt, 5);
+    const to = turned(yaw, pitch, this.joy.x), hy = this.yaw.to(to[0], dt, 5.5), hp = this.pitch.to(to[1], dt, 5);
     const hr = this.roll.to(Math.sin(t * 0.27 + s) * 0.03 - yaw * 0.05 + 0.04 * this.joy.x, dt, 3);
     angles.set(-hp + nod, hy, hr, 'YXZ');
     u.uHead.value.setFromMatrix4(turn.makeRotationFromEuler(angles));
     if (t > this.flickAt) {
       this.flickAt = t + 0.5 + Math.random() * 1.9;
-      this.flick.set((Math.random() - 0.5) * 0.09, (Math.random() - 0.5) * 0.05);
+      this.flick.set((Math.random() - 0.5) * 0.06, (Math.random() - 0.5) * 0.035);
     }
-    const k = 1 - Math.exp(-dt * 26), was = this.gaze.x;
-    this.gaze.x += (clamp(yaw - hy, -0.5, 0.5) + this.flick.x - this.gaze.x) * k;
-    this.gaze.y += (clamp(pitch - hp, -0.5, 0.25) + this.flick.y - this.gaze.y) * k;
-    this.look();
-    // Lids: a blink every few seconds, and one with every quick look elsewhere; they come down with the eyes.
+    const k = 1 - Math.exp(-dt * 26), was = this.gaze.x, rest = this.left(thing ?? towards(yaw, pitch, far).add(this.eye), angle);
+    this.gaze.x += (clamp(angle.x, -0.5, 0.5) + this.flick.x - this.gaze.x) * k;
+    this.gaze.y += (clamp(angle.y, -0.5, 0.3) + this.flick.y - this.gaze.y) * k;
+    this.near += (rest - this.near) * k;
+    this.gazing();
+    // Lids: a blink every few seconds, and one with every quick look elsewhere.
     if (Math.abs(this.gaze.x - was) > 0.12 && this.blinkAt > t + 0.5) this.blinkAt = t;
     const b = t - this.blinkAt;
     if (b > 0.24) this.blinkAt = t + (Math.random() < 0.14 ? 0.12 : 2.2 + Math.random() * 3.6);
     const shut = b < 0 ? 0 : b < 0.07 ? b / 0.07 : Math.max(0, 1 - (b - 0.09) / 0.14);
-    const low = clamp(-this.gaze.y - 0.12, 0, 0.5) * 0.4;
-    u.uBlink.value = p.shut ? 0 : Math.max(Math.min(1, shut), low);
+    this.lids(Math.min(1, shut));
   }
 
   /** The still figure: eyes on their own tiles. */
   private rest() {
-    this.gaze.set(0, -0.22);
-    this.u.uBlink.value = this.who?.shut ? 0 : 0.07;
-    this.look();
+    this.gaze.set(0, -0.2);
+    this.near = 1.5;
+    this.gazing();
+    this.lids();
   }
 
-  private look() {
-    const { x, y } = this.gaze;
-    this.u.uGaze.value.set(Math.sin(x) * Math.cos(y), Math.sin(y), Math.cos(x) * Math.cos(y));
+  /** What the turned head leaves to the eyes: how far to the left and up of it a thing at `at` (in the figure's own space) lies. Gives how near it is. */
+  private left(at: THREE.Vector3, out: THREE.Vector2): number {
+    const u = this.u, q = at.sub(u.uPivot.value).applyMatrix3(back.copy(u.uHead.value).transpose()).add(u.uPivot.value).sub(this.eye);
+    out.set(Math.atan2(q.x, q.z), Math.atan2(q.y, Math.hypot(q.x, q.z)));
+    return 1 / Math.max(0.3, q.length());
+  }
+
+  /** Both eyes on one thing, and the lids with them: where the white shows above an iris people look startled, and where half of it is covered they squint. */
+  private gazing() {
+    const { who, head, open, u } = this, up = aim(who!.eyes, head, open, this.gaze.x, this.gaze.y, 1 / this.near, u.uGaze.value);
+    // An upper lid covers more of the iris than a lower one does.
+    u.uLids.value.set(up[0] - 0.045, up[1] - 0.045).multiplyScalar(who!.shut ? 0 : 1);
+  }
+
+  private lids(shut = 0) {
+    this.u.uBlink.value = this.who?.shut ? 0 : this.ease + (1 - this.ease) * shut;
   }
 
   nod() {
-    if (this.stand) return this.stand.nod();
     if (!this.calm) this.nodT = 0;
   }
 
   dispose() {
     this.gone = true;
     this.group.removeFromParent();
-    this.stand?.dispose();
     for (const m of this.mats) m.dispose();
+    this.done?.();
   }
 }
 
-/** The figure for a seat: a regular where the look is one of theirs, else the drawn figure. */
-export function seatFigure(spec: AvatarSpec): SeatFigure | PersonFigure {
-  const name = castNameFor(spec)?.toLowerCase();
-  return name && LOOKS[name] ? new PersonFigure(spec, name) : new SeatFigure(spec);
+/** How far the head goes with a look, `yaw` to the left and `pitch` up; the eyes do the rest. */
+const turned = (yaw: number, pitch: number, joy = 0): [number, number] => [yaw * 0.7, clamp((pitch + 0.14) * 0.58, -0.22, 0.18 + 0.2 * joy)];
+
+/** One of the ten regulars, where the look is theirs. */
+export function regular(spec: AvatarSpec): PersonFigure | null {
+  // Professor Lau's files go by his last name.
+  const name = castNameFor(spec)?.toLowerCase().split(' ').pop();
+  return name && LOOKS[name] ? new PersonFigure(spec, load(name), LOOKS[name]) : null;
 }

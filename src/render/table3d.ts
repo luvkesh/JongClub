@@ -18,8 +18,9 @@ import { buildTableModel } from './tableModel';
 import { TILE_SET, carvedLook, drawFace, dropFace, faceDetail, faceUrl, mix, setFaceDetail, setTileSet as setFaceSet, warmFaceUrls } from './tileFaces';
 import { handTileScale, reduceMotionSetting } from './tileAccess';
 import { environmentStyle, tableStyle, type AvatarSpec, type EnvironmentStyle } from '../cosmetics/catalog';
-import { SeatFigure } from './avatar3d';
-import { PersonFigure, seatFigure } from './people';
+import { seatFigure } from './everyone';
+import type { PersonFigure } from './people';
+import { portraitStudio } from './portraits';
 import { Backdrop } from './backdrop';
 import { LIT_ROOMS, type LitRoom } from './litRoom';
 import { applyTileFinish, clearFaceSurfaces, dressFace, dropFaceSurface, setTileLight } from './tileMaterials';
@@ -384,7 +385,7 @@ export class TableRenderer {
   private fx: Effects;
   private envId = '';
   private tableId = '';
-  private figures: (SeatFigure | PersonFigure | null)[] = [null, null, null, null];
+  private figures: (PersonFigure | null)[] = [null, null, null, null];
   /** Whose turn it is (from the compass), so the others can glance their way. */
   private turnSeat = -1;
   private avatarKeys: string[] = ['', '', '', ''];
@@ -539,6 +540,7 @@ export class TableRenderer {
     this.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 160);
     this.camera.position.set(0, 7, 11);
 
+    portraitStudio(this.renderer);
     this.scene.environment = clubEnvironment(this.renderer);
     this.scene.environmentIntensity = 0.55;
     this.scene.background = new THREE.Color('#0b0f0d');
@@ -1532,12 +1534,12 @@ export class TableRenderer {
 
   /** Something has happened on the table: everyone but the one who did it looks at it for a moment. */
   private eyesOn(at: THREE.Vector3, by: number) {
-    this.figures.forEach((f, seat) => seat !== by && f instanceof PersonFigure && f.glance(at));
+    this.figures.forEach((f, seat) => seat !== by && f?.glance(at));
   }
 
   /** The hand is won: whoever won is glad, and the others take it well. */
   cheer(winners: number[]) {
-    this.figures.forEach((f, seat) => f instanceof PersonFigure && (winners.includes(seat) ? f.cheer(1, 7, this.camera.position) : f.cheer(0.35)));
+    this.figures.forEach((f, seat) => f && (winners.includes(seat) ? f.cheer(1, 7, this.camera.position) : f.cheer(0.35)));
     const [first] = winners;
     if (first !== undefined && first !== this.humanSeat) this.eyesOn(this.seatAnchor(first, new THREE.Vector3(0, 1.2, 5)), first);
   }
@@ -1547,7 +1549,7 @@ export class TableRenderer {
     for (let seat = 0; seat < 4; seat++) {
       const f = this.figures[seat];
       if (!f || !f.group.visible) continue;
-      if (f instanceof PersonFigure) f.calm = calm;
+      f.calm = calm;
       const turn = this.turnSeat;
       const look = turn >= 0 && turn !== seat ? this.seatAnchor(turn, TableRenderer.lookAt.set(0, 0.9, 4.6)) : null;
       f.update(now, dt, look);

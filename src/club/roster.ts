@@ -6,6 +6,8 @@ import type { Difficulty, Personality } from '../ai/players';
 import { HAIR_COLORS, type AvatarSpec } from '../cosmetics/catalog';
 import { VARIATIONS } from '../engine/rules';
 import { Rng } from '../engine/rng';
+import { lookKey } from '../cosmetics/avatar';
+import { LOOKS } from './looks';
 import { clamp, unit } from './util';
 
 export type Region = 'East Asia' | 'Southeast Asia' | 'Middle East' | 'Europe' | 'Americas' | 'South Asia' | 'Oceania';
@@ -260,7 +262,8 @@ function buildMember(name: string, cityName: string, index: number): ClubMember 
   }
   const personality = pick(rng, PERSONALITY_LIST);
   const outfit = rng.next() < 0.7 ? pick(rng, city.outfits) : pick(rng, ['qipao', 'suit', 'kimono', 'blazer', 'sweater'] as const);
-  const avatar: AvatarSpec = {
+  // Drawn even for those who have a look of their own, so that everything drawn after it stays as it was.
+  const drawn: AvatarSpec = {
     skin: pick(rng, SKIN_BY_REGION[city.region]),
     hair: pick(rng, HAIRS),
     hairColor: rng.next() < 0.15 ? HAIR_COLORS[5] : HAIR_COLORS[rng.int(5)],
@@ -281,7 +284,7 @@ function buildMember(name: string, cityName: string, index: number): ClubMember 
     difficulty: difficultyForRating(rating),
     rating,
     ratings,
-    avatar,
+    avatar: { ...(LOOKS[name] ?? drawn), frame: drawn.frame },
     bio,
     activity: Math.round((0.6 + rng.next() * 0.8) * 100) / 100,
   };
@@ -291,6 +294,10 @@ export const ROSTER: ClubMember[] = MEMBERS.map(([name, city], i) => buildMember
 
 const BY_ID = new Map(ROSTER.map((m) => [m.id, m]));
 export const memberById = (id: string): ClubMember | undefined => BY_ID.get(id);
+
+const BY_LOOK = new Map(ROSTER.map((m) => [lookKey(m.avatar), m.id]));
+/** The member who looks like this, whose picture is in public/models/people/members.json. Else null. */
+export const memberPicture = (a: AvatarSpec): string | null => BY_LOOK.get(lookKey(a)) ?? null;
 
 /** Online-ness is decided per 15-minute bucket, so it changes gently over the day. */
 export const ONLINE_BUCKET_MS = 15 * 60 * 1000;

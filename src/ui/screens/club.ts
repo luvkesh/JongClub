@@ -6,15 +6,14 @@
 import { countryName, placeOf } from '../../club/location';
 import { VARIATION_IDS, leaderboard, memberById, onlineNow, type ClubMember } from '../../club/roster';
 import { loadLadder, sortLadder } from '../../club/ladder';
-import { avatarSvg } from '../../cosmetics/avatar';
 import type { AvatarSpec } from '../../cosmetics/catalog';
 import { VARIATIONS } from '../../engine/rules';
 import { ordinal, saveProfile } from '../../progression/profile';
-import { avatarPortraitUrl } from '../../render/avatar3d';
 import { clubsEntry } from '../clubs';
 import { openRanked } from '../compete';
 import type { AppCtx } from '../ctx';
 import { h, fmt } from '../dom';
+import { showFace } from '../face';
 import { LEAGUE_TIERS, glyph, leagueEmblem, tierOf, type LeagueName } from '../glyphs';
 import { luxCard, luxRow } from '../luxCard';
 import { seasonClubMode } from '../seasons';
@@ -24,27 +23,11 @@ import { scrollMotion } from '../../render/tileAccess';
 
 const vshort = (id: string) => tr((VARIATIONS.find((v) => v.id === id) ?? VARIATIONS[0]).short);
 
-const busts: (() => void)[] = [];
-let bustTimer = 0;
-function queueBust(el: HTMLElement, spec: AvatarSpec, size: number) {
-  busts.push(() => {
-    if (!el.isConnected) return;
-    const url = avatarPortraitUrl(spec, Math.min(160, size * 2));
-    if (url) el.replaceChildren(h('img', { src: url, alt: '', width: String(size), height: String(size), draggable: 'false' }));
-  });
-  const next = () => {
-    busts.shift()?.();
-    bustTimer = busts.length ? window.setTimeout(next, 40) : 0;
-  };
-  if (!bustTimer) bustTimer = window.setTimeout(next, 120);
-}
-
-/** A round portrait: the 3D bust where the device can draw it, the flat avatar otherwise. */
+/** A round portrait, or an initial for someone without a look. */
 export function portrait(spec: AvatarSpec | undefined, name: string, size: number, cls = ''): HTMLElement {
-  if (!spec) return h('span', { class: `cl-av ${cls}`, style: { width: `${size}px`, height: `${size}px` }, 'aria-hidden': 'true' }, h('span', { class: 'cl-av-initial' }, (name[0] ?? '?').toUpperCase()));
-  const el = h('span', { class: `cl-av ${cls}`, style: { width: `${size}px`, height: `${size}px` }, 'aria-hidden': 'true', html: avatarSvg(spec, size) });
-  // Swap in the 3D bust after the screen has painted, one at a time, so opening the Club stays instant.
-  if (size >= 40) queueBust(el, spec, size);
+  const el = h('span', { class: `cl-av ${cls}`, style: { width: `${size}px`, height: `${size}px` }, 'aria-hidden': 'true' });
+  if (spec) return showFace(el, spec, size);
+  el.append(h('span', { class: 'cl-av-initial' }, (name[0] ?? '?').toUpperCase()));
   return el;
 }
 

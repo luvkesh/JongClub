@@ -487,7 +487,7 @@ export class App {
     }, opts);
     if (opts.coach instanceof CoachMode) opts.coach.attach(this.match.game, this.match.me, cfg.hints);
     this.applyLoadout(cfg.variation);
-    this.match.avatars = this.match.seats.map((x, i) => (i === this.match!.me ? this.profile.avatar : x.kind === 'ai' ? (x.avatar ? withBotAccessories(x.avatar, x.name) : (castLook(x.name) ?? withBotAccessories(avatarForName(x.name), x.name))) : (x.avatar ?? avatarForName(x.name))));
+    this.match.avatars = this.match.seats.map((x, i) => (i === this.match!.me ? this.profile.avatar : x.avatar ?? (x.kind === 'ai' ? (castLook(x.name) ?? withBotAccessories(avatarForName(x.name), x.name)) : avatarForName(x.name))));
     this.table.setSeatAvatars(this.match.avatars.map((a, i) => (i === this.match!.me ? null : a)));
     this.match.run();
   }
@@ -606,8 +606,8 @@ export class App {
 function avatarForName(name: string): AvatarSpec {
   let n = 0;
   for (const c of name) n = (n * 31 + c.charCodeAt(0)) >>> 0;
-  const pick = <T,>(a: readonly T[], k: number) => a[Math.floor(n / k) % a.length];
-  const hair: AvatarSpec['hair'][] = ['short', 'long', 'bun', 'bob', 'shaved', 'wavy'];
-  const outfit: AvatarSpec['outfit'][] = ['blazer', 'suit', 'qipao', 'kimono', 'kandura', 'sweater'];
-  return { ...DEFAULT_AVATAR, skin: n % SKIN_TONES.length, hair: pick(hair, 7), hairColor: pick(HAIR_COLORS, 11), outfit: pick(outfit, 13), outfitColor: pick(['#1f3b33', '#141414', '#7a1f1b', '#1a2440', '#5a4321'], 17) };
+  const pick = <T,>(a: readonly T[], k: number) => a[Math.floor(n / k) % a.length], she = Math.floor(n / 5) % 2 === 0;
+  const hair: AvatarSpec['hair'][] = she ? ['long', 'bun', 'bob', 'wavy', 'ponytail', 'curly'] : ['short', 'sidepart', 'slicked', 'buzz', 'curly', 'shaved'];
+  const outfit: AvatarSpec['outfit'][] = she ? ['blazer', 'suit', 'qipao', 'kimono', 'sweater'] : ['blazer', 'suit', 'kandura', 'kimono', 'sweater'];
+  return { ...DEFAULT_AVATAR, build: she ? 'she' : 'he', skin: n % SKIN_TONES.length, hair: pick(hair, 7), hairColor: pick(HAIR_COLORS.slice(0, 4), 11), outfit: pick(outfit, 13), outfitColor: pick(['#1f3b33', '#141414', '#7a1f1b', '#1a2440', '#5a4321'], 17) };
 }

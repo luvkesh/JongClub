@@ -2,16 +2,30 @@ import { describe, expect, it } from 'vitest';
 // @ts-expect-error node:fs has no type declarations in this project
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { CAST } from '../src/cosmetics/cast';
+import { castPortrait } from '../src/cosmetics/castArt';
 import { bytes, shorts } from '../src/render/packed';
-import { geometry, type PersonFile } from '../src/render/people';
+import { built, raw, type PersonFile } from '../src/render/people';
 
 const DIR = new URL('../public/models/people/', import.meta.url);
-const NAMES = ['mei', 'rex', 'hiro', 'lucky', 'amara'];
+const NAMES = ['mei', 'rex', 'hiro', 'lucky', 'amara', 'lau', 'vanessa', 'greta', 'dominic', 'sora'];
+/** Those whose picture beside the name is drawn from the figure (the first five have painted ones). */
+const DRAWN = NAMES.slice(5);
 
-describe('the regulars at the table', () => {
+describe('the ten at the table', () => {
+  it('has a picture for the plate of each of them, in their own look only', () => {
+    for (const [name, look] of Object.entries(CAST)) {
+      const url = castPortrait(name, { ...look })!;
+      expect(url).toMatch(/cast\/[a-z]+\.webp|^data:image\/webp|models\/people\/[a-z]+-portrait\.webp$/);
+      const file = url.match(/models\/people\/(.*)$/)?.[1];
+      if (file) expect(existsSync(new URL(file, DIR))).toBe(true);
+      expect(castPortrait(name, { ...look, outfitColor: '#123456' })).toBeNull();
+    }
+    expect(castPortrait('Haruki Tanabe')).toBeNull();
+  });
+
   it('has a figure and a skin for each of them, and the sheets they share', () => {
-    expect((readdirSync(DIR) as string[]).sort()).toEqual([...NAMES.flatMap((n) => [`${n}-skin.webp`, `${n}.person.json`]), 'cloth.webp', 'hair.webp'].sort());
-    expect(Object.keys(CAST).map((n) => n.toLowerCase())).toEqual(expect.arrayContaining(NAMES));
+    expect((readdirSync(DIR) as string[]).sort()).toEqual([...NAMES.flatMap((n) => [`${n}-skin.webp`, `${n}.person.json`]), ...DRAWN.map((n) => `${n}-portrait.webp`), 'cloth.webp', 'hair.webp', 'curls.webp', 'members.json', 'parts'].sort());
+    expect(Object.keys(CAST).map((n) => n.toLowerCase().split(' ').pop())).toEqual(NAMES);
     // What a table of three has to load.
     for (const n of NAMES) expect(statSync(new URL(`${n}.person.json`, DIR)).size).toBeLessThan(1.5e6);
   });
@@ -33,7 +47,7 @@ describe('the regulars at the table', () => {
         // Each part starts where the one before it ends, and uses only corners that it has.
         expect(p.at).toBe(end);
         end = p.at + p.n * 17 + p.tris * 9;
-        const g = geometry(buf, p, f.step), index = g.getIndex()!.array;
+        const g = built(p.name, raw(buf, p), f.step), index = g.getIndex()!.array;
         expect(index.length).toBe(p.tris * 3);
         expect(Math.max(...index.subarray(0, 60000))).toBeLessThan(p.n);
         for (const k of ['blink', 'joy'] as const) {

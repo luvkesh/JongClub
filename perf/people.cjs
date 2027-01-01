@@ -1,6 +1,7 @@
-// The regulars at the real table, from places a player's camera never takes:
+// Players at the real table, from places a player's camera never takes:
 //   npx vite --port 5311 &  then  node perf/people.cjs OUT WHO[,WHO…] [VIEW;VIEW…] [ROOM,ROOM…]
-// Each of WHO (mei, rex, hiro, lucky, amara) takes the seat across in turn and is seen from every VIEW in every ROOM:
+// Each of WHO (mei, rex, lau, … or a member of the club, rohan-kapoor) takes the seat across in turn and is seen from every
+// VIEW in every ROOM:
 // OUT-ROOM-WHO-VIEW.jpg. VIEW is a name from the list below, or "name:x,y,z>tx,ty,tz@fov" in the room's units.
 // SIZE=640x760, TIER=low|medium|high, PORT. STATE='{"blink":1,"joy":1}' sets a face; LOOK=x,y,z gives them something to look at.
 const pw = require('/opt/node-tools/node_modules/playwright'), fs = require('fs');
@@ -33,8 +34,8 @@ const [W, H] = (process.env.SIZE || '640x760').split('x').map(Number), env = pro
     await page.waitForFunction(() => window.jongclub.table.backdrop.lit && window.jongclub.table.backdrop.lit !== window.was, null, { timeout: 60000 }).catch(() => console.log(room, 'did not come'));
     for (const name of who.split(',')) {
       await page.evaluate(async (name) => {
-        const { CAST } = await import('/src/cosmetics/cast.ts'), t = window.jongclub.table;
-        t.setSeatAvatars([null, null, { ...CAST[name[0].toUpperCase() + name.slice(1)] }, null]);
+        const { CAST } = await import('/src/cosmetics/cast.ts'), { memberById } = await import('/src/club/roster.ts'), t = window.jongclub.table;
+        t.setSeatAvatars([null, null, { ...(memberById(name)?.avatar ?? CAST[Object.keys(CAST).find((k) => k.toLowerCase().endsWith(name))]) }, null]);
         await t.figures[2].ready;
       }, name);
       for (const v of views.split(';')) {
@@ -58,12 +59,12 @@ const [W, H] = (process.env.SIZE || '640x760').split('x').map(Number), env = pro
               t.backdrop.lit.update(now);
             }
             f.group.visible = true;
+            f.blinkAt = 1e9;
             for (let i = 0; i < 80; i++) {
               if (look) f.glances = [{ at: c.position.clone().set(...look), until: 1e9 }];
               f.update(now - 4 + i * 0.05, 0.05, null);
             }
-            // Not in the middle of a blink, unless it is asked for.
-            f.u.uBlink.value = state.blink ?? Math.min(0.12, f.u.uBlink.value);
+            f.u.uBlink.value = state.blink ?? f.u.uBlink.value;
             f.u.uJoy.value = state.joy ?? f.u.uJoy.value;
             r.shadowMap.needsUpdate = true;
             r.render(t.scene, c);

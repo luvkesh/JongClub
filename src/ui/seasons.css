@@ -49,7 +49,7 @@
 .sr-art.jp { align-content: center; gap: 0; border: 1px solid var(--line); background: radial-gradient(circle at 50% 35%, rgb(var(--gold-rgb) / 0.16), transparent 70%); }
 .sr-art.jp span { font: 500 20px/1 var(--ui); color: var(--gold-hi); font-variant-numeric: tabular-nums lining-nums; }
 .sr-art.jp em { font: 500 var(--fs-2xs)/1.4 var(--ui); letter-spacing: 0.2em; color: var(--muted); font-style: normal; }
-.sr-art.frame svg { width: 60px; height: 60px; }
+.sr-art.frame > * { width: 60px; height: 60px; }
 .sr-art.tiles { width: 108px; background-size: cover; background-position: center; border: 1px solid var(--line); }
 .sr-art.cloth { width: 96px; border-radius: 10px; }
 .sr-label { font-size: var(--fs-sm); line-height: 1.25; color: var(--fg); min-height: 2.5em; display: flex; align-items: center; }
@@ -84,7 +84,7 @@
 .season-collect { text-align: center; max-width: 420px; }
 .season-collect .sc-art { display: flex; justify-content: center; gap: var(--s4); margin: var(--s3) 0; flex-wrap: wrap; }
 .season-collect .sr-art { width: 110px; height: 96px; }
-.season-collect .sr-art.frame svg { width: 96px; height: 96px; }
+.season-collect .sr-art.frame > * { width: 96px; height: 96px; }
 .season-collect .sr-art.tiles { width: 170px; }
 .season-collect .btn-row { justify-content: center; }
 

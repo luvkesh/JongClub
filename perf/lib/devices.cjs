@@ -47,16 +47,16 @@ exports.playOn = async (browser, dev, port, first) => {
   const step = (n) => page.evaluate((n) => window.__step(n), n);
   /**
    * Deals an India Rules hand and plays it, passing on every call, until `want` tiles are thrown and it is your turn.
-   * When somebody wins sooner, the next deal is tried.
+   * When somebody wins sooner, the next deal is tried. `names` are who sits with you, from your right round.
    */
-  const play = async (want, seed = 1) => {
-    await page.evaluate((seed) => {
-      const app = window.jongclub;
+  const play = async (want, seed = 1, names = []) => {
+    await page.evaluate(async ([seed, names]) => {
+      const app = window.jongclub, { ROSTER } = await import('/src/club/roster.ts');
       app.match?.abort();
       app.settings.autoDraw = true;
       app.settings.speed = 'minimal';
-      app.startMatch({ ...app.lastConfig, variation: 'india', houseRules: {}, hints: false, timer: 0, pace: 'untimed', length: 'oneHand' }, { seed });
-    }, seed);
+      app.startMatch({ ...app.lastConfig, variation: 'india', houseRules: {}, hints: false, timer: 0, pace: 'untimed', length: 'oneHand' }, { seed, ...(names.length && { seats: [{ kind: 'local', name: 'You' }, ...names.map((who) => { const m = ROSTER.find((x) => x.id === who); return { kind: 'ai', name: m?.name ?? who, avatar: m?.avatar, personality: 'teacher' }; })] }) });
+    }, [seed, names]);
     for (const t0 = Date.now(); Date.now() - t0 < 60000; ) {
       const s = await page.evaluate((want) => {
         const m = window.jongclub.match;
@@ -76,7 +76,7 @@ exports.playOn = async (browser, dev, port, first) => {
         window.__step(6, true);
         return { n, done: n > 0 && p?.kind === 'handOver' };
       }, want);
-      if (s.done) return s.n < want && seed < 6 ? play(want, seed + 1) : s.n;
+      if (s.done) return s.n < want && seed < 6 ? play(want, seed + 1, names) : s.n;
       await page.waitForTimeout(60);
     }
     throw new Error('the hand did not get that far in a minute');

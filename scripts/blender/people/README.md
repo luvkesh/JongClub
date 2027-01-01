@@ -1,18 +1,25 @@
-# The regulars at the table
+# The people at the table
 
-Mei, Rex, Hiro, Lucky and Amara, shaped after their painted portraits and built entirely here: body, skin, hair, clothes,
-hats, glasses and earrings. `src/render/people.ts` seats them in the game.
+The ten regulars (Mei, Rex, Hiro, Lucky, Amara, Professor Lau, Vanessa, Greta, Dominic and Sora), each built here as one whole:
+body, skin, hair, clothes, hats, glasses and earrings. `src/render/people.ts` seats them in the game. Everyone else, which is
+you, the 64 members of the club and whoever you meet online, is put together on the device from the parts of the
+**wardrobe**: two plain bodies and what can be chosen for them in the avatar editor (`src/render/everyone.ts`).
 
     pip install bpy==5.3.0 numpy scipy pillow skia-python
     python people.py NAME OUT_DIR             # about 2 minutes: lets the clothes settle, lays the hair, works out the light, paints the skin
     KEEP=1 python people.py NAME OUT_DIR      # 40 s: with the clothes as they settled last time (kept in /tmp/people)
     KEEP=1 python people.py NAME OUT_DIR nopaint     # 20 s: and without painting the skin again
+    PYTHON=python bash wardrobe.sh [OUT_DIR [she he]]                        # every part of the wardrobe, ten minutes for both bodies
+    WORK=/tmp/people/ward KEEP=1 python wardrobe.py OUT_DIR he hair:bob      # one part again, once wardrobe.sh has run with the same WORK
     python hair_art.py OUT_DIR/hair.webp      # the sheet every lock is cut from
-    python cloth_art.py OUT_DIR/cloth.webp    # the five weaves
+    python hair_art.py --curls OUT_DIR/curls.webp                            # and the one for curly hair
+    python cloth_art.py OUT_DIR/cloth.webp    # the six weaves
 
-Copy `NAME.person.json`, `NAME-skin.webp`, `hair.webp` and `cloth.webp` to `public/models/people/`, then look at them at the
-real table: `node perf/people.cjs` (its first lines say how). `node perf/portraits.cjs OUT_DIR` draws a portrait of each, in
-the light and on the green of their painted ones.
+Copy `NAME.person.json`, `NAME-skin.webp` and the sheets to `public/models/people/`, then look at them at the real table:
+`node perf/people.cjs` (its first lines say how). `node perf/portraits.cjs OUT_DIR` draws a portrait of each regular, in the
+light and on the green of their painted ones (the last five are kept as `NAME-portrait.webp`, 256 dots); `node perf/members.cjs` draws the small pictures of the club's members
+(`public/models/people/members.json`), which have to be drawn again whenever a part, a shader or a look in
+`src/club/looks.ts` changes.
 
 | File | What it does |
 | --- | --- |
@@ -24,7 +31,10 @@ the light and on the green of their painted ones.
 | `wear.py` | jackets, jumpers and tops: cut as a loose shell, settled by Blender's cloth solver, finished with collars and cuffs |
 | `hair.py`, `hair_art.py` | about five hundred ribbons a head, each with a lock's worth of strands drawn on it |
 | `skin.py` | paints the face by places on the head, and how high each dot stands |
-| `props.py` | hats, glasses, earrings |
+| `props.py` | hats, glasses, earrings, pearls, the fan, pins |
+| `wardrobe.py`, `wardrobe.sh` | the parts for everyone else, and `wardrobe.json`, which lists them |
+| `gowns.py` | clothes that only the wardrobe has: the qipao (for the man's body a tang jacket), the kandura, the dinner suit's bow |
+| `beards.py` | moustache, goatee and beard |
 
 ## Where the shape comes from
 
@@ -59,3 +69,17 @@ from the community are each under a licence of their own. No picture or model ma
 - **Edges of hair** glitter when a strand's colour is read from dots that it only brushes, and when coverage is left in the
   picture's alpha (`SOLID` in `people.ts`). Hair under a hat is pressed flat, hair on a jacket lies on it.
 - **A thin double layer** (a rolled collar) must not be thinned out: a corner then finds the wrong layer's place in the weave.
+
+And for the wardrobe:
+
+- **Every part is made for the plain body** and says how each face shape, eye, nose and mouth moves it (`shapes` in the file), so
+  that glasses still sit on a broad nose and a beard on a long chin. What a part takes from the skin in light is in its file too.
+- **Hair is laid once for each body** and only mirrored for a parting on the other side. It knows how to lie on each outfit's
+  collar and how to be pressed by a hat or a visor; anything else would need a build of its own for every pair.
+- **Very short hair and beards** are painted on the skin, with only the ends of hairs standing out of it. The painted edge has to be
+  measured on the same head as the hair, or a pale band shows between them.
+- **Fair hair is not dark hair in another colour.** Light goes through it: hollows, roots and the skin under it are lighter, and
+  it shines less (`HAIR` in `people.ts`, `dyed` in `everyone.ts`). White hair with dark hollows looks like straw.
+- **Look at every cut in white, from above**: what nobody sees in dark hair shows there. Where locks stand off the crown the head
+  and even the room came through between them, so a closed ring of locks lies under those (`bob` in `hair.py`), and the painted
+  ground of the hair reaches a little over the seam of the skin's picture.
