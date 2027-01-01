@@ -40,6 +40,8 @@ export interface LessonOptions {
   mid?(): number;
   /** The same from side to side: 0 left, 1 right. */
   side?(): number;
+  /** How much of the canvas lies below the screen, in CSS pixels: where a phone's browser bars fold away, the picture goes on. */
+  below?(): number;
   still?: boolean;
   calm?: boolean;
   /** A new step's tiles stand ready. */
@@ -265,7 +267,8 @@ export async function lesson(canvas: HTMLCanvasElement, o: LessonOptions = {}): 
   const beside = () => (o.side?.() ?? 0.5) !== 0.5;
   const view = { fit: NEAR, fitTo: NEAR, midZ: 0, midZTo: 0, up: 0.9, upTo: 0.9 };
   let W = 1,
-    H = 1;
+    H = 1,
+    below = 0;
   const pace = new Pace(() => resize());
   const aim = () => {
     // The three tiles fill the width of a phone; on wide pictures the height decides, with room for the words if they stand above and below.
@@ -276,14 +279,15 @@ export async function lesson(canvas: HTMLCanvasElement, o: LessonOptions = {}): 
     cam.aspect = aspect;
     cam.position.set(0, Math.sin(view.up) * d, view.midZ + Math.cos(view.up) * d);
     cam.lookAt(0, 0.06, view.midZ);
-    cam.setViewOffset(W, H, (0.5 - (o.side?.() ?? 0.5)) * W, (0.5 - (o.mid?.() ?? 0.5)) * H, W, H);
+    cam.setViewOffset(W, H, (0.5 - (o.side?.() ?? 0.5)) * W, (0.5 - (o.mid?.() ?? 0.5)) * H, W, H + below);
     cam.updateProjectionMatrix();
   };
   const resize = () => {
     W = Math.max(1, canvas.clientWidth);
-    H = Math.max(1, canvas.clientHeight);
+    below = o.below?.() ?? 0;
+    H = Math.max(1, canvas.clientHeight - below);
     renderer.setPixelRatio(pace.sharp);
-    renderer.setSize(W, H, false);
+    renderer.setSize(W, H + below, false);
     aim();
   };
 
@@ -469,7 +473,7 @@ export async function lesson(canvas: HTMLCanvasElement, o: LessonOptions = {}): 
             for (const sz of [-1, 1]) {
               v.set((sx * TW) / 2, (sy * TH) / 2, (sz * TD) / 2).applyQuaternion(to.q).add(to.p).project(cam);
               const x = (v.x * 0.5 + 0.5) * W,
-                y = (0.5 - v.y * 0.5) * H;
+                y = (0.5 - v.y * 0.5) * (H + below);
               a = Math.min(a, x);
               b = Math.min(b, y);
               c = Math.max(c, x);

@@ -1,15 +1,14 @@
-# The opening film, turn by turn: ROOM TABLE TILES | who sits on your right, opposite you, on your left (tools/cine/films.py).
-# The page takes the order of its rooms from here. Who can sit down: src/cosmetics/cast.ts, src/club/looks.ts.
-jaipur calcutta-club sapphire | Arjun Mehta, Kavya Iyer, Rohan Kapoor
-imperial jade-palace cinnabar | Zhou Lanying, Song Meixin, Li Jiahao
-kyoto ocean bone-bamboo | Sora, Yuna Kurosawa, Aiko Morimoto
-tokyo midnight-club amethyst | Haruki Tanabe, Hiro, Kang Min-seo
-dubai season-dubai black-marble | Rashid Al Nuaimi, Fatima Al Suwaidi, Omar Al Mansouri
-hk-teahouse season-hongkong jade | Kelvin Tsang, Professor Lau, Grace Leung
-new-york manhattan noyer | Lucky, Vanessa, Marcus Bell
-modern-luxury marina-teal crystal | Theo Lambert, Greta, Isabela Moreira
-taipei season-taipei season-taipei | Lin Yu-Ting, Chen Wei-Lun, Nguyen Thao Linh
-shanghai art-deco emerald | Wong Ka-Yan, Ivy Lo, Dominic
-al-fahidi-majlis dubai-gold gilt-porcelain | Yousef Karam, Sara Al Qahtani, Noor Al Harthy
-tokyo-janso tokyo-night season-tokyo | Rachel Tan, Park Ji-woo, Ploy Srisuk
-private-club classic-green classic-ivory | Rex, Mei, James Okafor
+# The opening film, turn by turn: ROOM TABLE TILES (tools/cine/films.py). The page takes the order of its rooms from here.
+jaipur calcutta-club sapphire
+imperial jade-palace cinnabar
+kyoto ocean bone-bamboo
+tokyo midnight-club amethyst
+dubai season-dubai royal-gold
+hk-teahouse season-hongkong jade
+new-york manhattan noyer
+modern-luxury marina-teal crystal
+taipei season-taipei season-taipei
+shanghai art-deco emerald
+al-fahidi-majlis dubai-gold gilt-porcelain
+tokyo-janso tokyo-night season-tokyo
+private-club classic-green classic-ivory
