@@ -6,6 +6,7 @@
 // everything back and returns the table to its landing view.
 
 import * as THREE from 'three';
+import { clearView, TABLE } from '../render/clearView';
 import type { TableRenderer } from '../render/table3d';
 import type { TileBoard } from './board';
 import type { BoardCamera } from './camera';
@@ -27,6 +28,9 @@ export class MiniStage {
   private sharp = false;
   private sharpPr = 0;
   private sharpTimer = 0;
+  /** The board, and all that stands on and round the table with it: nothing of that is ever cut off (see clearView). */
+  private lies = new THREE.Box3();
+  private stands = [...TABLE, this.lies];
   private splitPref: TableRenderer['splitPref'] | null = null;
   /** Extra per-frame work (a game's own effects). */
   onFrame?: (dt: number) => void;
@@ -85,6 +89,10 @@ export class MiniStage {
     this.onFrame?.(dt);
     const size = renderer.getSize(new THREE.Vector2());
     const easing = c.apply(camera, dt, size.x, size.y);
+    // The board is looked at from above the lamps and the beams of many a room: none of them may hang before it. A tile that is
+    // taken rises a little over the rest.
+    this.lies.copy(c.bounds).max.y += 1;
+    clearView(camera, this.stands);
     if (b.moved) {
       b.moved = false;
       renderer.shadowMap.needsUpdate = true;

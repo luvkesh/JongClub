@@ -113,6 +113,7 @@ Blender supplies only light; the game holds the materials. `src/render/litRoom.t
 | `src/render/airs.ts` | what hangs in the air: haloes, flames, water, steam, sunbeams, rain and wet window panes |
 | `src/render/contactShade.ts` | the soft shade under tiles, racks and dice |
 | `src/render/roomCamera.ts`, `src/ui/lookAround.ts` | walking in, the room turning behind the results, drag to look around |
+| `src/render/clearView.ts` | nothing of a room hangs between you and the table: seen from above, whatever is nearer than the table is not drawn |
 | `src/render/thrift.ts` | shading three.js does and nobody sees, left out for every material |
 
 ```bash
@@ -187,7 +188,9 @@ A room may weigh 4 MB with its scans, cost an iPad no more to draw than the Priv
 table. Look at it from all eight sides, at the ceiling, from the door, and up close at everything the camera passes;
 then on the Home screen and in a match, on a desktop, and on an iPad and a phone each held both ways
 (`WEAR=,,,jaipur node perf/match-shot.cjs`). The camera walks a circle 16 units from the table at heights from 2 to 8:
-nothing may stand there.
+nothing may stand there. In a match it stands above the lamps and the beams of a low ceiling (10 units up at a desktop, 14 on a
+phone): they are left out there (`clearView.ts`), and `test/clear-view.test.ts` looks at every room from thirteen places. Keep
+all that hangs over the table higher than 5.5.
 
 ## People
 
