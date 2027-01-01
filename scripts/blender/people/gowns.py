@@ -118,8 +118,17 @@ def bow(skin, a, b, top, L, half=0.056, tall=0.0225):
     return out + [k]
 
 
-def pearls(B, surface, r=0.0040, drop=0.050, n=None):
-    """A string of pearls round the neck that lies on whatever is under it, lower in front."""
-    a, b = np.array(B.at('neck')), np.array(B.at('neck', 1)); L = np.linalg.norm(b - a); th = np.linspace(-math.pi, math.pi, 181); t = (0.020 - (drop + 0.020) * (0.5 + 0.5 * np.cos(th)) ** 1.5) / L
-    P = wear.polar(surface, a, b, [th], [t], [[r * 0.9] * len(th)], even=10)[0]; P = wear.smooth_line(P[:-1], 6, close=True); P = np.r_[P, P[:1]]; l = np.linalg.norm(np.diff(P, axis=0), axis=1).sum(); k = int(l / (2.06 * r)); Q = wear.even_line(P, k + 1)[:-1]
-    c = ((Q[:, 1] > a[1] + 0.02)); return [props.ball(q, r * (1.0 if not hid else 0.85), 8, 'pearl') for q, hid in zip(Q, c)]
+def pearls(B, skin, under, k, r=0.0040):
+    """A string of `k` pearls that hangs by its own weight on `under` (corners and faces). It falls from a ring held round the
+    neck, lower in front; a wide collar that nobody sees keeps it from being caught by those that are worn, and goes at the end."""
+    a, b = np.array(B.at('neck')), np.array(B.at('neck', 1)); d = (b - a) / np.linalg.norm(b - a); x = np.array([0, -1.0, 0]); x -= d * (x @ d); x /= np.linalg.norm(x); y = np.cross(d, x)
+    th = np.linspace(0, 2 * math.pi, 49); u = np.outer(np.cos(th), x) + np.outer(np.sin(th), y); wide = np.array([skin.ray_cast(Vector(a + d * 0.02), Vector(w))[3] or np.nan for w in u[:-1]]); wide = wear.smooth_line(np.where(np.isnan(wide), np.nanmedian(wide), wide)[:, None], 3, close=True)
+    wide = np.r_[wide, wide[:1]]; foot, top = (a + d * h + u * (wide + o) for h, o in ((-0.040, 0.022), (0.055, 0.004))); v, f = under; i = np.arange(48); bare, kept = wear.tree(v, f), wear.tree(np.concatenate([v, foot, top]), np.concatenate([f, len(v) + np.stack([i, i + 1, i + 50, i + 49], 1)]))
+    gap = 2.06 * r; R = k * gap / (2 * math.pi); th = (np.arange(k) + 0.5) / k * 2 * math.pi; c, s = np.cos(th)[:, None], np.sin(th)[:, None]; P = a + d * 0.030 + (c * (x * 1.12 - 0.42 * d) + s * y * 0.95 - 0.10 * d) * R; was = P.copy()
+    for step in range(420):
+        P, was = P + np.clip((P - was) * 0.93, -0.0015, 0.0015) + np.array([0, 0, -0.00012]), P
+        for _ in range(12):                                                   # the string is no longer than it is, and pearls do not go into each other
+            for i in (np.arange(0, k - 1, 2), np.arange(1, k - 1, 2), np.arange(k - 1, k)):
+                j = (i + 1) % k; q = P[j] - P[i]; l = np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-6); q *= 0.5 * (l - gap) / l; P[i] += q; P[j] -= q
+        Q = wear.push(P, kept if step < 340 else bare, r * 0.95, inward=0.012); on = np.linalg.norm(Q - P, axis=1, keepdims=True) > 1e-6; P, was = Q, np.where(on, Q - (Q - was) * 0.2, was)          # cloth holds what lies on it
+    return [props.ball(q, r, 8, 'pearl') for q in P]
