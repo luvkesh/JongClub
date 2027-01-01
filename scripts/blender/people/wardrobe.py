@@ -202,7 +202,7 @@ def marks(g, out):
         m, short = people.scalp(g.lay, line, comb, head=head, **{**dict(n=9500, below=4.2, rise=(-1.5, 9), long=(0.007, 0.014), wide=(0.18, 0.30)), **how}); s_, cv = painter.layer(); r = random.Random(7)
         for pts, w, k_ in short: painter.stroke(cv, pts, w * mm, (1, 1, 1), k_, taper=(0.5, 0.2))
         if k == 'short': m = m * np.clip(0.90 + 0.16 * painter.noise(0.55 * mm, 79, 2), 0.70, 1)
-        G['scalp-' + k] = 1 - (1 - m * 0.93) * (1 - painter.pixels(s_)[1])
+        m = 1 - (1 - m * 0.93) * (1 - painter.pixels(s_)[1]); far, (y_, x_) = nd.distance_transform_edt(~fc.on, return_indices=True); edge = (far > 0) & (far < 12); m[edge] = m[y_[edge], x_[edge]]; G['scalp-' + k] = m        # and a little over the seam, which was a dark line in white hair
     dots = np.clip(painter.noise(0.34 * mm, 77) - 0.55, 0, 1.6) / 1.6; cloud = 0.80 + 0.20 * np.clip(painter.noise(6 * mm, 78), -1, 1)
     for k in (*beards.KINDS, 'stubble'): m = nd.gaussian_filter((beards.region(k, fc.p) * fc.on).astype('f4'), 0.7 * mm); G['shadow-' + k] = np.clip(m * (cloud * (0.50 + 0.62 * dots) if k == 'stubble' else 0.84 + 0.20 * dots), 0, 1)
     parts, info, y = [], {}, 0

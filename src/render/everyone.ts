@@ -190,6 +190,10 @@ const grey = (name: string) =>
 
 // ------------------------------------------------------------ the skin
 
+/** What a head is painted with where its hair grows. */
+const groundOf = ({ hair, hairPart }: AvatarSpec) =>
+  hair === 'buzz' || hair === 'shaved' ? 'scalp-short' : hair === 'slicked' || hair === 'bun' || hair === 'topknot' || (hair === 'ponytail' && hairPart === 'centre') ? 'scalp-back' : 'scalp-down';
+
 /** A skin with its brows, the ground of its hair and a beard's shadow, in the colours of the look. */
 async function painted(who: Build, a: AvatarSpec, look: Look): Promise<THREE.DataTexture> {
   const [base, relief, sheet, list] = await Promise.all([picture(`${PARTS}${who}-skin-${a.skin}.webp`), grey(`${who}-relief`), grey(`${who}-marks`), index()]);
@@ -208,9 +212,9 @@ async function painted(who: Build, a: AvatarSpec, look: Look): Promise<THREE.Dat
       px[j + 3] = Math.min(255, px[j + 3] + high * t);
     }
   };
-  const back = a.hair === 'slicked' || a.hair === 'bun' || a.hair === 'topknot' || (a.hair === 'ponytail' && a.hairPart === 'centre');
-  if (a.hair === 'buzz' || a.hair === 'shaved') lay('scalp-short', rgb(times(hair, mix(0.85, 0.62, l))), a.hair === 'buzz' ? 0.94 : 0.40, 16);
-  else lay(back ? 'scalp-back' : 'scalp-down', root, 1, 0);
+  const ground = groundOf(a);
+  if (ground === 'scalp-short') lay(ground, rgb(times(hair, a.hair === 'buzz' ? mix(0.85, 0.80, l) : mix(0.85, 0.62, l))), a.hair === 'buzz' ? 0.94 : 0.40, 16);
+  else lay(ground, root, 1, 0);
   lay(`brows-${a.brows ?? 'soft'}`, brow, 0.96, 36);
   const f = a.facialHair ?? 'none';
   if (f !== 'none') lay(`shadow-${f}`, rgb(times(hair, f === 'stubble' ? mix(0.9, 0.7, l) : mix(0.7, 0.66, l))), f === 'stubble' ? 0.56 : 0.96, f === 'stubble' ? 20 : 0);
@@ -280,9 +284,9 @@ export async function assemble(a: AvatarSpec, who: Build): Promise<Person> {
   const style = locks(a), hat = hatOf(a), eyewear = glassesOf(a), beard = a.facialHair && a.facialHair !== 'none' && a.facialHair !== 'stubble' ? a.facialHair : null;
   const or = <T>(name: string | null | undefined, f: (n: string) => Promise<T>) => (name ? f(name) : Promise.resolve(null));
   const named = (n: string) => part(`${who}-${n}`), list = await index(), dress = lookOf(a, list[who].lips[a.skin]);
-  const [body, outfit, hair, cap, frames, whiskers, drops, fan, skin] = await Promise.all([
+  const [body, outfit, hair, cap, frames, whiskers, drops, fan, skin, sheet] = await Promise.all([
     part<BodyFile>(`${who}-body`), named(a.outfit), or(style.file && `hair-${style.file}`, named), or(hat, named), or(eyewear, named), or(beard, named),
-    or(a.accessory === 'earrings' ? 'earrings' : null, named), or(a.accessory === 'fan' ? 'fan' : null, named), painted(who, a, dress),
+    or(a.accessory === 'earrings' ? 'earrings' : null, named), or(a.accessory === 'fan' ? 'fan' : null, named), painted(who, a, dress), grey(`${who}-marks`),
   ]);
   const { file, buf } = body, step = file.step, find = (l: Loaded, name: string) => l.file.parts.find((p) => p.name === name)!, read = (l: Loaded, name: string) => raw(l.buf, find(l, name) as PartFile);
   const chosen = [`face-${a.face}`, `eyes-${a.eyes}`, `nose-${a.nose}`, `lips-${a.lips}`], close = file.close[`eyes-${a.eyes}`] ?? 1;
@@ -302,13 +306,18 @@ export async function assemble(a: AvatarSpec, who: Build): Promise<Person> {
   const worn = octets(outfit.buf, outfit.file.skin![0], S.n, 3);
   for (let i = 0; i < S.n; i++) for (const c of [0, 1]) S.mix[i * 4 + c] = worn[i * 3 + c];
   const other = octets(buf, file.mirror[0], S.n, 2);
-  // Light finds its way through fair hair, and through short hair most of all; under white hair it is nowhere dark.
-  const fair = light(a.hairColor || '#1b1715'), through = fair * (CROPPED.has(a.hair) ? 0.75 : 0.3);
-  for (const [l, mirror, clear, least] of [[hair, style.mirror, through, 0.65 * fair * fair], [cap, false, 0, 0]] as const) {
+  // Light finds its way through fair hair, and through short hair most of all; under white hair it is nowhere dark. Least of all
+  // where that hair grows: what shows of the head between white locks is nearly as light as they are.
+  const fair = light(a.hairColor || '#1b1715'), through = fair * (CROPPED.has(a.hair) ? 0.75 : 0.3), [from, to, high] = list[who].marks[groundOf(a)], w = 1024, bare = 0.92 * Math.min(1, Math.max(0, (fair - 0.3) / 0.5));
+  const grows = (i: number) => {
+    const x = Math.min(w - 1, Math.floor(S.uv[i * 2] * w)), y = Math.floor(S.uv[i * 2 + 1] * w) - to;
+    return y < 0 || y >= high ? 0 : sheet[(from + y) * w + x] / 255;
+  };
+  for (const [l, mirror, clear] of [[hair, style.mirror, through], [cap, false, 0]] as const) {
     if (!l?.file.skin) continue;
     const dim = octets(l.buf, l.file.skin[0], S.n, 2);
     for (let i = 0; i < S.n; i++) {
-      const j = mirror ? other[i * 2] | (other[i * 2 + 1] << 8) : i;
+      const j = mirror ? other[i * 2] | (other[i * 2 + 1] << 8) : i, least = l === hair ? Math.max(0.65 * fair * fair, bare * grows(i)) : 0;
       for (const c of [0, 1]) S.mix[i * 4 + c] *= Math.max(mix(dim[j * 2 + c] / 255, 1, clear), least);
     }
   }

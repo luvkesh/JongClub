@@ -80,3 +80,6 @@ And for the wardrobe:
   measured on the same head as the hair, or a pale band shows between them.
 - **Fair hair is not dark hair in another colour.** Light goes through it: hollows, roots and the skin under it are lighter, and
   it shines less (`HAIR` in `people.ts`, `dyed` in `everyone.ts`). White hair with dark hollows looks like straw.
+- **Look at every cut in white, from above**: what nobody sees in dark hair shows there. Where locks stand off the crown the head
+  and even the room came through between them, so a closed ring of locks lies under those (`bob` in `hair.py`), and the painted
+  ground of the hair reaches a little over the seam of the skin's picture.

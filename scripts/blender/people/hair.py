@@ -303,6 +303,11 @@ def bob(H, rnd, length, fringe=0.004, n=560, sides=48, width=0.0115, full=0.020,
         f = 6.283 * (i + rnd.random()) / 18; first = Vector((math.cos(f), math.sin(f), 0.0)); first = (first - up * first.dot(up)).normalized(); p, nr, _ = H.near(W + first * rnd.uniform(0.0, 0.004))
         path = grow(H, p, nr, first, full * rnd.uniform(0.85, 1.0), lambda q, s: s > 0.11 or q.z < cut(q), rnd, pull=0.22, wave=wave, rise=0.012)
         K.ribbon(H, path, width * 1.15, width * 0.9, rnd.choice((0, 1, 3)), rnd, tilt=rnd.uniform(-0.2, 0.2), seg=8)
+    rn = random.Random(11)
+    for i in range(34 if cap > 89 else 0):                                  # under them a closed ring: in white hair, seen from above, the head and even the room showed between those
+        f = 6.283 * (i + 0.5 * rn.random()) / 34; first = Vector((math.cos(f), math.sin(f), 0.0)); first = (first - up * first.dot(up)).normalized(); p, nr, _ = H.near(W + first * 0.001)
+        path = grow(H, p, nr, first, full * (0.50 + 0.08 * (i % 2)), lambda q, s: s > 0.125 or q.z < cut(q) + 0.012, rn, pull=0.16, rise=0.010)
+        K.ribbon(H, path, width * 1.3, width * 1.9, rn.choice((0, 1, 2, 3)), rn, seg=6, v=(0.13, 0.62))
     for i in range(64 if fringe is not None else 0):                        # under the fringe a second one, so that no forehead shows between its locks
         az = lerp(-sides, sides, (i + rnd.random()) / 64); p, nr = H.at(az, line(az) + rnd.uniform(1, 13)); first = (p - W); first = (first - nr * first.dot(nr)).normalized(); jag = rnd.uniform(-0.003, 0.004)
         path = grow(H, p, nr, first, rnd.uniform(0.002, 0.004), lambda q, s: s > 0.02 and q.z < cut(q) + jag, rnd, pull=0.16, wave=wave * 0.6)
