@@ -3,7 +3,8 @@
 // CHECK, to run only some: sections, languages, stills, hand, away, opening, mei.
 // 1. Every section on a phone and on a computer: no failed request, no error, each film comes in.
 // 2. Every language on a small phone, a phone (upright and on its side), an iPad and a computer: nothing wider than the screen, no word
-//    cut off or outside its picture, every picture one screen high, and beside a tile or the four winds the words keep to their own side.
+//    cut off or outside its picture, every picture one screen high, beside a tile or a friend the words keep to their own side, and
+//    none of them lies on a face, or on tiles that are to be read, in the film behind it.
 // 3. Every film's still is the film's own first frame, colours included (another picture would show as a jump when the film comes in).
 // 4. The hand that is won in three taps: a wrong tile changes nothing, the three right ones win it.
 // 5. A phone takes the drawing memory back while the page is away: the stills stand in, and the live tiles have their faces and
@@ -64,13 +65,20 @@ const everySection = async (name, w, h) => {
 };
 
 const LANGS = ['en', 'hi', 'zh-Hans', 'zh-Hant', 'ja', 'ar'];
+// Where the faces and the tiles are in each film (tools/cine/shot.ts), as parts of its width and height: left, top, right, bottom.
+const CLEAR = {
+  opening: { up: [[0.45, 0.33, 0.55, 0.39], [0, 0.62, 1, 0.7]], wide: [[0.14, 0.45, 0.21, 0.56], [0.8, 0.45, 0.87, 0.56], [0.48, 0.41, 0.53, 0.47], [0.17, 0.7, 0.79, 0.85]] },
+  play: { up: [[0, 0.6, 1, 0.72]], wide: [[0.17, 0.6, 1, 0.8]] },
+  club: { up: [[0.38, 0.19, 0.58, 0.33], [0.36, 0.5, 0.56, 0.65]], wide: [[0.62, 0.27, 0.72, 0.42], [0.61, 0.63, 0.69, 0.82]] },
+  about: { up: [[0.43, 0.43, 0.58, 0.52], [0, 0.68, 1, 0.775]], wide: [[0.64, 0.33, 0.71, 0.46]] },
+};
 const everyLanguage = async (name, w, h) => {
   const p = await open(name, w, h, { reducedMotion: 'reduce' });
   await p.evaluate(() => document.fonts.ready);
   for (const lang of LANGS) {
     await p.evaluate((l) => document.querySelector(`[data-lang="${l}"]`).click(), lang);
     await p.waitForTimeout(250);
-    const bad = await p.evaluate(([ids, lines]) => {
+    const bad = await p.evaluate(([ids, lines, clear]) => {
       const out = [], W = document.documentElement.clientWidth;
       const bar = document.getElementById('guide-bar'), line = document.getElementById('guide-line');
       for (const t of lines) {
@@ -101,10 +109,18 @@ const everyLanguage = async (name, w, h) => {
           const r = g.getBoundingClientRect(), air = (g.getClientRects()[0].height - parseFloat(getComputedStyle(e).fontSize)) / 2, k = e.matches('.big') ? Math.max(0, air) : 0; // (what a face keeps free above and below its letters)
           return [e, { left: r.left, right: r.right, top: r.top + k, bottom: r.bottom - k }];
         });
-        rows.forEach(([x, a], i) => rows.slice(i + 1).forEach(([y, c]) => { if (!x.contains(y) && !y.contains(x) && a.left < c.right - 2 && c.left < a.right - 2 && a.top < c.bottom - 3 && c.top < a.bottom - 3) out.push(`${id}: "${x.textContent.trim().slice(0, 24)}" lies on "${y.textContent.trim().slice(0, 24)}"`); }));
+        const touch = (a, c, by) => a.left < c.right - 2 && c.left < a.right - 2 && a.top < c.bottom - by && c.top < a.bottom - by;
+        // nor on a face, nor on the tiles to be read: where those stand on this screen
+        const wide = matchMedia('(min-aspect-ratio: 1/1)').matches, film = clear[id] && sec.querySelector('.film img');
+        if (film) {
+          const f = film.getBoundingClientRect(), [w, h] = wide ? [16, 9] : [9, 16], k = Math.max(f.width / w, f.height / h), [px, py] = getComputedStyle(film).objectPosition.split(' ').map((v) => parseFloat(v) / 100);
+          const x = f.left + (f.width - w * k) * px, y = f.top + (f.height - h * k) * py;
+          for (const [l, t, r, u] of clear[id][wide ? 'wide' : 'up']) for (const [e, a] of rows) if (touch(a, { left: x + l * w * k, right: x + r * w * k, top: y + t * h * k, bottom: y + u * h * k }, 2)) out.push(`${id}: "${(e.textContent.trim() || e.className).slice(0, 24)}" lies on a face or a tile of the film`);
+        }
+        rows.forEach(([x, a], i) => rows.slice(i + 1).forEach(([y, c]) => { if (!x.contains(y) && !y.contains(x) && touch(a, c, 3)) out.push(`${id}: "${x.textContent.trim().slice(0, 24)}" lies on "${y.textContent.trim().slice(0, 24)}"`); }));
       }
       return out;
-    }, [sections, Object.values(LINES)]);
+    }, [sections, Object.values(LINES), CLEAR]);
     bad.forEach((x) => fails.push(`${name}, ${lang}: ${x}`));
   }
   note(`${name}: ${LANGS.length} languages seen`);

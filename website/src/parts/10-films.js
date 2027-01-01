@@ -7,6 +7,29 @@ const JC = (window.JC = window.JC || {});
 // Tells when a part of the page comes near. (The root is named, because inside another page's frame, such as an artifact's,
 // an observer without one takes no notice of its margins.)
 JC.watch = (el, see, o) => { let w; try { w = new IntersectionObserver(see, { root: document, ...o }); } catch { w = new IntersectionObserver(see, o); } w.observe(el); };
+// Gives a film or a voice its file, and says when it has it: from its address or, where that will not do, from memory. Safari (on iPhone
+// and iPad that is every browser) asks for films in pieces and may refuse one from a server that sends only whole files, as
+// chacklate.com/jongclub did in January 2027. So there the server is asked once, for two bytes. And from such a server no browser can
+// start a film further on (`at`, in seconds).
+(() => {
+  const picky = 'webkitShowPlaybackTargetPicker' in HTMLVideoElement.prototype, kept = new Map();
+  let asked = null;
+  const sendsWhole = (src) => (asked ||= (async () => {
+    const stop = new AbortController(), late = setTimeout(() => stop.abort(), 4000);
+    try { return (await fetch(src, { headers: { Range: 'bytes=0-1' }, cache: 'no-store', signal: stop.signal })).status === 200; } catch { return false; } finally { clearTimeout(late); stop.abort(); }
+  })());
+  JC.give = async (el, src, at) => {
+    JC.leave(el);
+    const stop = (el.giving = new AbortController());
+    if (!kept.has(src) && (at || (picky && await sendsWhole(src)))) {
+      try { const r = await fetch(src, { signal: stop.signal }); if (r.ok) kept.set(src, URL.createObjectURL(await r.blob())); } catch { /* then from its address, as it is */ }
+    }
+    if (stop.signal.aborted) throw new DOMException('no longer wanted', 'AbortError');
+    el.src = (kept.get(src) || src) + (at ? '#t=' + at : '');
+  };
+  // what is on its way is no longer wanted
+  JC.leave = (el) => { el.giving?.abort(); el.giving = null; };
+})();
 (() => {
   JC.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const net = navigator.connection || {};
@@ -24,9 +47,11 @@ JC.watch = (el, see, o) => { let w; try { w = new IntersectionObserver(see, { ro
     const t = () => { if (v.currentTime > 0 && v.readyState >= 2) { v.removeEventListener('timeupdate', t); ok(); } };
     v.addEventListener('timeupdate', t);
   };
+  const play = (v) => { const p = v.play(); if (p) p.catch((e) => { if (e && e.name === 'NotAllowedError') rest(v.parentElement); }); };
   const start = (v, src) => {
-    if (v.dataset.cur !== src) { v.dataset.cur = src; v.src = src; v.load(); framed(v, () => v.classList.add('on')); }
-    const p = v.play(); if (p) p.catch((e) => { if (e && e.name === 'NotAllowedError') rest(v.parentElement); });
+    if (v.dataset.cur === src) { if (v.src) play(v); return; }
+    v.dataset.cur = src; framed(v, () => v.classList.add('on'));
+    JC.give(v, src).then(() => play(v), () => {});
   };
   // A film that tells its point only later has a picture of that moment for those who see no film.
   const rest = (f) => {
@@ -38,7 +63,7 @@ JC.watch = (el, see, o) => { let w; try { w = new IntersectionObserver(see, { ro
   };
   const release = (v) => {
     if (!v.dataset.cur) return;
-    v._gen = (v._gen || 0) + 1;
+    v._gen = (v._gen || 0) + 1; JC.leave(v);
     v.pause(); v.classList.remove('on'); delete v.dataset.cur;
     v.removeAttribute('src'); v.load();
   };
@@ -81,7 +106,8 @@ JC.watch = (el, see, o) => { let w; try { w = new IntersectionObserver(see, { ro
   document.addEventListener('jc:lang', () => { const i = at; at = -1; show(Math.max(0, i), 0); });
   document.getElementById('room-next').addEventListener('click', () => {
     if (!v.classList.contains('on')) { const p = v.play(); if (p) p.catch(() => {}); return; }
-    v.currentTime = ((Math.floor(v.currentTime / BEAT + 0.004) + 1) % rooms.length) * BEAT + 0.01;
+    const to = ((Math.floor(v.currentTime / BEAT + 0.004) + 1) % rooms.length) * BEAT + 0.01;
+    if (v.seekable.length && v.seekable.end(0) > to) v.currentTime = to; else JC.give(v, v.dataset.cur, to).then(() => v.play()).catch(() => {});
   });
   show(0, 0);
 })();

@@ -181,8 +181,9 @@ and ask only when a choice changes the goal or can't be undone. Merging needs th
    website. The frame rate on a real iPad and phone is still unmeasured: open the page with `#speed` at the end of its address.
 4. **Website**: rebuilt on 1 January 2027 after the owner found the page of PR #91 too long, wordy and "forcefully matched"
    on a phone. Their choice: no story, just the game. Eight full-screen moving pictures, phone first (`website/README.md`).
-   Once it is merged, the Chacklate project has to redeploy chacklate.com/jongclub. When a room or a tile set changes in
-   the game, film or picture it again as `website/README.md` says.
+   The films were shot again the same day with the game's new people at the tables. After every merge the Chacklate project
+   has to redeploy chacklate.com/jongclub. When a room, a tile set or a person changes in the game, film or picture it again
+   as `website/README.md` says. Still to come: the winning-hand film with stage 4's new win effects.
 5. **Branch `claude/preview-sfx-sidecar`**: already in main since 2026-12-17; can be deleted with the owner's OK.
 6. **Go-live items the owner still owes**: payment provider (Razorpay / Play / App Store), ad network, email
    provider, Google OAuth web client ID, Apple Services ID, and hosting for the Node club server (`server/`, not

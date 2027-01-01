@@ -8,6 +8,7 @@ import { CarvedPieces } from '../../../src/render/carvedTiles';
 import { loadTileFonts, primeFaces, setTileSet } from '../../../src/render/tileFaces';
 import { studio } from '../../src/live/studio';
 import { hideChair, lay, sit, tableAt, TURNS, win } from './hand';
+import { company, type Cue, sitter, type Sitter } from './people';
 
 const TAU = Math.PI * 2;
 const sm = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -35,12 +36,34 @@ function glow(r: any, k: number, s: Record<string, any>) {
   r.room.glowBase = 0.22 + 0.34 * k;
   r.room.diffuser.color.setScalar(0.5 + 0.5 * k);
 }
+/** The room without its beams of light (src/render/airs.ts): they are boxes, and the side of one would be a straight line down whoever sits half in it. */
+const noBeams = (r: any) => r.scene.traverse((o: any) => { if (o.material?.defines?.STEPS) o.layers.disableAll(); });
 /** What the table does when the hand is won. */
 const EFFECT = 'win-gold-dust';
 /** Seconds in each room of the opening (films.py has the same). */
 const BEAT = 2;
-/** How far from the middle of the table the four friends stand. */
-const RING = 0.42;
+/** Who sits down opposite you, and when (seconds), and the tile each has brought: set and kind (hand.ts). */
+const FRIENDS: [number, string, string, number][] = [
+  [0, 'Rohan Kapoor', 'royal-gold', 27],
+  [1.6, 'Hiro', 'sapphire', 28],
+  [2.95, 'Professor Lau', 'jade', 29],
+  [4.2, 'Anjali Perera', 'cinnabar', 30],
+  [5.4, 'Dominic', 'emerald', 32],
+  [6.5, 'Greta', 'amethyst', 31],
+  [7.6, 'Mei', 'classic-ivory', 18],
+];
+const OPPOSITE = [false, false, true, false];
+
+/** What somebody does in the two seconds that we are in a room, from `t` on: where they look, and when they see that it is you.
+ *  `thrown`: the tile you throw 1.3 seconds in. `front`: they sit opposite you. */
+const MANNERS: ((p: Sitter, t: number, thrown: Cue['at'], front: boolean) => void)[] = [
+  // glad that it is you, then the tile
+  (p, t, thrown) => { p.cues = [{ t: -9, at: 'me', joy: 0.8 }, { t: t + 1.45, at: thrown, joy: 0.5 }]; p.blinks = [t + 1.43]; },
+  // from their own tiles up to you
+  (p, t) => { p.cues = [{ t: -9, at: 'row', joy: 0.2 }, { t: t + 0.3, at: 'me', joy: 0.85 }]; p.blinks = [t + 0.28]; },
+  // on the game, then you
+  (p, t, _thrown, front) => { p.cues = [{ t: -9, at: front ? 'row' : () => V(0, 0.2, 1.4), joy: 0.3 }, { t: t + 0.7, at: 'me', joy: 0.85 }]; p.blinks = [t + 0.68]; },
+];
 
 const SHOTS: Record<string, Shot> = {
   // The opening: your own tiles before you and a hand in play, one turn in every room of the club. The camera goes round one
@@ -53,13 +76,17 @@ const SHOTS: Record<string, Shot> = {
       const x = 0.62 * Math.sin(2 * th) + 0.18 * Math.sin(3 * th + 0.7), y = 0.18 * Math.cos(th + 0.6) + 0.06 * Math.sin(3 * th), z = -0.3 * Math.cos(2 * th + 0.4);
       const lx = 0.12 * Math.sin(2 * th + 0.5), ly = 0.1 * Math.cos(th + 0.6);
       // Upright, the picture's lowest third is table edge and floor: the page puts its words there.
-      return wide ? { pos: V(x * 1.5, 2.45 + y, 8.7 + z), look: V(lx, 1.05 + ly, 0), fov: 47, right: 0.07 } : { pos: V(x, 2.3 + y, 8 + z), look: V(lx, 0.38 + ly, 0) };
+      return wide ? { pos: V(x, 2.6 + y, 9.5 + z), look: V(lx, 1.2 + ly, 0), fov: 50 } : { pos: V(x, 3.7 + y, 11.3 + z), look: V(lx, 0.62 + ly, 0), fov: 51 };
     },
     act(r, t, _u, s) {
       const i = Math.min(TURNS.length - 1, Math.floor(t / BEAT + 1e-6)), k = t - i * BEAT;
       glow(r, 1, s);
       hideChair(r);
-      if (s.turn !== i) { s.turn = i; s.done = 0; }
+      if (s.turn !== i) {
+        s.turn = i; s.done = 0;
+        const mine = tableAt(i, 1).toss?.id, thrown = () => r.tiles.get(mine)?.group.position;
+        r.company.forEach((p: Sitter, q: number) => MANNERS[(i + q * 2) % MANNERS.length](p, t, mine === undefined ? 'row' : thrown, q === 1));
+      }
       const next = (at: number, step: number, go: () => void) => { if (s.done === step && k >= at - 1e-6) { s.done = step + 1; go(); } };
       next(0.1, 0, () => lay(r, i, 1));
       if (tableAt(i, 1).toss) {
@@ -73,15 +100,25 @@ const SHOTS: Record<string, Shot> = {
   win: {
     dur: 9, fov: 58,
     cam(_u, t) {
-      // The camera glides along the open hand, close enough to read every stroke. Upright, the hand lies across the middle:
-      // the page puts its words on the table's edge below it.
-      const k = sm(0.2, 9.4, t), wide = r.camera.aspect > 1, x = -2.3 + 3.1 * k;
-      return wide ? { pos: V(-1.5 + 2.5 * k, 2.15, 7.3), look: V(-0.95 + 2.2 * k, 0.35, 1.6), fov: 37, right: 0.1 } : { pos: V(x, 1.95, 6.5), look: V(x + 1.35, -0.2, 2.2) };
+      // The camera glides along the open hand, close enough to read every stroke, and never loses sight of who sits opposite.
+      // Upright, the hand lies across the middle: the page puts its words on the table's edge below it.
+      const k = sm(0.2, 9.4, t), wide = r.camera.aspect > 1, x = wide ? 2.6 * k : -2.2 + 3 * k;
+      return wide ? { pos: V(x, 2.3, 7.5), look: V(0.25 * x, -1.3, -5.6), fov: 37, right: 0.13 } : { pos: V(x, 2.2, 6.9), look: V(0.25 * x, -3.1, -5.6), fov: 56 };
     },
     act(r, t, _u, s) {
       const i = TURNS.length - 1;
       hideChair(r);
       glow(r, sm(-0.1, 0.8, t) * (1 - sm(8.35, 8.95, t)), s);
+      if (!s.cued) {
+        s.cued = true;
+        const hand = () => V(0.3, 0.2, 4.2);
+        r.company.forEach((p: Sitter, q: number) => {
+          const late = q * 0.17;
+          p.cues = [{ t: -9, at: 'row', joy: 0.1 }, { t: 0.7 + late, at: hand, joy: 0.2 }, { t: 2.1 + late, at: 'me', joy: 0.8 }, { t: 4.4 + late, at: hand, joy: 0.6 }, { t: 5.7 + late * 2, at: 'me', joy: 0.75 }];
+          p.blinks = [0.68 + late, 2.08 + late, 4.38 + late, 7.1 + late];
+          p.nods = [2.8 + late * 2];
+        });
+      }
       if (!s.a && t >= 0.5) { s.a = 1; lay(r, i, 1); }
       if (s.a === 1 && t >= 1.3) { s.a = 2; win(r, i, EFFECT); }
       if (s.a === 2 && t >= 1.9) { s.a = 3; r.playWinAnimation('win-lanterns', V(0.2, 0.5, 2.4)); }
@@ -99,53 +136,68 @@ const SHOTS: Record<string, Shot> = {
     },
     act(r, _t, _u, s) { hideChair(r); glow(r, 1, s); },
   },
-  // Four friends, each a wind and each in tiles of their own: East is there, the others hop in from their own side of the
-  // table, one after another, and take their places on the compass. The lamp goes down at the end and the film begins again.
-  club: {
-    dur: 9, fov: 50,
+  // The page's last picture: your seat is ready, and Mei sits across the table. She looks down at her tiles once and up at you
+  // again; camera and company end as they began.
+  last: {
+    dur: 9, fov: 44,
     async ready(r) {
-      const WHO: [string, number, number][] = [['royal-gold', 27, 0], ['sapphire', 28, 1], ['jade', 29, 2], ['cinnabar', 30, 3]];
-      // what shines in them is the studio of the website's turntable, so gold is gold
+      r.seatChairs = () => OPPOSITE;
+      noBeams(r);
+      const mei = await sitter(r, 2, 'Mei');
+      mei.cues = [{ t: -9, at: 'me', joy: 0.5 }, { t: 2.9, at: 'row', joy: 0.3 }, { t: 4.5, at: 'me', joy: 0.6 }, { t: 6.9, at: 'me', joy: 0.5 }];
+      mei.blinks = [1.2, 2.88, 4.48, 7.4];
+      mei.nods = [5.3];
+      mei.breath = 4.5;
+      mei.round = this.dur;
+      r.company = [mei];
+    },
+    cam(u) {
+      const a = Math.sin(u * TAU), b = Math.cos(u * TAU);
+      return r.camera.aspect > 1 ? { pos: V(0.35 * a, 2.25, 2.1 - 0.12 * b), look: V(0.05 * a, 0.66, -5.6), fov: 36, right: 0.17 } : { pos: V(0.3 * a, 2.5, 3.4 - 0.15 * b), look: V(0.04 * a, 1.0, -5.6) };
+    },
+    act(r, _t, _u, s) { hideChair(r); glow(r, 1, s); },
+  },
+  // The chair opposite you: a friend, then another, each in turn looking up from the table to find you there, and each with a tile
+  // of their own set before them. Mei is the last ("If a chair stays empty, I'll take it."). The camera comes slowly nearer, so the
+  // cuts are only in who sits there. The lamp goes down at the end and the film begins again.
+  club: {
+    dur: 10, fov: 40,
+    async ready(r) {
+      // what shines in the tiles is the studio of the website's turntable, so gold is gold
       const env = studio(r.renderer);
-      const ray = new THREE.Raycaster(V(0, 2, RING), V(0, -1, 0));
-      ray.camera = r.camera;
-      r.seatY = Math.max(0, ...ray.intersectObjects(r.scene.children, true).filter((h) => h.object.visible && h.point.y < 0.3).map((h) => h.point.y));
-      console.log('the compass stands', r.seatY.toFixed(3));
+      r.seatChairs = () => OPPOSITE;
+      // their tile stands on the wall before them
+      const wall = [...r.tiles.values()].map((t: any) => t.group.position).filter((p) => p.z < -2 && Math.abs(p.x) < 0.4), top = Math.max(...wall.map((p) => p.y));
+      r.onWall = V(0.02, top + 0.38, wall.reduce((z, p) => z + p.z / wall.length, 0));
+      console.log('the wall', JSON.stringify(r.onWall));
       r.friends = [];
-      for (const [set, kind, seat] of WHO) {
+      const all = await Promise.all(FRIENDS.map(([, name]) => sitter(r, 2, name)));
+      for (const [i, [at, , set, kind]] of FRIENDS.entries()) {
         if (!(await loadBack(set, 60_000))) throw new Error(`the back of ${set} did not come`);
-        const tile = new CarvedPieces(CARVED_LOOKS[set], { labels: true, anisotropy: 8, seg: 8 }).tile(kind);
+        const tile = new CarvedPieces(CARVED_LOOKS[set], { labels: true, anisotropy: 8, seg: 8 }).tile(kind), place = new THREE.Group();
         tile.traverse((m: any) => { if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; for (const x of [m.material].flat()) { x.envMap = env; x.envMapIntensity = 0.62; } });
-        const place = new THREE.Group();
         place.add(tile);
-        tile.position.y = 0.2;
-        place.userData.seat = seat;
         r.scene.add(place);
-        r.friends.push(place);
+        const p = all[i], up = at + (i ? 0.3 : 0.45);
+        p.cues = [{ t: -9, at: () => place.position, joy: 0.1 }, { t: up, at: 'me', joy: 0.6 }];
+        p.blinks = [up - 0.03, up + 1.7];
+        if (i === FRIENDS.length - 1) p.nods = [up + 0.9];
+        r.friends.push({ at, p, place });
       }
     },
-    cam(_u, t) {
-      // from the side round to the front; upright, the lower half of the picture is cloth, for the page's words
-      const k = sm(-1, 9.4, t), wide = r.camera.aspect > 1, a = 0.46 - 0.4 * k, d = 3.06 - 0.2 * k;
-      return { pos: V(Math.sin(a) * d, 1.46, Math.cos(a) * d), look: V(0.04, wide ? 0.1 : -0.16, 0), fov: wide ? 27 : 50, right: wide ? 0.17 : 0 };
+    cam(u) {
+      const wide = r.camera.aspect > 1, k = u - 0.5;
+      return wide ? { pos: V(0.5 * k, 2.2, 1.5 - 1.1 * k), look: V(0.1 * k, 0.62, -5.6), fov: 32, right: 0.17 } : { pos: V(0.4 * k, 2.3, 1.9 - 1.1 * k), look: V(0.1 * k, 0.08, -5.6), fov: 35 };
     },
-    act(r, t, _u, s) {
+    act(r, t, u) {
       hideChair(r);
-      const COMES = [-9, 1, 2, 3], HOP = 0.8;
-      glow(r, 1, s);
-      r.friends.forEach((g: THREE.Group, i: number) => {
-        const seat = g.userData.seat, q = seat * (Math.PI / 2), x = t - COMES[i], k = Math.min(1, Math.max(0, x / HOP)), e = 1 - Math.pow(1 - k, 2);
-        const far = (seat % 2 ? RING : RING * 1.12) + (1 - e) * 1.9, after = Math.max(0, x - HOP);
-        g.visible = x > 0;
-        // up and over in one bow, a small second hop, then it stands
-        const bow = 0.62 * 4 * k * (1 - k) * (1 - 0.35 * k), again = after > 0 && after < 0.16 ? 0.028 * Math.sin((after / 0.16) * Math.PI) : 0;
-        g.position.set(Math.sin(q) * far, r.seatY + bow + again, Math.cos(q) * far);
-        const face = [0.06, 0.34, 0.16, 0.02][seat];
-        g.rotation.set(0, face + (1 - e) * (seat === 3 ? -1 : 1) * Math.PI, 0);
-        g.children[0].rotation.x = 0.16 * Math.sin(k * Math.PI);
+      glow(r, 1, state);
+      const now = r.friends.findLastIndex((f: any) => t >= f.at - 1e-6), { pos } = this.cam(u, t);
+      r.friends.forEach(({ p, place }: any, i: number) => {
+        p.f.group.visible = place.visible = i === now;
+        place.position.copy(r.onWall);
+        if (i === now) p.act(t, pos);
       });
-      if (!s.a && t >= 3.85) { s.a = 1; r.playWinAnimation(EFFECT, V(0, 0.3, -0.2)); }
-      if (s.a === 1 && t >= 6) { s.a = 2; r.playWinAnimation(EFFECT, V(0, 0.3, -0.2)); }
     },
   },
 };
@@ -168,14 +220,14 @@ function rounds(moves: any[] | undefined, dur: number) {
 
 let r: any, shot: Shot, state: Record<string, any> = {}, n = 0, fps = 30;
 
-/** `turn`: which of the opening's turns is played in this room. */
-(window as any).setup = async (name: string, room: string, f = 30, turn = 0, table = 'classic-green', rack = 'rack-table', tiles = 'classic-ivory') => {
+/** `turn`: which of the opening's turns is played in this room. `who`: the company, "right, opposite, left". */
+(window as any).setup = async (name: string, room: string, f = 30, turn = 0, table = 'classic-green', rack = 'rack-table', tiles = 'classic-ivory', who = '') => {
   await loadTileFonts();
   // The carved tiles, as the game itself fetches them before it lays a table: without this it shows the painted ones that stand in for them.
   setTileSet(tiles);
   await primeFaces(true, 60_000);
   shot = SHOTS[name]; fps = f;
-  if (name === 'deck') {
+  if (name === 'deck' || name === 'last') {
     const get = window.fetch.bind(window);
     window.fetch = async (...a: Parameters<typeof fetch>) => {
       const res = await get(...a);
@@ -224,6 +276,7 @@ let r: any, shot: Shot, state: Record<string, any> = {}, n = 0, fps = 30;
     frame0();
   };
   r.renderer.setAnimationLoop(() => r.frame());
+  r.company = who ? await company(r, who.split(',').map((w) => w.trim())) : [];
   await shot.ready?.(r);
   if (name === 'open' || name === 'win') { sit(r); lay(r, name === 'win' ? TURNS.length - 1 : turn, 0); }
   return shot.dur;
@@ -234,6 +287,8 @@ let r: any, shot: Shot, state: Record<string, any> = {}, n = 0, fps = 30;
 (window as any).step = (q = 0.93) => {
   const t = n / fps;
   shot.act?.(r, t, (t / shot.dur) % 1, state);
+  const { pos } = shot.cam((t / shot.dur) % 1, t);
+  for (const p of r.company as Sitter[]) p.act(t, pos);
   r.renderer.shadowMap.needsUpdate = true;
   (window as any).__tick(1000 / fps);
   n++;

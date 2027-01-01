@@ -1,11 +1,11 @@
-// node website/tools/cine/capture.cjs SHOT OUTDIR [ROOM] [W] [H] [FPS] [OVERLAP_S] [FRAMES] [EVERY] [VARIANT] [TABLE] [TILES] [RACK] [FROM]   (vite dev server on :4437, or PORT=...)
+// node website/tools/cine/capture.cjs SHOT OUTDIR [ROOM] [W] [H] [FPS] [OVERLAP_S] [FRAMES] [EVERY] [VARIANT] [TABLE] [TILES] [RACK] [FROM] [WHO]   (vite dev server on :4437, or PORT=...)
 // Writes dur*fps + overlap*fps JPEG frames. films.py runs it for every film of the page, develops the frames and packs them.
-// FROM (seconds): the film begins there. ROLL=1 in front: it is played up to there first, small and quick, so several workers can each
+// WHO sits at the table: "right, opposite, left" (people.ts). FROM (seconds): the film begins there. ROLL=1 in front: it is played up to there first, small and quick, so several workers can each
 // shoot a part of one film whose every moment follows from the last (frames are then named by their place in the whole). FRAMES limits the count; EVERY > 1 keeps only every n-th frame (quick previews of the whole move).
 const { chromium } = require('playwright');
 const fs = require('fs');
 (async () => {
-  const [shot, out, room = 'private-club', W = '1920', H = '1080', FPS = '30', OV = '1', N = '', EVERY = '1', VAR = '0', TABLE = 'classic-green', TILES = 'classic-ivory', RACK = 'rack-table', FROM = '0'] = process.argv.slice(2);
+  const [shot, out, room = 'private-club', W = '1920', H = '1080', FPS = '30', OV = '1', N = '', EVERY = '1', VAR = '0', TABLE = 'classic-green', TILES = 'classic-ivory', RACK = 'rack-table', FROM = '0', WHO = ''] = process.argv.slice(2);
   fs.mkdirSync(out, { recursive: true });
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: { width: +W, height: +H }, deviceScaleFactor: 1 });
@@ -15,7 +15,7 @@ const fs = require('fs');
   await p.addInitScript(() => { window.WebSocket = class { addEventListener() {} removeEventListener() {} send() {} close() {} }; });
   await p.goto(`http://localhost:${process.env.PORT || 4437}/website/tools/cine/index.html`, { timeout: 180000 });
   await p.waitForFunction('window.ready', null, { timeout: 180000 });
-  const dur = await p.evaluate((a) => window.setup(...a), [shot, room, +FPS / +EVERY, +VAR, TABLE, RACK, TILES]);
+  const dur = await p.evaluate((a) => window.setup(...a), [shot, room, +FPS / +EVERY, +VAR, TABLE, RACK, TILES, WHO]);
   await p.waitForTimeout(1500);
   // Warm up: the opening wash runs to its end (virtual time), with real pauses for textures that load late.
   // Nobody sees these frames, so they are drawn small.

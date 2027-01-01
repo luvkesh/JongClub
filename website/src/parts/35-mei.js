@@ -6,7 +6,7 @@
   const a = new Audio(); a.preload = 'none';
   let on = false, here = 'opening', now = null, wait = 0, said = new Set();
   const words = () => { if (now) line.textContent = window.__t ? window.__t(TOUR[now][1]) : TOUR[now][1]; };
-  const hush = () => { clearTimeout(wait); now = null; a.pause(); bar.classList.remove('on'); };
+  const hush = () => { clearTimeout(wait); now = null; JC.leave(a); a.pause(); bar.classList.remove('on'); };
   const turn = (to) => {
     on = to; if (!on) hush();
     btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', String(on));
@@ -14,8 +14,8 @@
   const say = (k) => {
     if (!on || !TOUR[k] || said.has(k) || document.hidden) return;
     clearTimeout(wait); said.add(k); now = k; bar.classList.remove('on');
-    a.src = TOUR[k][0];
-    a.play().then(() => { if (now === k) { words(); bar.classList.add('on'); } }, () => { if (now === k) turn(false); });
+    if (!a.src) a.load(); // (still inside the tap: from then on iPhone lets her speak)
+    JC.give(a, TOUR[k][0]).then(() => a.play()).then(() => { if (now === k) { words(); bar.classList.add('on'); } }, () => { if (now === k) turn(false); });
   };
   // (the words stay a moment after the voice)
   a.addEventListener('ended', () => { wait = setTimeout(hush, 900); });

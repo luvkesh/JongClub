@@ -3,8 +3,8 @@
   npx vite --port 4437 &        (best from a git worktree of its own: the film must not see the game's source half edited)
   python3 website/tools/cine/films.py WORK FILM SHAPE [ROOM ...] [--shoot | --pack | --stills]
 
-FILM   opening (one turn in each room), win (the hand that is won), club (the four winds), last (the page's last picture),
-       rooms (the cards in the row of rooms)
+FILM   opening (one turn in each room), win (the hand that is won), club (friends sit down opposite), last (Mei, the page's last
+       picture), rooms (the cards in the row of rooms)
 SHAPE  up (held upright: a phone, an iPad; the page's words lie on the lower third) or wide (a computer, an iPad on its side; the
        words lie on the left, so the middle of the picture stands right of centre). The rooms' cards are only upright.
 ROOM   films only these rooms anew, then packs the whole film again. To film everything anew, give it an empty WORK folder.
@@ -24,17 +24,17 @@ HERE = os.path.dirname(os.path.abspath(__file__)); SITE = os.path.normpath(os.pa
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 if len(args) < 3: sys.exit(__doc__)
 WORK, FILM, SHAPE, ONLY = os.path.abspath(args[0]), args[1], args[2], args[3:]
-# room, table, tiles; in the order the opening goes through them
-ROOMS = [l.split() for l in open(os.path.join(HERE, "opening.txt")) if l.strip() and not l.startswith("#")]
+# room, table, tiles, who sits there; in the order the opening goes through them
+ROOMS = [(*l.split("|")[0].split(), l.split("|")[1].strip()) for l in open(os.path.join(HERE, "opening.txt"), encoding="utf-8") if l.strip() and not l.startswith("#")]
 # How each room is developed: gamma (the sunlit ones are held back, the night ones lifted) and how much the lights glow.
 LIGHT = {"jaipur": 1.06, "tokyo": 1.06, "hk-teahouse": 0.98, "new-york": 1.12, "modern-luxury": 0.84, "taipei": 1.02, "shanghai": 1.08, "al-fahidi-majlis": 0.94, "tokyo-janso": 1.12, "private-club": 1.06}
 GLOW = {"modern-luxury": 0.3}
 BEAT = 2  # seconds in each room of the opening (shot.ts has the same)
-# shot, room, table, tiles, seconds, pictures a second, of those seconds dissolved into the beginning, gamma, glow, corners, quality, the lamp goes down at, moment for those who see no film
+# shot, room, table, tiles, company (right, opposite, left; people.ts), seconds, pictures a second, of those seconds dissolved into the beginning, gamma, glow, corners, quality, the lamp goes down at, moment for those who see no film
 ONE = {
-    "win": ("win", "jaipur", "calcutta-club", "classic-ivory", 9, 60, 0, 1.04, 0.5, 6.5, 27, 8.5, 7.4),
-    "club": ("club", "private-club", "classic-green", "classic-ivory", 9, 60, 0, 0.95, 0.45, 5, 27, 8.5, 7.6),
-    "last": ("deck", "dubai", "season-dubai", "royal-gold", 9, 30, 1, 1.0, 0.5, 6.5, 28, None, None),
+    "win": ("win", "jaipur", "calcutta-club", "classic-ivory", "-, Kavya Iyer, -", 9, 60, 0, 1.04, 0.5, 6.5, 27, 8.5, 7.4),
+    "club": ("club", "private-club", "classic-green", "classic-ivory", "", 10, 60, 0, 1.0, 0.45, 6, 27, 9.5, 8.9),
+    "last": ("last", "dubai", "season-dubai", "sapphire", "", 9, 30, 1, 1.0, 0.5, 6.5, 28, None, None),
 }
 if FILM == "rooms": W, H = 720, 1160
 elif SHAPE == "up": W, H = 1440, 2560
@@ -78,13 +78,13 @@ if "--pack" not in sys.argv and not STILLS:
             shutil.rmtree(f"{DIR}/{i}", ignore_errors=True)
             if os.path.exists(f"{DIR}/{i}.ok"): os.remove(f"{DIR}/{i}.ok")
     if FILM == "opening":
-        shoot([part(f"{i}", "open", room, W, H, 30, 0, BEAT * 30, 1, i, table, tiles, "rack-table", i * BEAT) for i, (room, table, tiles) in enumerate(ROOMS)])
+        shoot([part(f"{i}", "open", room, W, H, 30, 0, BEAT * 30, 1, i, table, tiles, "rack-table", i * BEAT, who) for i, (room, table, tiles, who) in enumerate(ROOMS)])
     elif FILM == "rooms":
-        shoot([part(f"{i}", "deck", room, W, H, 30, 1, "", 1, 0, table, tiles) for i, (room, table, tiles) in enumerate(ROOMS) if not ONLY or room in ONLY])
+        shoot([part(f"{i}", "deck", room, W, H, 30, 1, "", 1, 0, table, tiles) for i, (room, table, tiles, _) in enumerate(ROOMS) if not ONLY or room in ONLY])
     else:
         # three workers shoot a third of it each; what comes before their own part they only play through
-        shot, room, table, tiles, secs, fps = ONE[FILM][:6]
-        shoot([part(f"0.{i}", shot, room, W, H, fps, 0, secs * fps // 3, 1, 0, table, tiles, "rack-table", i * secs / 3, roll=True) for i in range(3)])
+        shot, room, table, tiles, who, secs, fps = ONE[FILM][:7]
+        shoot([part(f"0.{i}", shot, room, W, H, fps, 0, secs * fps // 3, 1, 0, table, tiles, "rack-table", i * secs / 3, who, roll=True) for i in range(3)])
 
 if "--shoot" in sys.argv: sys.exit()
 
@@ -144,7 +144,7 @@ else:
         open(f"{tmp}/list.txt", "w").write("".join(f"file '{tmp}/{i}.mkv'\n" for i in range(len(rooms))))
         run("ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", 0, "-i", f"{tmp}/list.txt", "-c", "copy", master)
     else:
-        fps, over, gamma, glow, corners, crf, fade, rest = ONE[FILM][5:]
+        fps, over, gamma, glow, corners, crf, fade, rest = ONE[FILM][6:]
         develop(f"{DIR}/0", fps, master, grade(gamma, glow, corners), over * fps)
     half = 30 if FILM in ("win", "club") else None
     to = f"{SITE}/video/{NAME}"

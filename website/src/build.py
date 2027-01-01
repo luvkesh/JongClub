@@ -130,10 +130,10 @@ preload = f'<link rel="preload" as="image" href="{v("video/opening-up.webp")}"' 
     f' media="(max-aspect-ratio: 1/1)">\n<link rel="preload" as="image" href="{v("video/opening-wide.webp")}" media="(min-aspect-ratio: 1/1)">' if wide_opening else ">")
 
 FILMS = {
-    "opening": film("opening", "A hand of mahjong in play, your own carved tiles standing before you: the picture goes through all thirteen rooms.", lazy=False),
-    "win": film("win", "A winning hand laid open in the Jaipur Haveli, in gold light."),
-    "last": film("last"),
-    "club": film("club", "Four wind tiles, each from another set, take their places round the table's compass by the fire."),
+    "opening": film("opening", "A hand of mahjong in play: your own carved tiles stand before you, and friends sit round the table. The picture goes through all thirteen rooms.", lazy=False),
+    "win": film("win", "A winning hand laid open in the Jaipur Haveli, in gold light, and the friend across the table smiles."),
+    "last": film("last", "At sunset Mei sits across the table from you. The tiles are ready."),
+    "club": film("club", "By the fire, one friend after another sits down across the table from you, each with a tile of their own set."),
 }
 ticks = "".join(f'<i data-room="{esc(ROOMS[r])}"></i>' for r in TOUR)
 # (three rooms stand before the first, so the row shows something on both sides when it is opened there)
