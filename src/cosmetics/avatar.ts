@@ -69,7 +69,11 @@ export function cleanAvatar(raw: unknown): AvatarSpec | undefined {
   return out as unknown as AvatarSpec;
 }
 
-const OPTIONAL_KEYS = new Set(['hairPart', 'face', 'eyes', 'eyeColor', 'brows', 'nose', 'lips', 'facialHair', 'eyewear', 'headwear', 'wearColor', 'garment', 'badge', 'hairBun', 'turtleneck']);
+const OPTIONAL_KEYS = new Set(['build', 'hairPart', 'face', 'eyes', 'eyeColor', 'brows', 'nose', 'lips', 'facialHair', 'eyewear', 'headwear', 'wearColor', 'garment', 'badge', 'hairBun', 'turtleneck']);
+
+/** What makes a figure look the way it does, in words: two looks with the same key are the same figure. The frame is not part of it. */
+export const lookKey = (a: AvatarSpec): string =>
+  [a.build, a.skin, a.hair, a.hairColor, a.hairPart, a.outfit, a.outfitColor, a.accessory, a.face, a.eyes, a.eyeColor, a.brows, a.nose, a.lips, a.facialHair, a.eyewear, a.headwear, a.wearColor, a.garment, a.badge, a.hairBun, a.turtleneck].map((v) => v ?? '').join('|');
 
 /**
  * An avatar bust as an SVG string: head and shoulders inside a circle, with

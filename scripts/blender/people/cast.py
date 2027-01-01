@@ -53,6 +53,30 @@ FACES = {
     # twenty-five and quiet: a narrow face, long lowered eyes
     'sora': dict(sex='male', race={'asian': .95, 'caucasian': .05}, fat=-.3, slim=.5, t={'head/head-oval': .65, 'head/head-scale-horiz-decr': .3, 'chin/chin-width-decr': .4, 'chin/chin-bones-decr': .2, **cheeks(-.2, .25),
         'eyes/*-eye-scale-incr': .75, 'eyes/*-eye-corner2-up': .3, 'nose/nose-scale-horiz-decr': .5, 'nose/nose-point-width-decr': .4, 'nose/nose-nostrils-width-decr': .25, 'nose/nose-greek-incr': .1, **mouth(-.15, .3, .3, .35), 'head/head-age-decr': .3}, e={'mouth-corner-puller': .24, 'eye-*-closure': .10}),
+    # everyone else at the club is one of these two, with a face that they choose (SHAPES) over an even mixture
+    'she': dict(race={'caucasian': .45, 'asian': .35, 'african': .20}, fat=-.2, slim=.5, t={'head/head-oval': .6, 'head/head-scale-horiz-decr': .2, 'chin/chin-width-decr': .45, 'chin/chin-bones-decr': .2, **cheeks(-.1, .25),
+        'eyes/*-eye-scale-incr': .65, 'eyes/*-eye-height2-incr': .15, 'eyes/*-eye-corner2-up': .15, 'nose/nose-scale-horiz-decr': .55, 'nose/nose-point-width-decr': .4, 'nose/nose-nostrils-width-decr': .3, **mouth(-.1, .22, .3, .35), 'head/head-age-decr': .2},
+        e={'mouth-corner-puller': .28, 'eye-*-closure': .06}),
+    'he': dict(sex='male', race={'caucasian': .45, 'asian': .35, 'african': .20}, old=.05, fat=-.25, slim=.4, t={'head/head-oval': .45, 'head/head-square': .08, 'head/head-scale-horiz-decr': .2, 'head/head-fat-decr': .3, 'chin/chin-prominent-incr': .15, 'chin/chin-width-decr': .2, 'neck/neck-scale-horiz-decr': .3, 'neck/neck-double-decr': .3, **cheeks(-.22, .45),
+        'eyes/*-eye-scale-incr': .7, 'eyes/*-eye-height2-incr': .2, 'eyes/*-eye-corner2-up': .12, 'nose/nose-scale-horiz-decr': .45, 'nose/nose-point-width-decr': .3, 'nose/nose-nostrils-width-decr': .25, **mouth(-.05, .25, .3, .25), 'head/head-age-decr': .1},
+        e={'mouth-corner-puller': .26, 'eye-*-closure': .03}),
+}
+
+# what a player can choose for their face, as changes to the plain one of the two above
+SHAPES = {
+    'face-round': {'head/head-round': .36, 'head/head-oval': -.28, 'cheek/*-cheek-volume-incr': .28, 'chin/chin-width-incr': .12, 'chin/chin-height-decr': .28, 'chin/chin-bones-decr': .15},
+    'face-long': {'head/head-rectangular': .16, 'chin/chin-height-incr': .34, 'cheek/*-cheek-volume-decr': .22, 'head/head-scale-vert-incr': .22},
+    'face-square': {'head/head-square': .32, 'head/head-oval': -.2, 'chin/chin-width-incr': .36, 'chin/chin-bones-incr': .28, 'chin/chin-prominent-incr': .1},
+    'face-heart': {'head/head-invertedtriangular': .38, 'chin/chin-width-decr': .4, 'cheek/*-cheek-bones-incr': .35, 'chin/chin-height-incr': .08},
+    'eyes-round': {'eyes/*-eye-height2-incr': .55, 'eyes/*-eye-height3-incr': .3, 'eyes/*-eye-height1-incr': .3, 'eyes/*-eye-corner2-down': .12},
+    'eyes-narrow': {'eyes/*-eye-height2-decr': .6, 'eyes/*-eye-height1-decr': .35, 'eyes/*-eye-height3-decr': .35},
+    'eyes-hooded': {'eyes/*-eye-eyefold-down': .75, 'eyes/*-eye-eyefold-convex': .6, 'eyes/*-eye-height2-decr': .15},
+    'eyes-upturned': {'eyes/*-eye-corner2-up': .7, 'eyes/*-eye-corner1-down': .2, 'eyes/*-eye-eyefold-angle-up': .35},
+    'nose-button': {'nose/nose-scale-vert-decr': .45, 'nose/nose-point-up': .4, 'nose/nose-hump-decr': .35, 'nose/nose-scale-depth-decr': .2},
+    'nose-broad': {'nose/nose-scale-horiz-incr': .6, 'nose/nose-nostrils-width-incr': .35, 'nose/nose-flaring-incr': .25, 'nose/nose-point-width-incr': .4},
+    'nose-aquiline': {'nose/nose-hump-incr': .42, 'nose/nose-curve-convex': .28, 'nose/nose-point-down': .18, 'nose/nose-scale-depth-incr': .22, 'nose/nose-greek-incr': .15},
+    'lips-thin': {'mouth/mouth-upperlip-height-decr': .4, 'mouth/mouth-lowerlip-height-decr': .4, 'mouth/mouth-upperlip-volume-decr': .3, 'mouth/mouth-lowerlip-volume-decr': .3},
+    'lips-full': {'mouth/mouth-upperlip-height-incr': .45, 'mouth/mouth-lowerlip-height-incr': .45, 'mouth/mouth-upperlip-volume-incr': .45, 'mouth/mouth-lowerlip-volume-incr': .45},
 }
 
 LOOKS = {
@@ -66,6 +90,8 @@ LOOKS = {
     'greta': dict(lash=0.0058, roots='#a98a5e', seed=17, tone='#f0cdb8', lips='#c98581', rosy=1.35, tired=.4, liner=.55, freckles=.7, brows=dict(colour='#a5845a', wide=1.0, arch=.8, thick=.95, fill=.34)),
     'dominic': dict(lash=0.0046, roots='#0c0908', seed=19, tone='#7a4f38', lips='#7d4e43', lip_k=.6, flush=(1.0, .80, .74), rosy=.5, tired=.6, liner=.5, rim=.3, pores=1.5, years=.15, brows=dict(colour='#120c0a', wide=1.3, arch=.7, thick=1.6, fill=.46)),
     'sora': dict(lash=0.0050, roots='#0d0a09', seed=21, tone='#eccbb2', lips='#c48a80', lip_k=.66, rosy=.8, tired=.45, liner=.6, rim=.4, brows=dict(colour='#1a1310', wide=1.1, arch=-1.25, thick=1.05, fill=.40)),
+    'she': dict(lash=0.0060, roots='#170d08', seed=23, tone='#dfb698', lips='#b9736e', rosy=.9, tired=.4, liner=.95, brows=dict(colour='#3a251a', wide=.9, arch=1.0, thick=.95, fill=.34)),
+    'he': dict(lash=0.0038, roots='#170d08', seed=25, tone='#dfb698', lips='#b57f72', lip_k=.62, rosy=.7, tired=.6, liner=.5, rim=.35, pores=1.3, brows=dict(colour='#2c1c13', wide=1.2, arch=.5, thick=1.35, fill=.40)),
 }
 
 

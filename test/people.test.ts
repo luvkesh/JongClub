@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { CAST } from '../src/cosmetics/cast';
 import { castPortrait } from '../src/cosmetics/castArt';
 import { bytes, shorts } from '../src/render/packed';
-import { geometry, type PersonFile } from '../src/render/people';
+import { built, raw, type PersonFile } from '../src/render/people';
 
 const DIR = new URL('../public/models/people/', import.meta.url);
 const NAMES = ['mei', 'rex', 'hiro', 'lucky', 'amara', 'lau', 'vanessa', 'greta', 'dominic', 'sora'];
@@ -47,7 +47,7 @@ describe('the ten at the table', () => {
         // Each part starts where the one before it ends, and uses only corners that it has.
         expect(p.at).toBe(end);
         end = p.at + p.n * 17 + p.tris * 9;
-        const g = geometry(buf, p, f.step), index = g.getIndex()!.array;
+        const g = built(p.name, raw(buf, p), f.step), index = g.getIndex()!.array;
         expect(index.length).toBe(p.tris * 3);
         expect(Math.max(...index.subarray(0, 60000))).toBeLessThan(p.n);
         for (const k of ['blink', 'joy'] as const) {

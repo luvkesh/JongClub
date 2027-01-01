@@ -8,16 +8,16 @@ import { titleChooser } from '../progress/road';
 import { applyLocation, citiesIn, COUNTRIES, countryName, fromGps, refreshLocation } from '../../club/location';
 import { ROSTER } from '../../club/roster';
 import { trophyName } from '../../club/tournament';
-import { avatarSvg } from '../../cosmetics/avatar';
 import { CATALOG, EYE_COLORS, HAIR_COLORS, SKIN_ORDER, SKIN_TONES, VARIATION_TABLE, byId, type AvatarSpec } from '../../cosmetics/catalog';
 import { VARIATIONS } from '../../engine/rules';
 import { loadReplays } from '../../net/replay';
 import { ACHIEVEMENTS, levelOf, ordinal, saveProfile } from '../../progression/profile';
-import { avatarPortraitUrl } from '../../render/avatar3d';
+import { buildOf } from '../../render/everyone';
 import { roomArt } from '../../render/roomArt';
 import { owns as ownsItem } from '../atelier';
 import type { AppCtx } from '../ctx';
 import { clear, fmt, h } from '../dom';
+import { showFace } from '../face';
 import { glyph, leagueEmblem, tierOf } from '../glyphs';
 import { skillsSection } from '../skills';
 import { isRtl, lang, shownName, tr, trn } from '../../i18n';
@@ -28,12 +28,6 @@ const playable = () => VARIATIONS.filter((v) => v.profile);
 
 /** Which folding cards are open (kept while you move around the app). */
 const open: Record<string, boolean> = {};
-
-/** A large round portrait: the 3D bust, or the flat avatar where WebGL is unavailable. */
-function bigPortrait(spec: AvatarSpec, size: number): HTMLElement {
-  const url = avatarPortraitUrl(spec, size);
-  return url ? h('img', { class: 'pf-portrait-img', src: url, alt: '', draggable: 'false' }) : h('span', { class: 'pf-portrait-svg', html: avatarSvg(spec, size) });
-}
 
 /** A card with an emblem, title and one line, that opens to show more. */
 function fold(id: string, ico: string, tone: string, title: string, line: string, body: () => Node | null) {
@@ -115,7 +109,7 @@ export function profileScreen(ctx: AppCtx) {
     h(
       'div',
       { class: 'pf-avatar' },
-      h('button', { class: 'pf-portrait', 'aria-label': tr('Edit your avatar'), onclick: () => avatarEditor(ctx) }, bigPortrait(p.avatar, 160)),
+      h('button', { class: 'pf-portrait', 'aria-label': tr('Edit your avatar'), onclick: () => avatarEditor(ctx) }, showFace(h('span', { class: 'pf-portrait-img' }), p.avatar, 160)),
       h('button', { class: 'pf-edit', 'aria-label': tr('Edit your avatar'), title: tr('Edit your avatar'), onclick: () => avatarEditor(ctx), html: glyph('pencil') }),
     ),
     h(
@@ -424,8 +418,9 @@ const shut: Record<string, boolean> = {};
 
 export function avatarEditor(ctx: AppCtx) {
   const p = ctx.profile;
-  const saved: AvatarSpec = { ...p.avatar };
-  const spec: AvatarSpec = { ...p.avatar };
+  // The body is a choice of its own here: it does not change with the hair or the clothes.
+  const saved: AvatarSpec = { ...p.avatar, build: buildOf(p.avatar) };
+  const spec: AvatarSpec = { ...saved };
   const o = ctx.modal;
   clear(o).hidden = false;
   const card = h('div', { class: 'card av-ed', role: 'dialog', 'aria-modal': 'true', 'aria-label': tr('Your avatar') });
@@ -451,10 +446,11 @@ export function avatarEditor(ctx: AppCtx) {
   const NOSES: Record<NonNullable<AvatarSpec['nose']>, string> = { button: tr('Button'), straight: tr('Straight'), broad: tr('Broad'), aquiline: tr('Aquiline') };
   const LIPS: Record<NonNullable<AvatarSpec['lips']>, string> = { thin: tr('Thin'), medium: tr('Medium'), full: tr('Full') };
   const BEARDS: Record<NonNullable<AvatarSpec['facialHair']>, string> = { none: tr('None'), stubble: tr('Stubble'), moustache: tr('Moustache'), goatee: tr('Goatee'), beard: tr('Full beard') };
+  const BODIES: NonNullable<AvatarSpec['build']>[] = ['she', 'he'];
   const keys = <K extends string>(r: Record<K, string>) => Object.keys(r) as K[];
 
   const previewBox = h('div', { class: 'av-stage-portrait' });
-  const showPreview = () => previewBox.replaceChildren(bigPortrait(spec, 220));
+  const showPreview = () => void showFace(previewBox, { ...spec }, 220);
   const body = h('div', { class: 'av-sections' });
 
   const options = <T extends string | number>(kind: 'swatch' | 'pill', values: T[], cur: () => T, set: (v: T) => void, show: (v: T) => string, locked?: (v: T) => boolean, colour: (v: T) => string = (v) => String(v)) => {
@@ -494,6 +490,7 @@ export function avatarEditor(ctx: AppCtx) {
   };
 
   const sections = () => [
+    section('body', 'avatar', tr('Body'), [null, options('pill', BODIES, () => spec.build!, (v) => (spec.build = v), (v) => tr('Body {n}', { n: 'AB'[BODIES.indexOf(v)] }))]),
     section('skin', 'face', tr('Skin'), [null, options('swatch', SKIN_ORDER, () => spec.skin, (v) => (spec.skin = v), (v) => tr('Skin tone {n}', { n: SKIN_ORDER.indexOf(v) + 1 }), undefined, (v) => SKIN_TONES[v] ?? '#ccc')]),
     section(
       'features',

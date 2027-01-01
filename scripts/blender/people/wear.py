@@ -202,6 +202,10 @@ class Piece:
     def __init__(self, v, f, uv, cloth='main', W=None):
         self.v, self.f, self.uv, self.cloth, self.W = np.asarray(v, 'f8'), np.asarray(f, 'i4'), np.asarray(uv, 'f8'), cloth, W
 
+    def only(self, faces):
+        """Some of its faces, with the corners they need."""
+        f = self.f[faces]; used = np.unique(f); at = np.full(len(self.v), -1); at[used] = np.arange(len(used)); return Piece(self.v[used], at[f], self.uv[used], self.cloth, None if self.W is None else self.W[used])
+
 
 def main(S):
     """The settled cloth itself, which remembers how it was cut: the weave is laid on by that."""
@@ -501,21 +505,30 @@ def polar(skin, a, b, th, t, off, ref=(0, -1, 0), reach=0.12, even=3):
     return C + U * (R + off)[..., None]
 
 
-def shirt(B, button=-0.245, high=0.050, thick=0.0020, tie=True, loose=0.0022):
-    """A shirt buttoned up to the neck: what shows of its front in a jacket's opening, a turned-down collar with two points, and the tie."""
+def cling(P, B, off):
+    """Lay a piece on the skin, `off` metres from it, so that what is worn over it covers it everywhere."""
+    skin = tree(B.posed(), B.H.quads[B.H.faces('body')])
+    for i, q in enumerate(P.v):
+        h, n, _, _ = skin.find_nearest(Vector(q)); P.v[i] = np.array(h + n * off)
+
+
+def shirt(B, button=-0.245, high=0.050, thick=0.0020, tie=True, loose=0.0022, tucked=False):
+    """A shirt buttoned up to the neck: what shows of its front in a jacket's opening, a turned-down collar with two points, and the tie
+    (or a 'bow'). A collar that is `tucked` into a jumper falls straight down behind its edge."""
     out = [tee(B, button, front=0.004, back=0.020, off=0.0032)[0]]; p = B.posed(); skin = tree(p, B.H.quads[B.H.faces('body')]); front_ = tree(out[0].v, out[0].f)
     a, b = np.array(B.at('neck')), np.array(B.at('neck', 1)); L = np.linalg.norm(b - a); n = 27; T = thick; top = lambda th: high * (0.86 - 0.14 * np.cos(th)) / L
     for k in (1, -1):                                                       # each half from its point in front round to the nape
         u = np.linspace(0, 1, n) ** 1.35; rows = []
         #           how far over the fold and down to the edge, and how far off the neck; first up the inside
         for v, off in ((-0.50, 0.0008), (-0.16, 0.0012), (-0.03, 0.0018), (0.0, 0.0018 + T), (0.02, 0.0018 + 1.9 * T), (0.10, 0.0026 + 1.9 * T), (0.28, 0.0034 + 1.9 * T), (0.50, 0.0036 + 1.9 * T), (0.74, 0.0032 + 1.9 * T), (0.93, 0.0024 + 1.9 * T), (1.0, 0.0018 + 1.7 * T), (1.0, 0.0018 + 0.7 * T), (0.90, 0.0016)):
-            e = max(v, 0); start = math.radians(4 + 25 * e); th = start + (math.pi - start) * u; fall = 0.041 + 0.026 * np.clip(1 - u / 0.42, 0, 1) ** 1.3
+            e = max(v, 0); start = math.radians(4 + 25 * e); th = start + (math.pi - start) * u; fall = (0.041 + (0.016 if tucked else 0.026) * np.clip(1 - u / 0.42, 0, 1) ** 1.3) * (0.88 if tucked else 1)
             near = np.exp(-(u / 0.10) ** 2) * e; rows.append((th * k, top(th) - fall * v / L * (1 if v > 0 else 0.55), off + loose + 0.0030 * near * (1 if off > 0.003 else 0)))
         g = polar(skin, a, b, np.array([r[0] for r in rows]), np.array([r[1] for r in rows]), np.array([r[2] for r in rows]))
-        for i in range(5, 11): g[i] = push(g[i], front_, 0.0022)             # its points lie on the shirt
+        for i in range(5, 11) if not tucked else (): g[i] = push(g[i], front_, 0.0022)             # its points lie on the shirt
         g = np.concatenate([(g[:, :1] * 0.15 + g[-1:, :1] * 0.85), g], 1); out.append(sheet(g[:, ::-1] if k > 0 else g, cloth='rib'))
     h = 2 * math.pi * np.arange(40) / 40; g = polar(skin, a, b, *np.broadcast_arrays(np.r_[h, 0][None], np.array([top(np.r_[h, 0]) - k / L for k in (0.034, 0.024, 0.012, 0.004)]), np.array([0.0030, 0.0020, 0.0016, 0.0012])[:, None] + loose)); out.append(sheet(g, cloth='rib'))      # the band it stands on, closed in front
-    if tie: out += necktie(B, skin, front_, a, b, top(0.0), L, button)
+    if tie == 'bow': import gowns; out += gowns.bow(skin, a, b, top(0.0), L)
+    elif tie: out += necktie(B, skin, front_, a, b, top(0.0), L, button)
     return out
 
 
@@ -602,21 +615,22 @@ def suit(S, ch, cuffs, B, button=-0.245, wide=0.080, tie=False, badge=None, **kw
     out = [main(S)] + lapels(G, B, ch, wide=wide, **kw); laid = [tree(x.v, x.f) for x in out[1:3]]
     p, n = G.front(0.004, zn + button - 0.014); out.append(disc(p + n * 0.001, n, 0.0105))
     out.append(patch(G, ((0.086, zn - 0.126), (0.164, zn - 0.118), (0.164, zn - 0.100), (0.086, zn - 0.108)) if tie else ((0.072, zn - 0.120), (0.150, zn - 0.112), (0.150, zn - 0.094), (0.072, zn - 0.102))))
-    out += [turned(G, c) for c in cuffs]; top = shirt(B, button) if tie else tee(B, button)
+    out += [turned(G, c) for c in cuffs]; top = shirt(B, button, tie=tie) if tie else tee(B, button)
     if tie: out += [cuff(B, s) for s in 'lr'] + [square(G, zn)]
     if badge: out.append(pin(G, 0.060, zn - 0.135, badge, on=laid))
     withdraw(out[0], S, ch, even=kw.get('even', 6)); return out + [under(halved(top[0]) if tie else top[0], out[0], B)] + top[1:]
 
 
-def sweater(B, frames=26, ease=0.021, sleeve=0.012, bend=0.15, fine=True, long=1.07, drop=1.04, **kw):
-    """A knitted jumper: looser than a jacket, softer, and a little too long in the sleeve."""
-    S = shell(B, ease, sleeve, wrist=-0.05, high=-0.006, low=0.06, smooth=30, long=long, drop=drop)
+def sweater(B, frames=26, ease=0.021, sleeve=0.012, bend=0.15, fine=True, long=1.07, drop=1.04, wrist=-0.05, high=-0.006, low=0.06, bell=0.0, free=False, **kw):
+    """A knitted jumper: looser than a jacket, softer, and a little too long in the sleeve. Other tops without an opening are cut the
+    same way; `free` lets their sleeves hang open at the wrist."""
+    S = shell(B, ease, sleeve, wrist=wrist, high=high, low=low, smooth=30, long=long, drop=drop, bell=bell)
     if fine: S = finer(S)
     B.pose(); rims = rim(S.f); x = lambda c: abs(S.rest[c][:, 0].mean()); z = lambda c: S.rest[c][:, 2].mean()
     cuffs = [c for c in rims if x(c) > 0.2]; neck = max([c for c in rims if x(c) < 0.1], key=z); hem = min([c for c in rims if x(c) < 0.1], key=z)
     pin = hold(S, [(neck, 1.0)] + [(c, 0.8) for c in cuffs] + [(hem, 0.6)])
     settle(S, B, pin, frames=frames, bend=bend, quality=6, **kw); S.arm = armpit(S, B); calm(S, [neck, hem] + cuffs, joints=8)
-    for c in [neck] + cuffs: gather(S, B, c)
+    for c in [neck] + cuffs * (not free): gather(S, B, c)
     return S, neck, cuffs
 
 
@@ -669,15 +683,20 @@ def turned(G, chain, deep=0.014, thick=0.0022):
     return s
 
 
-def seen(B, neck=-0.075, nape=-0.02, wrist=0.80, wide=0.105):
-    """Which of the body's faces can be seen (true or false each): the head, the neck down to `neck` from its joint in front and `nape` behind, and the hands from the wrist on."""
-    H = B.H; q = H.quads[H.faces('body')]; v = B.v; yn = B.J['neck'][1]; zn = B.J['neck'][2]
+def seen(B, **edges):
+    """Which of the body's faces can be seen (true or false each)."""
+    return bare(B, **edges)[B.H.quads[B.H.faces('body')]].all(1)
+
+
+def bare(B, neck=-0.075, nape=-0.02, wrist=0.80, wide=0.105):
+    """Which of the body's corners can be seen: the head, the neck down to `neck` from its joint in front and `nape` behind, and the hands from the wrist on."""
+    v = B.v; yn = B.J['neck'][1]; zn = B.J['neck'][2]
     head = B.W[:, B.names.index('head')] + B.W[:, B.names.index('neck')]
     low = zn + np.where(v[:, 1] < yn, neck, nape); ok = (head > 0.5) & (v[:, 2] > zn + nape) | (v[:, 2] > zn + 0.06) | (v[:, 2] > low) & (np.hypot(v[:, 0], (v[:, 1] - yn) * 0.8) < wide)
     hand = np.zeros(len(v), bool)
     for k, s in ((1, 'l'), (-1, 'r')):
         E, W = B.J[f'{s}-elbow'], B.J[f'{s}-hand']; d = W - E; t = ((v - E) @ d) / (d @ d); hand |= (np.sign(v[:, 0]) == k) & (t > wrist) & (np.abs(v[:, 0]) > 0.25)
-    return (ok | hand)[q].all(1)
+    return ok | hand
 
 
 def gather(S, B, chain, off=0.0012, deep=0.030):

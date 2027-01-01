@@ -9,11 +9,10 @@ import { clipKey } from '../audio/clipKey';
 import { narrator } from '../audio/voice';
 import { CATEGORY_LABELS, type Cosmetic } from '../cosmetics/catalog';
 import { PITCH } from '../cosmetics/pitch';
-import { avatarSvg } from '../cosmetics/avatar';
-import { avatarPortraitUrl } from '../render/avatar3d';
 import { buy, equip, equipped, owns, preview } from './atelier';
 import type { AppCtx } from './ctx';
 import { clear, fmt, h } from './dom';
+import { shotOf, showFace, wearing } from './face';
 import { glyph } from './glyphs';
 import { tr } from '../i18n';
 import './itemView.css';
@@ -21,16 +20,9 @@ import './itemView.css';
 /** Mei's pitch for an item, if she has one. */
 export const pitchFor = (c: Cosmetic) => PITCH[`${c.category}:${c.id}`];
 
-/** The picture: the real tiles, rack or room, the 3D portrait for avatar items, else the card's preview. */
+/** The picture: the real tiles, rack or room, you with it on for what is worn, else the card's preview. */
 function picture(ctx: AppCtx, c: Cosmetic): HTMLElement {
-  if (c.category === 'avatar' || c.category === 'accessory' || c.category === 'frame') {
-    const a = ctx.profile.avatar;
-    const spec = c.category === 'avatar' ? { ...a, outfit: c.id.replace('outfit-', '') as typeof a.outfit } : c.category === 'accessory' ? { ...a, accessory: c.id as typeof a.accessory } : { ...a, frame: c.id };
-    // The 3D bust is cropped at the shoulders, so the fan (held low) shows in the drawn portrait instead.
-    if (c.id === 'fan') return h('div', { class: 'iv-pic iv-portrait', html: avatarSvg(spec, 240) });
-    const url = avatarPortraitUrl(spec, 360);
-    if (url) return h('div', { class: 'iv-pic iv-portrait' }, h('img', { src: url, alt: c.name, width: 240, height: 240 }));
-  }
+  if (c.category === 'avatar' || c.category === 'accessory' || c.category === 'frame') return showFace(h('div', { class: 'iv-pic iv-portrait', role: 'img', 'aria-label': c.name }), wearing(ctx.profile.avatar, c), 240, shotOf(c));
   return h('div', { class: `iv-pic iv-${c.category}` }, preview(ctx, c));
 }
 

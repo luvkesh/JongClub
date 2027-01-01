@@ -237,6 +237,8 @@ export interface AvatarSpec {
   nose?: NoseShape;
   lips?: LipShape;
   facialHair?: FacialHair;
+  /** Which of the two figures wears it; where it is missing, the one that the look suggests (src/render/everyone.ts). */
+  build?: 'she' | 'he';
   /** Extra pieces worn by table bots (chosen at random per bot; not sold in the shop). */
   eyewear?: 'glasses' | 'sunglasses' | 'round';
   headwear?: 'cap' | 'beanie' | 'beret' | 'fedora' | 'visor';

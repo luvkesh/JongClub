@@ -10,7 +10,6 @@
 import * as THREE from 'three';
 import type { AvatarSpec } from '../cosmetics/catalog';
 import { castNameFor } from '../cosmetics/cast';
-import { SeatFigure } from './avatar3d';
 import { bytes, octets, shorts, triangles } from './packed';
 
 type V3 = [number, number, number];
@@ -41,11 +40,11 @@ const METRE = 2.92;
 // ------------------------------------------------------------ what each one is dyed
 
 /** What the cloth is cut from, in the order in which the builder numbers it. */
-const WEAR = ['main', 'turn', 'tee', 'rib', 'button', 'hat', 'band', 'legs', 'shoe', 'metal', 'dark', 'stalk', 'jade', 'pearl', 'tie'] as const;
-type Wear = (typeof WEAR)[number];
+const WEAR = ['main', 'turn', 'tee', 'rib', 'button', 'hat', 'band', 'legs', 'shoe', 'metal', 'dark', 'stalk', 'jade', 'pearl', 'tie', 'fan'] as const;
+export type Wear = (typeof WEAR)[number];
 /** Layers of cloth.webp. */
-const WEAVE = { twill: 0, knit: 1, rib: 2, jersey: 3, felt: 4 } as const;
-interface Cloth {
+const WEAVE = { twill: 0, knit: 1, rib: 2, jersey: 3, felt: 4, brocade: 5 } as const;
+export interface Cloth {
   dye: string;
   weave?: keyof typeof WEAVE;
   /** Repeats of the weave to a metre. */
@@ -55,7 +54,7 @@ interface Cloth {
   nap?: number;
   metal?: number;
 }
-interface Look {
+export interface Look {
   hair: string;
   roots: string;
   /** Lighter locks among the others. */
@@ -70,8 +69,8 @@ interface Look {
   tint?: number;
 }
 
-const wool = (dye: string): Partial<Record<Wear, Cloth>> => ({ main: { dye, weave: 'twill', fine: 27, nap: 0.5 }, turn: { dye, weave: 'twill', fine: 27, nap: 0.5 }, button: { dye, rough: 0.32 } });
-const jumper = (dye: string, weave: 'knit' | 'rib', fine: number): Partial<Record<Wear, Cloth>> => ({ main: { dye, weave, fine, nap: 0.9 }, rib: { dye, weave: 'rib', fine: 26, nap: 0.9 } });
+export const wool = (dye: string): Partial<Record<Wear, Cloth>> => ({ main: { dye, weave: 'twill', fine: 27, nap: 0.5 }, turn: { dye, weave: 'twill', fine: 27, nap: 0.5 }, button: { dye, rough: 0.32 } });
+export const jumper = (dye: string, weave: 'knit' | 'rib', fine: number): Partial<Record<Wear, Cloth>> => ({ main: { dye, weave, fine, nap: 0.9 }, rib: { dye, weave: 'rib', fine: 26, nap: 0.9 } });
 const SHARED: Record<Wear, Cloth> = {
   main: { dye: '#2c3550', weave: 'twill', fine: 26 },
   turn: { dye: '#2c3550', weave: 'twill', fine: 26 },
@@ -88,11 +87,12 @@ const SHARED: Record<Wear, Cloth> = {
   jade: { dye: '#3f8a63', rough: 0.2 },
   pearl: { dye: '#efe6da', rough: 0.22 },
   tie: { dye: '#2a2622', weave: 'rib', fine: 34, rough: 0.5, nap: 0.15 },
+  fan: { dye: '#a3231c', weave: 'twill', fine: 90, rough: 0.5, nap: 0.5 },
 };
 /** Heavy silk: smooth, with a light of its own at the edges. */
-const silk = (dye: string, collar: string, sash: string): Partial<Record<Wear, Cloth>> => ({ main: { dye, weave: 'twill', fine: 66, nap: 0.7, rough: 0.56 }, turn: { dye: collar, weave: 'twill', fine: 66, nap: 0.6, rough: 0.56 }, tee: { dye: '#ece7dc', weave: 'twill', fine: 90, nap: 0.3, rough: 0.7 }, band: { dye: sash, weave: 'rib', fine: 40, nap: 0.4, rough: 0.6 }, legs: { dye: '#1f2a26', weave: 'twill', fine: 40, nap: 0.4 } });
+export const silk = (dye: string, collar: string, sash: string): Partial<Record<Wear, Cloth>> => ({ main: { dye, weave: 'twill', fine: 66, nap: 0.7, rough: 0.56 }, turn: { dye: collar, weave: 'twill', fine: 66, nap: 0.6, rough: 0.56 }, tee: { dye: '#ece7dc', weave: 'twill', fine: 90, nap: 0.3, rough: 0.7 }, band: { dye: sash, weave: 'rib', fine: 40, nap: 0.4, rough: 0.6 }, legs: { dye: '#1f2a26', weave: 'twill', fine: 40, nap: 0.4 } });
 /** A suit is worn with a shirt: its front and its collar are of one smooth cloth. */
-const suit = (dye: string, tie: string, shirt = '#eceae4'): Partial<Record<Wear, Cloth>> => ({ ...wool(dye), tee: { dye: shirt, weave: 'twill', fine: 90, nap: 0.2, rough: 0.8 }, rib: { dye: shirt, weave: 'twill', fine: 90, nap: 0.2, rough: 0.8 }, tie: { ...SHARED.tie, dye: tie } });
+export const suit = (dye: string, tie: string, shirt = '#eceae4'): Partial<Record<Wear, Cloth>> => ({ ...wool(dye), tee: { dye: shirt, weave: 'twill', fine: 90, nap: 0.2, rough: 0.8 }, rib: { dye: shirt, weave: 'twill', fine: 90, nap: 0.2, rough: 0.8 }, tie: { ...SHARED.tie, dye: tie } });
 const LOOKS: Record<string, Look> = {
   mei: { hair: '#322016', roots: '#170d08', streak: '#52331f', shine: 1, iris: '#4e2a15', lips: 1.95, smile: 0.35, wear: wool('#232a3f') },
   rex: { hair: '#b3aea6', roots: '#96918a', streak: '#d2cec6', shine: 0.55, iris: '#3a2013', lips: 2.15, smile: 0.18, wear: wool('#2f2d2b'), tint: 0.93 },
@@ -108,15 +108,15 @@ const LOOKS: Record<string, Look> = {
 
 // ------------------------------------------------------------ files
 
-const get = (file: string) =>
+export const get = (file: string) =>
   fetch(BASE + file).then((r) => (r.ok ? r : Promise.reject(new Error(`${file}: ${r.status}`))));
 
-function picture(file: string): Promise<HTMLImageElement> {
+export function picture(file: string): Promise<HTMLImageElement> {
   return new Promise((ok, no) => new THREE.ImageLoader().load(BASE + file, ok, undefined, no));
 }
 
 /** The dots of a picture, `w` across. */
-function dots(img: HTMLImageElement, w = img.width, h = img.height): Uint8ClampedArray {
+export function dots(img: HTMLImageElement, w = img.width, h = img.height): Uint8ClampedArray {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -129,24 +129,35 @@ interface Shared {
   hair: THREE.DataTexture;
   cloth: THREE.DataArrayTexture;
 }
-let sharedP: Promise<Shared> | null = null;
+let sharedP: Promise<Shared> | null = null, curlsP: Promise<THREE.DataTexture> | null = null;
+
+/** A sheet of hair: colours on the left, where there is hair on the right. */
+function strands(h: HTMLImageElement): THREE.DataTexture {
+  const w = h.width / 2, n = h.height, a = dots(h), px = new Uint8Array(w * n * 4);
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < w; x++) {
+      const from = (y * w * 2 + x) * 4, to = (y * w + x) * 4;
+      px[to] = a[from];
+      px[to + 1] = a[from + 1];
+      px[to + 2] = a[from + 2];
+      px[to + 3] = a[from + w * 4];
+    }
+  const t = new THREE.DataTexture(px, w, n, THREE.RGBAFormat);
+  t.anisotropy = 4;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = true;
+  t.needsUpdate = true;
+  return t;
+}
+/** Tight coils, which only curly heads use. */
+export const coils = () => (curlsP ??= picture('curls.webp').then(strands));
 
 /** The sheet of locks and the weaves, which every figure uses. */
 function shared(): Promise<Shared> {
   sharedP ??= Promise.all([picture('hair.webp'), picture('cloth.webp')]).then(([h, c]) => {
-    // Colours on the left, where there is hair on the right.
-    const w = h.width / 2, n = h.height, a = dots(h), px = new Uint8Array(w * n * 4);
-    for (let y = 0; y < n; y++)
-      for (let x = 0; x < w; x++) {
-        const from = (y * w * 2 + x) * 4, to = (y * w + x) * 4;
-        px[to] = a[from];
-        px[to + 1] = a[from + 1];
-        px[to + 2] = a[from + 2];
-        px[to + 3] = a[from + w * 4];
-      }
-    const hair = new THREE.DataTexture(px, w, n, THREE.RGBAFormat);
-    hair.anisotropy = 4;
-    // Five weaves under one another; height on the left, tone on the right.
+    const hair = strands(h);
+    // The weaves under one another; height on the left, tone on the right.
     const s = c.width / 2, layers = c.height / s, b = dots(c), rg = new Uint8Array(s * s * layers * 2);
     for (let y = 0; y < c.height; y++)
       for (let x = 0; x < s; x++) {
@@ -157,62 +168,95 @@ function shared(): Promise<Shared> {
     cloth.format = THREE.RGFormat;
     cloth.wrapS = cloth.wrapT = THREE.RepeatWrapping;
     cloth.anisotropy = 4;
-    for (const t of [hair, cloth]) {
-      t.minFilter = THREE.LinearMipmapLinearFilter;
-      t.magFilter = THREE.LinearFilter;
-      t.generateMipmaps = true;
-      t.needsUpdate = true;
-    }
+    cloth.minFilter = THREE.LinearMipmapLinearFilter;
+    cloth.magFilter = THREE.LinearFilter;
+    cloth.generateMipmaps = true;
+    cloth.needsUpdate = true;
     return { hair, cloth };
   });
   sharedP.catch(() => (sharedP = null));
   return sharedP;
 }
 
-interface Person extends Omit<PersonFile, 'parts' | 'data'> {
+export interface Person extends Omit<PersonFile, 'parts' | 'data'> {
   parts: { name: PartFile['name']; geo: THREE.BufferGeometry }[];
   skin: THREE.Texture;
+  /** What they are dyed, where that is only known once the parts are here. */
+  look?: Look;
+  /** The second sheet of hair, for a curly head. */
+  coils?: THREE.Texture;
+}
+
+/** A part's plain numbers, before they become a geometry. */
+export interface Raw {
+  n: number;
+  /** In steps. */
+  places: Int16Array<ArrayBuffer>;
+  /** Four to a corner, the last of them empty. */
+  normal: Int8Array<ArrayBuffer>;
+  uv: Float32Array<ArrayBuffer>;
+  /** How open, how much of the lamp, how far it follows the head, and a number. */
+  mix: Uint8Array<ArrayBuffer>;
+  index: Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>;
+  /** Four to a corner, in steps. */
+  blink: Int16Array<ArrayBuffer>;
+  joy: Int16Array<ArrayBuffer>;
+}
+
+/** Offsets that are written only for the corners that move. */
+export function moves(buf: Uint8Array, n: number, list?: [at: number, count: number]): Int16Array<ArrayBuffer> {
+  const all = new Int16Array(n * 4);
+  if (list) {
+    const [from, count] = list, which = shorts(buf, from, count, 1), by = shorts(buf, from + count * 2, count, 3);
+    for (let j = 0, i = 0; j < count; j++) {
+      i += which[j];
+      for (let c = 0; c < 3; c++) all[i * 4 + c] = by[j * 3 + c];
+    }
+  }
+  return all;
+}
+
+export function raw(buf: Uint8Array, p: PartFile): Raw {
+  const { n, tris } = p, nr = octets(buf, p.at + n * 6, n, 3), normal = new Int8Array(n * 4), face = p.name === 'skin' || p.name === 'hair';
+  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) normal[i * 4 + k] = nr[i * 3 + k];
+  return {
+    n,
+    places: shorts(buf, p.at, n, 3),
+    normal,
+    uv: Float32Array.from(shorts(buf, p.at + n * 9, n, 2), (v) => v * p.uv),
+    mix: octets(buf, p.at + n * 13, n, 4),
+    index: triangles(buf, p.at + n * 17, tris, n),
+    blink: face ? moves(buf, n, p.blink) : new Int16Array(0),
+    joy: face ? moves(buf, n, p.joy) : new Int16Array(0),
+  };
 }
 
 /** A part's corners and triangles, in metres. */
-export function geometry(buf: Uint8Array, p: PartFile, step: number): THREE.BufferGeometry {
-  const { n, tris } = p, g = new THREE.BufferGeometry(), places = shorts(buf, p.at, n, 3);
-  const at = Float32Array.from(places, (v) => v * step);
-  const nr = octets(buf, p.at + n * 6, n, 3), uv = Float32Array.from(shorts(buf, p.at + n * 9, n, 2), (v) => v * p.uv);
-  const mixed = octets(buf, p.at + n * 13, n, 4), index = triangles(buf, p.at + n * 17, tris, n);
-  const four = new Int8Array(n * 4);
-  for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) four[i * 4 + k] = nr[i * 3 + k];
+export function built(name: PartFile['name'], r: Raw, step: number): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry(), at = Float32Array.from(r.places, (v) => v * step);
   g.setAttribute('position', new THREE.BufferAttribute(at, 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(four, 4, true));
-  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  g.setAttribute('aMix', new THREE.BufferAttribute(mixed, 4, true));
-  g.setIndex(new THREE.BufferAttribute(index, 1));
-  if (p.name === 'shade') {
+  g.setAttribute('normal', new THREE.BufferAttribute(r.normal, 4, true));
+  g.setAttribute('uv', new THREE.BufferAttribute(r.uv, 2));
+  g.setAttribute('aMix', new THREE.BufferAttribute(r.mix, 4, true));
+  g.setIndex(new THREE.BufferAttribute(r.index, 1));
+  if (name === 'shade') {
     // Black, as much of it as the net says.
-    const ink = new Uint8Array(n * 4);
-    for (let i = 0; i < n; i++) ink[i * 4 + 3] = mixed[i * 4];
+    const ink = new Uint8Array(r.n * 4);
+    for (let i = 0; i < r.n; i++) ink[i * 4 + 3] = r.mix[i * 4];
     g.setAttribute('color', new THREE.BufferAttribute(ink, 4, true));
   }
-  for (const k of ['blink', 'joy'] as const) {
-    if (p.name !== 'skin' && p.name !== 'hair') continue;
-    const all = new Int16Array(n * 4);
-    if (p[k]) {
-      const [from, count] = p[k], which = shorts(buf, from, count, 1), by = shorts(buf, from + count * 2, count, 3);
-      for (let j = 0, i = 0; j < count; j++) {
-        i += which[j];
-        for (let c = 0; c < 3; c++) all[i * 4 + c] = by[j * 3 + c];
-      }
-    }
-    g.setAttribute(k === 'blink' ? 'aBlink' : 'aJoy', new THREE.BufferAttribute(all, 4));
-    if (k === 'joy' && p.name === 'skin') g.setAttribute('aSmile', new THREE.BufferAttribute(smiling(places, all, four, index), 4, true));
+  if (name === 'skin' || name === 'hair') {
+    g.setAttribute('aBlink', new THREE.BufferAttribute(r.blink, 4));
+    g.setAttribute('aJoy', new THREE.BufferAttribute(r.joy, 4));
   }
-  if (p.name === 'hair') g.setAttribute('aAlong', new THREE.BufferAttribute(along(at, uv, index), 4, true));
+  if (name === 'skin') g.setAttribute('aSmile', new THREE.BufferAttribute(smiling(r.places, r.joy, r.normal, r.index), 4, true));
+  if (name === 'hair') g.setAttribute('aAlong', new THREE.BufferAttribute(along(at, r.uv, r.index), 4, true));
   g.computeBoundingSphere();
   return g;
 }
 
 /** A face's normals once it smiles: cheeks that rise catch the light. Corners that share a place turn together. */
-function smiling(at: ArrayLike<number>, by: Int16Array, normal: Int8Array, index: ArrayLike<number>): Int8Array<ArrayBuffer> {
+export function smiling(at: ArrayLike<number>, by: Int16Array, normal: Int8Array, index: ArrayLike<number>): Int8Array<ArrayBuffer> {
   const n = at.length / 3, same = new Int32Array(n), first = new Map<number, number>();
   for (let i = 0; i < n; i++) {
     const key = ((at[i * 3] + 32768) * 65536 + at[i * 3 + 1] + 32768) * 65536 + at[i * 3 + 2] + 32768;
@@ -256,7 +300,7 @@ function along(at: Float32Array, uv: Float32Array, index: ArrayLike<number>): In
   for (let i = 0; i < index.length; i += 3) {
     const [a, b, c] = [index[i], index[i + 1], index[i + 2]];
     // Lashes lie across their column of the sheet.
-    const lash = uv[a * 2] > 7 / 8, u = lash ? 1 : 0, v = 1 - u;
+    const lash = uv[a * 2] > 7 / 8 && uv[a * 2] < 1, u = lash ? 1 : 0, v = 1 - u;
     const u1 = uv[b * 2 + u] - uv[a * 2 + u], u2 = uv[c * 2 + u] - uv[a * 2 + u], v1 = uv[b * 2 + v] - uv[a * 2 + v], v2 = uv[c * 2 + v] - uv[a * 2 + v];
     const s = Math.sign(u1 * v2 - u2 * v1);
     for (let k = 0; k < 3; k++) {
@@ -273,7 +317,8 @@ function along(at: Float32Array, uv: Float32Array, index: ArrayLike<number>): In
 
 const people = new Map<string, Promise<Person>>();
 
-function load(name: string): Promise<Person> {
+/** One of the ten, from a file of their own. */
+export function load(name: string): Promise<Person> {
   let p = people.get(name);
   if (!p) {
     p = Promise.all([get(`${name}.person.json`).then((r) => r.json() as Promise<PersonFile>), picture(`${name}-skin.webp`)]).then(([f, img]) => {
@@ -283,7 +328,7 @@ function load(name: string): Promise<Person> {
       skin.anisotropy = 8;
       skin.needsUpdate = true;
       const { data: _, parts, ...rest } = f;
-      return { ...rest, skin, parts: parts.map((q) => ({ name: q.name, geo: geometry(buf, q, f.step) })) };
+      return { ...rest, skin, parts: parts.map((q) => ({ name: q.name, geo: built(q.name, raw(buf, q), f.step) })) };
     });
     people.set(name, p);
     p.catch(() => people.delete(name));
@@ -528,9 +573,17 @@ const HAIR: Finish = {
 varying vec3 vAlong;
 uniform vec3 uHair, uRoots, uStreak;
 uniform float uShine;
+#ifdef COILS
+uniform sampler2D uCoils;
+#endif
 `],
     ['map_fragment', /* glsl */ `
 vec4 lock = texture2D(map, vMapUv);
+#ifdef COILS
+// Curls lie on a sheet of their own, beside the first.
+vec4 curl = texture2D(uCoils, vMapUv - vec2(1.0, 0.0));
+if (vMapUv.x > 1.0) lock = curl;
+#endif
 bool lash = vMix.w > 0.95;
 float own = fract(vMix.w * 47.0), tone = fract(vMix.w * 13.0);
 // Drawn small, thin hairs would fade away.
@@ -573,7 +626,7 @@ ${LIT}
   float s1 = sqrt(max(0.0, 1.0 - t1 * t1)), s2 = sqrt(max(0.0, 1.0 - t2 * t2)), face = smoothstep(-0.15, 0.55, n);
   vec3 body = lampLight * (0.16 + 0.84 * saturate(n * 0.75 + 0.25)) * sqrt(max(0.0, 1.0 - pow2(dot(strand, toLamp))));
   reflectedLight.directDiffuse += body * BRDF_Lambert(material.diffuseColor);
-  if (!lash) reflectedLight.directSpecular += lampLight * face * uShine * (vec3(0.045) * pow(s1, 110.0) * (0.4 + 1.2 * lock.r) + (material.diffuseColor * 1.1 + 0.004) * pow(s2, 18.0) * 0.55);
+  if (!lash) reflectedLight.directSpecular += lampLight * face * uShine * (vec3(0.045) * smoothstep(0.0, 0.18, vMapUv.y) * pow(s1, 110.0) * (0.4 + 1.2 * lock.r) + (material.diffuseColor * 1.1 + 0.004) * pow(s2, 18.0) * 0.55);
   float up = saturate(dot(lockNormal, fromCloth) * 0.6 + 0.4);
   reflectedLight.indirectDiffuse += uBounce * up * up * BRDF_Lambert(material.diffuseColor) * 2.0;
 }
@@ -615,10 +668,13 @@ vec3 yarn = vec3(vWeave.xy, floor(vWeave.z + 0.5));
 vec2 thread = woven ? texture(uCloth, yarn).rg : vec2(0.5);
 // Threads finer than a dot are left to their average.
 float close = 1.0 - smoothstep(0.7, 2.7, log2(max(length(dFdx(vWeave.xy)), length(dFdy(vWeave.xy))) * 256.0));
-if (woven) diffuseColor.rgb = vDye * mix(1.0, (0.72 + 0.34 * smoothstep(0.0, 0.7, thread.r)) * (0.72 + 0.56 * thread.g), 0.35 + 0.65 * close);
+bool silk = vWeave.z > 4.5;
+// On silk the tone says where the blossoms lie, which are worked in a pale gold.
+if (silk) diffuseColor.rgb = mix(vDye, vec3(0.56, 0.38, 0.16), 0.66 * thread.g);
+else if (woven) diffuseColor.rgb = vDye * mix(1.0, (0.72 + 0.34 * smoothstep(0.0, 0.7, thread.r)) * (0.72 + 0.56 * thread.g), 0.35 + 0.65 * close);
 else diffuseColor.rgb = vDye;
 `],
-    ['roughnessmap_fragment', 'float roughnessFactor = vWear.y;'],
+    ['roughnessmap_fragment', 'float roughnessFactor = silk ? mix(vWear.y, 0.55, thread.g) : vWear.y;'],
     ['metalnessmap_fragment', 'float metalnessFactor = vWear.w;'],
     // At an outline the far side of a sleeve shows for a dot: it is turned over only where one really looks into the cloth.
     ['normal_fragment_begin', 'vec3 normal = normalize(vNormal);\nif (dot(normal, normalize(vViewPosition)) < -0.3) normal = -normal;\nvec3 nonPerturbedNormal = normal;'],
@@ -629,7 +685,7 @@ if (woven) {
   vec2 rise = vec2(texture(uCloth, vec3(yarn.xy + dx, yarn.z)).r, texture(uCloth, vec3(yarn.xy + dy, yarn.z)).r) - thread.r;
   vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px);
   float area = dot(px, r1);
-  normal = normalize(abs(area) * normal - sign(area) * (rise.x * r1 + rise.y * r2) * (0.13 * close / max(vWear.x, 1.0)));
+  normal = normalize(abs(area) * normal - sign(area) * (rise.x * r1 + rise.y * r2) * ((silk ? 0.03 : 0.13) * close / max(vWear.x, 1.0)));
 }
 `],
     ['lights_fragment_begin', /* glsl */ `
@@ -695,12 +751,11 @@ class Eased {
   }
 }
 
-/** One of the regulars at the table. The same calls as SeatFigure, and `glance` and `cheer` besides. */
+/** Someone at the table. */
 export class PersonFigure {
   readonly group = new THREE.Group();
   private body = new THREE.Group();
   private mats: THREE.Material[] = [];
-  private stand: SeatFigure | null = null;
   private who: Person | null = null;
   private gone = false;
   private u = {
@@ -732,26 +787,22 @@ export class PersonFigure {
   /** Sit still: no breath, no blinking, no looking round. */
   calm = false;
 
-  constructor(readonly spec: AvatarSpec, readonly name: string) {
+  constructor(readonly spec: AvatarSpec, person: Promise<Person>, private look: Look, private done?: () => void) {
     this.body.scale.setScalar(METRE / 0.68);
     this.body.position.y = -0.04 / 0.68;
     this.group.add(this.body);
-    Promise.all([load(name), shared()]).then(
-      ([p, s]) => !this.gone && this.seat(p, s),
-      () => {
-        if (this.gone) return;
-        this.stand = new SeatFigure(spec);
-        this.group.add(this.stand.group);
-      },
+    Promise.all([person, shared()]).then(
+      ([p, s]) => (this.gone ? this.sat(false) : this.seat(p, s)),
+      () => this.sat(false),
     );
   }
 
-  /** Resolves once the figure is on its chair. */
-  readonly ready = new Promise<void>((ok) => (this.sat = ok));
-  private sat!: () => void;
+  /** Resolves once the figure is on its chair, or cannot come (false). */
+  readonly ready = new Promise<boolean>((ok) => (this.sat = ok));
+  private sat!: (here: boolean) => void;
 
   private seat(p: Person, s: Shared) {
-    const look = LOOKS[p.name], u = this.u, c = (v: string) => new THREE.Color(v);
+    const look = (this.look = p.look ?? this.look), u = this.u, c = (v: string) => new THREE.Color(v);
     this.who = p;
     u.uPivot.value.fromArray(p.pivot);
     u.uChest.value.fromArray(p.pivot).add(tmp.set(0, -0.25, 0.02));
@@ -764,7 +815,8 @@ export class PersonFigure {
       hair: () =>
         finished(new THREE.MeshStandardMaterial({ map: s.hair, side: THREE.DoubleSide, alphaTest: 0.42, alphaToCoverage: true, ...SOLID }), 'hair', u, {
           ...HAIR,
-          uniforms: { uHair: { value: c(look.hair) }, uRoots: { value: c(look.roots) }, uStreak: { value: c(look.streak) }, uShine: { value: look.shine } },
+          ...(p.coils && { defines: { ...HAIR.defines, COILS: '' } }),
+          uniforms: { uHair: { value: c(look.hair) }, uRoots: { value: c(look.roots) }, uStreak: { value: c(look.streak) }, uShine: { value: look.shine }, ...(p.coils && { uCoils: { value: p.coils } }) },
         }),
       cloth: () =>
         finished(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), 'cloth', u, {
@@ -784,13 +836,26 @@ export class PersonFigure {
     for (const { name, geo } of p.parts) {
       const m = made[name](), mesh = new THREE.Mesh(geo, m);
       mesh.name = name;
-      if (name === 'cloth') mesh.onBeforeRender = (r) => void (uDots.value = r.getDrawingBufferSize(size).y);
+      if (name === 'cloth') mesh.onBeforeRender = (r) => void (uDots.value = r.getRenderTarget()?.height ?? r.getDrawingBufferSize(size).y);
       this.mats.push(m);
       this.body.add(mesh);
     }
     // Which way the table lies, for the light that its cloth throws up.
     this.group.updateWorldMatrix(true, false);
-    this.sat();
+    this.sat(true);
+  }
+
+  /** Hold still for a picture, the face turned to the left and up by so many radians. Gives the place between the eyes. */
+  pose([yaw, pitch]: [number, number], joy: number): THREE.Vector3 {
+    const u = this.u, hy = yaw * 0.62, hp = clamp((pitch + 0.22) * 0.5, -0.16, 0.18), smile = this.look.smile;
+    u.uJoy.value = smile + (1 - smile) * joy;
+    u.uBreath.value = 0;
+    u.uBlink.value = 0;
+    u.uHead.value.setFromMatrix4(turn.makeRotationFromEuler(angles.set(-hp, hy, 0.02, 'YXZ')));
+    this.gaze.set(yaw - hy, pitch - hp);
+    this.gazing();
+    this.group.updateWorldMatrix(true, true);
+    return this.body.localToWorld(this.eye.clone());
   }
 
   /** Look at something for a moment (a point in the room). */
@@ -810,14 +875,13 @@ export class PersonFigure {
 
   /** Breathe and look (a world point, or null to look down at one's own tiles). */
   update(t: number, dt: number, look: THREE.Vector3 | null) {
-    if (this.stand) return this.stand.update(t, dt, look);
     this.now = t;
     const p = this.who, u = this.u, s = this.seed;
     if (!p) return;
     const m = this.group.matrixWorld.elements, l = Math.hypot(m[8], m[10]) || 1;
     u.uSeat.value.set(-m[8] / l, -m[10] / l);
     this.joy.to(t < this.joyful.until ? this.joyful.k : 0, dt, 5);
-    const smile = LOOKS[p.name].smile;
+    const smile = this.look.smile;
     u.uJoy.value = smile + (1 - smile) * this.joy.x;
     if (this.calm) return this.rest();
     const x = (t + s) * 1.45;
@@ -852,7 +916,7 @@ export class PersonFigure {
     const k = 1 - Math.exp(-dt * 26), was = this.gaze.x;
     this.gaze.x += (clamp(yaw - hy, -0.5, 0.5) + this.flick.x - this.gaze.x) * k;
     this.gaze.y += (clamp(pitch - hp, -0.5, 0.25) + this.flick.y - this.gaze.y) * k;
-    this.look();
+    this.gazing();
     // Lids: a blink every few seconds, and one with every quick look elsewhere; they come down with the eyes.
     if (Math.abs(this.gaze.x - was) > 0.12 && this.blinkAt > t + 0.5) this.blinkAt = t;
     const b = t - this.blinkAt;
@@ -866,30 +930,29 @@ export class PersonFigure {
   private rest() {
     this.gaze.set(0, -0.22);
     this.u.uBlink.value = this.who?.shut ? 0 : 0.07;
-    this.look();
+    this.gazing();
   }
 
-  private look() {
+  private gazing() {
     const { x, y } = this.gaze;
     this.u.uGaze.value.set(Math.sin(x) * Math.cos(y), Math.sin(y), Math.cos(x) * Math.cos(y));
   }
 
   nod() {
-    if (this.stand) return this.stand.nod();
     if (!this.calm) this.nodT = 0;
   }
 
   dispose() {
     this.gone = true;
     this.group.removeFromParent();
-    this.stand?.dispose();
     for (const m of this.mats) m.dispose();
+    this.done?.();
   }
 }
 
-/** The figure for a seat: a regular where the look is one of theirs, else the drawn figure. */
-export function seatFigure(spec: AvatarSpec): SeatFigure | PersonFigure {
+/** One of the ten regulars, where the look is theirs. */
+export function regular(spec: AvatarSpec): PersonFigure | null {
   // Professor Lau's files go by his last name.
   const name = castNameFor(spec)?.toLowerCase().split(' ').pop();
-  return name && LOOKS[name] ? new PersonFigure(spec, name) : new SeatFigure(spec);
+  return name && LOOKS[name] ? new PersonFigure(spec, load(name), LOOKS[name]) : null;
 }

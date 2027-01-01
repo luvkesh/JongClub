@@ -26,7 +26,7 @@ import wear
 CHIN = 5296                                                                 # the corner of the body at the foot of the chin
 STEP = 1 / 16000                                                            # metres a step: a sixteenth of a millimetre
 LAMP = np.array([0.0, -1.925, 1.95])                                        # the lamp over the table, as the figure sees it: 5.62 and 5.7 of the room's units at 2.92 a metre
-CLOTHS = ['main', 'turn', 'tee', 'rib', 'button', 'hat', 'band', 'legs', 'shoe', 'metal', 'dark', 'stalk', 'jade', 'pearl', 'tie']     # sixteen at most
+CLOTHS = ['main', 'turn', 'tee', 'rib', 'button', 'hat', 'band', 'legs', 'shoe', 'metal', 'dark', 'stalk', 'jade', 'pearl', 'tie', 'fan']     # sixteen at most
 
 
 def unit(n):
@@ -275,14 +275,17 @@ DRESS = {
     'greta': dict(top='sweater', collar='rolled', high=0.058, specs=dict()),
     'dominic': dict(top='blazer', cut=dict(neck_x=None), even=30, tie=True, badge='spade', hat='fedora'),
     'sora': dict(top='kimono', cut=dict(frames=34), badge='lotus'),
+    'she': dict(top='blazer', cut=dict(neck_x=None), even=20),
+    'he': dict(top='blazer', cut=dict(neck_x=None), even=30),
 }
 
 
 # how low hair grows, where it is not as on most of them
-LINES = {'vanessa': lambda a: hair.hairline(a, -3), 'sora': lambda a: hair.man(a, 0, 2), 'lau': hair.man, 'dominic': hair.man}
+LINES = {'he': hair.man, 'vanessa': lambda a: hair.hairline(a, -3), 'sora': lambda a: hair.man(a, 0, 2), 'lau': hair.man, 'dominic': hair.man}
 
 
 def cut_hair(n, H, rnd, lie):
+    if n in ('she', 'he'): return hair.style(os.environ.get('STYLE', 'long-left'), H, rnd, n == 'she', lie)      # to try a style on: wardrobe.py makes them all
     if n == 'mei': return hair.half_up(H, rnd, (168, 34), 0.030, 0.024, 0.17, lie=lie, fall=0.9, full=0.010, fringe=0.012, fly=0)
     if n == 'rex': return hair.bob(H, rnd, -0.004, fringe=0.010, wave=0.12, curl=0.25, full=0.014, n=620, fly=12)
     if n == 'hiro': return hair.bob(H, rnd, 0.004, curl=0.35, full=0.012, cap=62, n=470, fringe=0.012, fly=0)
@@ -299,33 +302,47 @@ def cut_hair(n, H, rnd, lie):
 
 
 # which way the short hairs at the edge lie, seen on the plain head: a place in (az, el) that they run to, or a direction
-COMBED = {'vanessa': lambda a: (-1.0, 0.25, 0.05) if -68 < a < 20 else (180, 44), 'sora': lambda a: (180, 66), 'lau': lambda a: (-0.8, 0.45, 0.25) if abs(a) < 50 else (0.0, 0.6, -0.8), 'dominic': lambda a: (0.0, 0.75, -0.3) if abs(a) < 55 else (0.0, 0.45, -0.85), 'greta': lambda a: (112 if a > 0 else -112, -24)}
+COMBED = {'vanessa': lambda a: (-1.0, 0.25, 0.05) if -68 < a < 20 else (180, 44), 'sora': lambda a: (180, 66), 'lau': lambda a: (-0.8, 0.45, 0.25) if abs(a) < 50 else (0.0, 0.6, -0.8), 'dominic': lambda a: (0.0, 0.75, -0.3) if abs(a) < 55 else (0.0, 0.45, -0.85), 'she': lambda a: (0.0, 0.6, -0.8), 'he': lambda a: (0.0, 0.6, -0.8), 'greta': lambda a: (112 if a > 0 else -112, -24)}
 
 
-def scalp(lay, line, combed=None, seed=4, n=5200):
+def scalp(lay, line, combed=None, seed=4, n=5200, below=2.0, rise=(2.5, 8), long=(0.006, 0.013), wide=(0.15, 0.27), head=None):
     """Where hair grows, over the painted skin: 1 well above the hairline, 0 below it. With `combed` the edge is soft and made of
-    short hairs, which come as lines on the picture: (dots, millimetres wide, how dense)."""
-    p = lay.neutral; ids = np.array(sorted(lay.at)); top = p[ids][:, 2].max(); ez = 0.7305; size = top - ez; sk = p[ids][p[ids][:, 2] > ez]; c = np.array([0, (sk[:, 1].min() + sk[:, 1].max()) / 2, ez + size * 0.12])
-    d = p - c; az = np.degrees(np.arctan2(d[:, 0], -d[:, 1])); el = np.degrees(np.arctan2(d[:, 2], np.hypot(d[:, 0], d[:, 1]))); lo = np.array([line(a) for a in az]); ramp_ = np.clip((el - lo - 2.5) / 8, 0, 1) if combed else np.clip((el - lo + 1.5) / 8, 0, 1); m, on = lay.raster(ramp_[:, None]); m = m[..., 0]
+    short hairs, which come as lines on the picture: (dots, millimetres wide, how dense). They begin `below` degrees under the line;
+    the ground between them begins to `rise` so many degrees over it, and takes so many more to cover all. `head`: the corners of the
+    head that the hair stands on and its middle; without it the line is found on the plain one, which a tall forehead leaves behind."""
+    p = lay.neutral; ids = np.array(sorted(lay.at)); top = p[ids][:, 2].max(); ez = 0.7305; size = top - ez; sk = p[ids][p[ids][:, 2] > ez]; c = np.array([0, (sk[:, 1].min() + sk[:, 1].max()) / 2, ez + size * 0.12]); p, c = head or (p, c)
+    d = p - c; az = np.degrees(np.arctan2(d[:, 0], -d[:, 1])); el = np.degrees(np.arctan2(d[:, 2], np.hypot(d[:, 0], d[:, 1]))); lo = np.array([line(a) for a in az]); ramp_ = np.clip((el - lo - rise[0]) / rise[1], 0, 1) if combed else np.clip((el - lo + 1.5) / 8, 0, 1); m, on = lay.raster(ramp_[:, None]); m = m[..., 0]
     if not combed: return m, []
     q = lay.quads[lay.head]; uv = lay.uv[lay.head]; T = wear.tree(p, q); rnd = np.random.default_rng(seed); out = []; C = Vector(c)
     way = lambda a, e: np.array([math.sin(math.radians(a)) * math.cos(math.radians(e)), -math.cos(math.radians(a)) * math.cos(math.radians(e)), math.sin(math.radians(e))])
     def spot(x):
         h = T.find_nearest(Vector(x)); w = wear.weights_in(np.array(h[0]), p[q[h[2]]]); return np.array(h[0]), np.array(h[1]), w @ uv[h[2]]
     for a in np.sort(rnd.uniform(-176, 176, n)):
-        e = line(a) - 2.0 + 9.0 * rnd.random() ** 0.8 + rnd.normal(0, 0.7); u = way(a, e); h = T.ray_cast(Vector(c + u * 0.4), Vector(-u))
+        e = line(a) - below + (7 + below) * rnd.random() ** 0.8 + rnd.normal(0, 0.7); u = way(a, e); h = T.ray_cast(Vector(c + u * 0.4), Vector(-u))
         if h[0] is None: continue
-        x = np.array(h[0]); to = combed(a); l = rnd.uniform(0.006, 0.013) * (0.6 if e < line(a) else 1.0); pts = []
+        x = np.array(h[0]); to = combed(a); l = rnd.uniform(*long) * (0.6 if e < line(a) else 1.0); pts = []
         if len(to) == 2: to = T.ray_cast(Vector(c + way(*to) * 0.4), Vector(-way(*to)))[0]; to = np.array(to) - x
         to = unit(np.array(to, 'f8')) + rnd.normal(0, 0.16, 3)
         for k in range(7): x, nr, w = spot(x); pts.append(w * painter_size()); to = to - nr * (to @ nr); x = x + unit(to) * l / 6
         pts = np.array(pts)
-        if np.linalg.norm(np.diff(pts, axis=0), axis=1).max() < 24: out.append((pts, rnd.uniform(0.15, 0.27), rnd.uniform(0.30, 0.85) * (0.6 if e < line(a) else 1.0)))
+        if np.linalg.norm(np.diff(pts, axis=0), axis=1).max() < 24: out.append((pts, rnd.uniform(*wide), rnd.uniform(0.30, 0.85) * (0.6 if e < line(a) else 1.0)))
     return m, out
 
 
 def painter_size():
     import skin; return skin.S
+
+
+def head_of(H, lay, p, eyes):
+    """The posed head as hair, hats and glasses find it, its surface, and the chin's height."""
+    q = H.quads[H.faces('body')][lay.head]; mid = (eyes[0]['c'] + eyes[1]['c']) / 2; used = np.unique(q); chin = float(p[CHIN][2]); at = np.full(len(p), -1); at[used] = np.arange(len(used))
+    return hair.Head(p[used], at[q], (mid[0], mid[1] - eyes[0]['r'], mid[2]), chin), wear.tree(p[used], at[q]), chin
+
+
+def as_part(L, chin):
+    """Locks as a part: those high enough turn with the head."""
+    A = L.arrays(); hw = np.clip((A['v'][:, 2] - (chin - 0.085)) / 0.075, 0, 1); hw = hw * hw * (3 - 2 * hw); locks = Part(A['v'], A['n'], A['f'], A['uv'], hw, A['id'] * 0.9)
+    locks = locks.keep(np.arange(len(locks.f))); locks.ao = A['ao'][np.unique(A['f'])]; return locks
 
 
 def make(n, out, fine=True, work='/tmp/people', paint=True):
@@ -346,14 +363,12 @@ def make(n, out, fine=True, work='/tmp/people', paint=True):
     pieces += legs(B); p = B.posed(); R = np.array(B.M['head'].to_3x3()); eyes = eyeballs(B, p)
     share = dict(main=0.335 if fine else 1.0, turn=0.8, tee=0.4, legs=0.45, shoe=0.35); body_ = wear.tree(p, H.quads[H.faces('body')]); C = [cloth_part(x, share.get(x.cloth, 1.0), skin=body_, B=B) for x in pieces if len(x.f)]; say('clothes', sum(len(x.f) for x in C), 'triangles:', ' '.join(f'{k} {sum(len(x.f) for x in C if x.id[0] == i)}' for i, k in enumerate(CLOTHS) if any(x.id[0] == i for x in C)))
     # the head: eyes level, its skin, and hair on it
-    q = H.quads[H.faces('body')][lay.head]; mid = (eyes[0]['c'] + eyes[1]['c']) / 2; used = np.unique(q); chin = float(p[CHIN][2]); at = np.full(len(p), -1); at[used] = np.arange(len(used)); K = hair.Head(p[used], at[q], (mid[0], mid[1] - eyes[0]['r'], mid[2]), chin)
-    say('head: eyes', np.round(mid, 3), 'chin', round(chin, 3), 'top', round(K.top, 3)); suit = wear.tree(*(lambda P: (P.v, P.f))(Part.join([c for c in C if c.id[0] in (0, 1, 3)])))
-    extra, lens, rim = [], [], None; tree = wear.tree(p[used], at[q])
+    K, tree, chin = head_of(H, lay, p, eyes); say('head: eyes', np.round(np.array(K.eyes), 3), 'chin', round(chin, 3), 'top', round(K.top, 3)); suit = wear.tree(*(lambda P: (P.v, P.f))(Part.join([c for c in C if c.id[0] in (0, 1, 3)])))
+    extra, lens, rim = [], [], None
     if D.get('hat'): hat, rim = getattr(props, D['hat'])(K, R); extra += hat
     L = cut_hair(n, K, random.Random(5), (suit, np.array(B.at('neck'))))
     if rim: hair.press(L, K, *rim)
-    L.shade(K); A = L.arrays(); hw = np.clip((A['v'][:, 2] - (chin - 0.085)) / 0.075, 0, 1); hw = hw * hw * (3 - 2 * hw); locks = Part(A['v'], A['n'], A['f'], A['uv'], hw, A['id'] * 0.9); say('hair', len(locks.f), 'triangles')
-    locks = locks.keep(np.arange(len(locks.f))); locks.ao = A['ao'][np.unique(A['f'])]
+    L.shade(K); locks = as_part(L, chin); say('hair', len(locks.f), 'triangles')
     if 'specs' in D: g, lens = props.glasses(eyes, R, tree, **D['specs']); extra += g
     if D.get('ears'): extra += props.earrings(B, p, D['ears'])
     C += [cloth_part(x, 1.0, 1.0) for x in extra]; skin_ = skin_part(B, lay, p, C, **dict(blazer={}, sweater=dict(neck=-0.045, nape=0.002), kimono=dict(neck=-0.150, nape=-0.035, wrist=0.45))[D['top']]); say('skin', len(skin_.f), 'triangles')
@@ -395,22 +410,25 @@ def ordered(p):
     """Corners numbered in the order in which the triangles first use them."""
     f = p.f[np.argsort(p.f.min(1), kind='stable')]
     u, first = np.unique(f.ravel(), return_index=True); order = u[np.argsort(first)]; at = np.full(len(p.v), -1); at[order] = np.arange(len(order)); q = p.keep(np.arange(len(p.f)))
-    q = Part(p.v[order], p.n[order], at[f], p.uv[order], p.head[order], p.id[order], **{k: o[order] for k, o in p.offsets.items()}); q.ao, q.lamp = p.ao[order], p.lamp[order]; return q
+    q = Part(p.v[order], p.n[order], at[f], p.uv[order], p.head[order], p.id[order], **{k: o[order] for k, o in p.offsets.items()}); q.ao, q.lamp = p.ao[order], p.lamp[order]
+    if hasattr(p, 'corner'): q.corner = p.corner[order]
+    return q
 
 
 def three(v): return np.stack([v[..., 0], v[..., 2], -v[..., 1]], -1)
 
 
-def write(path, parts, info):
+def write(path, parts, info, extra=None):
     blob = bytearray(); head = []
     for name, p, uvs, ids in parts:
-        p = ordered(p); n = len(p.v); at = len(blob); r = lambda a: np.round(a).astype('i8')
+        p = p if getattr(p, 'kept', False) else ordered(p); n = len(p.v); at = len(blob); r = lambda a: np.round(a).astype('i8')
         blob += shorts(r(three(p.v) / STEP)) + octets(r(np.clip(three(p.n), -1, 1) * 127)) + shorts(r(p.uv * uvs)) + octets(r(np.clip(np.c_[p.ao, p.lamp, p.head, p.id * ids], 0, 1) * 255)) + triangles(p.f)
         g = dict(name=name, n=n, tris=len(p.f), at=at, uv=1 / uvs)
         for k, o in p.offsets.items():                                      # only the corners that move, by how far they are from the one before
             d = r(three(o) / STEP); i = np.nonzero(np.abs(d).max(1) > 1)[0]
-            if len(i): g[k] = [len(blob), len(i)]; blob += shorts(np.diff(i, prepend=0)[:, None]) + shorts(d[i])
+            if len(i): (g.setdefault('shapes', {}) if '-' in k else g)[k] = [len(blob), len(i)]; blob += shorts(np.diff(i, prepend=0)[:, None]) + shorts(d[i])
         head.append(g)
+    for k, a in (extra or {}).items(): info = dict(info, **{k: [len(blob), len(a)]}); blob += octets(a)      # bytes of any kind besides
     with open(path, 'w') as f: json.dump(dict(info, step=STEP, parts=head, data=base64.b64encode(bytes(blob)).decode()), f, separators=(',', ':'))
     return os.path.getsize(path)
 

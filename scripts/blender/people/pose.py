@@ -124,5 +124,13 @@ def sora(B):         # as if at tea: straight, hands one on the other
     sit(B, 5, chin=4, tilt=0); rest(B, 'r', 0.092, 0.022, along=(1, -0.44, -0.02), fingers=FLAT); rest(B, 'l', 0.092, 0.030, z=0.047, along=(-1, -0.40, -0.12), fingers=FLAT)
 
 
+def she(B):          # anyone: square to the table, hands side by side, head straight, so that hair parted on the left can be mirrored
+    sit(B, 10); rest(B, 'l', 0.112, 0.028, along=(-0.72, -0.82, -0.04)); rest(B, 'r', 0.112, 0.028, along=(0.72, -0.82, -0.04))
+
+
+def he(B):           # anyone: one hand over the other
+    sit(B, 12, chin=-1); rest(B, 'r', 0.100, 0.020, along=(1, -0.46, -0.02)); rest(B, 'l', 0.112, 0.034, z=0.048, along=(-1, -0.38, -0.12), fingers=FLAT)
+
+
 LOOSE = ((34, 46, 26), (40, 52, 28), (44, 54, 30), (48, 56, 30))
-POSES = dict(mei=mei, rex=rex, hiro=hiro, lucky=lucky, amara=amara, lau=lau, vanessa=vanessa, greta=greta, dominic=dominic, sora=sora)
+POSES = dict(mei=mei, rex=rex, hiro=hiro, lucky=lucky, amara=amara, lau=lau, vanessa=vanessa, greta=greta, dominic=dominic, sora=sora, she=she, he=he)

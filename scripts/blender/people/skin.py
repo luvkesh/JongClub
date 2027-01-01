@@ -164,6 +164,32 @@ class Face:
         return np.clip(out, 0, 1) * self.on
 
 
+def brows(face, b, rnd, tone=None):
+    """The brows, hair by hair: the soft ground under them (0 to 1), and their hairs (colour, how much of it)."""
+    mm = sum(face.lay.mm) / 2; bc = srgb(b['colour']); wide = b.get('wide', 1.0); lift = b.get('lift', 0.0); ground = np.zeros((S, S), 'f4'); s_, cv = layer(); hs, hcv = layer(); first = []
+    for s in (1, -1):
+        arch = b.get('arch', 1.0); up = lift + (b.get('cock', 0.0) if s > 0 else 0.0)
+        mid = bend([(0.0125, 0.7505 + up), (0.0225, 0.7535 + 0.0022 * arch + up), (0.0335, 0.7560 + 0.0036 * arch + up), (0.0425, 0.7560 + 0.0030 * arch + up), (0.0535, 0.7490 + 0.0010 * arch + up * 0.8)], 60)
+        half_w = np.interp(np.linspace(0, 1, 60), [0, 0.12, 0.45, 0.75, 1], [0.0024, 0.0033, 0.0031, 0.0021, 0.0004]) * wide
+        shape = np.r_[np.c_[mid[:, 0], mid[:, 1] + half_w], np.c_[mid[:, 0], mid[:, 1] - half_w][::-1]]
+        q = face.spot(shape[:, 0] * s, shape[:, 1])
+        if np.isnan(q).any(): raise ValueError('a brow runs off the face')
+        ground = np.maximum(ground, np.clip(nd.gaussian_filter(poly(q), 0.75 * mm), 0, 1)); first.append(q[0])
+        n_ = int(330 * b.get('thick', 1.0))
+        for i in range(n_):
+            u = rnd.random() ** 0.92; j = int(u * 59); v_ = rnd.uniform(-1, 1)
+            x, z = mid[j, 0], mid[j, 1] + v_ * half_w[j] * 0.92
+            along = math.atan2(mid[min(59, j + 2), 1] - mid[max(0, j - 2), 1], mid[min(59, j + 2), 0] - mid[max(0, j - 2), 0])
+            a = along + math.radians(np.interp(u, [0, 0.10, 0.3, 0.7, 1], [72, 52, 30, 14, 4]) * (1 if v_ < 0.2 else 0.35)) + rnd.gauss(0, 0.10)
+            l = np.interp(u, [0, 0.2, 0.7, 1], [0.0052, 0.0066, 0.0060, 0.0040]) * rnd.uniform(0.7, 1.1)
+            pts = [(x + math.cos(a - 0.35 * t_) * l * t_, z + math.sin(a - 0.35 * t_) * l * t_) for t_ in np.linspace(0, 1, 7)]
+            q = face.spot([c * s for c, _ in pts], [c for _, c in pts])
+            if np.isnan(q).any(): continue
+            k_ = rnd.uniform(0.75, 1.25)
+            stroke(cv, q, 0.20 * mm * rnd.uniform(0.8, 1.2), np.clip(bc * k_, 0, 1), rnd.uniform(0.55, 0.92)); stroke(hcv, q, 0.2 * mm, (1, 1, 1), 0.8)
+    c_, a_ = pixels(s_); return ground, c_, a_, pixels(hs)[1], first
+
+
 def paint(face, look, scalp=None):
     """One skin. `look`: tone, flush, lips, brows and what makes the face that one's own; `scalp` where hair grows (0 to 1), and the short
     hairs at its edge."""
@@ -285,30 +311,10 @@ def paint(face, look, scalp=None):
     # ------------------------------------------------ the lash line, last of all but the brows
     tint(G(low, 0.35), (0.52, 0.36, 0.34), 0.42); tint(G(liner, 0.22), (0.20, 0.12, 0.11), 0.86)
     # ------------------------------------------------ the brows, hair by hair
-    b = look['brows']
-    bc = srgb(b['colour']); wide = b.get('wide', 1.0); lift = b.get('lift', 0.0)
-    for s in (1, -1):
-        arch = b.get('arch', 1.0); up = lift + (b.get('cock', 0.0) if s > 0 else 0.0)
-        mid = bend([(0.0125, 0.7505 + up), (0.0225, 0.7535 + 0.0022 * arch + up), (0.0335, 0.7560 + 0.0036 * arch + up), (0.0425, 0.7560 + 0.0030 * arch + up), (0.0535, 0.7490 + 0.0010 * arch + up * 0.8)], 60)
-        half_w = np.interp(np.linspace(0, 1, 60), [0, 0.12, 0.45, 0.75, 1], [0.0024, 0.0033, 0.0031, 0.0021, 0.0004]) * wide
-        shape = np.r_[np.c_[mid[:, 0], mid[:, 1] + half_w], np.c_[mid[:, 0], mid[:, 1] - half_w][::-1]]
-        q = face.spot(shape[:, 0] * s, shape[:, 1])
-        if np.isnan(q).any(): raise ValueError('a brow runs off the face')
-        cover(np.clip(G(poly(q), 0.75), 0, 1) * b.get('fill', 0.40), bc * 0.85 + col[int(q[0][1]), int(q[0][0])] * 0.15)
-        s_, cv = layer(); hs, hcv = layer()
-        n_ = int(330 * b.get('thick', 1.0))
-        for i in range(n_):
-            u = rnd.random() ** 0.92; j = int(u * 59); v_ = rnd.uniform(-1, 1)
-            x, z = mid[j, 0], mid[j, 1] + v_ * half_w[j] * 0.92
-            along = math.atan2(mid[min(59, j + 2), 1] - mid[max(0, j - 2), 1], mid[min(59, j + 2), 0] - mid[max(0, j - 2), 0])
-            a = along + math.radians(np.interp(u, [0, 0.10, 0.3, 0.7, 1], [72, 52, 30, 14, 4]) * (1 if v_ < 0.2 else 0.35)) + rnd.gauss(0, 0.10)
-            l = np.interp(u, [0, 0.2, 0.7, 1], [0.0052, 0.0066, 0.0060, 0.0040]) * rnd.uniform(0.7, 1.1)
-            pts = [(x + math.cos(a - 0.35 * t_) * l * t_, z + math.sin(a - 0.35 * t_) * l * t_) for t_ in np.linspace(0, 1, 7)]
-            q = face.spot([c * s for c, _ in pts], [c for _, c in pts])
-            if np.isnan(q).any(): continue
-            k_ = rnd.uniform(0.75, 1.25)
-            stroke(cv, q, 0.20 * mm * rnd.uniform(0.8, 1.2), np.clip(bc * k_, 0, 1), rnd.uniform(0.55, 0.92)); stroke(hcv, q, 0.2 * mm, (1, 1, 1), 0.8)
-        c_, a_ = pixels(s_); col = col * (1 - a_[..., None]) + c_ * a_[..., None]; high += 0.5 * pixels(hs)[1]
+    if look.get('brows'):
+        b = look['brows']; ground, c_, a_, stand, at = brows(face, b, rnd); q = at[-1]
+        cover(ground * b.get('fill', 0.40), srgb(b['colour']) * 0.85 + col[int(q[1]), int(q[0])] * 0.15)
+        col = col * (1 - a_[..., None]) + c_ * a_[..., None]; high += 0.5 * stand
     # ------------------------------------------------ the scalp under the hair, with a soft edge of short hairs
     if scalp is not None:
         root = srgb(look['roots']); scalp, short = scalp
