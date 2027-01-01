@@ -122,10 +122,10 @@ In `ui.css` (game):
 
 ## Keeping one copy
 
-- Website CSS lives in `website/src/css/site.css` and `website/src/parts/*.css`; the page itself
-  carries none. The build writes `website/site.css` (tokens, fonts, components, site, parts).
-- Pictures, sounds and films are kept once. Mei's Atelier lines on the website are written at
-  build time from the game's recordings; the crest and marks are copied from `brand/`.
+- Website CSS lives in `website/src/css/site.css`; the page itself carries none. The build writes
+  `website/site.css` (tokens, fonts, components, site).
+- Pictures, sounds and films are kept once. The website's live tiles use the game's own maps, copied
+  from `public/` at build time; the crest and marks are copied from `brand/`.
   Files the build writes are listed in `.gitignore`.
 - To check a refactor changed nothing on screen, compare computed styles before and after:
   `node scripts/design/style-snapshot.mjs` (see the file for how; `THEME=light` for the light theme).

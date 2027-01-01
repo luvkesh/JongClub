@@ -1,14 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="at-opening">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>JongClub</title>
+<meta name="claude:search" content="The website of JongClub, a mahjong club in the browser. Full-screen moving pictures of the game: a hand in play in thirteen rooms, a carved tile to turn with a finger, a first hand to win in three taps, the rooms, the ways to play, playing with friends, and twenty quick games. Dark green and gold, in six languages, with a button to play free.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="JongClub by {{COMPANY}}. A private Mahjong club online. The Table Awaits. Learn. Play. Master.">
+<meta name="description" content="JongClub by {{COMPANY}}. Mahjong in thirteen rooms, on carved tiles. 31 ways to play, 20 quick games, and Mei to teach you. Play free in your browser.">
+<meta name="theme-color" content="#04110c">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="JongClub">
 <meta property="og:title" content="JongClub: The Table Awaits">
-<meta property="og:description" content="A private mahjong club online, with Mei as your host. Learn. Play. Master.">
+<meta property="og:description" content="Mahjong in thirteen rooms, on carved tiles. Play free in your browser.">
 <link rel="canonical" href="https://chacklate.com/jongclub/">
 <meta property="og:url" content="https://chacklate.com/jongclub/">
 <meta property="og:image" content="https://chacklate.com/jongclub/share/og-1200x630.jpg">
@@ -19,784 +21,147 @@
 <link rel="icon" type="image/png" href="{{FAVICON}}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&family=Bodoni+Moda:ital,opsz,wght@1,6..96,400..600&family=Jost:wght@300;400;500;600&family=Pinyon+Script&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&text=%E6%9D%B1%E5%8D%97%E8%A5%BF%E5%8C%97&display=swap">
-<link rel="stylesheet" href="site.css">
+{{PRELOAD}}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@1,6..96,400..600&family=Jost:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="site.css?v={{V:site.css}}">
 
-<header class="top">
-  <div class="wrap">
-    <a class="brand" href="#top" aria-label="JongClub home"><img class="crest" src="{{CREST_SM}}" alt=""><img class="wm" src="{{WORDMARK}}" alt="JongClub"></a>
-    <nav aria-label="Sections" id="sections-nav">
-      <a href="#arrive" data-sec="arrive">The Regulars</a>
-      <a href="#learn" data-sec="learn">Learn</a>
-      <a href="#play" data-sec="play">Play</a>
-      <a href="#minigames" data-sec="minigames">Mini-games</a>
-      <a href="#collect" data-sec="collect">Collection</a>
-      <a href="#club" data-sec="club">Club</a>
-      <a href="#about" data-sec="about">About</a>
-    </nav>
-    <div class="tools">
-      <button type="button" class="icon-btn" id="nav-btn" aria-controls="sections-nav" aria-expanded="false" aria-label="Sections"><span class="icon open">{{ICON:menu}}</span><span class="icon shut">{{ICON:close}}</span></button>
-      <div class="lang">
-        <button type="button" class="icon-btn" id="lang-btn" aria-haspopup="true" aria-expanded="false" aria-label="Language"><span class="icon">{{ICON:languages}}</span></button>
-        <ul class="lang-menu" id="lang-menu" hidden>
-          <li><button type="button" lang="en" data-lang="en">English</button></li>
-          <li><button type="button" lang="zh-Hans" data-lang="zh-Hans">简体中文</button></li>
-          <li><button type="button" lang="zh-Hant" data-lang="zh-Hant">繁體中文</button></li>
-          <li><button type="button" lang="ja" data-lang="ja">日本語</button></li>
-          <li><button type="button" lang="ar" data-lang="ar" dir="rtl">العربية</button></li>
-          <li><button type="button" lang="hi" data-lang="hi">हिन्दी</button></li>
-        </ul>
-      </div>
-      <button type="button" class="icon-btn" id="music-btn" aria-pressed="false" aria-label="Music"><span class="icon on">{{ICON:music}}</span><span class="icon off">{{ICON:speaker-off}}</span><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></button>
-      <a class="btn primary" href="{{GAME}}" target="_blank" rel="noopener">Play now</a>
+<header class="top" id="top">
+  <a class="top-home" href="#opening" aria-label="JongClub home"><img src="{{CREST_SM}}" alt="" width="256" height="256"></a>
+  <div class="top-tools">
+    <button type="button" class="round guide" id="guide" aria-pressed="false" aria-label="Let Mei show you round"><img src="cast/mei-face.webp" alt="" width="192" height="192"><span class="guide-badge"><span class="icon">{{ICON:speaker}}</span></span></button>
+    <div class="lang">
+      <button type="button" class="round" id="lang-btn" aria-haspopup="true" aria-expanded="false" aria-label="Language"><span class="icon">{{ICON:languages}}</span></button>
+      <ul class="lang-menu" id="lang-menu" hidden>
+        <li><button type="button" lang="en" data-lang="en">English</button></li>
+        <li><button type="button" lang="hi" data-lang="hi">हिन्दी</button></li>
+        <li><button type="button" lang="zh-Hans" data-lang="zh-Hans">简体中文</button></li>
+        <li><button type="button" lang="zh-Hant" data-lang="zh-Hant">繁體中文</button></li>
+        <li><button type="button" lang="ja" data-lang="ja">日本語</button></li>
+        <li><button type="button" lang="ar" data-lang="ar" dir="rtl">العربية</button></li>
+      </ul>
     </div>
+    <a class="btn primary top-play" href="{{GAME}}" target="_blank" rel="noopener">Play free</a>
   </div>
-  <div class="ev" id="ev" role="navigation" aria-label="The evening" hidden></div>
+  <button type="button" class="guide-bar" id="guide-bar" aria-label="Stop"><img src="cast/mei-face.webp" alt="" width="192" height="192"><span id="guide-line"></span><span class="guide-wave" aria-hidden="true"><i></i><i></i><i></i></span></button>
 </header>
 
-<main id="top">
-  <section class="cine cine-hero" id="welcome">
-    <div class="cine-media" aria-hidden="true">
-      <img class="cine-poster" src="video/hero-poster.jpg" alt="" width="1920" height="1080" fetchpriority="high">
-      <video class="cine-video" muted loop playsinline preload="none" tabindex="-1" data-src="video/hero.mp4" data-src-sm="video/hero-720.mp4"></video>
+<main>
+  <!-- 1. The table: your own tiles before you, a hand in play, a new room every two seconds -->
+  <section class="pic opening" id="opening">
+    {{FILM:opening}}
+    <button type="button" class="opening-next" id="room-next" aria-label="Next room"></button>
+    <h1 class="opening-mark"><img src="{{WORDMARK}}" alt="JongClub" width="680" height="90"></h1>
+    <div class="words">
+      <p class="big">The Table Awaits.</p>
+      <a class="btn primary wide" href="{{GAME}}" target="_blank" rel="noopener">Play free</a>
+      <p class="opening-room"><b id="room-name" aria-live="off">{{ROOM0}}</b><span class="ticks" id="room-ticks" aria-hidden="true">{{TICKS}}</span></p>
     </div>
-    <div class="wrap">
-      <img class="ch-crest" src="{{CREST_LG}}" alt="" width="1024" height="1024">
-      <h1><img src="{{WORDMARK}}" alt="JongClub" width="680" height="90"></h1>
-      <div class="cine-rule" aria-hidden="true"></div>
-      <p class="ch-tag">The Table Awaits.</p>
-      <p class="ch-lead">One evening at a private mahjong club: a host who teaches, rivals worth beating, and tiles carved by hand.</p>
-      <p class="cine-motto"><span>Learn.</span><span>Play.</span><span>Master.</span></p>
-      <div class="cine-cta">
-        <a class="btn primary" href="{{GAME}}" target="_blank" rel="noopener"><span class="icon">{{ICON:play}}</span>Sit at the table</a>
-        <button type="button" class="btn ghost" data-try-hand><span class="icon">{{ICON:hand}}</span>Try a Hand</button>
+  </section>
+
+  <!-- 2. The tiles: one on a turntable, turned with a finger (src/live/turntable.ts) -->
+  <section class="pic tiles" id="tiles">
+    <canvas class="live turn" id="turntable" role="img" aria-label="A carved mahjong tile on a turntable. Drag to turn it."></canvas>
+    <div class="head"><h2 class="big" data-num>{{N_TILESETS}} tile sets</h2></div>
+    <span class="turn-hint" id="turn-hint" aria-hidden="true"><span class="icon">{{ICON:rotate-3d}}</span></span>
+    <div class="words">
+      <p class="tiles-name" id="tiles-name" aria-live="polite">{{TILE0}}</p>
+      <div class="rail chips" id="chips" style="--n: {{N_TILESETS}}" role="radiogroup" aria-label="Tile sets">{{CHIPS}}</div>
+    </div>
+  </section>
+
+  <!-- 3. Learn: a hand won in three taps, live (src/live/lesson.ts) -->
+  <section class="pic learn" id="learn">
+    <canvas class="live" id="lesson" aria-hidden="true"></canvas>
+    <div class="taps" id="taps" role="group" aria-label="Your three tiles" hidden></div>
+    <div class="head">
+      <h2 class="big" id="learn-h" data-num>Win a hand in 3 taps.</h2>
+      <p class="big gold" id="learn-won" hidden>Mahjong!</p>
+    </div>
+    <div class="words">
+      <div class="mei">
+        <img src="cast/mei-face.webp" alt="Mei, your teacher" width="192" height="192" loading="lazy">
+        <p id="mei-says" aria-live="polite"><b data-say="0">Three alike.</b><b data-say="1" hidden>Three in a row.</b><b data-say="2" hidden>And a pair.</b><b data-say="3" hidden>You just won.</b></p>
+        <span class="pips" id="pips" aria-hidden="true"><i></i><i></i><i></i></span>
+      </div>
+      <div class="after" id="after" hidden>
+        <a class="btn primary wide" href="{{GAME}}" target="_blank" rel="noopener">Play free</a>
+        <button type="button" class="round" id="again" aria-label="Again"><span class="icon">{{ICON:rotate-ccw}}</span></button>
       </div>
     </div>
   </section>
 
-  <section class="cine cine-pro" id="prologue" aria-label="Prologue">
-    <div class="cine-media" role="img" aria-label="An evening at the club table: players at the felt, tea going round, a candle and the lantern overhead.">
-      <img class="cine-poster" src="video/prologue-poster.jpg" alt="" width="1920" height="1080" loading="lazy">
-      <video class="cine-video" muted loop playsinline preload="none" tabindex="-1" data-src="video/prologue.mp4" data-src-sm="video/prologue-720.mp4"></video>
-    </div>
-    <div class="wrap">
-      <p class="cine-quote"><span class="icon">{{ICON:quote}}</span><span class="q-src" data-hl="tiles on felt">Every great evening begins with tiles on felt and a seat pulled out for you.</span><span class="q-out" aria-hidden="true"></span></p>
-      <div class="cine-rule" aria-hidden="true"></div>
+  <!-- 4. The rooms -->
+  <section class="deck-sec" id="rooms">
+    <h2 class="big" data-num>{{N_ROOMS}} rooms</h2>
+    <div class="deck" id="deck" tabindex="0" role="group" aria-label="The rooms">{{DECK}}</div>
+    <button type="button" class="round deck-go" data-go="-1" aria-label="Previous room"><span class="icon">{{ICON:chevron-left}}</span></button>
+    <button type="button" class="round deck-go" data-go="1" aria-label="Next room"><span class="icon">{{ICON:chevron-right}}</span></button>
+  </section>
+
+  <!-- 5. Play -->
+  <section class="pic play" id="play">
+    {{FILM:win}}
+    <div class="words">
+      <h2 class="big" data-num>31 ways to play</h2>
+      <div class="rail ways">{{WAYS}}<button type="button" class="way all" data-sheet="ways-sheet">See all</button></div>
     </div>
   </section>
 
-  <!-- I. The Regulars: AI players -->
-  <section class="chapter c-reg" id="arrive">
-    <div class="sc-cover sc" aria-hidden="true">
-      <div class="sc-fit c-rg-fit">
-        <img class="sc-room" src="scenes/arrive-room.webp" alt="" width="1100" height="688" loading="lazy">
-        <i class="sc-glow c-rg-fire"></i>
-        <img class="sc-front" src="scenes/arrive-1400.webp" srcset="scenes/arrive-1400.webp 1400w, scenes/arrive.webp 2400w" sizes="max(100vw, 1500px)" alt="" width="2400" height="1500" loading="lazy">
-      </div>
-      <img class="sc-bough c-rg-bough" src="scenes/arrive-bough-1000.webp" srcset="scenes/arrive-bough-1000.webp 1000w, scenes/arrive-bough.webp 1800w" sizes="max(46vw, 520px)" alt="" width="1800" height="346" loading="lazy">
-    </div>
-    <div class="wrap c-reg-in">
-      <div class="head">
-        <p class="kicker"><span class="ring"><span class="icon">{{ICON:armchair}}</span></span><span class="k-t">7 pm</span>You arrive</p>
-        <h2 class="title">The Regulars</h2>
-        <div class="rule"></div>
-        <p class="sub">Five regulars are already at the table.</p>
-        <div class="story">
-          <p>Each plays a style of their own. Practise with them until your reads are quick, then take your game online.</p>
-          <p>Short of a fourth? They fill any empty seat.</p>
-        </div>
-      </div>
-      <div class="c-reg-side">
-        <h3 class="c-side-h"><span>At the table</span></h3>
-        <ul class="c-cast">
-          <li><img src="cast/mei.webp" alt="" width="556" height="740" loading="lazy"><div class="c-plate"><h4>Mei</h4><em>The Teacher</em><p>Explains every move as she plays.</p></div></li>
-          <li><img src="cast/rex.webp" alt="" width="556" height="740" loading="lazy"><div class="c-plate"><h4>Rex</h4><em>The Shark</em><p>Quick and aggressive. Leave a gap, he takes it.</p></div></li>
-          <li><img src="cast/hiro.webp" alt="" width="556" height="740" loading="lazy"><div class="c-plate"><h4>Hiro</h4><em>The Wall</em><p>Patient. Gives nothing away.</p></div></li>
-          <li><img src="cast/lucky.webp" alt="" width="556" height="740" loading="lazy"><div class="c-plate"><h4>Lucky</h4><em>The Gambler</em><p>Chases big hands, and sometimes lands them.</p></div></li>
-          <li><img src="cast/amara.webp" alt="" width="556" height="740" loading="lazy"><div class="c-plate"><h4>Amara</h4><em>The Zen Player</em><p>Calm and conservative. Rarely rattled.</p></div></li>
-          <li><img src="cast/friends.webp" alt="" width="556" height="740" loading="lazy"><div class="c-plate"><h4>Your Friends</h4><em>Always welcome</em><p>Start a table, share the link, and play together in seconds.</p></div></li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <!-- II. Learn -->
-  <section class="chapter alt c-learn" id="learn">
-    <div class="c-clip sc">
-      <div class="c-stage c-ln-stage">
-        <picture><source media="(max-width: 1099px)" srcset="scenes/learn-tall-room.webp"><img class="sc-room" src="scenes/learn-room.webp" alt="" aria-hidden="true" width="1100" height="566" loading="lazy"></picture>
-        <div class="c-ln-screen scr" role="img" aria-label="A lesson playing on a laptop: Mei teaches the tiles, the wall and scoring, one short scene at a time.">
-          <img src="video/screen-learn-poster.jpg" alt="" width="1600" height="1000" loading="lazy">
-          <video class="cine-video" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" data-src="video/screen-learn.mp4" data-src-sm="video/screen-learn-720.mp4"></video>
-        </div>
-        <picture><source media="(max-width: 1099px)" srcset="scenes/learn-tall-1000.webp 1000w, scenes/learn-tall.webp 1300w" sizes="100vw"><img class="sc-front" src="scenes/learn-1400.webp" srcset="scenes/learn-1400.webp 1400w, scenes/learn.webp 2400w" sizes="min(100vw, 2200px)" alt="" aria-hidden="true" width="2400" height="1235" loading="lazy"></picture>
-        <video class="cine-video sc-steam c-ln-steam" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" data-src="video/steam-cup.mp4"></video>
-        <img class="sc-bough c-ln-bough" src="scenes/learn-bough-1000.webp" srcset="scenes/learn-bough-1000.webp 1000w, scenes/learn-bough.webp 1800w" sizes="min(100vw, 2200px)" alt="" aria-hidden="true" width="1800" height="195" loading="lazy">
-      </div>
-    </div>
-    <div class="wrap c-over">
-      <div class="head">
-        <p class="kicker"><span class="ring"><span class="icon">{{ICON:book}}</span></span><span class="k-t">7:30 pm</span>A first lesson</p>
-        <h2 class="title">Learn</h2>
-        <div class="rule"></div>
-        <p class="sub">Never played? Perfect.</p>
-        <div class="story">
-          <p>Mei sits beside you for your first hand, explaining each tile and suggesting your discard.</p>
-          <p>Then the Academy takes you from your first pung to reading the whole table, one short voiced lesson at a time.</p>
-        </div>
-      </div>
-    </div>
-    <ol class="c-list c-ln-feats">
-      <li><span class="c-dot">{{ICON:lesson}}</span><h4 role="heading" aria-level="3">Guided Game</h4><p>A real hand, with Mei beside you.</p></li>
-      <li><span class="c-dot">{{ICON:mic}}</span><h4 role="heading" aria-level="3">Voiced Lessons</h4><p>Captioned lessons, each with a quick test.</p></li>
-      <li><span class="c-dot">{{ICON:target}}</span><h4 role="heading" aria-level="3">Placement</h4><p>Already play? A short test finds your level.</p></li>
-      <li><span class="c-dot">{{ICON:calendar-check}}</span><h4 role="heading" aria-level="3">Daily Drills</h4><p>Eight quick questions a day.</p></li>
-      <li><span class="c-dot">{{ICON:chart-line}}</span><h4 role="heading" aria-level="3">Game Analysis</h4><p>See what went right and wrong.</p></li>
-    </ol>
-  </section>
-
-  <!-- III. Play -->
-  <section class="chapter c-play" id="play">
-    <div class="c-pl-top sc" aria-hidden="true">
-      <img class="sc-room" src="scenes/play-top-1400.webp" srcset="scenes/play-top-1400.webp 1400w, scenes/play-top.webp 1950w" sizes="max(100vw, 980px)" alt="" width="1950" height="572" loading="lazy">
-      <i class="sc-glow c-pl-fire"></i>
-      <img class="sc-bough c-pl-bough" src="scenes/play-bough-1000.webp" srcset="scenes/play-bough-1000.webp 1000w, scenes/play-bough.webp 1800w" sizes="max(52vw, 520px)" alt="" width="1800" height="434" loading="lazy">
-    </div>
-    <div class="wrap c-pl-in">
-      <div class="head">
-        <p class="kicker"><span class="ring"><span class="icon">{{ICON:play}}</span></span><span class="k-t">8 pm</span>Your first hand</p>
-        <h2 class="title">Play</h2>
-        <div class="rule"></div>
-        <p class="sub">This is the real game, filmed as it plays.</p>
-      </div>
-      <figure class="c-pl-shot"><span class="c-pl-film"><picture><source media="(max-width: 599px)" srcset="shots/play-phone.jpg" width="900" height="1948"><source media="(prefers-reduced-motion: reduce)" srcset="shots/play-1600.jpg 1600w, shots/play-2400.jpg 2400w, shots/play.jpg 3600w" sizes="(min-width: 1280px) min(94vw, 1760px), 100vw" width="3600" height="1800"><img src="shots/play-start.jpg" width="1920" height="960" loading="lazy" alt="A hand of India Rules in play on the green felt: discards fill the middle, Rex, Amara and Mei sit round the table, and the round, the last discard and your hand of carved tiles float over it."></picture><video class="cine-video" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" data-src="video/play.mp4" data-src-sm="video/play-720.mp4" data-src-phone="video/play-phone.mp4"></video></span></figure>
-      <div class="c-pl-foot">
-        <div class="story">
-          <p>Every discard is called aloud. Claims, kongs and wins play out on the felt as the camera follows.</p>
-          <p>Stuck? JongBot suggests a play and explains why. Turn hints off when you're ready.</p>
-        </div>
-        <ul class="c-pl-notes">
-          <li><span class="c-badge">{{ICON:lightbulb}}</span><div><b>JongBot Hints</b><span>What to play, and why</span></div></li>
-          <li><span class="c-badge">{{ICON:speaker}}</span><div><b>Table Callers</b><span>Every pung, out loud</span></div></li>
-          <li><span class="c-badge">{{ICON:rotate-3d}}</span><div><b>Free Camera</b><span>Zoom, tilt and turn</span></div></li>
-          <li><span class="c-badge">{{ICON:replay}}</span><div><b>Replays</b><span>Review your key moments</span></div></li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <section class="chapter alt c-rounds" id="rounds">
-    <div class="c-clip sc">
-      <div class="c-stage c-sr-stage">
-        <img class="sc-room" src="scenes/rounds-room.webp" alt="" aria-hidden="true" width="1100" height="378" loading="lazy">
-        <img class="sc-front" src="scenes/rounds-1400.webp" srcset="scenes/rounds-1400.webp 1400w, scenes/rounds.webp 2400w" sizes="(min-width: 1100px) min(100vw, 2200px), 164vw" alt="Four white tiles, East, South, West and North, standing in brass holders on a walnut stand. The light passes from one to the next." width="2400" height="825" loading="lazy">
-        <span class="c-sr-lit" style="--x: 809.7; --i: 0" aria-hidden="true"><img src="scenes/rounds-lit-1400.webp" srcset="scenes/rounds-lit-1400.webp 1400w, scenes/rounds-lit.webp 2400w" sizes="(min-width: 1100px) min(100vw, 2200px), 164vw" alt="" width="2400" height="825" loading="lazy"></span>
-        <span class="c-sr-lit" style="--x: 991.6; --i: 1" aria-hidden="true"><img src="scenes/rounds-lit-1400.webp" srcset="scenes/rounds-lit-1400.webp 1400w, scenes/rounds-lit.webp 2400w" sizes="(min-width: 1100px) min(100vw, 2200px), 164vw" alt="" width="2400" height="825" loading="lazy"></span>
-        <span class="c-sr-lit" style="--x: 1173.5; --i: 2" aria-hidden="true"><img src="scenes/rounds-lit-1400.webp" srcset="scenes/rounds-lit-1400.webp 1400w, scenes/rounds-lit.webp 2400w" sizes="(min-width: 1100px) min(100vw, 2200px), 164vw" alt="" width="2400" height="825" loading="lazy"></span>
-        <span class="c-sr-lit" style="--x: 1355.3; --i: 3" aria-hidden="true"><img src="scenes/rounds-lit-1400.webp" srcset="scenes/rounds-lit-1400.webp 1400w, scenes/rounds-lit.webp 2400w" sizes="(min-width: 1100px) min(100vw, 2200px), 164vw" alt="" width="2400" height="825" loading="lazy"></span>
-        <ul class="c-sr-winds"><li style="--x: 809.7; --i: 0"><span>East</span></li><li style="--x: 991.6; --i: 1"><span>South</span></li><li style="--x: 1173.5; --i: 2"><span>West</span></li><li style="--x: 1355.3; --i: 3"><span>North</span></li></ul>
-      </div>
-    </div>
-    <div class="wrap c-over">
-      <div class="head">
-        <p class="kicker"><span class="ring"><span class="icon">{{ICON:clock}}</span></span><span class="k-t">9 pm</span>Round the table</p>
-        <h2 class="title">Rounds</h2>
-        <div class="rule"></div>
-        <p class="sub">One evening, all the way round the table.</p>
-        <div class="story">
-          <p>Four rounds, East to North. The deal passes on, and the prevailing wind changes what scores. Play one round over coffee, or all four.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-
-  <section class="chapter c-ritual" id="ritual">
-    <div class="c-clip sc">
-      <div class="c-stage c-rt-stage">
-        <img class="sc-room" src="scenes/ritual-room.webp" alt="" aria-hidden="true" width="1100" height="420" loading="lazy">
-        <i class="sc-glow c-rt-fire" aria-hidden="true"></i>
-        <img class="sc-front" src="scenes/ritual-1400.webp" srcset="scenes/ritual-1400.webp 1400w, scenes/ritual.webp 2400w" sizes="(min-width: 1100px) min(100vw, 2200px), 160vw" alt="A black lacquer tray by the fire: a jade teapot, a steaming bowl of tea, a red and gold jar, stacks of gold coins, ingots, and three dice in a brass dish." width="2400" height="917" loading="lazy">
-        <video class="cine-video sc-steam c-rt-steam" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" data-src="video/steam-cup.mp4"></video>
-        <video class="cine-video sc-steam c-rt-spout" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" data-src="video/steam-spout.mp4"></video>
-      </div>
-    </div>
-    <div class="wrap c-over">
-      <div class="head">
-        <p class="kicker"><span class="ring"><span class="icon">{{ICON:tea}}</span></span><span class="k-t">9:30 pm</span>Tea goes round</p>
-        <h2 class="title">Tea, Gold &amp; Dice</h2>
-        <div class="rule"></div>
-        <p class="sub">A side table at every corner, as fine clubs lay it.</p>
-      </div>
-    </div>
-    <ul class="c-list c-rt-cards">
-      <li><span class="c-badge">{{ICON:tea}}</span><div><h4 role="heading" aria-level="3">Pass the Tea</h4><p>Once a hand, pour a bowl for another player.</p></div></li>
-      <li><span class="c-badge">{{ICON:coins}}</span><div><h4 role="heading" aria-level="3">Your Score, in Gold</h4><p>Coins and ingots rise and fall with your score.</p></div></li>
-      <li><span class="c-badge">{{ICON:dice}}</span><div><h4 role="heading" aria-level="3">The Dice Tray</h4><p>Two or three dice, rolled to break the wall.</p></div></li>
-    </ul>
-  </section>
-
-  <section class="chapter vr" id="variations">
-    <div class="lw">
-      <div class="vr-top">
-        <div class="vr-head">
-          <p class="kicker"><span class="ring"><span class="icon">{{ICON:layers}}</span></span><span class="k-t">10 pm</span>Another city’s rules</p>
-          <h2 class="vr-h"><span class="vr-n">31</span><span class="vr-hw"><span class="vr-ways">ways to play</span><span class="vr-from">From India to Hong Kong, Riichi and Dubai.</span></span></h2>
-          <div class="rule knot"></div>
-          <p class="vr-lede">Every version played properly, with its own scoring, lesson and cheat sheet.</p>
-        </div>
-        <aside class="vr-kit" aria-label="Every variation comes with its own rules, a voiced lesson, a scoring guide, AI players who know it and a one-page cheat sheet.">
-          <img class="vr-kit-art" src="assets/stats/variations.webp" alt="" aria-hidden="true" width="480" height="480" loading="lazy">
-          <h3>Each one comes with</h3>
-          <ul>
-            <li><span class="icon">{{ICON:scroll-text}}</span>Its own rules</li>
-            <li><span class="icon">{{ICON:mic}}</span>A voiced lesson</li>
-            <li><span class="icon">{{ICON:calculator}}</span>A scoring guide</li>
-            <li><span class="icon">{{ICON:robot}}</span>AI players who know it</li>
-            <li><span class="icon">{{ICON:file-text}}</span>A one-page cheat sheet</li>
-          </ul>
-        </aside>
-      </div>
-
-      <ul class="vr-fams" aria-label="Families">
-        <li><button type="button" data-fam="formal"><b>7</b><span><strong>Formal Rulesets</strong><small>Kept by governing bodies, from Riichi to EMA.</small></span><span class="icon vr-chev">{{ICON:chevron-right}}</span></button></li>
-        <li><button type="button" data-fam="regional"><b>18</b><span><strong>Regional Families</strong><small>How each place plays at home, from Hong Kong to Korea.</small></span><span class="icon vr-chev">{{ICON:chevron-right}}</span></button></li>
-        <li><button type="button" data-fam="house"><b>6</b><span><strong>House-Rule Traditions</strong><small>Kept by clubs and families, from Dubai to India.</small></span><span class="icon vr-chev">{{ICON:chevron-right}}</span></button></li>
-      </ul>
-
-      <div class="vr-bar">
-        <div class="vr-tabs" role="tablist" aria-label="Variations">
-          <button type="button" role="tab" id="vrt-featured" data-v="featured" aria-selected="true" aria-controls="vr-grid" tabindex="0">Featured</button>
-          <button type="button" role="tab" id="vrt-region" data-v="region" aria-selected="false" aria-controls="vr-grid" tabindex="-1">By region</button>
-          <button type="button" role="tab" id="vrt-type" data-v="type" aria-selected="false" aria-controls="vr-grid" tabindex="-1">By rule type</button>
-          <button type="button" role="tab" id="vrt-az" data-v="az" aria-selected="false" aria-controls="vr-grid" tabindex="-1">A–Z</button>
-        </div>
-      </div>
-      <div class="vr-grid" id="vr-grid" role="tabpanel" aria-labelledby="vrt-featured" data-mode="all">
-        {{VARIATION_CARDS}}
-      </div>
-      <p class="vr-more"><button type="button" class="btn ghost" aria-controls="vr-grid" aria-expanded="false"><span class="vr-more-open">View all 31 variations</span><span class="vr-more-close">Show fewer</span><span class="icon">{{ICON:chevron-down}}</span></button></p>
-
-      <div class="vr-tour" id="world-tour">
-        <div class="vr-tour-text">
-          <p class="kicker"><span class="ring"><span class="icon">{{ICON:globe}}</span></span>Passport</p>
-          <h3>World Tour</h3>
-          <p>Thirty-four destinations, each with its own table and a stamp to earn.</p>
-        </div>
-        <div class="vr-tour-count" aria-hidden="true"><b>34</b><span>Destinations</span></div>
-        <ul class="vr-stamps" aria-label="Destinations">
-          {{TOUR_STAMPS}}
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <section class="chapter mg" id="minigames">
-    <div class="lw">
-      <div class="mg-head">
-        <p class="kicker"><span class="ring"><span class="icon">{{ICON:puzzle}}</span></span><span class="k-t">10:45 pm</span>One more puzzle</p>
-        <h2 class="title">Mini-games</h2>
-        <div class="rule knot"></div>
-        <p class="mg-sub">Twenty solo games in 3D, on your own tiles, table and room.</p>
-      </div>
-      <div class="mg-feat">
-        <a class="mg-card main" href="{{GAME}}?mini=solitaire" target="_blank" rel="noopener">
-          <picture><source media="(max-width: 640px)" srcset="minigames/feat-solitaire-sm.webp" width="1200" height="990"><img src="minigames/feat-solitaire-1400.webp" srcset="minigames/feat-solitaire-1400.webp 1400w, minigames/feat-solitaire.webp 2400w" sizes="(max-width: 1180px) 100vw, 62vw" width="2400" height="1266" loading="lazy" alt="Mahjong Solitaire laid out in the Turtle layout on Gilded Porcelain tiles, on the club table."></picture>
-          <span class="mg-cap"><span class="mg-tag">Featured</span><b>Mahjong Solitaire</b><span class="mg-line">Match free pairs. Six layouts, from Turtle to Garden.</span></span>
-          <span class="mg-go"><span class="icon">{{ICON:play}}</span><span>Play</span></span>
-        </a>
-        <a class="mg-card" href="{{GAME}}?mini=dimensions" target="_blank" rel="noopener">
-          <img src="minigames/feat-dimensions.webp" width="1400" height="738" loading="lazy" alt="3D Mahjong Dimensions: a block of obsidian tile cubes turned on the table to show free pairs.">
-          <span class="mg-cap"><b>3D Mahjong Dimensions</b><span class="mg-line">Turn a block of tile cubes to find free pairs.</span></span>
-          <span class="mg-go"><span class="icon">{{ICON:play}}</span><span>Play</span></span>
-        </a>
-        <a class="mg-card" href="{{GAME}}?mini=triple" target="_blank" rel="noopener">
-          <img src="minigames/feat-triple.webp" width="1400" height="738" loading="lazy" alt="Mahjong Triple Match with jade tiles gathering in a seven-place lacquered tray.">
-          <span class="mg-cap"><b>Mahjong Triple Match</b><span class="mg-line">Collect three of a kind in a seven-place lacquered tray.</span></span>
-          <span class="mg-go"><span class="icon">{{ICON:play}}</span><span>Play</span></span>
-        </a>
-      </div>
-      <div class="mg-mid">
-        <p class="mg-story">Between hands or on a quiet evening, the Mini-games are always open. Each has a short how-to, your best scores, and Easy, Medium and Hard levels.</p>
-        <ul class="mg-notes">
-          <li><span class="icon">{{ICON:calendar}}</span><span><b>The Daily Puzzle</b><small>One board for all, +150 JP</small></span></li>
-          <li><span class="icon">{{ICON:coins}}</span><span><b>Jong Points</b><small>Up to 600 JP a day per game</small></span></li>
-          <li><span class="icon">{{ICON:gauge}}</span><span><b>Three Levels</b><small>Harder boards pay more</small></span></li>
-          <li><span class="icon">{{ICON:shield-check}}</span><span><b>Rating Untouched</b><small>Mini-games never change it</small></span></li>
-        </ul>
-      </div>
-      <div class="mg-all" id="mg-all">
-        <div class="mg-all-head">
-          <div>
-            <p class="kicker"><span class="ring"><span class="icon">{{ICON:puzzle}}</span></span>All mini-games</p>
-            <h3>The Mini-games</h3>
-          </div>
-          <div class="mg-tabs" role="tablist" aria-label="Mini-games">
-            <button type="button" role="tab" id="mgt-all" data-c="all" aria-selected="true" aria-controls="mg-panel" tabindex="0"><span class="icon">{{ICON:star}}</span>All</button>
-            <button type="button" role="tab" id="mgt-logic" data-c="logic" aria-selected="false" aria-controls="mg-panel" tabindex="-1"><span class="icon">{{ICON:brain}}</span>Logic</button>
-            <button type="button" role="tab" id="mgt-speed" data-c="speed" aria-selected="false" aria-controls="mg-panel" tabindex="-1"><span class="icon">{{ICON:bolt}}</span>Speed</button>
-            <button type="button" role="tab" id="mgt-spatial" data-c="spatial" aria-selected="false" aria-controls="mg-panel" tabindex="-1"><span class="icon">{{ICON:box}}</span>Spatial</button>
-          </div>
-        </div>
-        <div class="mg-panel" id="mg-panel" role="tabpanel" aria-labelledby="mgt-all">
-          <ul class="mg-list" id="mg-list">
-            {{MINI_CARDS}}
-          </ul>
-        </div>
-        <p class="mg-more"><button type="button" class="btn ghost" aria-controls="mg-panel" aria-expanded="false"><span class="vr-more-open">See all 20 mini-games</span><span class="vr-more-close">Show fewer</span><span class="icon">{{ICON:chevron-down}}</span></button></p>
-      </div>
-    </div>
-  </section>
-
-  <section class="cn" aria-label="The club in numbers">
-    <div class="lw">
-      <ul class="cn-row">
-        <li><span class="cn-arch"><img src="assets/stats/variations.webp" alt="" width="480" height="480" loading="lazy"></span><b class="cn-n"><span class="cn-v" aria-hidden="true" data-n="31">31</span><span class="vh">31</span></b><span class="cn-l">Variations</span></li>
-        <li><span class="cn-arch"><img src="assets/stats/destinations.webp" alt="" width="480" height="480" loading="lazy"></span><b class="cn-n"><span class="cn-v" aria-hidden="true" data-n="34">34</span><span class="vh">34</span></b><span class="cn-l">Destinations</span></li>
-        <li><span class="cn-arch"><img src="assets/stats/tilesets.webp" alt="" width="480" height="480" loading="lazy"></span><b class="cn-n"><span class="cn-v" aria-hidden="true" data-n="{{N_TILESETS}}">{{N_TILESETS}}</span><span class="vh">{{N_TILESETS}}</span></b><span class="cn-l">Tile sets</span></li>
-        <li><span class="cn-arch"><img src="assets/stats/rooms.webp" alt="" width="480" height="480" loading="lazy"></span><b class="cn-n"><span class="cn-v" aria-hidden="true" data-n="{{N_ROOMS}}">{{N_ROOMS}}</span><span class="vh">{{N_ROOMS}}</span></b><span class="cn-l">Rooms</span></li>
+  <!-- 6. Friends and the club -->
+  <section class="pic club" id="club">
+    {{FILM:club}}
+    <div class="words">
+      <h2 class="big">Bring friends.</h2>
+      <p class="line">Send a link. They sit down.</p>
+      <button type="button" class="btn primary wide" id="invite"><span>Invite a friend</span></button>
+      <ul class="club-row">
+        <li><img src="assets/club/ratings.webp" alt="" width="400" height="400" loading="lazy"><span>Ratings</span></li>
+        <li><img src="assets/club/seasons.webp" alt="" width="400" height="400" loading="lazy"><span>Seasons</span></li>
+        <li><img src="assets/club/tournaments.webp" alt="" width="400" height="400" loading="lazy"><span>Tournaments</span></li>
+        <li><img src="assets/club/clubs.webp" alt="" width="400" height="400" loading="lazy"><span>Your own club</span></li>
       </ul>
     </div>
   </section>
 
-  <!-- IV. Collect -->
-  <section class="chapter at" id="collect">
-    <div class="lw">
-      <div class="at-vitrine">
-        <div class="at-head">
-          <div class="at-title">
-            <p class="kicker"><span class="ring"><span class="icon">{{ICON:gem}}</span></span><span class="k-t">11 pm</span>Make the table yours</p>
-            <h2 class="title">The Atelier</h2>
-            <p class="at-sub">Tiles, racks and rooms made like jewellery.</p>
-          </div>
-          <div class="at-intro">
-            <p>Every set is its own object, not a recolour: its own body, engraving, calligraphy, even its own click on the felt.</p>
-          </div>
-        </div>
-        {{CAROUSEL}}
-      </div>
-
-      <div class="dt" id="details">
-        <div class="lh">
-          <p class="kicker"><span class="ring"><span class="icon">{{ICON:wand-sparkles}}</span></span>Finishing touches</p>
-          <h3>And the Details</h3>
-          <div class="rule knot"></div>
-          <p>Cloths, frames, outfits and more, to make the table yours.</p>
-        </div>
-        <ul class="dt-cards">
-          {{EXTRAS}}
-        </ul>
-      </div>
-
-      <div class="er" id="earn">
-        <div class="lh">
-          <p class="kicker"><span class="ring"><span class="icon">{{ICON:coins}}</span></span>How pieces are earned</p>
-          <h3>Play for It</h3>
-          <div class="rule knot"></div>
-        </div>
-        <div class="er-groups">
-          <section class="er-group earned" aria-labelledby="er-earned">
-            <h4 class="er-label" id="er-earned"><span class="icon">{{ICON:trophy}}</span>Earned in play</h4>
-            <div class="er-cards">
-              <article><span class="er-obj" style="--m: url(assets/feat/points.webp)"><img src="assets/feat/points.webp" alt="" width="640" height="640" loading="lazy"></span><h5>Jong Points</h5><p>Earned at the table, in lessons, challenges and Mini-games. Spent in the Atelier.</p></article>
-              <article><span class="er-obj" style="--m: url(assets/feat/stamps.webp)"><img src="assets/feat/stamps.webp" alt="" width="640" height="640" loading="lazy"></span><h5>World Tour Stamps</h5><p>Seven destinations give you their table cloth when you play there. Win at India Rules and the Jaipur Haveli opens for you; a win in Hong Kong, Tokyo or a Dubai club opens that city's own room.</p></article>
-            </div>
-          </section>
-          <section class="er-group seasonal" aria-labelledby="er-season">
-            <h4 class="er-label" id="er-season"><span class="icon">{{ICON:calendar}}</span>Seasonal rewards</h4>
-            <div class="er-cards">
-              <article><span class="er-obj" style="--m: url(assets/feat/season.webp)"><img src="assets/feat/season.webp" alt="" width="640" height="640" loading="lazy"></span><h5>The Season Track</h5><p>Twenty reward steps each season. Nothing on it is for sale.</p></article>
-            </div>
-          </section>
-          <section class="er-group bought" aria-labelledby="er-buy">
-            <h4 class="er-label" id="er-buy"><span class="icon">{{ICON:wallet}}</span>Purchasable</h4>
-            <div class="er-cards">
-              <article><span class="er-obj" style="--m: url(assets/feat/purse.webp)"><img src="assets/feat/purse.webp" alt="" width="640" height="640" loading="lazy"></span><h5>Buy Jong Points</h5><p>From launch, top up to reach a piece sooner. Season rewards stay earned only.</p></article>
-            </div>
-          </section>
-        </div>
-        <p class="er-promise"><span class="icon">{{ICON:shield-check}}</span><span>Cosmetics never affect play or rating.</span></p>
-      </div>
-    </div>
+  <!-- 7. Mini-games: every icon opens its game -->
+  <section class="minis" id="minigames">
+    <h2 class="big" data-num>20 quick games</h2>
+    <ul class="mini-grid">{{MINIS}}</ul>
   </section>
 
-  <section class="cine cine-tour" id="interlude" aria-label="World Tour">
-    {{BAND_ROOMS}}
-    <div class="wrap">
-      <p class="cine-quote"><span class="icon">{{ICON:quote}}</span>One game, played differently in every city it reached.</p>
-      <div class="cine-rule" aria-hidden="true"></div>
-    </div>
-  </section>
-
-  <!-- VI. Compete -->
-  <section class="chapter alt c-club" id="club">
-    <div class="c-clip sc">
-      <div class="c-stage c-cl-stage">
-        <img class="sc-room" src="scenes/club-room.webp" alt="" aria-hidden="true" width="1100" height="550" loading="lazy">
-        <div class="c-cl-screen scr" role="img" aria-label="The Club playing on a tablet: members in the club now, the season's reward track and the tournaments.">
-          <img src="video/screen-club-poster.jpg" alt="" width="1440" height="1000" loading="lazy">
-          <video class="cine-video" muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" data-src="video/screen-club.mp4" data-src-sm="video/screen-club-720.mp4"></video>
-        </div>
-        <img class="sc-front" src="scenes/club-1400.webp" srcset="scenes/club-1400.webp 1400w, scenes/club.webp 2380w" sizes="(min-width: 1100px) min(100vw, 2200px), 174vw" alt="" aria-hidden="true" width="2380" height="1190" loading="lazy">
-        <img class="sc-bough c-cl-bough" src="scenes/club-bough-1000.webp" srcset="scenes/club-bough-1000.webp 1000w, scenes/club-bough.webp 1800w" sizes="(min-width: 1100px) 53vw, 92vw" alt="" aria-hidden="true" width="1440" height="492" loading="lazy">
+  <!-- 8. The end of the page: play, the studio, contact -->
+  <section class="pic last" id="about">
+    {{FILM:last}}
+    <div class="words">
+      <img class="last-mark" src="{{WORDMARK}}" alt="" width="680" height="90" loading="lazy">
+      <a class="btn primary wide" href="{{GAME}}" target="_blank" rel="noopener">Play free</a>
+      <p class="line small">Nothing to install. Plays on your phone, tablet or computer.</p>
+      <div class="about">
+        <img class="about-logo" src="assets/chacklate-logo.svg" alt="{{COMPANY}}" width="967" height="240" loading="lazy">
+        <p>Chacklate LLP makes games the way a good chocolatier makes chocolate: with patience, care, and the finest ingredients.</p>
+        <button type="button" class="more" data-sheet="about-sheet">Our story</button>
       </div>
-    </div>
-    <div class="wrap c-over">
-      <div class="head">
-        <p class="kicker"><span class="ring"><span class="icon">{{ICON:trophy}}</span></span><span class="k-t">Midnight</span>Stronger company</p>
-        <h2 class="title">The Club</h2>
-        <div class="rule"></div>
-        <p class="sub">The late tables, for when you’re ready.</p>
-        <div class="story">
-          <p>Each variation has its own rating, Beginner to Master. Six-week seasons, each themed on a city, bring a league, a reward track and the Season Finals.</p>
-          <p>Or start a private club for your own circle.</p>
-        </div>
-      </div>
-    </div>
-    <ul class="c-list c-cl-cards">
-      <li><img src="assets/club/ratings.webp" alt="" aria-hidden="true" width="400" height="400" loading="lazy"><div><b>Ratings</b><span>One per variation</span></div></li>
-      <li><img src="assets/club/seasons.webp" alt="" aria-hidden="true" width="400" height="400" loading="lazy"><div><b>Seasons</b><span>Six weeks, one city</span></div></li>
-      <li><img src="assets/club/tournaments.webp" alt="" aria-hidden="true" width="400" height="400" loading="lazy"><div><b>Tournaments</b><span>Daily to Season Finals</span></div></li>
-      <li><img src="assets/club/clubs.webp" alt="" aria-hidden="true" width="400" height="400" loading="lazy"><div><b>Private Clubs</b><span>Your own weekly league</span></div></li>
-    </ul>
-  </section>
-
-  <section class="cine cine-final" id="final">
-    <div class="cine-media" aria-hidden="true">
-      <img class="cine-poster" src="video/final-poster.jpg" alt="" width="1920" height="1080" loading="lazy">
-      <video class="cine-video" muted loop playsinline preload="none" tabindex="-1" data-src="video/final.mp4" data-src-sm="video/final-720.mp4"></video>
-    </div>
-    <div class="wrap">
-      <img class="cf-crest" src="{{CREST_LG}}" alt="" width="1024" height="1024" loading="lazy">
-      <h2>The Table Awaits.</h2>
-      <div class="cine-rule" aria-hidden="true"></div>
-      <p class="cf-lead">Your seat is set, and Mei is waiting.</p>
-      <p class="cine-motto"><span>Learn.</span><span>Play.</span><span>Master.</span></p>
-      <div class="cine-cta">
-        <a class="btn primary" href="{{GAME}}" target="_blank" rel="noopener"><span class="icon">{{ICON:play}}</span>Sit at the table</a>
-        <button type="button" class="btn ghost" data-try-hand><span class="icon">{{ICON:hand}}</span>Try a Hand</button>
-      </div>
-    </div>
-  </section>
-
-  <section class="chapter hs" id="about">
-    <div class="hs-bg sc-cover sc" aria-hidden="true">
-      <div class="sc-fit hs-fit">
-        <img class="sc-room" src="scenes/house-room.webp" alt="" width="1100" height="668" loading="lazy">
-        <i class="sc-glow hs-fire"></i>
-        <img class="sc-front" src="scenes/house-1400.webp" srcset="scenes/house-1400.webp 1400w, scenes/house.webp 2400w" sizes="max(100vw, 1500px)" alt="" width="2400" height="1457" loading="lazy">
-        <i class="sc-glow hs-candle"></i><i class="sc-flame hs-flame"></i>
-      </div>
-      <img class="sc-bough hs-bough" src="scenes/house-bough-1000.webp" srcset="scenes/house-bough-1000.webp 1000w, scenes/house-bough.webp 1800w" sizes="max(44vw, 480px)" alt="" width="1800" height="424" loading="lazy">
-    </div>
-    <div class="lw">
-      <div class="hs-grid">
-        <div class="hs-story">
-          <p class="kicker"><span class="ring"><span class="icon">{{ICON:house}}</span></span>The studio</p>
-          <h2 class="title">The House</h2>
-          <div class="rule knot"></div>
-          <p class="hs-made">JongClub is made by {{COMPANY}}.</p>
-          <p class="hs-lede">Chacklate LLP makes games the way a good chocolatier makes chocolate: with patience, care, and the finest ingredients.</p>
-          <p>JongClub began with a simple wish: to bring the warmth of a real mahjong table online—the click of tiles, a host who teaches, and friends who share a laugh.</p>
-          <p>So we built a premium club. From Hong Kong and Tokyo to Dubai, we brought together authentic rules and scoring, created Mei, a host who guides you along the way, and made every tile and table beautiful—because a game you love should feel precious.</p>
-          <img class="hs-logo" src="assets/chacklate-logo.svg" alt="Chacklate LLP, digital experiences" width="967" height="240" loading="lazy">
-        </div>
-        <aside class="hs-contact" id="contact" aria-labelledby="hs-contact-h">
-          <h3 id="hs-contact-h">Contact</h3>
-          <ul>
-            <li><span class="icon">{{ICON:mail}}</span><a href="mailto:bite@chacklate.com" dir="ltr">bite@chacklate.com</a></li>
-            <li><span class="icon">{{ICON:instagram}}</span><span class="hs-socials" dir="ltr"><a href="https://www.instagram.com/chacklate/" target="_blank" rel="noopener" aria-label="Chacklate on Instagram">@chacklate</a><a href="https://www.instagram.com/jongclub/" target="_blank" rel="noopener" aria-label="JongClub on Instagram">@JongClub</a></span></li>
-          </ul>
-          <img class="hs-tile" src="scenes/house-tile.webp" alt="" aria-hidden="true" width="900" height="640" loading="lazy">
-        </aside>
-      </div>
+      <ul class="contact" id="contact">
+        <li><a href="mailto:bite@chacklate.com" dir="ltr"><span class="icon">{{ICON:mail}}</span>bite@chacklate.com</a></li>
+        <li><a href="https://www.instagram.com/jongclub/" target="_blank" rel="noopener" dir="ltr"><span class="icon">{{ICON:instagram}}</span>@JongClub</a></li>
+        <li><a href="https://www.instagram.com/chacklate/" target="_blank" rel="noopener" dir="ltr"><span class="icon">{{ICON:instagram}}</span>@chacklate</a></li>
+      </ul>
+      <p class="legal"><span>© 2027 {{COMPANY}}</span><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Use</a></p>
     </div>
   </section>
 </main>
 
-
-<!-- Mei, the club's host: a small floating button at the edge of the page, and her panel (src/parts/10-mei.*) -->
-<div class="mei-fl" id="mei-fl" data-side="right">
-  <button type="button" class="mei-fab" id="mei-fab" aria-expanded="false" aria-controls="mei-panel" aria-label="Mei, your host" title="Mei, your host">
-    <span class="mei-face"><img src="tour/mei.webp" alt="" width="512" height="512"><span class="m" aria-hidden="true">M</span><span class="ring" aria-hidden="true"></span><span class="pz" aria-hidden="true"></span></span>
-    <span class="mei-lab" aria-hidden="true"><b>Mei</b> <small>Your host</small></span>
-  </button>
-  <div class="mei-say" id="mei-say" role="status">
-    <span class="mei-cap" id="mei-caption">Scroll, and I'll tell you about each part of the club.</span>
-    <button type="button" class="mei-ib" id="mei-next" aria-label="Next section" title="Next section" hidden><span class="icon">{{ICON:chevron-down}}</span></button>
+<!-- Long lists open on a tap and close again; nothing else on the page is hidden in them. -->
+<dialog class="sheet" id="ways-sheet" aria-labelledby="ways-h">
+  <div class="sheet-top"><h2 class="big" id="ways-h" data-num>31 ways to play</h2><button type="button" class="round" data-close aria-label="Close"><span class="icon">{{ICON:close}}</span></button></div>
+  <ul class="ways-list">{{WAYS_ALL}}</ul>
+</dialog>
+<dialog class="sheet" id="about-sheet" aria-labelledby="about-h">
+  <div class="sheet-top"><h2 class="big" id="about-h">Our story</h2><button type="button" class="round" data-close aria-label="Close"><span class="icon">{{ICON:close}}</span></button></div>
+  <div class="story">
+    <p>Chacklate LLP makes games the way a good chocolatier makes chocolate: with patience, care, and the finest ingredients.</p>
+    <p>JongClub began with a simple wish: to bring the warmth of a real mahjong table online—the click of tiles, a host who teaches, and friends who share a laugh.</p>
+    <p>So we built a premium club. From Hong Kong and Tokyo to Dubai, we brought together authentic rules and scoring, created Mei, a host who guides you along the way, and made every tile and table beautiful—because a game you love should feel precious.</p>
   </div>
-  <div class="mei-hint" id="mei-hint" hidden>
-    <p>Let Mei show you around.</p>
-    <button type="button" class="mei-chip" id="mei-hint-go"><span class="icon">{{ICON:speaker}}</span>Start</button>
-    <button type="button" class="mei-ib" id="mei-hint-x" aria-label="No thanks" title="No thanks"><span class="icon">{{ICON:close}}</span></button>
-  </div>
-</div>
-<section class="mei-panel" id="mei-panel" role="dialog" aria-modal="false" aria-labelledby="mei-p-title" hidden>
-  <header class="mp-head">
-    <span class="mei-face"><img src="tour/mei.webp" alt="" width="512" height="512"><span class="m" aria-hidden="true">M</span></span>
-    <div class="mp-id"><h2 id="mei-p-title">Mei</h2><p>Your host at the club</p></div>
-    <button type="button" class="mei-ib" id="mei-min" aria-label="Minimise" title="Minimise"><span class="icon">{{ICON:minus}}</span></button>
-    <button type="button" class="mei-ib" id="mei-close" aria-label="Close" title="Close"><span class="icon">{{ICON:close}}</span></button>
-  </header>
-  <div class="mp-sec mp-tour">
-    <h3><span class="icon">{{ICON:map}}</span>Guided tour</h3>
-    <p class="mp-status" id="mei-status"><span data-s="off">I'll talk you through each part of the club as you scroll.</span><span data-s="on" hidden>I'm guiding you. Scroll at your own pace.</span><span data-s="paused" hidden>The tour is paused.</span></p>
-    <p class="mp-cap" id="mei-pcap" hidden></p>
-    <div class="mp-row">
-      <button type="button" class="mp-btn gold" id="mei-tour"><span class="icon i-play">{{ICON:play}}</span><span class="icon i-pause" hidden>{{ICON:pause}}</span><span data-l="start">Start the tour</span><span data-l="pause" hidden>Pause</span><span data-l="resume" hidden>Continue the tour</span></button>
-      <button type="button" class="mei-ib" id="mei-skip" aria-label="Next section" title="Next section"><span class="icon">{{ICON:skip-forward}}</span></button>
-      <button type="button" class="mei-ib" id="mei-mute" aria-pressed="false" aria-label="Mute Mei" title="Mute Mei"><span class="icon v-on">{{ICON:speaker}}</span><span class="icon v-off">{{ICON:speaker-off}}</span></button>
-      <button type="button" class="mei-ib mei-cc" id="mei-cc" aria-pressed="true" aria-label="Captions" title="Captions"><span class="icon cc-on">{{ICON:captions}}</span><span class="icon cc-off">{{ICON:captions-off}}</span></button>
-    </div>
-    <button type="button" class="mp-end" id="mei-stop" hidden>End the tour</button>
-  </div>
-  <div class="mp-sec mp-try">
-    <h3><span class="icon">{{ICON:hand}}</span>Try a Hand</h3>
-    <p>Four turns at the table with my tips, ending in a win. About a minute.</p>
-    <button type="button" class="mp-btn" data-try-hand><span class="icon">{{ICON:play}}</span>Try a Hand</button>
-  </div>
-  <div class="mp-sec mp-ask">
-    <h3><span class="icon">{{ICON:message-circle}}</span>Ask Mei <span class="soon">Coming soon</span></h3>
-    <div class="mp-chat" role="group" aria-label="A sample question for Mei">
-      <p class="q">What is a passport in the East round?</p>
-      <p class="a">A small pattern, such as three pairs in one suit, that can take the place of sets. Your table may make one compulsory.</p>
-    </div>
-    <p class="mp-note">Ask Mei opens to members when the club goes live.</p>
-  </div>
-</section>
-
-<!-- Try a Hand: four scripted turns at a full-screen table, ending in a valid win (src/parts/20-tryhand.*) -->
-<div class="th" id="th" role="dialog" aria-modal="true" aria-labelledby="th-title" tabindex="-1" hidden>
-  <div class="th-top">
-    <h2 class="th-k" id="th-title">Try a Hand</h2>
-    <p class="th-turn" aria-live="polite"><span data-turn="1">Turn 1 of 4</span><span data-turn="2" hidden>Turn 2 of 4</span><span data-turn="3" hidden>Turn 3 of 4</span><span data-turn="4" hidden>Turn 4 of 4</span></p>
-    <span class="th-pips" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-    <div class="th-tools">
-      <button type="button" class="th-ib" id="th-sound" aria-pressed="true" aria-label="Sound" title="Sound"><span class="icon v-on">{{ICON:speaker}}</span><span class="icon v-off">{{ICON:speaker-off}}</span></button>
-      <button type="button" class="th-skip" id="th-skip" aria-label="Skip to the win" title="Skip to the win"><span class="icon">{{ICON:skip-forward}}</span><span>Skip to the win</span></button>
-      <button type="button" class="th-ib" id="th-close" aria-label="Close" title="Close"><span class="icon">{{ICON:close}}</span></button>
-    </div>
-  </div>
-  <div class="th-stage">
-    <div class="th-table">
-      <div class="th-felt" aria-hidden="true">
-        <div class="th-walls"><i></i><i></i><i></i><i></i></div>
-        <div class="th-backs b-top"></div><div class="th-backs b-left"></div><div class="th-backs b-right"></div>
-        <div class="th-river" data-r="0"></div><div class="th-river" data-r="1"></div><div class="th-river" data-r="2"></div><div class="th-river" data-r="3"></div>
-        <div class="th-compass"><span data-w="0">東</span><span data-w="1">南</span><span data-w="2">西</span><span data-w="3">北</span></div>
-      </div>
-      <div class="th-seat" data-seat="1"><img src="assets/tryhand/rex.webp" alt="" width="192" height="192"><span><b>Rex</b><em>The Shark</em></span></div>
-      <div class="th-seat" data-seat="2"><img src="assets/tryhand/mei.webp" alt="" width="192" height="192"><span><b>Mei</b><em>The Teacher</em></span></div>
-      <div class="th-seat" data-seat="3"><img src="assets/tryhand/amara.webp" alt="" width="192" height="192"><span><b>Amara</b><em>The Zen Player</em></span></div>
-    </div>
-  </div>
-  <div class="th-foot">
-    <div class="th-mei"><img src="assets/tryhand/mei.webp" alt="" width="192" height="192"><p id="th-say" aria-live="polite"></p></div>
-    <div class="th-hand" id="th-hand" role="group" aria-label="Your hand"></div>
-  </div>
-  <div class="th-win" id="th-win" hidden>
-    <div class="th-win-in">
-      <p class="th-wk">Mahjong!</p>
-      <p class="th-wsub">Four sets and a pair, completed by your own draw.</p>
-      <div class="th-sets" id="th-sets"></div>
-      <div class="th-cta">
-        <a class="btn primary" href="{{GAME}}" target="_blank" rel="noopener"><span class="icon">{{ICON:play}}</span>Play the full game</a>
-        <button type="button" class="btn ghost" id="th-again"><span class="icon">{{ICON:rotate-ccw}}</span>Play again</button>
-        <button type="button" class="btn ghost" id="th-done">Close</button>
-      </div>
-    </div>
-  </div>
-  <div class="th-lines" hidden>
-    <span data-k="intro">This is your hand. Each turn I'll suggest a discard: tap the glowing tile.</span>
-    <span data-k="t1">A third Red Dragon: that's a pung, a set of three. Let the North Wind go; it matches nothing.</span>
-    <span data-k="t2">The 8 of Dots completes a run: 6, 7, 8. The West Wind is no use to you now.</span>
-    <span data-k="t3">A second 9 of Dots makes your pair. Discard the 8 of Characters.</span>
-    <span data-k="ready">You're one tile away: a 2 or a 5 of Bamboo wins the hand.</span>
-    <span data-k="t4">The 5 of Bamboo! That completes your hand.</span>
-    <span data-k="wait">The others take their turns.</span>
-    <span data-k="nudge">Keep that one: it belongs to a set. Try the glowing tile.</span>
-    <span data-k="run">Run</span><span data-k="pung">Pung</span><span data-k="pair">Pair</span>
-    <span data-k="k1">2 of Characters</span><span data-k="k2">3 of Characters</span><span data-k="k3">4 of Characters</span><span data-k="k7">8 of Characters</span>
-    <span data-k="k14">6 of Dots</span><span data-k="k15">7 of Dots</span><span data-k="k16">8 of Dots</span><span data-k="k17">9 of Dots</span>
-    <span data-k="k20">3 of Bamboo</span><span data-k="k21">4 of Bamboo</span><span data-k="k22">5 of Bamboo</span>
-    <span data-k="k29">West Wind</span><span data-k="k30">North Wind</span><span data-k="k31">Red Dragon</span>
-    <span data-k="drawn">just drawn</span><span data-k="suggest">suggested discard</span>
-  </div>
-</div>
-<script>{{ZEN}}</script>
-<script>
-(() => {
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
-
-  // ---- the header follows you down the page
-  const links = new Map([...document.querySelectorAll('.top nav a[data-sec]')].map((a) => [a.dataset.sec, a]));
-  const owner = { rounds: 'play', ritual: 'play', variations: 'play', interlude: 'collect', final: 'club' };
-  const spy = new IntersectionObserver((es) => es.forEach((e) => {
-    if (!e.isIntersecting) return;
-    const id = owner[e.target.id] || e.target.id;
-    links.forEach((a, k) => a.classList.toggle('active', k === id));
-  }), { rootMargin: '-45% 0px -50% 0px' });
-  document.querySelectorAll('main section[id]').forEach((sec) => spy.observe(sec));
-
-  // ---- phones and tablets: the section names open from a menu button
-  const top = document.querySelector('.top'), nbtn = document.getElementById('nav-btn'), nav = document.getElementById('sections-nav');
-  const setNav = (open) => { top.classList.toggle('nav-open', open); nbtn.setAttribute('aria-expanded', String(open)); };
-  nbtn.addEventListener('click', () => { const open = !top.classList.contains('nav-open'); setNav(open); if (open) (nav.querySelector('a.active') || nav.querySelector('a')).focus({ preventScroll: true }); });
-  nav.addEventListener('click', (e) => { if (e.target.closest('a')) setNav(false); });
-  nav.addEventListener('keydown', (e) => { if (e.key === 'Escape' && top.classList.contains('nav-open')) { setNav(false); nbtn.focus(); } });
-  top.addEventListener('focusout', (e) => { if (e.relatedTarget && !top.contains(e.relatedTarget)) setNav(false); });
-  addEventListener('click', (e) => { if (!e.target.closest('#nav-btn, #sections-nav')) setNav(false); });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') setNav(false); });
-  matchMedia('(min-width: 1024px)').addEventListener('change', () => setNav(false));
-
-  // ---- pictures load two screens ahead of the reader, not at the last moment
-  const ahead = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.loading = 'eager'; ahead.unobserve(e.target); } }), { rootMargin: '300% 0px 300% 0px' });
-  document.querySelectorAll('img[loading=lazy]').forEach((img) => { if (!img.closest('.at-view') && !img.closest('.thumbs')) ahead.observe(img); });
-
-  // ---- the club's music (the game's own ensemble), off until you ask for it
-  const MUSIC = 'jongclub.site.music.v1';
-  const btn = document.getElementById('music-btn');
-  let ctx = null, gain = null, zen = null, playing = false;
-  // iPhone and iPad (iOS 17+): Web Audio is silenced by the ring/silent switch unless the page asks for playback,
-  // so music and Mei's tour stayed mute for anyone with the switch on. The visitor turned the sound on themselves.
-  const playback = () => { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} };
-  window.__playback = playback;
-  // One ensemble for the whole visit: its drones and hall run until the page closes, so turning the music
-  // off and on again must restart the same one, never stack a new one beside it.
-  const play = () => {
-    playback();
-    ctx ??= new (window.AudioContext || window.webkitAudioContext)();
-    ctx.resume();
-    if (!zen) { gain = ctx.createGain(); gain.gain.value = 0; gain.connect(ctx.destination); zen = new JCZen.ZenMusic(ctx, gain); }
-    else if (zen.stopped) { zen.stopped = false; clearTimeout(zen.timer); zen.timer = setTimeout(() => zen.phrase(), 400); }
-    playing = true;
-    gain.gain.cancelScheduledValues(ctx.currentTime); gain.gain.setTargetAtTime(ducked ? 0.16 : 0.55, ctx.currentTime, 0.8);
-  };
-  const hush = () => { if (!playing) return; playing = false; gain.gain.cancelScheduledValues(ctx.currentTime); gain.gain.setTargetAtTime(0, ctx.currentTime, 0.3); setTimeout(() => { if (!playing) { zen.stop(); ctx.suspend(); } }, 1500); };
-  // Mei's voice sits on top: the music dips while she speaks.
-  let ducked = false;
-  window.__duck = (d) => { ducked = d; if (playing) gain.gain.setTargetAtTime(d ? 0.16 : 0.55, ctx.currentTime, d ? 0.25 : 0.9); };
-  // A hidden tab goes quiet, like Mei, and picks up again when you come back.
-  document.addEventListener('visibilitychange', () => { if (!ctx || !playing) return; document.hidden ? ctx.suspend().catch(() => {}) : ctx.resume().catch(() => {}); });
-  const set = (on) => { btn.setAttribute('aria-pressed', on); store.set(MUSIC, on ? '1' : '0'); on ? play() : hush(); };
-  btn.addEventListener('click', () => set(btn.getAttribute('aria-pressed') !== 'true'));
-  if (store.get(MUSIC) === '1') {
-    btn.setAttribute('aria-pressed', 'true');
-    // Browsers only allow sound after a tap or key press, so the music resumes on the first one.
-    const first = () => { removeEventListener('pointerdown', first); removeEventListener('keydown', first); if (btn.getAttribute('aria-pressed') === 'true') play(); };
-    addEventListener('pointerdown', first); addEventListener('keydown', first);
-  }
-
-  // ---- languages: the site's text in the game's six languages
-  const I18N = {{I18N}};
-  const FONTS = {
-    'zh-Hans': 'Noto+Serif+SC:wght@500;700&family=Noto+Sans+SC:wght@400;500',
-    'zh-Hant': 'Noto+Serif+TC:wght@500;700&family=Noto+Sans+TC:wght@400;500',
-    ja: 'Noto+Serif+JP:wght@500;700&family=Noto+Sans+JP:wght@400;500',
-    ar: 'Noto+Naskh+Arabic:wght@500;700&family=Noto+Sans+Arabic:wght@400;500',
-    hi: 'Noto+Serif+Devanagari:wght@500;700&family=Noto+Sans+Devanagari:wght@400;500',
-  };
-  const LANG = 'jongclub.lang.v1';
-  const texts = [], attrs = [];
-  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest('script, style, .lang-menu') || !n.nodeValue.trim() ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
-  for (let n; (n = walk.nextNode()); ) texts.push([n, n.nodeValue]);
-  const grab = (root) => root.querySelectorAll('[alt], [aria-label], [title]').forEach((el) => ['alt', 'aria-label', 'title'].forEach((a) => el.hasAttribute(a) && el.getAttribute(a).trim() && attrs.push([el, a, el.getAttribute(a)])));
-  grab(document.body);
-  const titles = [...document.querySelectorAll('.title')];
-  const menu = document.getElementById('lang-menu'), lbtn = document.getElementById('lang-btn');
-  let cur = 'en';
-  window.__t = (en) => (I18N[cur] || {})[en.trim()] || en;
-  // Labels the page changes later keep their English source here, so a language change translates the current label, not the first one.
-  window.__attr = (el, a, en) => { const r = attrs.find(([e, x]) => e === el && x === a); if (r) r[2] = en; else attrs.push([el, a, en]); el.setAttribute(a, window.__t(en)); };
-  const apply = (l) => {
-    cur = l;
-    const d = I18N[l] || {};
-    const tr = (en) => { const k = en.trim(); const t = d[k]; return t ? en.replace(k, t) : en; };
-    // The last two words of a sentence travel together, so no line ends on one lonely word.
-    // A slash stays with the words on both sides, so "UAE / Dubai" never breaks round it (a lone slash ended a line in Arabic).
-    // A dot between two facts stays with the first, so no line begins with it ("The club’s main game · four rounds" on a phone).
-    const glue = (t) => { t = t.replace(/ \/ /g, '\u00a0/\u00a0').replace(/ · /g, '\u00a0· '); return t.trim().split(/\s+/).length > 3 && !t.includes('/') ? t.replace(/ (\S{1,14}\s*)$/, '\u00a0$1') : t; };
-    texts.forEach(([n, en]) => { if (n.isConnected) n.nodeValue = glue(tr(en)); });
-    attrs.forEach(([el, a, en]) => el.setAttribute(a, tr(en)));
-    document.documentElement.lang = l;
-    document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
-    if (FONTS[l] && !document.getElementById('font-' + l)) { const k = document.createElement('link'); k.id = 'font-' + l; k.rel = 'stylesheet'; k.href = 'https://fonts.googleapis.com/css2?family=' + FONTS[l] + '&display=swap'; document.head.appendChild(k); }
-    // Titles stay on one line: wide scripts count each character a little larger.
-    titles.forEach((h) => { const t = h.textContent.trim(); let n = 0; for (const c of t) n += /[\u3000-\u9fff\uac00-\ud7af]/.test(c) ? 1.45 : 1; h.style.setProperty('--len', Math.max(n, 4)); });
-    menu.querySelectorAll('button').forEach((b) => (b.dataset.lang === l ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
-    document.dispatchEvent(new Event('jc:lang'));
-    document.querySelectorAll('.q-src').forEach((q) => { const out = q.nextElementSibling, hl = q.dataset.hl, txt = q.textContent; out.textContent = '';
-      const k = l === 'en' ? txt.indexOf(hl) : -1; if (k < 0) out.textContent = txt; else { const em = document.createElement('em'); em.textContent = hl; out.append(txt.slice(0, k), em, txt.slice(k + hl.length)); }
-      q.hidden = true; out.removeAttribute('aria-hidden'); });
-    store.set(LANG, l);
-  };
-  lbtn.addEventListener('click', () => { const open = menu.hidden; menu.hidden = !open; lbtn.setAttribute('aria-expanded', open); });
-  menu.addEventListener('click', (e) => { const b = e.target.closest('[data-lang]'); if (!b) return; apply(b.dataset.lang); menu.hidden = true; lbtn.setAttribute('aria-expanded', 'false'); lbtn.focus(); });
-  // Keyboard: Escape inside the menu returns to the language button; tabbing out of the menu closes it.
-  menu.addEventListener('keydown', (e) => { if (e.key === 'Escape') lbtn.focus(); });
-  menu.closest('.lang').addEventListener('focusout', (e) => { if (!menu.hidden && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) { menu.hidden = true; lbtn.setAttribute('aria-expanded', 'false'); } });
-  addEventListener('click', (e) => { if (!e.target.closest('.lang')) { menu.hidden = true; lbtn.setAttribute('aria-expanded', 'false'); } });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (!menu.hidden) window.__langEsc = e; menu.hidden = true; lbtn.setAttribute('aria-expanded', 'false'); } });
-  const saved = store.get(LANG);
-  const guess = (navigator.language || 'en').toLowerCase();
-  const start = saved || (guess.startsWith('zh') ? (/hant|-tw|-hk|-mo/.test(guess) ? 'zh-Hant' : 'zh-Hans') : ['ja', 'ar', 'hi'].find((x) => guess.startsWith(x)) || 'en');
-  if (start !== 'en') apply(start); else apply('en');
-  // The footer comes after this script, so its words join once the page is parsed.
-  const late = () => { const f = document.querySelector('footer'); if (!f) return; const w = document.createTreeWalker(f, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) }); for (let n; (n = w.nextNode()); ) texts.push([n, n.nodeValue]); grab(f); apply(cur); };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', late, { once: true }); else late();
-})();
-</script>
-
-
-<script>
-(() => {
-  const root = document.documentElement;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (still || !('IntersectionObserver' in window)) return;
-  root.classList.add('js');
-  // Reveal: chapter heads, copy, pictures, cards, each group staggered.
-  const groups = ['.head', '.story', '.shot', '.media', '.notes li', '.cast article', '.timeline li', '.ritual-notes article', '.wind', '.stamp', '.card', '.quote'];
-  const els = [];
-  for (const sel of groups) document.querySelectorAll(sel).forEach((el, i) => {
-    if (el.closest('.hero')) return;
-    el.classList.add('rv');
-    const sib = [...el.parentElement.children].indexOf(el);
-    el.style.setProperty('--d', Math.min(sib, 8) * 0.07 + 's');
-    els.push(el);
-  });
-  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
-  els.forEach((el) => io.observe(el));
-  // Depth: picture bands drift slower than the page; the hero crest floats up.
-  const bands = [...document.querySelectorAll('.band')];
-  const crest = document.querySelector('.hero .crest-lg');
-  let ticking = false;
-  const frame = () => {
-    ticking = false;
-    const vh = innerHeight;
-    for (const b of bands) { const r = b.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) continue; const p = (r.top + r.height / 2 - vh / 2) / vh; b.firstElementChild.style.setProperty('--py', (p * -60).toFixed(1) + 'px'); }
-    if (crest) { const y = Math.min(scrollY, vh); crest.style.transform = `translateY(${(y * 0.18).toFixed(1)}px) rotate(${(y * 0.008).toFixed(2)}deg)`; crest.style.opacity = String(Math.max(0.2, 1 - y / (vh * 1.1))); }
-  };
-  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }, { passive: true });
-  frame();
-})();
-  // Warm the rest of the page once it has loaded: every lazy picture outside the carousels, a few at a time in page order,
-  // so nothing is still loading when a section arrives (the films load themselves: parts/30-cine.js).
-  addEventListener('load', () => {
-    const queue = [...document.querySelectorAll('img[loading=lazy]')].filter((img) => !img.closest('.at-view') && !img.closest('.thumbs'));
-    const pump = () => { const img = queue.shift(); if (!img) return; img.loading = 'eager'; (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(pump); };
-    setTimeout(() => { for (let k = 0; k < 3; k++) pump(); }, 600);
-  });
-  const heroV = document.getElementById('hero-video');
-  if (heroV && !matchMedia('(prefers-reduced-motion: reduce)').matches) { heroV.addEventListener('playing', () => heroV.parentElement.classList.add('ready'), { once: true }); heroV.play().catch(() => {}); }
-</script>
-
-<footer class="ft">
-  <div class="lw">
-    <a class="ft-home" href="#welcome"><img src="{{CREST_SM}}" alt="" width="36" height="36" loading="lazy"><span>JongClub</span></a>
-    <p class="ft-motto"><span>Learn.</span><span>Play.</span><span>Master.</span></p>
-    <p class="ft-studio"><img src="assets/chacklate-mark.svg" alt="" width="28" height="28" loading="lazy"><span>© 2026 {{COMPANY}}</span></p>
-    <nav class="ft-legal" aria-label="Legal"><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms of Use</a></nav>
-  </div>
-</footer>
+</dialog>
+</body>

@@ -42,7 +42,7 @@ Owner: Luvkesh Agarwal (GitHub `luvkesh`). Brand owner: Chacklate Experiences.
 | Online play | client `src/net/` (`api.ts` relayUrl, `cloud.ts`, `safety.ts`), `src/ui/live.ts`; relay `server/edge/` |
 | Mini-games | `src/minigames/` |
 | Shared design system (game + website) | `design/` (`tokens.css`, `fonts.css`, `components.css`, `icons/`, `README.md`) |
-| Website | `website/src/` (built by `build.py`), `website/tools/` (render tools), `website/scenes`, `website/video` |
+| Website | `website/README.md` first; `website/src/` (built by `build.py`), `website/tools/` (films, pictures, checks) |
 | Blender pipelines | `scripts/blender/` (tiles, table, rooms and realistic cast) |
 | New visual standard | `docs/visual-standard.md`; carved tiles `scripts/tiles/`, `src/render/carvedTiles.ts`; lit rooms `scripts/blender/lit_*.py`, `src/render/litRoom.ts` |
 | QA and render harnesses (Playwright) | `perf/*.cjs`, `scripts/qa/` |
@@ -99,14 +99,13 @@ the owner's other products. Do not touch them.
 
 ## 5. Deploy the website
 
-- Build: `python3 website/src/build.py` (writes `website/site.css` and `website/fonts/`), then
-  `git checkout -- website/collection`.
+- `website/README.md` says how the page is built, checked, filmed and translated. Build: `python3 website/src/build.py`;
+  the files to put up are the ones `python3 website/tools/files.py` lists.
 - The website is deployed **by the owner's separate Chacklate project**, into the `chacklate` Pages project at
   `/jongclub`. A Pages upload replaces the whole site, so **never upload only `/jongclub` from here**. Your job
   ends at a ready, checked website folder (and merged `main`); tell the owner to have the Chacklate side redeploy.
-- Browser check: `python3 -m http.server 4216 -d website`, then `node website/tools/qa-site.mjs http://localhost:4216/`.
-- Check every change at phone, iPad and desktop sizes. A headless full-page screenshot can show a black box
-  under the Club tablet; a clipped capture of the same spot is correct.
+- Browser check: `node website/tools/qa-site.mjs` (it serves the folder itself), then look at it at phone, iPad and
+  desktop sizes.
 
 ## 6. Standing rules from the owner
 
@@ -175,10 +174,10 @@ and ask only when a choice changes the goal or can't be undone. Merging needs th
    since 2026-12-25; the other twelve rooms, with their floors, rugs, chairs, side tables and lamps, since
    2026-12-31; the five regulars are item 1. **Stage 4**: menus, World Tour, lessons, mini-games, effects, shop and
    website. The frame rate on a real iPad and phone is still unmeasured: open the page with `#speed` at the end of its address.
-4. **Website**: PR #91 (31 December 2026) puts real 3D scenes from the game in place of the paintings, films all
-   thirteen rooms, the lesson, the Club and a hand again, and adds the Jaipur Haveli. Once the owner has merged it, the
-   Chacklate project has to redeploy chacklate.com/jongclub. How each picture and film is made stands at the head of its
-   file in `website/tools/`. When a room changes in the game, film it again: `website/tools/cine/rooms.sh WORKDIR ROOM`.
+4. **Website**: rebuilt on 1 January 2027 after the owner found the page of PR #91 too long, wordy and "forcefully matched"
+   on a phone. Their choice: no story, just the game. Eight full-screen moving pictures, phone first (`website/README.md`).
+   Once it is merged, the Chacklate project has to redeploy chacklate.com/jongclub. When a room or a tile set changes in
+   the game, film or picture it again as `website/README.md` says.
 5. **Branch `claude/preview-sfx-sidecar`**: already in main since 2026-12-17; can be deleted with the owner's OK.
 6. **Go-live items the owner still owes**: payment provider (Razorpay / Play / App Store), ad network, email
    provider, Google OAuth web client ID, Apple Services ID, and hosting for the Node club server (`server/`, not

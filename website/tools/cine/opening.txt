@@ -1,0 +1,14 @@
+# The opening film, turn by turn: ROOM TABLE TILES (tools/cine/films.py). The page takes the order of its rooms from here.
+jaipur calcutta-club sapphire
+imperial jade-palace cinnabar
+kyoto ocean bone-bamboo
+tokyo midnight-club amethyst
+dubai season-dubai royal-gold
+hk-teahouse season-hongkong jade
+new-york manhattan noyer
+modern-luxury marina-teal crystal
+taipei season-taipei season-taipei
+shanghai art-deco emerald
+al-fahidi-majlis dubai-gold gilt-porcelain
+tokyo-janso tokyo-night season-tokyo
+private-club classic-green classic-ivory

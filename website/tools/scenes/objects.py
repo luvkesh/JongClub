@@ -1,15 +1,13 @@
-"""The small pieces: the four rewards of Play for It on their gilt stands, and the four signs of The Club.
+"""The small pieces: the four signs of The Club.
 
 One bench and one light for all of them. Deep colours (emerald, crimson, night blue) and gold: nothing here is a sheet
-of white. Rendered by render.py like the scenes: points, stamps, season, purse, ratings, seasons, tournaments, clubs.
+of white. Rendered by render.py: ratings, seasons, tournaments, clubs.
 """
 import math
 import os
 import random
 
-import bmesh
 import bpy
-import numpy as np
 from mathutils import Matrix, Vector
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -190,24 +188,6 @@ def points():
     return pose()
 
 
-def perforated(w, h, nx, ny, r):
-    """A postage stamp's edge: round bites out of each side, whole teeth at the corners."""
-    out = []
-    for (ax, ay), (bx, by), n in (((-1, -1), (1, -1), nx), ((1, -1), (1, 1), ny), ((1, 1), (-1, 1), nx), ((-1, 1), (-1, -1), ny)):
-        a, b = Vector((ax * w / 2, ay * h / 2)), Vector((bx * w / 2, by * h / 2))
-        d = (b - a).normalized()
-        inw = Vector((-d.y, d.x))
-        L = (b - a).length
-        out.append(tuple(a))
-        for i in range(n):
-            c = a + d * (L * (i + 0.5) / n)
-            for k in range(9):
-                t = math.pi * k / 8
-                q = c - d * r * math.cos(t) + inw * r * math.sin(t)
-                out.append((q.x, q.y))
-    return out
-
-
 def arch(d, x, y, w, h, t):
     """A window with a round, slightly pointed head: x is its middle, y its sill."""
     r = w / 2
@@ -217,245 +197,6 @@ def arch(d, x, y, w, h, t):
         pts.append((x + r * math.cos(a), y - h + r - r * math.sin(a) * 1.16 - (r * 0.18 if i == 6 else 0)))
     pts += [(x + r, y - h + r), (x + r, y)]
     d.line(pts + [pts[0]], fill=255, width=int(t), joint='curve')
-
-
-def rays(d, w, h, cx, cy, n, t, r0):
-    for i in range(n):
-        a = 2 * math.pi * i / n
-        d.line([(cx + math.cos(a) * r0, cy + math.sin(a) * r0), (cx + math.cos(a) * w * 2, cy + math.sin(a) * w * 2)], fill=105, width=int(t))
-
-
-def frame(d, w, h):
-    d.rectangle([w * 0.045, h * 0.036, w * 0.955, h * 0.964], outline=255, width=int(w * 0.012))
-    d.rectangle([w * 0.072, h * 0.058, w * 0.928, h * 0.942], outline=255, width=int(w * 0.005))
-
-
-def palace(d, w, h):
-    """Jaipur: the Palace of Winds, tier on tier of little windows."""
-    rays(d, w, h, w * 0.5, h * 0.30, 72, w * 0.004, w * 0.30)
-    d.rectangle([w * 0.072, h * 0.80, w * 0.928, h * 0.942], fill=0)
-    frame(d, w, h)
-    y, tiers = h * 0.80, ((9, 0.150), (9, 0.125), (7, 0.115), (5, 0.105), (3, 0.100))
-    for k, (n, th) in enumerate(tiers):
-        W, H = w * 0.0865 * n, h * th
-        x0 = w / 2 - W / 2
-        d.rectangle([x0, y - H, x0 + W, y], fill=0)
-        d.line([(x0 - w * 0.012, y), (x0 + W + w * 0.012, y)], fill=255, width=int(w * 0.011))
-        for i in range(n):
-            x = x0 + W * (i + 0.5) / n
-            arch(d, x, y - H * 0.14, w * 0.054, H * 0.66, w * 0.0075)
-            d.line([(x, y - H * 0.14), (x, y - H * 0.55)], fill=255, width=int(w * 0.004))
-        up = tiers[k + 1][0] if k < 4 else 0
-        for i in range(n):                               # little domes over the windows that stand clear of the next tier
-            if abs(i - (n - 1) / 2) > up / 2 - 0.6 or not up:
-                x = x0 + W * (i + 0.5) / n
-                q = w * 0.030
-                d.pieslice([x - q, y - H - q * 0.95, x + q, y - H + q * 0.95], 180, 360, fill=255)
-                d.line([(x, y - H - q * 0.9), (x, y - H - q * 1.75)], fill=255, width=int(w * 0.006))
-        y -= H
-    for i in range(3):
-        d.line([(w * (0.12 + 0.05 * i), h * (0.835 + 0.026 * i)), (w * (0.88 - 0.05 * i), h * (0.835 + 0.026 * i))], fill=255, width=int(w * 0.006))
-
-
-def pagoda(d, w, h):
-    """Tokyo: a pagoda under the moon."""
-    d.ellipse([w * 0.56, h * 0.10, w * 0.84, h * 0.10 + w * 0.28], fill=255)
-    for i in range(9):                                     # a slope of mist
-        d.arc([w * (-0.5 + 0.11 * i), h * (0.70 + 0.012 * i), w * (0.9 + 0.11 * i), h * (1.25 + 0.012 * i)], 200, 340, fill=110, width=int(w * 0.005))
-    cx, y = w * 0.43, h * 0.875
-    for k in range(5):
-        W, H = w * (0.40 - 0.052 * k), h * (0.105 - 0.004 * k)
-        d.rectangle([cx - W * 0.36, y - H, cx + W * 0.36, y], fill=0, outline=255, width=int(w * 0.007))
-        for q in (-0.2, 0, 0.2):
-            d.line([(cx + W * q, y), (cx + W * q, y - H * 0.7)], fill=255, width=int(w * 0.005))
-        t = y - H
-        eave = [(cx - W * 0.74, t + h * 0.004), (cx - W * 0.60, t - h * 0.004), (cx - W * 0.30, t - h * 0.026), (cx, t - h * 0.034), (cx + W * 0.30, t - h * 0.026), (cx + W * 0.60, t - h * 0.004), (cx + W * 0.74, t + h * 0.004),
-                (cx + W * 0.60, t + h * 0.014), (cx - W * 0.60, t + h * 0.014)]
-        d.polygon(eave, fill=255)
-        y = t - h * 0.026
-    d.line([(cx, y), (cx, y - h * 0.10)], fill=255, width=int(w * 0.010))
-    for i in range(4):
-        d.line([(cx - w * 0.020, y - h * (0.025 + 0.018 * i)), (cx + w * 0.020, y - h * (0.025 + 0.018 * i))], fill=255, width=int(w * 0.006))
-    d.rectangle([w * 0.072, h * 0.875, w * 0.928, h * 0.888], fill=255)
-    frame(d, w, h)
-
-
-def skyline(d, w, h):
-    """Dubai: the tall spire, a wind tower and a dhow."""
-    for i in range(11):
-        y = h * (0.80 + 0.013 * i)
-        d.line([(w * 0.08, y), (w * 0.92, y)], fill=120, width=int(w * 0.004))
-    base = h * 0.79
-    for x, ww, hh in ((0.18, 0.09, 0.20), (0.29, 0.07, 0.31), (0.72, 0.08, 0.27), (0.82, 0.09, 0.17)):
-        d.rectangle([w * (x - ww / 2), base - h * hh, w * (x + ww / 2), base], fill=0, outline=255, width=int(w * 0.007))
-        for k in range(1, int(hh * 30)):
-            d.line([(w * (x - ww / 2), base - h * k / 30), (w * (x + ww / 2), base - h * k / 30)], fill=170, width=int(w * 0.003))
-    for a, b, c in ((0.090, 0.0, 0.26), (0.066, 0.26, 0.43), (0.044, 0.43, 0.56), (0.024, 0.56, 0.66), (0.010, 0.66, 0.74)):
-        d.rectangle([w * (0.5 - a), base - h * c, w * (0.5 + a), base - h * b], fill=255)
-        d.line([(w * 0.5, base - h * b), (w * 0.5, base - h * c)], fill=0, width=int(w * 0.006))
-    q = [(0.36, 0.905), (0.40, 0.935), (0.60, 0.935), (0.68, 0.895)]
-    d.rectangle([w * 0.33, h * 0.80, w * 0.70, h * 0.925], fill=0)
-    d.polygon([(w * x, h * y) for x, y in q], fill=255)
-    d.polygon([(w * 0.50, h * 0.805), (w * 0.62, h * 0.890), (w * 0.43, h * 0.890)], fill=255)
-    frame(d, w, h)
-
-
-def stamp(name, color, draw, w=0.86, h=1.12):
-    g = T.gold()
-    m = enamel('enamel_' + name, color)
-    if not m.get('drawn'):
-        T.gilded(m, drawing('stamp-' + name, 900, round(900 * h / w), draw), '#eab74f', 'EXTEND', 0.24)
-        m['drawn'] = 1
-    body = slab('stampbody', perforated(w, h, 11, 14, w / 11 * 0.27), 0, 0.030, g, 0.006, 3)
-    fw, fh = w * 0.845, h * 0.88
-    field = slab('stampfield', rounded(fw, fh, 0.012, 3), 0.028, 0.040, m, 0.004, 2)
-    T.flat_uv(field, -fw / 2, -fh / 2, fw, fh)
-    return group('stamp_' + name, [body, field])
-
-
-def stamps():
-    """World Tour stamps: three cities in enamel, each let into a gold plate with a stamp's edge."""
-    light()
-    S, z = stand()
-    for name, col, draw, at, yaw, roll in (('tokyo', '#0b4a38', pagoda, (-0.34, 0.30, z + 0.60), 10, 15), ('dubai', '#12285a', skyline, (0.38, 0.24, z + 0.59), -8, -13), ('jaipur', '#8c1420', palace, (0.02, -0.18, z + 0.575), 0, 1.5)):
-        o = stamp(name, col, draw)
-        o.location = at
-        o.rotation_euler = (Matrix.Rotation(math.radians(yaw), 3, 'Z') @ Matrix.Rotation(math.radians(80), 3, 'X') @ Matrix.Rotation(math.radians(roll), 3, 'Z')).to_euler()
-    # a gold foot each stands in
-    foot = slab('slot', rounded(1.02, 0.16, 0.08, 10), 0, 0.055, T.gold(), 0.02, 4)
-    foot.location = (0.02, -0.17, z)
-    return pose()
-
-
-def blossom_mark(path):
-    import art as A
-    from kit import Plate
-    P = Plate()
-    A.plum(P, False)
-    a = np.any(list(P.masks().values()), 0)
-    ys, xs = np.where(a.any(1))[0], np.where(a.any(0))[0]
-    return Image.fromarray((a[ys[0]:ys[-1] + 1, xs[0]:xs[-1] + 1] * 255).astype(np.uint8))
-
-
-def season():
-    """The season's track: twenty places on an emerald board, eight already won. No paper, no white."""
-    light()
-    S, z = stand()
-    g = T.gold()
-    w, h = 1.56, 1.16
-    m = T.lacquer('#0b4030', 'lac_board')
-    if not m.get('drawn'):
-        spray = blossom_mark(None)
-
-        def draw(d, W, H):
-            im = d._image
-            bh = int(H * 0.255)
-            q = spray.resize((int(spray.width * bh / spray.height), bh), Image.LANCZOS)
-            im.paste(255, (int(W * 0.945 - q.width), int(H * 0.045)), q)
-            d.rectangle([W * 0.030, H * 0.040, W * 0.970, H * 0.960], outline=255, width=int(W * 0.0045))
-            clover(d, W * 0.125, H * 0.165, W * 0.058, W * 0.0062)
-            for i in range(3):                              # a heading, as a jeweller would engrave one
-                d.line([(W * 0.215, H * (0.125 + 0.042 * i)), (W * (0.56 - 0.07 * i), H * (0.125 + 0.042 * i))], fill=255, width=int(W * (0.007 if i == 0 else 0.0035)))
-        T.gilded(m, drawing('season', 1400, round(1400 * h / w), draw), '#e9b54c', 'EXTEND', 0.25)
-        m['drawn'] = 1
-    board = slab('board', rounded(w, h, 0.055, 8), 0, 0.055, m, 0.014, 4)
-    T.flat_uv(board, -w / 2, -h / 2, w, h)
-    rim = sweep('boardrim', rounded(w + 0.012, h + 0.012, 0.060, 8), [(-0.022, 0.054), (-0.016, 0.072), (0.004, 0.078), (0.022, 0.066), (0.028, 0.030), (0.020, -0.006), (-0.004, -0.012)], g)
-    parts = [board, rim]
-    ruby, jade_, sapphire = enamel('ruby', '#a50f24'), enamel('jadeite', '#1d8f62'), enamel('sapphire', '#1c3f9a')
-    empty = stuff('well', '#04140e', 0.35, coat=0.6)
-    for i in range(20):
-        r, c = divmod(i, 5)
-        x, y = -w / 2 + w * (0.135 + 0.1825 * c), h / 2 - h * (0.395 + 0.153 * r)
-        big = i + 1 in (5, 10, 20)
-        q = 0.078 if big else 0.060
-        ring = lathe('setring', turned([(q * 0.80, 0.0, 1), (q * 0.82, 0.020), (q * 0.94, 0.030), (q * 1.06, 0.020), (q * 1.10, 0.0, 1)], 4), g, 48)
-        parts.append(ring)
-        ring.location = (x, y, 0.054)
-        if big:
-            stone = lathe('stone', turned([(0, 0.058), (q * 0.42, 0.050), (q * 0.72, 0.028), (q * 0.82, 0.006, 1)], 6), {5: ruby, 10: sapphire, 20: jade_}[i + 1], 48)
-        elif i < 8:
-            stone = lathe('stone', turned([(0, 0.040), (q * 0.45, 0.035), (q * 0.76, 0.018), (q * 0.84, 0.002, 1)], 6), g, 48)
-        else:
-            stone = lathe('stone', [(0, 0.003), (q * 0.84, 0.003)], empty, 32)
-        stone.location = (x, y, 0.054)
-        parts.append(stone)
-    for x in (-0.46, 0.46):                                 # the rings it turns on
-        o = tube('binder', [(x, h / 2 - 0.045 + 0.075 * math.cos(2 * math.pi * i / 40), 0.03 + 0.085 * math.sin(2 * math.pi * i / 40)) for i in range(40)], 0.0135, g, 12, True)
-        parts.append(o)
-    B = group('board_', parts)
-    B.location = (0.0, -0.10, z + h / 2 * math.cos(math.radians(15)) + 0.035)
-    B.rotation_euler = (math.radians(75), 0, math.radians(-7))
-    prop = tube('prop', [(0.02, 0.10, z + 1.02), (0.10, 0.66, z + 0.02)], 0.026, g, 14)
-    ledge = slab('ledge_', rounded(1.36, 0.17, 0.05, 8), 0, 0.05, g, 0.016, 4)
-    ledge.location, ledge.rotation_euler = (0.0, -0.17, z), (0, 0, math.radians(-7))
-    return pose()
-
-
-def pouch(R=0.56, seg=288, rows=150):
-    """A potli: a drawstring purse of crimson silk, gathered at the neck, its border worked in gold thread."""
-    m = silk('silk_red', '#8a0f22', '#ff7a6a')
-    if not m.get('drawn'):
-        spray = blossom_mark(None)
-
-        def draw(d, W, H):
-            for y, t in ((0.30, 0.012), (0.36, 0.005), (0.655, 0.006), (0.715, 0.014)):
-                d.rectangle([0, H * (y - t / 2), W, H * (y + t / 2)], fill=255)
-            n = 24
-            for i in range(n):                              # a lotus border between two lines
-                x = W * (i + 0.5) / n
-                for k in (-1, 0, 1):
-                    a = k * 0.62
-                    p = [(x, H * 0.352)]
-                    for q in range(9):
-                        t = q / 8
-                        L, B = H * 0.046, W / n * 0.13
-                        px, py = B * math.sin(math.pi * t), -L * t
-                        p.append((x + px * math.cos(a) - py * math.sin(a), H * 0.352 + px * math.sin(a) + py * math.cos(a)))
-                    for q in range(9):
-                        t = 1 - q / 8
-                        px, py = -W / n * 0.13 * math.sin(math.pi * t), -H * 0.046 * t
-                        p.append((x + px * math.cos(a) - py * math.sin(a), H * 0.352 + px * math.sin(a) + py * math.cos(a)))
-                    d.polygon(p, fill=255)
-            for i in range(10):                             # small flowers over the body
-                for r in range(3):
-                    x, y = W * (i + 0.5 * (r % 2) + 0.25) / 10, H * (0.43 + 0.085 * r)
-                    q = W * 0.0052
-                    for k in range(5):
-                        a = 2 * math.pi * k / 5 - 1.57
-                        d.ellipse([x + math.cos(a) * q * 1.5 - q, y + math.sin(a) * q * 1.5 - q, x + math.cos(a) * q * 1.5 + q, y + math.sin(a) * q * 1.5 + q], fill=255)
-            d._image.paste(0, (0, 0, 1, 1))
-        T.gilded(m, drawing('pouch', 2400, 1200, draw), '#e8b348', 'REPEAT', 0.34)
-        m['drawn'] = 1
-    prof = turned([(0, 0.012, 1), (0.30, 0.0), (0.72, 0.045), (0.96, 0.22), (1.0, 0.48), (0.90, 0.80), (0.66, 1.08), (0.40, 1.28), (0.255, 1.40), (0.235, 1.47), (0.30, 1.56), (0.47, 1.68), (0.60, 1.78), (0.615, 1.815)], 11)
-    prof = [prof[round(i * (len(prof) - 1) / (rows - 1))] for i in range(rows)]
-    V, UV, F = [], [], []
-    rnd = random.Random(5)
-    wob = [(k, rnd.uniform(0, 6.28), rnd.uniform(0.3, 1)) for k in (2, 3, 5)]
-    for j, (r, y) in enumerate(prof):
-        t = y / 1.815
-        pl = 0.010 + 0.105 * max(0.0, (t - 0.40) / 0.36) ** 1.5 if t < 0.76 else 0.115 + 0.035 * (t - 0.76) / 0.24
-        for i in range(seg + 1):
-            a = 2 * math.pi * i / seg
-            f = 0.62 * math.cos(17 * a + 0.8 * math.sin(3 * a)) + 0.38 * math.cos(29 * a + 1.1)
-            s = sum(q * math.cos(k * a + p) for k, p, q in wob) * 0.010 * math.sin(math.pi * min(1, t * 1.2))
-            q = r * (1 + pl * f + s)
-            V.append((q * R * math.cos(a), q * R * math.sin(a), y * R + (0.020 * f * R if t > 0.86 else 0)))
-            UV.append((i / seg, t))
-    for j in range(rows - 1):
-        for i in range(seg):
-            n = seg + 1
-            F.append((j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i))
-    ob = mesh('pouch', V, F, m, True, UV)
-    bm = bmesh.new()
-    bm.from_mesh(ob.data)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(ob.data)
-    bm.free()
-    so = ob.modifiers.new('cloth', 'SOLIDIFY')
-    so.thickness, so.offset = 0.010, -1
-    return ob
 
 
 def cord(name, pts, r, mat, twist=26):
@@ -493,28 +234,6 @@ def tassel(at, k=1.0, silk_=None):
     e = group('tassel_', out, at)
     e.scale = (k,) * 3
     return e
-
-
-def purse():
-    """Buying Jong Points: a silk purse with a few coins out of it."""
-    light()
-    S, z = stand()
-    P = pouch()
-    P.location, P.rotation_euler = (-0.06, 0.16, z), (0, 0, 0.35)
-    g = T.gold()
-    y = 1.43 * 0.56 + z
-    ring_ = [(-0.06 + 0.150 * math.cos(a), 0.16 + 0.150 * math.sin(a), y + 0.008 * math.sin(3 * a)) for a in (2 * math.pi * i / 90 for i in range(91))]
-    for dz in (-0.018, 0.016):
-        cord('cord', [(x, yy, zz + dz) for x, yy, zz in ring_], 0.0135, g, 22)
-    for pts, k in (([(0.02, 0.02, y), (0.16, -0.12, y - 0.02), (0.30, -0.27, y - 0.16), (0.36, -0.34, y - 0.33)], 1.35), ([(-0.02, 0.01, y), (0.02, -0.16, y - 0.01), (0.06, -0.36, y - 0.17), (0.075, -0.435, y - 0.40)], 1.35)):
-        cord('tie', spline(pts, 16), 0.0105, g, 12)
-        tassel(pts[-1], k)
-    c = points_coin(0.30, 0.066)
-    c.location, c.rotation_euler = (0.53, -0.18, z + 0.31), (math.radians(74), 0, math.radians(3))
-    for x, yy, i, a in ((-0.56, -0.42, 0, 0.4), (-0.55, -0.43, 1, 1.4), (-0.30, -0.66, 0, 2.2), (0.56, -0.47, 0, 0.9), (0.20, -0.70, 0, 0.1)):
-        o = again(c)
-        o.location, o.rotation_euler = (x, yy, z + i * 0.068), (0, 0, a)
-    return pose()
 
 
 # ---------------------------------------------------------------- The Club's four signs
@@ -676,4 +395,4 @@ def clubs():
     return sign(188)
 
 
-SCENES = {f.__name__: f for f in (points, stamps, season, purse, ratings, seasons, tournaments, clubs)}
+SCENES = {f.__name__: f for f in (ratings, seasons, tournaments, clubs)}

@@ -55,13 +55,6 @@ def stuff(name, color='#808080', rough=0.5, metal=0.0, coat=0.0, coat_rough=0.05
     return m
 
 
-def node(m, kind, **inputs):
-    n = m.node_tree.nodes.new(kind)
-    for k, v in inputs.items():
-        n.inputs[k.replace('_', ' ')].default_value = v
-    return n
-
-
 def picture(m, path, grey=False, scale=1.0, box=True, turn=0.0, blend=0.25, coord='Object'):
     """A tiling picture laid on from all sides (or by the shape's own unwrapping): `scale` repeats a unit."""
     N, L = m.node_tree.nodes, m.node_tree.links
@@ -175,15 +168,9 @@ def ripple(m, scale=40, strength=0.05, distance=0.002, detail=3):
     return m
 
 
-walnut = lambda: scanned('walnut', 'Wood066', 0.23, '#4a2a17', (0.12, 0.62), 0.25, 0.9, coat=0.55, coat_rough=0.12)
-rosewood = lambda: scanned('rosewood', 'Wood067', 0.26, '#2c140c', (0.3, 0.6), 0.2, 0.9, coat=0.45, coat_rough=0.24)
-hide = lambda c='#12382a', n='hide': scanned(n, 'Leather033C', 0.42, c, (0.28, 0.75), 0.5, 0.75, coat=0.12, coat_rough=0.3)
 brass = lambda: worn(ripple(stuff('brass', '#c99a4e', 0.2, 1.0), 14, 0.04), amount=0.14)
 gold = lambda: worn(ripple(stuff('gold', '#e8b551', 0.15, 1.0), 22, 0.05), amount=0.12)
-steel = lambda: worn(stuff('steel', '#8d8f92', 0.32, 1.0), amount=0.08)
-china = lambda c='#f3ede1', n='china': worn(stuff(n, c, 0.1, coat=0.6, coat_rough=0.03, sss=0.18, sss_radius=(1, 0.86, 0.72), sss_scale=0.05), amount=0.05)
 lacquer = lambda c='#6d120e', n='lacquer': worn(ripple(stuff(n, c, 0.22, coat=1.0, coat_rough=0.03), 6, 0.03), amount=0.05)
-jade = lambda c='#1d5a43', n='jade': worn(stuff(n, c, 0.14, coat=0.8, coat_rough=0.03, sss=0.35, sss_radius=(0.35, 1.0, 0.6), sss_scale=0.06), amount=0.05)
 
 
 # ------------------------------------------------------------ shapes
@@ -334,17 +321,6 @@ def box(name, size, at, mat, edge=0.01, steps=3):
     return ob
 
 
-def sheet(name, w, h, mat, at=(0, 0, 0), turn=(0, 0, 0), r=0.0, n=8):
-    """A flat piece facing up its own z, unwrapped 0 to 1."""
-    if r:
-        P = rounded(w, h, r, n)
-        ob = mesh(name, [(x, y, 0) for x, y in P], [tuple(range(len(P)))], mat, False, [(x / w + 0.5, y / h + 0.5) for x, y in P])
-    else:
-        ob = mesh(name, [(-w / 2, -h / 2, 0), (w / 2, -h / 2, 0), (w / 2, h / 2, 0), (-w / 2, h / 2, 0)], [(0, 1, 2, 3)], mat, False, [(0, 0), (1, 0), (1, 1), (0, 1)])
-    ob.location, ob.rotation_euler = at, turn
-    return ob
-
-
 def sweep(name, outline, prof, mat, z=0.0, closed=True):
     """A moulding round `outline`: `prof` is (how far out, height). Corners are mitred."""
     P = np.array(outline, float)
@@ -398,15 +374,6 @@ def area(name, at, to, size, power, color=(1, 0.93, 0.84), only=None, shape='REC
     o = aim(link(bpy.data.objects.new(name, d)), at, to)
     o.visible_camera = False
     o.visible_glossy = seen
-    if only:
-        o.light_linking.receiver_collection = only
-    return o
-
-
-def spot(name, at, to, power, wide=40, soft=0.6, r=0.1, color=(1, 0.88, 0.7), only=None):
-    d = bpy.data.lights.new(name, 'SPOT')
-    d.energy, d.color, d.spot_size, d.spot_blend, d.shadow_soft_size = power, color, math.radians(wide), soft, r
-    o = aim(link(bpy.data.objects.new(name, d)), at, to)
     if only:
         o.light_linking.receiver_collection = only
     return o
