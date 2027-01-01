@@ -296,7 +296,7 @@ const BY_ID = new Map(ROSTER.map((m) => [m.id, m]));
 export const memberById = (id: string): ClubMember | undefined => BY_ID.get(id);
 
 const BY_LOOK = new Map(ROSTER.map((m) => [lookKey(m.avatar), m.id]));
-/** The picture of a member, known by their look: a file in public/models/people/members. Else null. */
+/** The member who looks like this, whose picture is in public/models/people/members.json. Else null. */
 export const memberPicture = (a: AvatarSpec): string | null => BY_LOOK.get(lookKey(a)) ?? null;
 
 /** Online-ness is decided per 15-minute bucket, so it changes gently over the day. */

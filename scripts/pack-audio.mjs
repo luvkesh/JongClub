@@ -51,3 +51,8 @@ for (const m of sfx.matchAll(/(\w+): \[([\s\S]*?)\]/g)) {
   [...m[2].matchAll(/'(data:audio\/mpeg;base64,[^']+)'/g)].forEach((u, i) => sfxEntries.push([`${m[1]}|${i}`, u[1]]));
 }
 pack('sfx', sfxEntries);
+
+// claude.ai keeps no more than 512 files for a page (jongclub.html is not one of them).
+const files = readdirSync('dist-artifact', { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && f.name !== 'jongclub.html').length;
+console.log(`${files} files of the 512 that claude.ai keeps for a page`);
+if (files > 512) process.exit(1);

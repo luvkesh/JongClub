@@ -1,6 +1,6 @@
 // What the club's members look like: one look each, which stays theirs. Everyone is somebody: a figure, a face, hair, clothes
 // that suit where they live, and something that they always wear. Their frames come from their ratings (roster.ts), and their
-// pictures are in public/models/people/members (perf/members.cjs draws them; do so again after a change here).
+// pictures are in public/models/people/members.json (perf/members.cjs draws them; do so again after a change here).
 
 import type { AvatarSpec } from '../cosmetics/catalog';
 

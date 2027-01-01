@@ -125,15 +125,16 @@ describe('the members of the club', () => {
   it('each have a look of their own, and a picture of it', () => {
     expect(Object.keys(LOOKS).sort()).toEqual(ROSTER.map((m) => m.name).sort());
     expect(new Set(ROSTER.map((m) => lookKey(m.avatar))).size).toBe(ROSTER.length);
+    const faces = JSON.parse(readFileSync(new URL('members.json', PEOPLE), 'utf8')) as Record<string, string>;
     for (const m of ROSTER) {
       expect(castNameFor(m.avatar), m.name).toBeNull();
       expect(memberPicture(m.avatar)).toBe(m.id);
-      expect(existsSync(new URL(`members/${m.id}.webp`, PEOPLE)), m.name).toBe(true);
+      expect(faces[m.id], m.name).toMatch(/^data:image\/webp;base64,/);
       // Dressed the same but for the frame: still the same person.
       expect(memberPicture({ ...m.avatar, frame: 'frame-jade' })).toBe(m.id);
       expect(memberPicture({ ...m.avatar, hairColor: '#123456' })).toBeNull();
     }
-    expect((readdirSync(new URL('members/', PEOPLE)) as string[]).length).toBe(ROSTER.length);
+    expect(Object.keys(faces).length).toBe(ROSTER.length);
   });
 
   it('are no heavier than the ten, taken together', async () => {

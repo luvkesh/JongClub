@@ -1,10 +1,10 @@
 // The pictures of the club's 64 members (src/club/looks.ts), which the lists and the seat plates show:
-//   npx vite --port 5311 &  then  node perf/members.cjs [OUTFOLDER [ID,ID…]]
-// OUTFOLDER/ID.webp, 192 dots square (public/models/people/members). Also SHEET=FILE.png for all of them in one picture. PORT.
+//   npx vite --port 5311 &  then  node perf/members.cjs [OUT.json [ID,ID…]]
+// OUT (public/models/people/members.json) has them all by id, 192 dots square: claude.ai keeps no more than 512 files for a
+// page, and a list of the club asks for many at once. Also SHEET=FILE.png for all of them in one picture. PORT.
 const pw = require('/opt/node-tools/node_modules/playwright'), fs = require('fs'), path = require('path');
-const [out = path.join(__dirname, '../public/models/people/members'), only] = process.argv.slice(2), env = process.env, HANDS = 2;
+const [out = path.join(__dirname, '../public/models/people/members.json'), only] = process.argv.slice(2), env = process.env, HANDS = 2;
 (async () => {
-  fs.mkdirSync(out, { recursive: true });
   const b = await pw.chromium.launch({ args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), made = [];
   await Promise.all([...Array(HANDS).keys()].map(async (hand) => {
     const page = await (await b.newContext({ viewport: { width: 480, height: 360 } })).newPage();
@@ -26,13 +26,15 @@ const [out = path.join(__dirname, '../public/models/people/members'), only] = pr
         g.drawImage(big, 0, 0, 192, 192);
         return c.toDataURL('image/webp', 0.86);
       }, id);
-      fs.writeFileSync(path.join(out, `${id}.webp`), Buffer.from(url.split(',')[1], 'base64'));
       made.push([list.indexOf(id), id, url]);
     }
   }));
+  made.sort((a, b) => a[0] - b[0]);
+  const all = { ...(only && fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, 'utf8')) : {}), ...Object.fromEntries(made.map(([, id, url]) => [id, url])) };
+  fs.writeFileSync(out, `{\n${Object.entries(all).map(([id, url]) => `"${id}": "${url}"`).join(',\n')}\n}\n`);
   if (env.SHEET) {
     const page = await b.newPage({ viewport: { width: 8 * 200, height: Math.ceil(made.length / 8) * 226 } });
-    await page.setContent(`<body style="margin:0;display:grid;grid-template-columns:repeat(8,200px);background:#efe9dd;font:13px sans-serif;text-align:center">${made.sort((a, b) => a[0] - b[0]).map(([, id, u]) => `<div style="height:226px"><img src="${u}" style="border-radius:50%;width:192px"><br>${id}</div>`).join('')}`);
+    await page.setContent(`<body style="margin:0;display:grid;grid-template-columns:repeat(8,200px);background:#efe9dd;font:13px sans-serif;text-align:center">${made.map(([, id, u]) => `<div style="height:226px"><img src="${u}" style="border-radius:50%;width:192px"><br>${id}</div>`).join('')}`);
     await page.screenshot({ path: env.SHEET });
   }
   console.log(made.length, 'pictures,', Math.round(made.reduce((s, [, , u]) => s + u.length * 0.75, 0) / 1024), 'KB');

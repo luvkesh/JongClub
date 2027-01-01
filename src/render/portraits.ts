@@ -168,11 +168,19 @@ let queue: Promise<unknown> = Promise.resolve();
 const dotsFor = (size: number) => Math.min(1080, Math.round(size * Math.max(2, Math.min(3, window.devicePixelRatio || 1))));
 const named = (spec: AvatarSpec, size: number, shot: Shot) => `${shot}|${dotsFor(size)}|${spec.frame}|${lookKey(spec)}`;
 
-/** The file of a face that was drawn beforehand, without its frame: one of the ten, or a member of the club. */
+/** The members' faces by id, as pictures in one file: a list of the club shows many of them at once. */
+let members: Promise<unknown> | null = null, faces: Record<string, string> = {};
+const memberFaces = () =>
+  (members ??= fetch(asset('models/people', 'members.json'))
+    .then((r) => r.json())
+    .then((all) => (faces = all))
+    .catch(() => (members = null)));
+
+/** A face that was drawn beforehand, without its frame: one of the ten, or a member of the club once their file is here. */
 function drawn(spec: AvatarSpec, shot: Shot): string | null {
   if (shot !== 'face') return null;
   const name = castNameFor(spec), id = name ? null : memberPicture(spec);
-  return name ? castPortrait(name) : id && asset('models/people/members', `${id}.webp`);
+  return name ? castPortrait(name) : (id && faces[id]) || null;
 }
 const plain = (spec: AvatarSpec) => !FRAMES[spec.frame];
 
@@ -189,6 +197,7 @@ const loaded = (url: string) =>
 
 /** A picture, `size` wide on the screen. Null where it cannot be drawn, or when nobody wants it any more once its turn comes. */
 export async function portraitOf(spec: AvatarSpec, size: number, shot: Shot = 'face', wanted = () => true): Promise<string | null> {
+  if (shot === 'face' && !castNameFor(spec) && memberPicture(spec)) await memberFaces();
   const there = portraitNow(spec, size, shot), file = there ? null : drawn(spec, shot), face = file && (await loaded(file));
   if (there) return there;
   if (face) return keep(spec, size, shot, face);

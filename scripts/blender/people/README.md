@@ -18,7 +18,7 @@ you, the 64 members of the club and whoever you meet online, is put together on 
 Copy `NAME.person.json`, `NAME-skin.webp` and the sheets to `public/models/people/`, then look at them at the real table:
 `node perf/people.cjs` (its first lines say how). `node perf/portraits.cjs OUT_DIR` draws a portrait of each regular, in the
 light and on the green of their painted ones; `node perf/members.cjs` draws the small pictures of the club's members
-(`public/models/people/members/`), which have to be drawn again whenever a part, a shader or a look in
+(`public/models/people/members.json`), which have to be drawn again whenever a part, a shader or a look in
 `src/club/looks.ts` changes.
 
 | File | What it does |

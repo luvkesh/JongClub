@@ -207,7 +207,8 @@ wire for one person, and what two people have in common comes once) and then sea
 - Portraits come from the same figures (`src/render/portraits.ts`): the table's own renderer draws them between two of its
   frames, one at a time, so there is no second WebGL context. Screens ask for them with `showFace` (`src/ui/face.ts`), which
   shows the flat drawing until the portrait is there and only asks for what is on the screen. The regulars' and the club
-  members' are files made beforehand (`brand/cast/`, `public/models/people/`, `perf/members.cjs`).
+  members' are files made beforehand (`brand/cast/`, `public/models/people/`, `perf/members.cjs`; the 64 in one file, because claude.ai keeps
+  no more than 512 files for a page).
 - three.js gives a render target the screen's tone mapping and colours only if it takes it for a headset's: see `shoot`.
 - A member of the club keeps one look everywhere (`src/club/looks.ts`). Add a member, add a look, draw the pictures.
 - Look at them with `node perf/people.cjs` (any face, any room) and where players see them: in a match
