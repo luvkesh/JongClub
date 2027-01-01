@@ -12,7 +12,7 @@ marketing website in `website/`. The full background, open work and the owner's 
 - Dev server: `npm run dev`
 - Layout check before any UI change ships: start vite on port 5311 (`npx vite --port 5311`), then `npm run check:layout`. It fails on card overflow, clipped button text or sideways scroll at desktop, iPad and phone sizes.
 - Production build for the live site: `npm run build:artifact` (writes `dist-artifact/`; see HANDOFF.md "Deploy the game").
-- Website build: `python3 website/src/build.py`, then `git checkout -- website/collection`.
+- Website build: `python3 website/src/build.py`; its checks, films and pictures: `website/README.md`.
 
 ## You may, without asking
 

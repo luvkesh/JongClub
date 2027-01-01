@@ -1,32 +1,27 @@
-"""Renders the website's scenes with Cycles.
+"""Renders the website's small pieces and the picture that goes with a link, with Cycles.
 
-    MATDIR=... TEXDIR=... TILES=... python render.py SCENE OUT.exr [layer=front|room|all] [k=1] [samples=48] [part=x0,y0,x1,y1]
+    MATDIR=... TEXDIR=... TILES=... python render.py NAME OUT.exr [layer=front|all] [k=1] [samples=48] [part=x0,y0,x1,y1]
 
-A scene comes as two layers, so that the page can move them apart a little and set a film between them: `room`, the club
-in soft focus, and `front`, what stands on the table, with the window of a screen left open. `part` renders only that
-piece (in the scene's own pixels), to look at closely. Beside the light itself (OpenEXR, linear; finish.py develops it)
-it writes OUT.json: where a film, the steam and the labels belong, in the scene's own pixels (samples=0 writes only that).
+NAME is one of SCENES in minis.py (mini-solitaire ...), objects.py (ratings ...) or shots.py (share). `front` leaves out the club
+behind it. `part` renders only that piece of the picture (in its own pixels), to look at closely. What is written is the light
+itself (OpenEXR, linear); publish.py develops it.
 """
-import json
 import os
 import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy                                  # noqa: E402
-from bpy_extras.object_utils import world_to_camera_view   # noqa: E402
-from mathutils import Vector                # noqa: E402
 
 import bench                                # noqa: E402
 import minis                                # noqa: E402
 import objects                              # noqa: E402
 import shots                                # noqa: E402
-import tokens                               # noqa: E402
 
 
 def main(name, out, layer='front', k=1.0, samples=48, part=None, seed=0):
     t = time.time()
-    spec = {**shots.SCENES, **objects.SCENES, **minis.SCENES, **tokens.SCENES}[name]()
+    spec = {**shots.SCENES, **objects.SCENES, **minis.SCENES}[name]()
     sc = bpy.context.scene
     W, H = spec['size']
     r = sc.render
@@ -50,29 +45,7 @@ def main(name, out, layer='front', k=1.0, samples=48, part=None, seed=0):
     if layer == 'front':
         for o in bench.ROOM:
             o.visible_camera = False
-    elif layer == 'room':
-        for o in sc.objects:
-            if o not in bench.ROOM and o is not sc.camera:
-                o.hide_render = True
-        sc.camera.data.dof.aperture_fstop = spec.get('soft', 0.25)
-    bpy.context.view_layer.update()
-    cam = sc.camera
-    px = lambda p: (lambda v: (round(v.x * W, 2), round((1 - v.y) * H, 2)))(world_to_camera_view(sc, cam, Vector(p)))
-    info = dict(size=[W, H])
-    if 'screen' in spec:
-        lid, quad = spec['screen']
-        info['screen'] = [px(lid.matrix_world @ Vector(q)) for q in quad]
-    info['steam'] = []
-    for ob, at, rad in spec.get('steam', []):
-        p = ob.matrix_world @ at
-        a, b = px(p), px(p + Vector((0, 0, 1)))
-        side = cam.matrix_world.to_3x3() @ Vector((rad * ob.scale.x, 0, 0))
-        info['steam'].append(dict(at=a, unit=round(a[1] - b[1], 2), r=round(px(p + side)[0] - a[0], 2)))
-    info['marks'] = {n: px(ob.matrix_world @ Vector(p) if ob else p) for n, (ob, p) in spec.get('marks', {}).items()}
-    json.dump(info, open(os.path.splitext(out)[0] + '.json', 'w'), indent=1)
-    print('built in %.1f s' % (time.time() - t), info, flush=True)
-    if not samples:                                       # only where things are
-        return
+    print('built in %.1f s' % (time.time() - t), flush=True)
     bpy.ops.render.render(write_still=True)
     print('lit in %.1f s' % (time.time() - t), flush=True)
 

@@ -1,0 +1,41 @@
+{
+ "tiles": {
+  "classic-ivory": "Classic Ivory",
+  "jade": "Imperial Jade",
+  "obsidian": "Obsidian & Gold",
+  "pearl": "Mother of Pearl",
+  "crystal": "Ice Crystal",
+  "black-marble": "Carrara & Nero",
+  "royal-gold": "Imperial Gold",
+  "champagne": "Rose Champagne",
+  "sapphire": "Blue & White Porcelain",
+  "emerald": "Malachite & Gold",
+  "cinnabar": "Cinnabar Lacquer",
+  "walnut": "Walnut & Brass",
+  "noyer": "Noyer & Ivoire",
+  "amethyst": "Amethyst Regalia",
+  "gilt-porcelain": "Gilded Porcelain",
+  "bone-bamboo": "Bone & Bamboo",
+  "season-hongkong": "Harbour Lights Tiles",
+  "season-tokyo": "Maple Night Tiles",
+  "season-dubai": "Desert Rose Tiles",
+  "season-taipei": "Lantern Market Tiles",
+  "season-singapore": "Garden City Tiles",
+  "season-hanoi": "Lotus Lacquer Tiles"
+ },
+ "rooms": {
+  "jaipur": "Jaipur Haveli",
+  "private-club": "The Private Club",
+  "tokyo": "Tokyo Neon",
+  "taipei": "Taipei Night Market",
+  "dubai": "Dubai Majlis",
+  "new-york": "Manhattan Loft",
+  "shanghai": "Shanghai 1930s",
+  "modern-luxury": "Sky Penthouse",
+  "kyoto": "Kyoto Garden",
+  "imperial": "Forbidden City",
+  "hk-teahouse": "Hong Kong Tea House",
+  "tokyo-janso": "Tokyo Jansō",
+  "al-fahidi-majlis": "Al Fahidi Majlis"
+ }
+}

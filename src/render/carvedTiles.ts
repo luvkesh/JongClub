@@ -954,6 +954,11 @@ export class CarvedPieces {
     return m;
   }
 
+  /** The graphics card lost everything (a phone takes its memory back while the page is away): lays the maps out for it again. */
+  restore() {
+    this.maps?.lay();
+  }
+
   dispose() {
     this.maps?.dispose();
     for (const b of Object.values(this.blocks)) {
