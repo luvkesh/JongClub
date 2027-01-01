@@ -24,7 +24,7 @@
 <link rel="preload" as="image" href="video/opening-up.webp?v=c3a0229f" media="(max-aspect-ratio: 1/1)">
 <link rel="preload" as="image" href="video/opening-wide.webp?v=835ab4ef" media="(min-aspect-ratio: 1/1)">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@1,6..96,400..600&family=Jost:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="site.css?v=119be1d1">
+<link rel="stylesheet" href="site.css?v=4f22c58d">
 
 <header class="top" id="top">
   <a class="top-home" href="#opening" aria-label="JongClub home"><img src="assets/crest-256.webp" alt="" width="256" height="256"></a>
@@ -176,6 +176,29 @@ const JC = (window.JC = window.JC || {});
 // Tells when a part of the page comes near. (The root is named, because inside another page's frame, such as an artifact's,
 // an observer without one takes no notice of its margins.)
 JC.watch = (el, see, o) => { let w; try { w = new IntersectionObserver(see, { root: document, ...o }); } catch { w = new IntersectionObserver(see, o); } w.observe(el); };
+// Gives a film or a voice its file, and says when it has it: from its address or, where that will not do, from memory. Safari (on iPhone
+// and iPad that is every browser) asks for films in pieces and may refuse one from a server that sends only whole files, as
+// chacklate.com/jongclub did in January 2027. So there the server is asked once, for two bytes. And from such a server no browser can
+// start a film further on (`at`, in seconds).
+(() => {
+  const picky = 'webkitShowPlaybackTargetPicker' in HTMLVideoElement.prototype, kept = new Map();
+  let asked = null;
+  const sendsWhole = (src) => (asked ||= (async () => {
+    const stop = new AbortController(), late = setTimeout(() => stop.abort(), 4000);
+    try { return (await fetch(src, { headers: { Range: 'bytes=0-1' }, cache: 'no-store', signal: stop.signal })).status === 200; } catch { return false; } finally { clearTimeout(late); stop.abort(); }
+  })());
+  JC.give = async (el, src, at) => {
+    JC.leave(el);
+    const stop = (el.giving = new AbortController());
+    if (!kept.has(src) && (at || (picky && await sendsWhole(src)))) {
+      try { const r = await fetch(src, { signal: stop.signal }); if (r.ok) kept.set(src, URL.createObjectURL(await r.blob())); } catch { /* then from its address, as it is */ }
+    }
+    if (stop.signal.aborted) throw new DOMException('no longer wanted', 'AbortError');
+    el.src = (kept.get(src) || src) + (at ? '#t=' + at : '');
+  };
+  // what is on its way is no longer wanted
+  JC.leave = (el) => { el.giving?.abort(); el.giving = null; };
+})();
 (() => {
   JC.still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const net = navigator.connection || {};
@@ -193,9 +216,11 @@ JC.watch = (el, see, o) => { let w; try { w = new IntersectionObserver(see, { ro
     const t = () => { if (v.currentTime > 0 && v.readyState >= 2) { v.removeEventListener('timeupdate', t); ok(); } };
     v.addEventListener('timeupdate', t);
   };
+  const play = (v) => { const p = v.play(); if (p) p.catch((e) => { if (e && e.name === 'NotAllowedError') rest(v.parentElement); }); };
   const start = (v, src) => {
-    if (v.dataset.cur !== src) { v.dataset.cur = src; v.src = src; v.load(); framed(v, () => v.classList.add('on')); }
-    const p = v.play(); if (p) p.catch((e) => { if (e && e.name === 'NotAllowedError') rest(v.parentElement); });
+    if (v.dataset.cur === src) { if (v.src) play(v); return; }
+    v.dataset.cur = src; framed(v, () => v.classList.add('on'));
+    JC.give(v, src).then(() => play(v), () => {});
   };
   // A film that tells its point only later has a picture of that moment for those who see no film.
   const rest = (f) => {
@@ -207,7 +232,7 @@ JC.watch = (el, see, o) => { let w; try { w = new IntersectionObserver(see, { ro
   };
   const release = (v) => {
     if (!v.dataset.cur) return;
-    v._gen = (v._gen || 0) + 1;
+    v._gen = (v._gen || 0) + 1; JC.leave(v);
     v.pause(); v.classList.remove('on'); delete v.dataset.cur;
     v.removeAttribute('src'); v.load();
   };
@@ -250,7 +275,8 @@ JC.watch = (el, see, o) => { let w; try { w = new IntersectionObserver(see, { ro
   document.addEventListener('jc:lang', () => { const i = at; at = -1; show(Math.max(0, i), 0); });
   document.getElementById('room-next').addEventListener('click', () => {
     if (!v.classList.contains('on')) { const p = v.play(); if (p) p.catch(() => {}); return; }
-    v.currentTime = ((Math.floor(v.currentTime / BEAT + 0.004) + 1) % rooms.length) * BEAT + 0.01;
+    const to = ((Math.floor(v.currentTime / BEAT + 0.004) + 1) % rooms.length) * BEAT + 0.01;
+    if (v.seekable.length && v.seekable.end(0) > to) v.currentTime = to; else JC.give(v, v.dataset.cur, to).then(() => v.play()).catch(() => {});
   });
   show(0, 0);
 })();
@@ -316,10 +342,12 @@ JC.watch = (el, see, o) => { let w; try { w = new IntersectionObserver(see, { ro
 // They are fetched when the first of them comes near, run only while they are on screen, and stand aside for their still
 // where a browser cannot draw them.
 (() => {
-  const file = 'assets/live/live.js?v=1b3b0360';
+  const file = 'assets/live/live.js?v=d789df6a';
   // the page's two wide layouts (site.css): words beside the picture; on a phone on its side in one low screen
   const wide = matchMedia('(min-width: 560px) and (min-aspect-ratio: 1/1)'), low = matchMedia('(min-width: 560px) and (min-aspect-ratio: 1/1) and (max-height: 520px)');
   const beside = () => (document.documentElement.dir === 'rtl' ? 0.38 : 0.62);
+  // (below the screen both go on for as long as the section's foot is: site.css, --sill)
+  const below = (c) => parseFloat(getComputedStyle(c.parentElement).paddingBottom) || 0;
   let mod = null;
   const load = () => (mod ??= import(new URL(file, document.baseURI).href));
   const live = (el, make) => {
@@ -361,6 +389,7 @@ JC.watch = (el, see, o) => { let w; try { w = new IntersectionObserver(see, { ro
         calm: JC.still,
         mid: () => (!won.hidden || low.matches ? 0.5 : wide.matches ? 0.512 : 0.53),
         side: () => (low.matches ? beside() : 0.5),
+        below: () => below(c),
         onStep(i) { step = i; say(i); taps.hidden = false; [...taps.children].forEach((b, k) => (window.__attr ? window.__attr(b, 'aria-label', NAMES[i][k]) : b.setAttribute('aria-label', NAMES[i][k]))); place(); },
         onPlace(i) { if (i >= 0) pips[i].classList.add('done'); JC.sound.play('ivory', i >= 0 ? 0.9 : i === -2 ? 0.7 : 0.35); },
         onWrong() { JC.sound.play('ivory', 0.3, 1.25); },
@@ -380,10 +409,11 @@ JC.watch = (el, see, o) => { let w; try { w = new IntersectionObserver(see, { ro
     let table = null, now = 0;
     const words = c.closest('section').querySelector('.words'), head = c.closest('section').querySelector('.head');
     live(c, async (m) => (table = await m.turntable(c, piece(chips[now]), {
+      below: () => below(c),
       // the tile stands between the headline and the row of sets, as large as fits
       // (on a wide screen beside the headline)
       frame: () => {
-        const H = c.clientHeight, W = c.clientWidth, x = wide.matches ? beside() : 0.5, row = chips[0].parentElement.offsetHeight;
+        const H = c.clientHeight - below(c), W = c.clientWidth, x = wide.matches ? beside() : 0.5, row = chips[0].parentElement.offsetHeight;
         // (on a low and narrow screen the buttons at the top reach over the tile)
         const top = low.matches ? (W < 960 ? 54 : 14) : wide.matches ? 40 : W < 600 ? 128 : head.offsetHeight + 26, foot = low.matches ? row + 30 : wide.matches ? row + 46 : words.offsetHeight + 26, room = H - top - foot;
         // on a tablet the stand, a fifth of the tile's height below it, stays clear of the name as well
@@ -443,7 +473,7 @@ document.querySelectorAll('dialog.sheet').forEach((d) => d.addEventListener('cli
   const a = new Audio(); a.preload = 'none';
   let on = false, here = 'opening', now = null, wait = 0, said = new Set();
   const words = () => { if (now) line.textContent = window.__t ? window.__t(TOUR[now][1]) : TOUR[now][1]; };
-  const hush = () => { clearTimeout(wait); now = null; a.pause(); bar.classList.remove('on'); };
+  const hush = () => { clearTimeout(wait); now = null; JC.leave(a); a.pause(); bar.classList.remove('on'); };
   const turn = (to) => {
     on = to; if (!on) hush();
     btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', String(on));
@@ -451,8 +481,8 @@ document.querySelectorAll('dialog.sheet').forEach((d) => d.addEventListener('cli
   const say = (k) => {
     if (!on || !TOUR[k] || said.has(k) || document.hidden) return;
     clearTimeout(wait); said.add(k); now = k; bar.classList.remove('on');
-    a.src = TOUR[k][0];
-    a.play().then(() => { if (now === k) { words(); bar.classList.add('on'); } }, () => { if (now === k) turn(false); });
+    if (!a.src) a.load(); // (still inside the tap: from then on iPhone lets her speak)
+    JC.give(a, TOUR[k][0]).then(() => a.play()).then(() => { if (now === k) { words(); bar.classList.add('on'); } }, () => { if (now === k) turn(false); });
   };
   // (the words stay a moment after the voice)
   a.addEventListener('ended', () => { wait = setTimeout(hush, 900); });

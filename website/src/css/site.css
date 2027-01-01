@@ -8,10 +8,24 @@
   --pad: max(20px, env(safe-area-inset-left, 0px));
   --deep: #04110c;
   --deep-rgb: 4 17 12;
-  --screen: max(100svh, 540px);
+  /* A screen is what stays free of a phone's browser bars: words and buttons keep to it. When the bars fold away more of the page comes
+     to light, and below each screen its dark foot goes on for just as long (--sill): the next picture never looks in from below. */
+  --screen: 100vh;
+  --sill: 0px;
 }
+@supports (height: 100svh) { :root { --screen: max(100svh, 540px); --sill: calc(100lvh - 100svh); } }
+/* (an iPhone shows the page behind its floating bar as well, which 100lvh leaves out) */
+@supports (-webkit-touch-callout: none) { @media (orientation: portrait) and (max-width: 599px) { :root { --sill: calc(100lvh - 100svh + 58px); } } }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+main > section { margin-bottom: var(--sill); scroll-snap-align: start; }
+/* (the two live pictures go on below themselves, and the last section in its own colour) */
+main > :is(.tiles, .learn, .last) { margin-bottom: 0; padding-bottom: var(--sill); }
+main > :is(.tiles, .learn) { min-height: calc(var(--screen) + var(--sill)); }
+/* under a finger the page always comes to rest on a whole picture, never between two (the last section can be longer than a screen:
+   the page's very end is a resting place too) */
+@media (pointer: coarse) { html { scroll-snap-type: y mandatory; } }
+.last .words { scroll-snap-align: end; scroll-margin-bottom: var(--sill); }
 body { margin: 0; background: var(--deep); color: var(--ivory); font: 400 17px/1.5 var(--ui); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
 a { color: inherit; }
 img, video, canvas { display: block; max-width: 100%; }
@@ -78,7 +92,7 @@ button { font: inherit; color: inherit; }
 .live { z-index: -1; visibility: hidden; }
 .live.on { visibility: visible; }
 /* shade under the words, none on the picture above them */
-.pic::before { content: ""; position: absolute; z-index: -1; inset: auto 0 0; height: 46%; background: linear-gradient(to top, rgb(var(--deep-rgb) / 0.94), rgb(var(--deep-rgb) / 0.72) 38%, rgb(var(--deep-rgb) / 0)); pointer-events: none; }
+.pic::before { content: ""; position: absolute; z-index: -1; inset: auto 0 0; height: 46%; background: linear-gradient(to top, var(--deep), rgb(var(--deep-rgb) / 0.72) 38%, rgb(var(--deep-rgb) / 0)); pointer-events: none; }
 .words { position: relative; display: grid; gap: 18px; justify-items: center; text-align: center; padding: 0 var(--pad) max(26px, env(safe-area-inset-bottom, 0px)); }
 .head { position: absolute; inset: 0 0 auto; padding: calc(72px + env(safe-area-inset-top, 0px)) var(--pad) 0; text-align: center; pointer-events: none; }
 
@@ -102,7 +116,7 @@ html[lang="en"] .opening .big { white-space: nowrap; }
 
 /* ---------- 2. learn */
 .learn { background: radial-gradient(95% 62% at 50% 46%, #10694a, #0b4b35 62%, #062a1e); }
-.learn::before { height: 34%; }
+.learn::before { height: calc(var(--screen) * 0.34 + var(--sill)); }
 /* where the page cannot draw it, the finished hand is a picture, and Mei says all three things at once */
 .learn.no-live { background: #0b4b35 url("assets/live/lesson.webp?v=V_LESSON") 50% 42% / cover; }
 .no-live :is(.live, .taps, .turn-hint, .pips, #learn-h) { display: none; }
@@ -150,11 +164,13 @@ html[lang="en"] .opening .big { white-space: nowrap; }
 .deck-sec .big { text-align: center; padding: 0 var(--pad); }
 .deck { display: flex; gap: 12px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding: 0 calc((100% - var(--card)) / 2); scrollbar-width: none; --card: min(84vw, calc((var(--screen) - 176px) * 0.62), 460px); }
 .deck::-webkit-scrollbar { display: none; }
-.room { position: relative; flex: none; margin: 0; width: var(--card); aspect-ratio: 720 / 1160; border-radius: 26px; overflow: hidden; scroll-snap-align: center; background: #0a251c; box-shadow: 0 0 0 1px rgb(var(--metal-500-rgb) / 0.35), 0 22px 50px rgb(0 0 0 / 0.45); }
+.room { position: relative; flex: none; margin: 0; width: var(--card); aspect-ratio: 720 / 1160; border-radius: 26px; overflow: hidden; scroll-snap-align: center; background: #0a251c; box-shadow: 0 22px 50px rgb(0 0 0 / 0.45); }
+/* a golden edge all round, over the picture and its caption: the card is seen to end */
+.room::after { content: ""; position: absolute; z-index: 2; inset: 0; border-radius: inherit; border: 1.5px solid rgb(var(--metal-400-rgb) / 0.75); pointer-events: none; }
 .room .film { z-index: 0; transition: filter 0.35s; }
 /* the room in the middle is lit, its neighbours wait in the half-light (parts/10-films.js) */
 .deck.lit .room:not(.mid) .film { filter: brightness(0.5); }
-.room figcaption { position: absolute; inset: auto 0 0; padding: 70px 18px 22px; text-align: center; font: italic 500 27px/1.1 var(--display-prose); background: linear-gradient(to top, rgb(var(--deep-rgb) / 0.88), rgb(var(--deep-rgb) / 0)); }
+.room figcaption { position: absolute; inset: auto 0 0; padding: 70px 18px 22px; text-align: center; font: italic 500 27px/1.1 var(--display-prose); background: linear-gradient(to top, rgb(var(--deep-rgb) / 0.66), rgb(var(--deep-rgb) / 0.5) 46%, rgb(var(--deep-rgb) / 0)); text-shadow: 0 1px 12px rgb(var(--deep-rgb) / 0.9), 0 1px 2px rgb(var(--deep-rgb) / 0.7); }
 
 /* ---------- 5. play */
 .play .words { gap: 16px; }
@@ -184,7 +200,7 @@ html[lang="ja"] .mini-grid a { font-size: 12px; }
 /* ---------- 8. the end */
 .last { min-height: var(--screen); }
 .last .film { inset: 0 0 auto; height: max(72svh, 480px); }
-.last::before { height: 84%; background: linear-gradient(to top, var(--deep) 56%, rgb(var(--deep-rgb) / 0.62) 72%, rgb(var(--deep-rgb) / 0)); }
+.last::before { bottom: var(--sill); height: calc((100% - var(--sill)) * 0.84); background: linear-gradient(to top, var(--deep) 56%, rgb(var(--deep-rgb) / 0.62) 72%, rgb(var(--deep-rgb) / 0)); }
 .last .words { gap: 18px; padding-top: 40svh; }
 .last-mark { width: min(64vw, 340px); height: auto; }
 .about { display: grid; justify-items: center; gap: 14px; margin-top: 18px; padding-top: 30px; border-top: 1px solid rgb(var(--metal-500-rgb) / 0.3); width: 100%; max-width: 440px; }
@@ -290,11 +306,13 @@ html:not([lang="en"]) .mini-grid { --cell: clamp(56px, calc((var(--screen) - 372
   .top-home img { width: 58px; height: 58px; }
   .top-play { --btn-h: 48px; --btn-pad: 26px; }
   .guide-bar { inset-inline: 0; margin-inline: auto; width: max-content; max-width: min(calc(100vw - 480px), 620px); font-size: 18px; }
+  /* (these pictures are bright to their foot: where a phone's bars fold away they go on themselves) */
+  main > .pic { margin-bottom: 0; padding-bottom: var(--sill); min-height: calc(var(--screen) + var(--sill)); }
   .film img, .film video { object-position: 50% 50%; }
   .opening .film { inset: 0; }
   /* your hand lies along the foot of the picture: it stays whole and in full light, the words stand above it */
   .opening .film :is(img, video), .play .film :is(img, video) { object-position: 84% 100%; }
-  .pic.opening, .pic.play { padding-bottom: 20svh; }
+  .pic.opening, .pic.play { padding-bottom: calc(20svh + var(--sill)); }
   .club .film :is(img, video) { object-position: 28% 50%; } /* on a squarer screen the winds keep clear of the words */
 
   /* words where reading begins, light on the other side */
@@ -317,7 +335,7 @@ html:not([lang="en"]) .mini-grid { --cell: clamp(56px, calc((var(--screen) - 372
   .tiles.no-live::after { left: 62%; top: 10px; height: calc(var(--screen) - 90px); }
   [dir="rtl"] .tiles.no-live::after { left: 38%; }
   .learn.no-live { background-image: url("assets/live/lesson-wide.webp?v=V_LESSON_WIDE"); background-position: 50% 50%; }
-  .tiles .head { inset-block: 0; inset-inline: 0 auto; display: grid; align-content: center; text-align: start; padding: 0; width: min(40vw, 700px); margin-inline-start: var(--pad); }
+  .tiles .head { inset-block: 0 var(--sill); inset-inline: 0 auto; display: grid; align-content: center; text-align: start; padding: 0; width: min(40vw, 700px); margin-inline-start: var(--pad); }
   .tiles .head .big { padding-bottom: 130px; }
   .tiles { justify-content: flex-end; }
   .tiles .words { width: 100%; margin: 0; gap: 0; padding-bottom: 26px; }
@@ -381,7 +399,7 @@ html:not([lang="en"]) .mini-grid { --cell: clamp(56px, calc((var(--screen) - 372
   .guide-bar { top: 5px; max-width: calc(100vw - 2 * var(--pad)); min-height: 52px; font-size: 16px; }
   .words { gap: 12px; }
 
-  .pic.opening, .pic.play { padding-bottom: 15svh; }
+  .pic.opening, .pic.play { padding-bottom: calc(15svh + var(--sill)); }
   .opening-mark { margin-bottom: 8px; }
   .opening-mark img { width: 210px; }
   .opening-room { font-size: 15px; gap: 7px; }

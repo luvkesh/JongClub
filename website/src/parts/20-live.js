@@ -6,6 +6,8 @@
   // the page's two wide layouts (site.css): words beside the picture; on a phone on its side in one low screen
   const wide = matchMedia('(min-width: 560px) and (min-aspect-ratio: 1/1)'), low = matchMedia('(min-width: 560px) and (min-aspect-ratio: 1/1) and (max-height: 520px)');
   const beside = () => (document.documentElement.dir === 'rtl' ? 0.38 : 0.62);
+  // (below the screen both go on for as long as the section's foot is: site.css, --sill)
+  const below = (c) => parseFloat(getComputedStyle(c.parentElement).paddingBottom) || 0;
   let mod = null;
   const load = () => (mod ??= import(new URL(file, document.baseURI).href));
   const live = (el, make) => {
@@ -47,6 +49,7 @@
         calm: JC.still,
         mid: () => (!won.hidden || low.matches ? 0.5 : wide.matches ? 0.512 : 0.53),
         side: () => (low.matches ? beside() : 0.5),
+        below: () => below(c),
         onStep(i) { step = i; say(i); taps.hidden = false; [...taps.children].forEach((b, k) => (window.__attr ? window.__attr(b, 'aria-label', NAMES[i][k]) : b.setAttribute('aria-label', NAMES[i][k]))); place(); },
         onPlace(i) { if (i >= 0) pips[i].classList.add('done'); JC.sound.play('ivory', i >= 0 ? 0.9 : i === -2 ? 0.7 : 0.35); },
         onWrong() { JC.sound.play('ivory', 0.3, 1.25); },
@@ -66,10 +69,11 @@
     let table = null, now = 0;
     const words = c.closest('section').querySelector('.words'), head = c.closest('section').querySelector('.head');
     live(c, async (m) => (table = await m.turntable(c, piece(chips[now]), {
+      below: () => below(c),
       // the tile stands between the headline and the row of sets, as large as fits
       // (on a wide screen beside the headline)
       frame: () => {
-        const H = c.clientHeight, W = c.clientWidth, x = wide.matches ? beside() : 0.5, row = chips[0].parentElement.offsetHeight;
+        const H = c.clientHeight - below(c), W = c.clientWidth, x = wide.matches ? beside() : 0.5, row = chips[0].parentElement.offsetHeight;
         // (on a low and narrow screen the buttons at the top reach over the tile)
         const top = low.matches ? (W < 960 ? 54 : 14) : wide.matches ? 40 : W < 600 ? 128 : head.offsetHeight + 26, foot = low.matches ? row + 30 : wide.matches ? row + 46 : words.offsetHeight + 26, room = H - top - foot;
         // on a tablet the stand, a fifth of the tile's height below it, stays clear of the name as well

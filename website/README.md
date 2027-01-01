@@ -54,6 +54,11 @@ Rules that were learnt the hard way:
 - Films carry their colour tags (bt709), and every step of `films.py` between RGB and YUV names its colours, or a film is a
   shade off its still. ffmpeg's `fade` in a colour is such a step: it turned the green cloth darker once.
 - Rooms change by a hard cut. Never two pictures through each other.
+- As the page moves down a phone's browser bars fold away, and more of it is seen than `100svh`: on an iPhone 98 points more (40 to
+  `100lvh`, and 58 behind the floating bar, which `100lvh` leaves out). Words and buttons keep to `--screen`; below it every picture
+  goes on for `--sill` more, or a strip of the next one looks in. Under a finger the page snaps: it always rests on a whole picture.
+  `qa-site.mjs bars` tries both on five phones.
+- iPhones ask for films in pieces. Where a server sends only whole files, the page fetches the film itself (`JC.give`).
 - Film from a git worktree of its own: an edit to the game's source reloads the page that is being filmed.
 - A film is at most 25 MB: Cloudflare Pages takes no larger file.
 - Films come in three sizes: one for every screen, `-720` for slow lines, `-1440` for large screens that play it smoothly.

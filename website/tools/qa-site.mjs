@@ -1,6 +1,6 @@
 // Browser checks for the built website (Playwright).
 //   node website/tools/qa-site.mjs [ADDRESS] [-v] [CHECK ...]      (without an address it serves website/ itself)
-// CHECK, to run only some: sections, languages, stills, hand, away, opening, mei.
+// CHECK, to run only some: sections, languages, stills, hand, away, opening, mei, bars.
 // 1. Every section on a phone and on a computer: no failed request, no error, each film comes in.
 // 2. Every language on a small phone, a phone (upright and on its side), an iPad and a computer: nothing wider than the screen, no word
 //    cut off or outside its picture, every picture one screen high, and beside a tile or the four winds the words keep to their own side.
@@ -11,6 +11,8 @@
 // 6. The opening names the room it shows; a tap goes on to the next.
 // 7. Mei speaks when she is asked to, of the picture on the screen, and stops when she is tapped; her words fit in every language.
 //    The same when the page is shown inside another one.
+// 8. A phone whose browser bars fold away: with the bars open all words and buttons of a picture are in sight, without them the picture
+//    still fills the glass and nothing of the next one looks in; and every swipe comes to rest on a whole picture.
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
@@ -204,10 +206,44 @@ const guide = async (framed) => {
   await p.context().close();
 };
 
+// (the test browser has no bars: the window is the whole glass, and the style sheet is given the two heights it asks for)
+const bars = async (name, w, open_, folded, glass = folded) => {
+  const c = await b.newContext({ viewport: { width: w, height: glass }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' }), p = await c.newPage();
+  await p.route(/site\.css/, async (r) => {
+    const x = await r.fetch(), is = (q) => `(${q ? 'min' : 'max'}-width: 1px)`;
+    let css = (await x.text()).replace(/([\d.]+)svh/g, (_, n) => `${(n * open_) / 100}px`).replaceAll('100lvh', `${folded}px`).replaceAll('(min-aspect-ratio: 9/16)', is(w / open_ >= 9 / 16)).replaceAll('(max-height: 610px)', is(open_ <= 610));
+    if (glass > folded) css = css.replaceAll('(-webkit-touch-callout: none)', '(display: block)');
+    await r.fulfill({ response: x, body: css });
+  });
+  await p.goto(base, { waitUntil: 'load' });
+  (await p.evaluate(([S, G]) => {
+    const secs = [...document.querySelectorAll('main > section')], top = (e) => e.getBoundingClientRect().top + scrollY, out = [];
+    secs.forEach((s, i) => {
+      const ends = i + 1 < secs.length ? top(secs[i + 1]) : document.documentElement.scrollHeight;
+      if (ends - top(s) < G - 1) out.push(`${s.id} ends ${Math.round(G - ends + top(s))} above the glass's edge: the next picture looks in`);
+      if (i + 1 < secs.length) for (const e of s.querySelectorAll('.big, .btn, .line, .way, .chip, .tiles-name, .mei, .room, .mini-grid span, .opening-room')) {
+        const r = e.getBoundingClientRect(); if (e.checkVisibility() && r.bottom + scrollY - top(s) > Math.max(S, innerWidth > innerHeight ? 300 : 540) + 1) { out.push(`${s.id}: "${(e.textContent.trim() || e.className).slice(0, 30)}" lies under the bars when they are open`); break; }
+      }
+    });
+    return out;
+  }, [open_, glass])).forEach((x) => fails.push(`${name}: ${x}`));
+  const cdp = await c.newCDPSession(p), touch = (type, y, timestamp) => cdp.send('Input.dispatchTouchEvent', { type, timestamp, touchPoints: type === 'touchEnd' ? [] : [{ x: w - 8, y }] });
+  const at = () => p.evaluate(() => { const end = document.documentElement.scrollHeight - innerHeight; return [Math.round(scrollY), Math.min(...[...document.querySelectorAll('main > section')].map((s) => Math.abs(s.getBoundingClientRect().top)), Math.abs(end - scrollY))]; });
+  for (const [by, ms] of [[-0.1, 60], [-0.3, 300], [-0.55, 800], [-0.6, 200], [0.25, 200]]) {
+    const t = Date.now() / 1000, y = glass * (by < 0 ? 0.8 : 0.2); await touch('touchStart', y, t); for (let i = 1; i <= 8; i++) await touch('touchMove', y + (glass * by * i) / 8, t + (ms * i) / 8000); await touch('touchEnd', 0, t + ms / 1000 + 0.004);
+    let now, last, same = 0; // (at rest: nothing has moved for most of a second)
+    for (let n = 0; n < 50 && same < 5; n++) { await p.waitForTimeout(160); now = await at(); same = now[0] === last ? same + 1 : 0; last = now[0]; }
+    if (now[1] > 1) fails.push(`${name}: a swipe comes to rest between two pictures (${Math.round(now[1])} from the nearest)`);
+  }
+  note(`${name}: every picture fills the glass`);
+  await c.close();
+};
+
 const only = process.argv.slice(2).filter((a) => !a.startsWith('-') && !a.startsWith('http')), on = (k, f) => (!only.length || only.includes(k) ? f() : null);
 try {
   await Promise.all([on('sections', () => everySection('phone', 390, 664)), on('stills', stills)]);
   await Promise.all([on('sections', () => everySection('computer', 1440, 900)), on('hand', winning), on('away', away), on('opening', opening), on('mei', () => guide(false).then(() => guide(true)))]);
+  await on('bars', () => Promise.all([bars('large iPhone', 430, 775, 815, 873), bars('iPhone', 390, 699, 739, 797), bars('small iPhone', 375, 549, 589, 647), bars('Android phone', 360, 616, 672), bars('iPhone on its side', 844, 342, 390)]));
   await on('languages', () => Promise.all([everyLanguage('small phone', 320, 568).then(() => everyLanguage('phone', 390, 664)).then(() => everyLanguage('phone on its side', 844, 390)), everyLanguage('iPad', 820, 1106).then(() => everyLanguage('iPad on its side', 1180, 746)), everyLanguage('computer', 1440, 900).then(() => everyLanguage('small phone on its side', 667, 375))]));
 } finally { await b.close(); server?.close(); }
 const seen = [...new Set(fails)];

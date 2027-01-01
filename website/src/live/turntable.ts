@@ -45,7 +45,7 @@ function halo() {
   return t;
 }
 
-export async function turntable(canvas: HTMLCanvasElement, first: Piece, o: { still?: boolean; frame?: () => { x?: number; y: number; h: number } } = {}): Promise<Turntable> {
+export async function turntable(canvas: HTMLCanvasElement, first: Piece, o: { still?: boolean; frame?: () => { x?: number; y: number; h: number }; below?: () => number } = {}): Promise<Turntable> {
   if (!(await loadCarved(30000))) throw new Error('the tiles did not come');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!o.still });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -170,9 +170,11 @@ export async function turntable(canvas: HTMLCanvasElement, first: Piece, o: { st
   const pace = new Pace(() => resize());
   const resize = () => {
     W = Math.max(1, canvas.clientWidth);
-    H = Math.max(1, canvas.clientHeight);
+    // `below`: how much of the canvas lies below the screen (where a phone's browser bars fold away, the picture goes on)
+    const below = o.below?.() ?? 0;
+    H = Math.max(1, canvas.clientHeight - below);
     renderer.setPixelRatio(pace.sharp);
-    renderer.setSize(W, H, false);
+    renderer.setSize(W, H + below, false);
     // `x`, `y`: where the middle of the tile stands (0 left or top, 1 right or bottom); `h`: how much of the picture's height it takes
     const f = { x: 0.5, ...(o.frame?.() ?? { y: 0.46, h: 0.46 }) };
     const tall = TH / f.h,
@@ -186,7 +188,7 @@ export async function turntable(canvas: HTMLCanvasElement, first: Piece, o: { st
     const up = 0.13; // looking a little down on it
     cam.position.set(0, mid + Math.sin(up) * d, Math.cos(up) * d);
     cam.lookAt(0, mid, 0);
-    cam.setViewOffset(W, H, (0.5 - f.x) * W, (0.5 - f.y) * H, W, H);
+    cam.setViewOffset(W, H, (0.5 - f.x) * W, (0.5 - f.y) * H, W, H + below);
     cam.updateProjectionMatrix();
   };
 
