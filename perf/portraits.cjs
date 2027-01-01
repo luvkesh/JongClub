@@ -53,9 +53,8 @@ const POSE = {
       const map = new THREE.CanvasTexture(k); map.colorSpace = THREE.SRGBColorSpace; const wall = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, toneMapped: false })), deep = 1.2 * m, w = (p.tall / 3.2) * (far + deep) * 1.02;
       wall.scale.set(w, w, 1); wall.position.copy(mid).addScaledVector(way(p.round, p.up), -deep); wall.quaternion.copy(c.quaternion); scene.add(wall);
       // Look where the face turns, and hold still.
-      const at = eye.clone().addScaledVector(ahead, 8).addScaledVector(side, p.face[0] * 8).add(new THREE.Vector3(0, p.face[1] * 8, 0)); f.now = 5; f.glances = [{ at, until: 1e9 }]; f.cheer(p.joy, 60); f.glances = [{ at, until: 1e9 }]; f.nodT = -1;
+      const at = eye.clone().addScaledVector(ahead, 8).addScaledVector(side, p.face[0] * 8).add(new THREE.Vector3(0, p.face[1] * 8, 0)); f.now = 5; f.glances = [{ at, until: 1e9 }]; f.cheer(p.joy, 60); f.glances = [{ at, until: 1e9 }]; f.nodT = -1; f.blinkAt = 1e9;
       for (let i = 0; i < 90; i++) f.update(5 + i * 0.05, 0.05, null);
-      f.u.uBlink.value = Math.min(0.04, f.u.uBlink.value);
       const was = r.toneMappingExposure; r.toneMappingExposure = was * 1.32; r.setPixelRatio(1); r.setSize(N * 2, N * 2, false); r.render(scene, c); r.toneMappingExposure = was;
       const big = r.domElement, half = document.createElement('canvas'); half.width = half.height = N; const y = half.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(big, 0, 0, N, N);
       TABLE_LIGHT.uLamp.value.copy(lamp); t.scene.add(g); map.dispose();

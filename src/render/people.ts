@@ -65,6 +65,8 @@ export interface Look {
   lips: number;
   /** How much of a smile there is when nothing has happened. */
   smile: number;
+  /** How far the upper lid rests over the eye, past where the file has it. */
+  lid?: number;
   wear: Partial<Record<Wear, Cloth>>;
   tint?: number;
 }
@@ -94,14 +96,14 @@ export const silk = (dye: string, collar: string, sash: string): Partial<Record<
 /** A suit is worn with a shirt: its front and its collar are of one smooth cloth. */
 export const suit = (dye: string, tie: string, shirt = '#eceae4'): Partial<Record<Wear, Cloth>> => ({ ...wool(dye), tee: { dye: shirt, weave: 'twill', fine: 90, nap: 0.2, rough: 0.8 }, rib: { dye: shirt, weave: 'twill', fine: 90, nap: 0.2, rough: 0.8 }, tie: { ...SHARED.tie, dye: tie } });
 const LOOKS: Record<string, Look> = {
-  mei: { hair: '#322016', roots: '#170d08', streak: '#52331f', shine: 1, iris: '#4e2a15', lips: 1.95, smile: 0.35, wear: wool('#232a3f') },
+  mei: { hair: '#322016', roots: '#170d08', streak: '#52331f', shine: 1, iris: '#4e2a15', lips: 1.95, smile: 0.35, lid: 0.08, wear: wool('#232a3f') },
   rex: { hair: '#b3aea6', roots: '#96918a', streak: '#d2cec6', shine: 0.55, iris: '#3a2013', lips: 2.15, smile: 0.18, wear: wool('#2f2d2b'), tint: 0.93 },
-  hiro: { hair: '#241b17', roots: '#0f0b0a', streak: '#3a2a22', shine: 1.15, iris: '#3b2114', lips: 1.85, smile: 0.32, wear: { ...jumper('#e3d8c2', 'knit', 12), hat: { dye: '#c25f22', weave: 'felt', fine: 34, nap: 0.9 } } },
-  lucky: { hair: '#2b1c14', roots: '#110a07', streak: '#4d3020', shine: 1.05, iris: '#4a2913', lips: 2.6, smile: 0.45, wear: { ...wool('#7f2f26'), hat: { dye: '#2e2622', weave: 'felt', fine: 34, nap: 0.7 } } },
+  hiro: { hair: '#241b17', roots: '#0f0b0a', streak: '#3a2a22', shine: 1.15, iris: '#3b2114', lips: 1.85, smile: 0.32, lid: 0.08, wear: { ...jumper('#e3d8c2', 'knit', 12), hat: { dye: '#c25f22', weave: 'felt', fine: 34, nap: 0.9 } } },
+  lucky: { hair: '#2b1c14', roots: '#110a07', streak: '#4d3020', shine: 1.05, iris: '#4a2913', lips: 2.6, smile: 0.45, lid: 0.04, wear: { ...wool('#7f2f26'), hat: { dye: '#2e2622', weave: 'felt', fine: 34, nap: 0.7 } } },
   amara: { hair: '#8f8a83', roots: '#79746e', streak: '#b9b4ac', shine: 0.6, iris: '#4a2c1a', lips: 2.0, smile: 0.32, wear: jumper('#665d3c', 'rib', 15) },
   lau: { hair: '#a29d95', roots: '#827d76', streak: '#c9c5bd', shine: 0.55, iris: '#3a2214', lips: 2.2, smile: 0.35, wear: suit('#4b372a', '#47191a') },
   vanessa: { hair: '#6b2a14', roots: '#3a150a', streak: '#96431f', shine: 1, iris: '#3d6a5a', lips: 2.1, smile: 0.25, wear: wool('#1a1a1e'), tint: 0.93 },
-  greta: { hair: '#c39f68', roots: '#8f7047', streak: '#d3b27c', shine: 0.7, iris: '#3a5f92', lips: 1.75, smile: 0.32, wear: jumper('#27503d', 'knit', 12) },
+  greta: { hair: '#c39f68', roots: '#8f7047', streak: '#d3b27c', shine: 0.7, iris: '#3a5f92', lips: 1.75, smile: 0.32, lid: 0.07, wear: jumper('#27503d', 'knit', 12) },
   dominic: { hair: '#15100d', roots: '#0b0807', streak: '#241b16', shine: 0.5, iris: '#2e1b10', lips: 2.9, smile: 0.4, wear: { ...suit('#191d2c', '#6f5023'), hat: { dye: '#b58f56', weave: 'felt', fine: 34, nap: 0.9 }, band: { dye: '#2a2018', rough: 0.5, nap: 0.3 } } },
   sora: { hair: '#1c1512', roots: '#0c0908', streak: '#33261f', shine: 1.1, iris: '#331d11', lips: 1.9, smile: 0.25, wear: silk('#2f5446', '#264438', '#8d7440') },
 };
@@ -853,10 +855,10 @@ export class PersonFigure {
     const u = this.u, hy = yaw * 0.62, hp = clamp((pitch + 0.22) * 0.5, -0.16, 0.18), smile = this.look.smile;
     u.uJoy.value = smile + (1 - smile) * joy;
     u.uBreath.value = 0;
-    u.uBlink.value = 0;
     u.uHead.value.setFromMatrix4(turn.makeRotationFromEuler(angles.set(-hp, hy, 0.02, 'YXZ')));
     this.gaze.set(yaw - hy, pitch - hp);
     this.gazing();
+    this.lids();
     this.group.updateWorldMatrix(true, true);
     return this.body.localToWorld(this.eye.clone());
   }
@@ -920,25 +922,29 @@ export class PersonFigure {
     this.gaze.x += (clamp(yaw - hy, -0.5, 0.5) + this.flick.x - this.gaze.x) * k;
     this.gaze.y += (clamp(pitch - hp, -0.5, 0.25) + this.flick.y - this.gaze.y) * k;
     this.gazing();
-    // Lids: a blink every few seconds, and one with every quick look elsewhere; they come down with the eyes.
+    // Lids: a blink every few seconds, and one with every quick look elsewhere.
     if (Math.abs(this.gaze.x - was) > 0.12 && this.blinkAt > t + 0.5) this.blinkAt = t;
     const b = t - this.blinkAt;
     if (b > 0.24) this.blinkAt = t + (Math.random() < 0.14 ? 0.12 : 2.2 + Math.random() * 3.6);
     const shut = b < 0 ? 0 : b < 0.07 ? b / 0.07 : Math.max(0, 1 - (b - 0.09) / 0.14);
-    const low = clamp(-this.gaze.y - 0.12, 0, 0.5) * 0.4;
-    u.uBlink.value = p.shut ? 0 : Math.max(Math.min(1, shut), low);
+    this.lids(Math.min(1, shut));
   }
 
   /** The still figure: eyes on their own tiles. */
   private rest() {
     this.gaze.set(0, -0.22);
-    this.u.uBlink.value = this.who?.shut ? 0 : 0.07;
     this.gazing();
+    this.lids();
   }
 
   private gazing() {
     const { x, y } = this.gaze;
     this.u.uGaze.value.set(Math.sin(x) * Math.cos(y), Math.sin(y), Math.cos(x) * Math.cos(y));
+  }
+
+  /** The upper lids go down with the eyes: where the white shows above the iris, people look startled. */
+  private lids(shut = 0) {
+    this.u.uBlink.value = this.who?.shut ? 0 : Math.max(shut, clamp((this.look.lid ?? 0) - 0.65 * this.gaze.y, 0, 0.5));
   }
 
   nod() {

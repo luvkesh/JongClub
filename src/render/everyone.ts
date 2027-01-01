@@ -119,7 +119,7 @@ function clothes(a: AvatarSpec): Partial<Record<Wear, Cloth>> {
 }
 
 function lookOf(a: AvatarSpec, lips: number): Look {
-  return { ...dyed(a.hairColor || '#1b1715', CROPPED.has(a.hair)), iris: eye(a.eyeColor ?? EYE_COLORS[0]), lips, smile: 0.32, wear: clothes(a), tint: dark(a) ? 0.93 : undefined };
+  return { ...dyed(a.hairColor || '#1b1715', CROPPED.has(a.hair)), iris: eye(a.eyeColor ?? EYE_COLORS[0]), lips, smile: 0.32, lid: a.eyes === 'narrow' || a.eyes === 'hooded' ? 0.04 : 0.1, wear: clothes(a), tint: dark(a) ? 0.93 : undefined };
 }
 
 // ------------------------------------------------------------ files

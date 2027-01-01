@@ -1,10 +1,11 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error node:fs has no type declarations in this project
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { CAST } from '../src/cosmetics/cast';
 import { castPortrait } from '../src/cosmetics/castArt';
 import { bytes, shorts } from '../src/render/packed';
-import { built, raw, type PersonFile } from '../src/render/people';
+import { built, PersonFigure, raw, type Look, type PersonFile } from '../src/render/people';
 
 const DIR = new URL('../public/models/people/', import.meta.url);
 const NAMES = ['mei', 'rex', 'hiro', 'lucky', 'amara', 'lau', 'vanessa', 'greta', 'dominic', 'sora'];
@@ -21,6 +22,25 @@ describe('the ten at the table', () => {
       expect(castPortrait(name, { ...look, outfitColor: '#123456' })).toBeNull();
     }
     expect(castPortrait('Haruki Tanabe')).toBeNull();
+  });
+
+  it('lowers their upper lids with their eyes, so that nobody stares', () => {
+    const f = new PersonFigure({ ...CAST.Mei }, new Promise(() => {}), { smile: 0.3, lid: 0.1 } as Look) as unknown as { who: { shut: boolean }; glances: object[]; blinkAt: number; u: { uBlink: { value: number } }; update: PersonFigure['update'] };
+    const lidsAt = (y: number, shut = false) => {
+      f.who = { shut };
+      f.glances = [{ at: new THREE.Vector3(0, y, 4), until: 1e9 }];
+      f.blinkAt = 1e9;
+      for (let i = 0; i < 60; i++) f.update(1 + i * 0.05, 0.05, null);
+      return f.u.uBlink.value;
+    };
+    const own = lidsAt(-3), ahead = lidsAt(0.2), up = lidsAt(4);
+    expect(own).toBeGreaterThan(0.3);
+    expect(own).toBeLessThanOrEqual(0.5);
+    expect(ahead).toBeGreaterThan(0.05);
+    expect(ahead).toBeLessThan(own - 0.1);
+    expect(up).toBeLessThan(0.05);
+    // Amara's eyes are closed as they are.
+    expect(lidsAt(-3, true)).toBe(0);
   });
 
   it('has a figure and a skin for each of them, and the sheets they share', () => {

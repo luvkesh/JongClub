@@ -59,12 +59,12 @@ const [W, H] = (process.env.SIZE || '640x760').split('x').map(Number), env = pro
               t.backdrop.lit.update(now);
             }
             f.group.visible = true;
+            f.blinkAt = 1e9;
             for (let i = 0; i < 80; i++) {
               if (look) f.glances = [{ at: c.position.clone().set(...look), until: 1e9 }];
               f.update(now - 4 + i * 0.05, 0.05, null);
             }
-            // Not in the middle of a blink, unless it is asked for.
-            f.u.uBlink.value = state.blink ?? Math.min(0.12, f.u.uBlink.value);
+            f.u.uBlink.value = state.blink ?? f.u.uBlink.value;
             f.u.uJoy.value = state.joy ?? f.u.uJoy.value;
             r.shadowMap.needsUpdate = true;
             r.render(t.scene, c);
