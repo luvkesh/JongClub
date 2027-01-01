@@ -127,19 +127,24 @@ class Locks:
     def __init__(self):
         self.p, self.n, self.uv, self.t, self.id, self.f, self.strips = [], [], [], [], [], [], []
 
-    def ribbon(self, H, path, w0, w1, tile, rnd, tilt=0.0, seg=8, tiles=8, v=(0.0, 1.0), lift=0.65, mid=None, full=True):
+    def ribbon(self, H, path, w0, w1, tile, rnd, tilt=0.0, seg=8, tiles=8, v=(0.0, 1.0), lift=0.65, mid=None, full=True, soft=None):
         """`path` is a list of points; the ribbon is `w0` wide at its root and `w1` at its tip. One that starts where no other lies
-        over it must be `full` from there on; the rest begin hair by hair, as they are drawn, so that no edge shows."""
+        over it must be `full` from there on; the rest begin hair by hair, as they are drawn, so that no edge shows. It faces away
+        from the middle of the head, or from `mid`: a point, or one for each place along it (a function of 0 to 1). Where its root
+        shows, `soft` says over how many metres the single hairs grow into a lock."""
         L = [0.0]
         for a, b in zip(path, path[1:]):
             L.append(L[-1] + (b - a).length)
         if L[-1] < 0.008:
             return
-        r = min(0.5, 0.007 / L[-1])                                         # single hairs begin a lock on the sheet: on a long one that would be a thin stretch
-        v = (max(v[0], (0.09 - r * v[1]) / (1 - r) if full else 0), v[1])
+        if soft:
+            soft = min(soft, L[-1] * 0.4); places = [0.0] + [soft + (L[-1] - soft) * i / (seg - 1) for i in range(seg)]
+            down = lambda s: lerp(v[0], max(v[0], 0.095), s / soft) if s <= soft else lerp(max(v[0], 0.095), v[1], (s - soft) / (L[-1] - soft))
+        else:
+            r = min(0.5, 0.007 / L[-1]); places = [L[-1] * i / seg for i in range(seg + 1)]      # single hairs begin a lock on the sheet: on a long one that would be a thin stretch
+            v = (max(v[0], (0.09 - r * v[1]) / (1 - r) if full else 0), v[1]); down = lambda s: lerp(v[0], v[1], s / L[-1])
         pts = []
-        for i in range(seg + 1):
-            s = L[-1] * (i / seg)
+        for s in places:
             k = max(j for j in range(len(L)) if L[j] <= s + 1e-9)
             k = min(k, len(path) - 2)
             u = (s - L[k]) / max(1e-9, L[k + 1] - L[k])
@@ -149,9 +154,10 @@ class Locks:
         flip = rnd.random() < 0.5
         side0 = None
         for i, p in enumerate(pts):
-            t = i / seg
+            t = places[i] / L[-1]
             d = (pts[min(seg, i + 1)] - pts[max(0, i - 1)]).normalized()
-            out = p - (mid or H.c)
+            c = mid(t) if callable(mid) else mid or H.c
+            out = p - c
             if mid is None:
                 out.z *= 0.35 if p.z < H.c.z else 1.0
             out = (out - d * out.dot(d)).normalized()
@@ -162,13 +168,13 @@ class Locks:
             a = tilt * (0.4 + 0.6 * math.sin(math.pi * min(1, t * 1.2)))
             sd = side * math.cos(a) + out * math.sin(a)
             nr = out * math.cos(a) - side * math.sin(a)
-            nr = (nr * (1 - lift) + (p - (mid or H.c)).normalized() * lift).normalized()
+            nr = (nr * (1 - lift) + (p - c).normalized() * lift).normalized()
             w = lerp(w0, w1, t) * (0.55 + 0.45 * ramp(t, 0, 0.12))
             for s in (-1, 1):
                 self.p.append(p + sd * (w * 0.5 * s))
                 self.n.append((nr + sd * (0.35 * s)).normalized())
                 x = (tile + 0.5 + 0.47 * s * (-1 if flip else 1)) / tiles
-                self.uv.append((x, lerp(v[0], v[1], t)))
+                self.uv.append((x, down(places[i])))
                 self.t.append(t)
                 self.id.append(ident)
         for i in range(seg):
@@ -216,10 +222,11 @@ class Locks:
                     t=np.array(self.t), id=np.array(self.id), ao=getattr(self, 'ao', np.ones(len(self.p))), f=np.array(self.f))
 
 
-def grow(H, p, n, first, off, stop, rnd, pull=0.16, wave=0.0, comb=None, ds=0.007, longest=0.6, curl=0.0, stiff=0.0, rise=0.035):
+def grow(H, p, n, first, off, stop, rnd, pull=0.16, wave=0.0, comb=None, ds=0.007, longest=0.6, curl=0.0, stiff=0.0, rise=0.035, cling=0.0):
     """One lock's way: it starts along `first`, turns toward the ground (or where `comb` sends it) by `pull` a step, and is kept
     `off` clear of the skin, which it reaches after `rise`. `stop(p, s)` cuts it. One that starts nearer to the crown lies over
-    those that start lower, so it must be the one further `off`: where locks change places a hard step shows across them."""
+    those that start lower, so it must be the one further `off`: where locks change places a hard step shows across them. Short
+    hair goes round the head with it, as much as it does `cling`."""
     path = [p - n * 0.001]
     d = (first + n * 0.35).normalized()
     q, s = p.copy(), 0.0
@@ -236,6 +243,8 @@ def grow(H, p, n, first, off, stop, rnd, pull=0.16, wave=0.0, comb=None, ds=0.00
         q0, nr, dist = H.near(q)
         if dist < clear:
             q = q + nr * (clear - dist)
+        elif cling and s > rise * 0.6:
+            q = q - nr * ((dist - clear) * cling)
         if wave:
             side = d.cross(nr)
             q = q + side * (wave * ds * math.sin(s * 38 + f1)) + nr * (wave * 0.5 * ds * math.sin(s * 31 + f2))
@@ -430,3 +439,236 @@ def half_up(H, rnd, bun, r, out, length, fringe=0.004, n=600, sides=46, width=0.
                     pull=0.2, wave=0.4, comb=back if el > split and abs(az) > sides else None)
         K.ribbon(H, path, width * 0.7, width * 0.5, 6, rnd, tilt=rnd.uniform(-0.4, 0.4), seg=7)
     return K
+
+
+# ---------------------------------------------------------------- hair that leaves the forehead bare
+
+def edge(H, line, rows, gap=0.0052, deep=4.5, rnd=random, span=(-180, 180)):
+    """Places along the line where hair starts, `gap` metres from each other, and as many `rows` behind it, `deep` degrees apart:
+    (row, point, normal, az, el)."""
+    out = []
+    for k in range(rows):
+        az, last = span[0] + rnd.uniform(0, 2), None
+        while az < span[1]:
+            el = line(az) + deep * (k + rnd.uniform(-0.35, 0.35))
+            p, n = H.at(az, el)
+            if p is not None: out.append((k, p, n, az, el))
+            q, _ = H.at(az + 1, el)
+            az += gap * rnd.uniform(0.8, 1.2) / max(0.0006, (q - p).length if p is not None and q is not None else 0.0014)
+    return out
+
+
+def along(H, line, rnd, gap=0.0044, aside=0.0014):
+    """Places on both sides of a line over the head, given by points in (az, el): (+1 on its right as it runs or -1, point, normal, az, el)."""
+    P = [H.at(*q) for q in line]; out = []; C = H.c
+    for (p, _), (q, _) in zip(P, P[1:]):
+        n = max(1, round((q - p).length / gap))
+        for i in range(n):
+            for s in (1, -1):
+                d = p.lerp(q, (i + rnd.random()) / n) - C; d += d.cross(q - p).normalized() * (-s * aside * rnd.uniform(0.6, 1.5)); d.normalize(); az, el = math.degrees(math.atan2(d.x, -d.y)), math.degrees(math.asin(d.z)); x, nr = H.at(az, el)
+                if x is not None: out.append((s, x, nr, az, el))
+    return out
+
+
+def drawn(H, rnd, B, bn, r, line, width=0.0098, wave=0.05, rows=4, deep=4.0, gap=0.0044, low=0.0024, high=0.0058, K=None, spans=((-180, 180),), parting=(), wisps=0.5, pull=0.45, seg=8):
+    """Hair drawn from its edge to one place on the head, `B`. What starts at the edge lies on top and runs all the way; the rows
+    behind it only fill. Where it starts it begins hair by hair, thin and close to the skin, as it does on a forehead. Places on
+    a `parting` begin full."""
+    K = K or Locks(); to = lambda q, s: (B + bn * 0.006 - q).normalized(); starts = [(-1, *e[1:]) for e in parting]
+    for span in spans: starts += edge(H, line, 1, gap * 0.52, 1.6, rnd, span) + [(k + 1, *e) for k, *e in edge(H, lambda a: line(a) + deep * 0.8, rows - 1, gap, deep, rnd, span)]
+    for k, p, nr, az, el in starts:
+        first = to(p, 0); first = (first - nr * first.dot(nr)).normalized(); fine = k == 0
+        off = lerp(high, low, max(0, k) / max(1, rows - 1)) + 0.0006 * rnd.randrange(4)
+        end = lambda q, s, near=max(r * 0.6, off + 0.0065): (q - B).length < near      # a lock is never nearer to a place on the skin than it lies off it
+        path = grow(H, p, nr, first, off, end, rnd, pull=pull, wave=wave * rnd.uniform(0.4, 1.3), comb=to, rise=0.050 if fine else 0.016)
+        K.ribbon(H, path, width * (rnd.uniform(0.62, 0.95) if fine else rnd.uniform(0.9, 1.25)), width * 0.9, rnd.choice((0, 1, 3, 1)), rnd, tilt=rnd.uniform(-0.16, 0.16), seg=seg, v=(0.0, 0.74), soft=rnd.uniform(0.008, 0.016) if fine else 0.004)
+    for span in spans if wisps else ():                                     # single short hairs before the rest
+        for _, p, nr, az, el in edge(H, lambda a: line(a) - 1.2, 1, gap * 0.8 / max(0.05, wisps), 2.0, rnd, span):
+            first = to(p, 0); first = (first - nr * first.dot(nr)).normalized(); long = rnd.uniform(0.022, 0.050)
+            path = grow(H, p, nr, first, rnd.uniform(0.0010, 0.0026), lambda q, s: s > long or (q - B).length < r, rnd, pull=pull * 0.7, wave=0.25, comb=to, rise=0.012)
+            K.ribbon(H, path, width * 0.85, width * 0.6, rnd.choice((5, 6, 5)), rnd, tilt=rnd.uniform(-0.2, 0.2), seg=4, soft=0.006)
+    return K
+
+
+def knot(K, H, B, bn, r, out, rnd, turns=0.8):
+    coil(K, B + bn * out, bn, r, rnd, turns=turns); return K
+
+
+def bound(K, c, axis, r, rnd, n=9, width=0.006):
+    """A lock wound round where hair is tied."""
+    axis = Vector(axis).normalized(); a = axis.cross(Vector((0.3, 0.2, 1)) if abs(axis.z) < 0.9 else Vector((0, 1, 0))).normalized(); b = axis.cross(a)
+    for i in range(n):
+        f0, h = 6.283 * i / n, rnd.uniform(-0.004, 0.004)
+        path = [c + axis * (h + 0.0015 * math.sin(j * 0.5)) + (a * math.cos(f0 + j * 0.28) + b * math.sin(f0 + j * 0.28)) * (r * (1 + 0.06 * math.sin(j * 0.24))) for j in range(13)]
+        K.ribbon(None, path, width, width, rnd.choice((0, 1)), rnd, seg=8, mid=c, v=(0.12, 0.66), lift=0.3)
+
+
+def tail(K, H, B, bn, rnd, length, n=92, r0=0.009, wide=0.021, width=0.0125, wave=0.25, lie=None, rise=0.35, slow=0.055, round_=None):
+    """A tail of hair from where it is tied: it springs out, falls, and lies on what is worn; `round_` brings it forward over a
+    shoulder: the angle from the front (degrees, the figure's left positive) that its tip comes to."""
+    up = Vector((0, 0, 1)); d = (bn * 0.95 + up * rise).normalized(); mid = [B.copy()]; ds = 0.006; s = 0.0
+    size = lambda u: lerp(r0, wide, ramp(u, 0, 0.30)) * (1 - 0.62 * ramp(u, 0.55, 1.0))
+    while s < length:
+        k = 1 - math.exp(-ds / slow * (0.5 + 2.2 * ramp(s, 0, 0.06))); d = (d * (1 - k) + DOWN * k).normalized(); p = mid[-1] + d * ds; s += ds
+        q, nr, dist = H.near(p); clear = size(s / length) * 0.9 + 0.004
+        if s > 0.02 and dist < clear: p = p + nr * (clear - dist)
+        if round_ is not None and lie:                                      # round the neck's axis as it falls
+            nk = Vector(lie[1]); k2 = ramp(H.c.z - 0.010 - p.z, 0.0, 0.090); a = math.atan2(p.x - nk.x, -(p.y - nk.y)); goal = math.radians(round_); a = a if a * goal >= 0 else a + math.copysign(6.283, goal); q_ = Vector((p.x - nk.x, p.y - nk.y, 0)).length
+            turn_ = (goal - a) * 0.13 * k2; q_ = lerp(q_, 0.062 if p.z > nk.z else 0.050, 0.16 * k2); p = Vector((nk.x + math.sin(a + turn_) * q_, nk.y - math.cos(a + turn_) * q_, p.z))
+        mid.append(p)
+    if lie: over(mid, *lie, clear=wide * 0.55)
+    for _ in range(3): mid[1:-1] = [(a + b * 2 + c) / 4 for a, b, c in zip(mid, mid[1:], mid[2:])]
+    m = len(mid); side = Vector((1, 0, 0)); frame = []
+    for i in range(m):
+        t = (mid[min(m - 1, i + 1)] - mid[max(0, i - 1)]).normalized(); side = (side - t * side.dot(t)).normalized(); frame.append((side.copy(), t.cross(side)))
+    at = lambda u: mid[min(m - 1, max(0, round(u * (m - 1))))]
+    for i in range(n):
+        a0, f = 6.283 * (i * 0.618 % 1), rnd.uniform(0.45, 1.0) ** 0.6; long = rnd.uniform(0.74, 1.0) if f > 0.8 else rnd.uniform(0.86, 1.0); turn, f1 = rnd.uniform(-0.5, 0.5), rnd.uniform(0, 6.28); path = []; e = max(3, int(long * (m - 1)))
+        for j in range(e + 1):
+            u = j / (m - 1); a = a0 + turn * u; x, y = frame[j]; w = wave * 0.010 * ramp(u, 0.05, 0.4)
+            path.append(mid[j] + (x * math.cos(a) * 1.12 + y * math.sin(a) * 0.86) * (size(u) * f) + x * (w * math.sin(u * 9 + f1)) + y * (w * 0.6 * math.sin(u * 7 + f1 * 1.7)))
+        if lie: over(path, *lie, clear=0.004 + 0.008 * rnd.random())
+        K.ribbon(H, path, width * rnd.uniform(0.9, 1.2), width * 0.62, rnd.choice((0, 1, 0, 2)), rnd, tilt=rnd.uniform(-0.35, 0.35), seg=13, mid=lambda t, k=e: mid[round(t * k)], v=(0.05, 1.0), lift=0.5)
+    return K
+
+
+def plait(K, path, rnd, r0=0.0125, r1=0.0075, beat=0.046, each=7, width=0.0085, tuft=0.045, band=None):
+    """Three strands laid over each other along a line of points, each a bundle of locks; below the tie a tuft is left free."""
+    L = [0.0]
+    for a, b in zip(path, path[1:]): L.append(L[-1] + (b - a).length)
+    M = int(L[-1] / 0.0045); P = []
+    for i in range(M + 1):
+        s = L[-1] * i / M; k = min(len(path) - 2, max(j for j in range(len(L)) if L[j] <= s + 1e-9)); P.append(path[k].lerp(path[k + 1], (s - L[k]) / max(1e-9, L[k + 1] - L[k])))
+    flat = []; side = None                                                  # which way is across, and which out of the body
+    for i in range(M + 1):
+        t = (P[min(M, i + 1)] - P[max(0, i - 1)]).normalized(); o = band(P[i]) if band else Vector((0, -1, 0)); o = (o - t * o.dot(t)).normalized(); flat.append((t.cross(o), o))
+    for s in range(3):
+        mid = []
+        for i in range(M + 1):
+            u = i / M; r = lerp(r0, r1, u); f = 6.283 * (L[-1] * u / beat + s / 3); x, o = flat[i]
+            mid.append(P[i] + x * (r * 0.92 * math.sin(f)) + o * (r * 0.50 * math.sin(2 * f)))
+        for j in range(each):
+            a0 = 6.283 * (j + rnd.uniform(-0.25, 0.25)) / each; way = []
+            for i in range(M + 1):
+                u = i / M; r = lerp(r0, r1, u) * 0.66; f = 6.283 * (L[-1] * u / beat + s / 3); x, o = flat[i]; t = (mid[min(M, i + 1)] - mid[max(0, i - 1)]).normalized(); y = t.cross(o).normalized(); z = y.cross(t); a = a0 + 0.9 * u
+                way.append(mid[i] + (y * math.cos(a) + z * math.sin(a)) * r)
+            K.ribbon(None, way, width * 1.1, width * 0.8, rnd.choice((0, 1, 3)), rnd, tilt=0.0, seg=max(10, M * 2 // 3), mid=lambda t, m=mid: m[round(t * M)], v=(0.10, 0.70), lift=0.35)
+    c, t = P[-1], (P[-1] - P[-3]).normalized(); x, o = flat[-1]
+    for i in range(20):                                                     # the tuft
+        a, f, l = 6.283 * i / 20, rnd.uniform(0.3, 1.0), tuft * rnd.uniform(0.7, 1.0)
+        way = [c - t * 0.004 + t * (l * u) + (x * math.cos(a) + o * math.sin(a)) * (r1 * f * (0.75 + 0.75 * math.sin(math.pi * min(1, u * 0.8)))) for u in (0, 0.2, 0.4, 0.6, 0.8, 1.0)]
+        K.ribbon(None, way, width, width * 0.6, rnd.choice((0, 1, 2)), rnd, tilt=rnd.uniform(-0.3, 0.3), seg=5, mid=lambda u_, c=c, t=t, l=l: c + t * (l * u_ - 0.002), v=(0.2, 1.0), lift=0.4)
+    return c, t
+
+
+def front(K, H, rnd, line, brow, sides=46, crown=66, width=0.0115, full=0.010, wave=0.10, gap=0.0054, rows=5, airy=0.0):
+    """A fringe down to the brows, laid from the crown forward. An `airy` one (0 to 1) is uneven, falls into thin locks and is longer at its sides."""
+    top = lambda a: crown - 16 * abs(a / sides) ** 2; low = lambda a: brow + (0.006 - 0.040 * airy) * ramp(abs(a), sides * 0.55, sides) + 0.003 * airy
+    starts = [(0, *e[1:]) for e in edge(H, lambda a: top(a) + 0.5, 2, gap * 0.8, 2.2, rnd, (-sides, sides))] + edge(H, lambda a: top(a) - 7.0, rows, gap * (1 + 0.5 * airy), -(crown - 46) / rows, rnd, (-sides, sides))
+    for k, p, nr, az, el in starts:
+        if el < line(az) + 0.5: continue
+        first = Vector((p.x * (1.6 + 0.8 * airy), -1, -0.2)); first = (first - nr * first.dot(nr)).normalized(); u = (el - line(az)) / max(1, crown - line(az)); jag = rnd.uniform(-0.003, 0.003) * (1 + 1.6 * airy) + (rnd.choice((0, 0, 0.010)) * airy)
+        path = grow(H, p, nr, first, lerp(0.0028, full, u) + rnd.uniform(-0.0004, 0.0004), lambda q, s: s > 0.02 and q.z < low(H.az(q)) + jag, rnd, pull=0.16, wave=wave * (1 + airy))
+        K.ribbon(H, path, width * rnd.uniform(0.9, 1.2), width * rnd.uniform(0.75, 0.95) * (1 - 0.35 * airy), rnd.choice((3, 3, 3, 1) if rnd.random() > airy else (1, 0, 2, 1)), rnd, tilt=rnd.uniform(-0.28, 0.28), seg=8, soft=0.005)
+    return K
+
+
+def man(az, high=1.0, temples=5.0, burns=-9.0):
+    """A man's hairline: higher at the temples, and down before the ears."""
+    a = abs(az)
+    pts = [(0, 42 + high), (16, 43 + high), (32, 42 + high + temples * 0.5), (44, 33 + high + temples), (54, 20 + temples), (64, 8), (72, burns), (79, burns - 2), (86, -1), (97, 5), (112, -12), (140, -31), (180, -35)]
+    for (a0, e0), (a1, e1) in zip(pts, pts[1:]):
+        if a <= a1: return lerp(e0, e1, (a - a0) / (a1 - a0))
+    return pts[-1][1]
+
+
+def parted(H, rnd, line=man, at=27, whorl=(166, 60), top=0.084, side=0.034, nape=0.018, n=600, width=0.0105, full=0.010, wave=0.14, quiff=0.007):
+    """Short hair with a parting on the figure's left: over the top to the other side, down and back everywhere else. What starts at
+    the parting lies highest; in front it stands up a little before it goes over."""
+    K = Locks(); W, _ = H.at(*whorl); F, _ = H.at(at, line(at)); a, b = math.radians(at), math.radians(whorl[0])
+    def part(y):                                                            # how far to the left the parting is at a depth
+        u = min(1, max(0, (y - F.y) / (W.y - F.y))); return lerp(F.x, W.x, u) - 0.004 * math.sin(math.pi * u)
+    def way(q, s, left, back):
+        if back: return (DOWN + (q - W) * 4.0).normalized()
+        g = ramp(-q.x / H.wide, 0.35, 0.96)
+        if left: return Vector((0.30, 0.50, -0.85)).normalized()
+        return Vector((-1.0 + 0.75 * g, 0.30 + 0.25 * g, -0.95 * g)).normalized()
+    starts = [(None, p, nr, az, el) for p, nr, az, el in roots(H, n, rnd, line)] + edge(H, line, 2, 0.0050, 3.5, rnd)
+    for i in range(46):                                                     # along the parting, on both sides of it
+        u = (i + rnd.random()) / 46; y = lerp(F.y + 0.003, W.y, u)
+        for s_ in (-1, -1, 1):
+            hit = H.tree.ray_cast(Vector((part(y) + s_ * rnd.uniform(0.0012, 0.0030), y, H.top + 0.1)), DOWN)
+            if hit[0] is not None: nr = hit[1] if hit[1].z > 0 else -hit[1]; starts.append((-1, hit[0], nr, H.az(hit[0]), 80.0))
+    for k, p, nr, az, el in starts:
+        back = p.y > W.y - 0.004 or (abs(az) > 128 and el < 40); left = not back and p.x > part(p.y) and k != -1 or k == -1 and p.x > part(p.y); up = min(1.0, max(0.0, (el - line(az)) / (80 - line(az)))); over_ = not back and not left and p.x > -0.80 * H.wide
+        fore = 1 - ramp(p.y, F.y - 0.012, F.y + 0.055); long = top * lerp(0.80, 1.0, fore) if over_ else lerp(nape if back else side * 0.55, side * (1.25 if back else 1.0), up); long *= rnd.uniform(0.82, 1.08) * (0.55 if 96 < abs(az) and el < line(az) + 9 else 1)
+        d = max(0.0, part(p.y) - p.x); off = (0.0052 + full * max(0.0, 1 - d / 0.105) + quiff * fore * (1 - 0.5 * min(1, d / 0.10)) if over_ else 0.0030 + 0.0055 * up) + 0.0007 * rnd.randrange(3)
+        first = way(p, 0, left, back); first = (first - nr * first.dot(nr)).normalized(); first = (first + nr * (0.75 if over_ and (fore > 0.5 or k == -1) else 0.25)).normalized()
+        path = grow(H, p, nr, first, off, lambda q, s: s > long, rnd, pull=0.20, wave=wave, comb=lambda q, s: way(q, s, left, back), rise=0.012 if over_ else 0.016, ds=0.0055, cling=0.16 if over_ else 0.5)
+        K.ribbon(H, path, width * rnd.uniform(0.85, 1.2), width * rnd.uniform(0.6, 0.85), rnd.choice((0, 1, 2, 1) if over_ else (1, 1, 0, 2)), rnd, tilt=rnd.uniform(-0.28, 0.28), seg=9 if over_ else 6, v=(0.0, 1.0), soft=0.003 if k == -1 else 0.006)
+    up_ = H.at(*whorl)[1]
+    for i in range(30):                                                     # the whorl, from which they all run away
+        f = 6.283 * (i + rnd.random()) / 30; first = Vector((math.cos(f), math.sin(f), 0.0)); first = (first - up_ * first.dot(up_)).normalized(); p, nr, _ = H.near(W + first * rnd.uniform(0.0, 0.006)); l = rnd.uniform(0.040, 0.060)
+        K.ribbon(H, grow(H, p, nr, first, 0.0085 + 0.0007 * rnd.randrange(4), lambda q, s: s > l, rnd, pull=0.14, wave=wave, rise=0.010, cling=0.3), width * 1.15, width * 0.8, rnd.choice((0, 1, 2)), rnd, tilt=rnd.uniform(-0.2, 0.2), seg=7, soft=0.003)
+    for _, p, nr, az, el in edge(H, lambda a_: line(a_) - 1.8, 1, 0.0085, 2.0, rnd):
+        back, left = abs(az) > 128, az > at; first = way(p, 0, left, back); first = (first - nr * first.dot(nr) + nr * 0.2).normalized(); long = rnd.uniform(0.014, 0.030) * (0.5 if abs(az) > 88 else 1)
+        path = grow(H, p, nr, first, 0.0022, lambda q, s: s > long, rnd, pull=0.2, wave=0.3, comb=lambda q, s: way(q, s, left, back), rise=0.014, cling=0.5)
+        K.ribbon(H, path, width * 0.8, width * 0.5, rnd.choice((5, 6)), rnd, seg=4, full=False)
+    return K
+
+
+def cropped(H, rnd, line=man, n=900, long=0.0085, width=0.0062, full=0.0024, below=None):
+    """Hair cut close to the head all over: short tufts that lie down and back."""
+    K = Locks(); W, _ = H.at(170, 60)
+    for p, nr, az, el in roots(H, n, rnd, line):
+        if below is not None and el > below: continue
+        first = ((p - W).normalized() * 0.5 + DOWN * 0.7 + Vector((0, 0.5, 0)) * (abs(az) < 120)); first = (first - nr * first.dot(nr) + nr * 0.35).normalized(); l = long * rnd.uniform(0.7, 1.2); up = ramp(el - line(az), 0, 40)
+        path = grow(H, p, nr, first, full * (0.45 + 0.55 * up), lambda q, s: s > l, rnd, pull=0.15, wave=0.5, rise=0.008, ds=0.003, cling=0.5)
+        K.ribbon(H, path, width, width * 0.7, rnd.choice((4, 2, 1)), rnd, tilt=rnd.uniform(-0.4, 0.4), seg=2, full=False, v=(0.25, 1.0))
+    return K
+
+
+def plaited(H, rnd, line=hairline, sides=44, crown=64, width=0.0110, lie=None, foot=(112, -24), long=0.245, r0=0.0128, r1=0.0076, fringe=0.010, airy=0.7, wave=0.06):
+    """Two plaits over the shoulders: a parting from the crown down to the nape, everything drawn down to behind the ears, a fringe."""
+    K = Locks(); brow = H.eyes.z + 0.021 + fringe; B = {s: H.at(foot[0] * s, foot[1]) for s in (1, -1)}
+    top = lambda a: crown - 16 * abs(a / sides) ** 2; arc = [(a, top(a)) for a in np.linspace(-sides, sides, 20)]; starts = []
+    # where the fringe begins the rest begins too, and from there a parting runs over the head and down to the nape
+    for s in (-1, 1): starts += [(0, *e[1:]) for e in along(H, [(s * sides, line(sides) + 1), (s * sides, top(sides))] if s > 0 else [(s * sides, top(sides)), (s * sides, line(sides) + 1)], rnd, 0.0034) if abs(e[3]) > sides]
+    for far in (0.0, 0.003): starts += [(0, *e[1:]) for e in along(H, arc, rnd, 0.0036, 0.0014 + far) if e[0] < 0]
+    mid = [(0.01, e) for e in np.arange(crown, 89, 6)] + [(179.99, e) for e in np.arange(88, line(180) - 1, -6)]
+    for k in (0, 1): starts += [(k, *e[1:]) for e in along(H, mid, rnd, 0.0034, 0.0012 + 0.0016 * k)]
+    for s in (-1, 1): starts += [(k, p, nr, az, el) for k, p, nr, az, el in edge(H, line, 3, 0.0052, 4.0, rnd, (sides + 2, 176) if s > 0 else (-176, -sides - 2))]
+    for k, p, nr, az, el in starts:
+        b, bn = B[1 if az > 0 else -1]; to = lambda q, s_, b=b, bn=bn: (b + bn * 0.006 - q).normalized(); first = to(p, 0); first = (first - nr * first.dot(nr)).normalized(); far = (b - p).length
+        off = 0.0026 + 0.0060 * min(1, far / 0.17) * (1 if k == 0 else 0.55) + 0.0006 * rnd.randrange(4)
+        path = grow(H, p, nr, first, off, lambda q, s_: (q - b).length < off + 0.0065, rnd, pull=0.42, wave=wave, comb=to, rise=0.014)
+        K.ribbon(H, path, width * rnd.uniform(1.0, 1.35), width * 0.85, rnd.choice((0, 1, 3, 1)), rnd, tilt=rnd.uniform(-0.15, 0.15), seg=9, v=(0.0, 0.74), soft=0.004)
+    for s in (-1, 1):
+        for _, p, nr, az, el in edge(H, lambda a: line(a) - 1.5, 1, 0.009, 2.0, rnd, (sides + 2, 176) if s > 0 else (-176, -sides - 2)):
+            b, bn = B[s]; to = lambda q, s_, b=b: (b - q).normalized(); first = to(p, 0); first = (first - nr * first.dot(nr)).normalized(); l = rnd.uniform(0.02, 0.045)
+            K.ribbon(H, grow(H, p, nr, first, 0.002, lambda q, s_: s_ > l, rnd, pull=0.3, wave=0.3, comb=to, rise=0.012), width * 0.8, width * 0.5, rnd.choice((5, 6)), rnd, seg=4, full=False)
+    front(K, H, rnd, line, brow, sides, crown, width, airy=airy)
+    tree, neck = lie if lie else (None, Vector((0, H.c.y, H.chin - 0.06))); neck = Vector(neck)
+    for s in (-1, 1):
+        b, bn = B[s]; c0 = b + bn * 0.004; r = Vector((c0.x - neck.x, c0.y - neck.y, 0)); a0 = math.degrees(math.atan2(r.x * s, -r.y)); way = []
+        for i in range(34):
+            u = i / 33; a = math.radians(lerp(a0, 40, ramp(u, 0.04, 0.52))); q = lerp(r.length, 0.050, ramp(u, 0.12, 0.50)); way.append(Vector((neck.x + s * math.sin(a) * q, neck.y - math.cos(a) * q, c0.z - long * u)))
+        if tree: over(way, tree, neck, r0 * 0.55 + 0.002)
+        for _ in range(6): way[1:-1] = [(x + y * 2 + z) / 4 for x, y, z in zip(way, way[1:], way[2:])]
+        end, t = plait(K, way, rnd, r0, r1, band=lambda p: Vector((p.x - neck.x, p.y - neck.y, 0)).normalized()); K.ties = getattr(K, 'ties', []) + [(end, t, r1)]
+    return K
+
+
+def swept(K, H, rnd, line, part, back, width=0.0115, full=0.013, wave=0.10, long=0.185):
+    """A long fringe from a parting on the figure's left, over the forehead and back along the other temple to behind the ear. `part` is the
+    parting and `back` the line behind which hair is drawn back, as points in (az, el). What the rest must start from: those two lines."""
+    eye = H.eyes.z; x0 = H.at(*part[0])[0].x; behind = lambda a: float(np.interp(a, [q[0] for q in back], [q[1] for q in back]))
+    def way(q, s):
+        g = ramp(-q.x / H.wide, 0.25, 0.92); return Vector((-1.0 + 0.85 * g, -0.10 + 0.95 * g, -0.42 - 0.20 * g)).normalized()
+    P, E = along(H, part, rnd, 0.0032), along(H, back, rnd, 0.0040); starts = [(0, *e[1:]) for _ in (0, 1) for e in along(H, part, rnd, 0.0032) if e[0] < 0] + [(2, *e[1:]) for e in E if e[0] > 0]
+    starts += [(1, *e[1:]) for e in edge(H, line, 2, 0.0036, 2.0, rnd, (back[0][0], part[0][0] - 1))] + [(3, *e[1:]) for e in edge(H, lambda a: line(a) + 6, 4, 0.0060, 5.0, rnd, (back[0][0], part[0][0] - 2)) if e[4] < behind(e[3])]
+    for k, p, nr, az, el in starts:
+        d = max(0.0, x0 - p.x); first = way(p, 0); first = (first - nr * first.dot(nr)).normalized(); first = (first + nr * (0.7 if k == 0 else 0.25)).normalized(); l = max(0.045, long * rnd.uniform(0.84, 1.0) - d * 0.9)
+        path = grow(H, p, nr, first, lerp(full, 0.0045, ramp(d, 0.0, 0.085)) + 0.0006 * rnd.randrange(4), lambda q, s: s > l, rnd, pull=0.20, wave=wave, comb=way, rise=0.018 if k else 0.012, cling=0.05)
+        K.ribbon(H, path, width * rnd.uniform(0.9, 1.2), width * 0.8, rnd.choice((0, 1, 1, 2)), rnd, tilt=rnd.uniform(-0.2, 0.2), seg=11, soft=0.010 if k == 1 else 0.004, v=(0.0, 0.95))
+    return [e for e in P if e[0] > 0] + [e for e in E if e[0] < 0]

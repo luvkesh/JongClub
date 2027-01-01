@@ -26,7 +26,7 @@ import wear
 CHIN = 5296                                                                 # the corner of the body at the foot of the chin
 STEP = 1 / 16000                                                            # metres a step: a sixteenth of a millimetre
 LAMP = np.array([0.0, -1.925, 1.95])                                        # the lamp over the table, as the figure sees it: 5.62 and 5.7 of the room's units at 2.92 a metre
-CLOTHS = ['main', 'turn', 'tee', 'rib', 'button', 'hat', 'band', 'legs', 'shoe', 'metal', 'dark', 'stalk', 'jade', 'pearl']     # sixteen at most
+CLOTHS = ['main', 'turn', 'tee', 'rib', 'button', 'hat', 'band', 'legs', 'shoe', 'metal', 'dark', 'stalk', 'jade', 'pearl', 'tie']     # sixteen at most
 
 
 def unit(n):
@@ -239,7 +239,7 @@ def thinner(piece, share, B=None):
 
 
 def cloth_part(piece, share=1.0, head=0.0, skin=None, B=None):
-    if skin is not None: outward(piece, skin)
+    if skin is not None and not hasattr(piece, 'sure'): outward(piece, skin)      # what was cut from the body's own faces looks outward already
     if hasattr(piece, 'rest'): wear.rows(piece, B)
     p = thinner(piece, share, B); p.id[:] = CLOTHS.index(piece.cloth); p.head[:] = head; return p
 
@@ -270,7 +270,16 @@ DRESS = {
     'hiro': dict(top='sweater', collar='rolled', high=0.066, hat='beret', specs=dict()),
     'lucky': dict(top='blazer', hat='fedora', ears='hoop'),
     'amara': dict(top='sweater', collar='plain', high=0.046, ears='drop'),
+    'lau': dict(top='blazer', cut=dict(neck_x=None), even=30, tie=True, specs=dict()),
+    'vanessa': dict(top='blazer', cut=dict(neck_x=None), even=20, badge='knight', specs=dict(tint=True, r=0.0235, wire=0.0014, metal='dark')),
+    'greta': dict(top='sweater', collar='rolled', high=0.058, specs=dict()),
+    'dominic': dict(top='blazer', cut=dict(neck_x=None), even=30, tie=True, badge='spade', hat='fedora'),
+    'sora': dict(top='kimono', cut=dict(frames=34), badge='lotus'),
 }
+
+
+# how low hair grows, where it is not as on most of them
+LINES = {'vanessa': lambda a: hair.hairline(a, -3), 'sora': lambda a: hair.man(a, 0, 2), 'lau': hair.man, 'dominic': hair.man}
 
 
 def cut_hair(n, H, rnd, lie):
@@ -278,13 +287,45 @@ def cut_hair(n, H, rnd, lie):
     if n == 'rex': return hair.bob(H, rnd, -0.004, fringe=0.010, wave=0.12, curl=0.25, full=0.014, n=620, fly=12)
     if n == 'hiro': return hair.bob(H, rnd, 0.004, curl=0.35, full=0.012, cap=62, n=470, fringe=0.012, fly=0)
     if n == 'lucky': return hair.bob(H, rnd, 0.008, curl=0.30, full=0.012, cap=62, n=470, fringe=0.012, wave=0.14, fly=0)
+    if n == 'lau': return hair.parted(H, rnd)
+    if n == 'dominic': return hair.cropped(H, rnd, below=40)
+    if n == 'greta': return hair.plaited(H, rnd, lie=lie)
+    if n == 'sora':
+        B, bn = H.at(180, 66); K = hair.drawn(H, rnd, B, bn, 0.024, LINES[n]); hair.bound(K, B + bn * 0.006, bn, 0.014, rnd); return hair.knot(K, H, B, bn, 0.026, 0.026, rnd)
+    if n == 'vanessa':
+        part, back = [(22, LINES[n](22)), (20, 50), (15, 62)], [(-68, LINES[n](-68)), (-54, 34), (-36, 51), (-10, 61), (15, 62)]
+        B, bn = H.at(180, 44); K = hair.Locks(); seam = hair.swept(K, H, rnd, LINES[n], part, back); hair.drawn(H, rnd, B, bn, 0.016, LINES[n], K=K, spans=((-180, -67), (21, 180)), parting=seam); hair.tail(K, H, B, bn, rnd, 0.40, lie=lie, round_=52, wide=0.023); hair.bound(K, B + bn * 0.010, bn, 0.0125, rnd); return K
     if n == 'amara': return hair.half_up(H, rnd, (180, 72), 0.033, 0.028, -0.030, split=26, turns=0.9, full=0.010, fringe=0.013, fly=10, curtain=True)
 
 
-def scalp(lay, line):
-    """Where hair grows, over the painted skin: 1 well above the hairline, 0 below it."""
-    p = lay.neutral; ids = np.array(sorted(lay.at)); top = p[ids][:, 2].max(); e = p[ids][np.abs(p[ids][:, 0]) < 0.004]; ez = 0.7305; size = top - ez; sk = p[ids][p[ids][:, 2] > ez]; c = np.array([0, (sk[:, 1].min() + sk[:, 1].max()) / 2, ez + size * 0.12])
-    d = p - c; az = np.degrees(np.arctan2(d[:, 0], -d[:, 1])); el = np.degrees(np.arctan2(d[:, 2], np.hypot(d[:, 0], d[:, 1]))); lo = np.array([line(a) for a in az]); m, on = lay.raster(np.clip((el - lo + 1.5) / 8, 0, 1)[:, None]); return m[..., 0]
+# which way the short hairs at the edge lie, seen on the plain head: a place in (az, el) that they run to, or a direction
+COMBED = {'vanessa': lambda a: (-1.0, 0.25, 0.05) if -68 < a < 20 else (180, 44), 'sora': lambda a: (180, 66), 'lau': lambda a: (-0.8, 0.45, 0.25) if abs(a) < 50 else (0.0, 0.6, -0.8), 'dominic': lambda a: (0.0, 0.75, -0.3) if abs(a) < 55 else (0.0, 0.45, -0.85), 'greta': lambda a: (112 if a > 0 else -112, -24)}
+
+
+def scalp(lay, line, combed=None, seed=4, n=5200):
+    """Where hair grows, over the painted skin: 1 well above the hairline, 0 below it. With `combed` the edge is soft and made of
+    short hairs, which come as lines on the picture: (dots, millimetres wide, how dense)."""
+    p = lay.neutral; ids = np.array(sorted(lay.at)); top = p[ids][:, 2].max(); ez = 0.7305; size = top - ez; sk = p[ids][p[ids][:, 2] > ez]; c = np.array([0, (sk[:, 1].min() + sk[:, 1].max()) / 2, ez + size * 0.12])
+    d = p - c; az = np.degrees(np.arctan2(d[:, 0], -d[:, 1])); el = np.degrees(np.arctan2(d[:, 2], np.hypot(d[:, 0], d[:, 1]))); lo = np.array([line(a) for a in az]); ramp_ = np.clip((el - lo - 2.5) / 8, 0, 1) if combed else np.clip((el - lo + 1.5) / 8, 0, 1); m, on = lay.raster(ramp_[:, None]); m = m[..., 0]
+    if not combed: return m, []
+    q = lay.quads[lay.head]; uv = lay.uv[lay.head]; T = wear.tree(p, q); rnd = np.random.default_rng(seed); out = []; C = Vector(c)
+    way = lambda a, e: np.array([math.sin(math.radians(a)) * math.cos(math.radians(e)), -math.cos(math.radians(a)) * math.cos(math.radians(e)), math.sin(math.radians(e))])
+    def spot(x):
+        h = T.find_nearest(Vector(x)); w = wear.weights_in(np.array(h[0]), p[q[h[2]]]); return np.array(h[0]), np.array(h[1]), w @ uv[h[2]]
+    for a in np.sort(rnd.uniform(-176, 176, n)):
+        e = line(a) - 2.0 + 9.0 * rnd.random() ** 0.8 + rnd.normal(0, 0.7); u = way(a, e); h = T.ray_cast(Vector(c + u * 0.4), Vector(-u))
+        if h[0] is None: continue
+        x = np.array(h[0]); to = combed(a); l = rnd.uniform(0.006, 0.013) * (0.6 if e < line(a) else 1.0); pts = []
+        if len(to) == 2: to = T.ray_cast(Vector(c + way(*to) * 0.4), Vector(-way(*to)))[0]; to = np.array(to) - x
+        to = unit(np.array(to, 'f8')) + rnd.normal(0, 0.16, 3)
+        for k in range(7): x, nr, w = spot(x); pts.append(w * painter_size()); to = to - nr * (to @ nr); x = x + unit(to) * l / 6
+        pts = np.array(pts)
+        if np.linalg.norm(np.diff(pts, axis=0), axis=1).max() < 24: out.append((pts, rnd.uniform(0.15, 0.27), rnd.uniform(0.30, 0.85) * (0.6 if e < line(a) else 1.0)))
+    return m, out
+
+
+def painter_size():
+    import skin; return skin.S
 
 
 def make(n, out, fine=True, work='/tmp/people', paint=True):
@@ -293,12 +334,17 @@ def make(n, out, fine=True, work='/tmp/people', paint=True):
     B = body.Body(H, cast.shape(H, F), pose.POSES[n]); keep = f'{work}/{n}-{"fine" if fine else "plain"}.pkl'; stamp = [os.path.getmtime(os.path.join(human.HERE, f)) for f in ('wear.py', 'pose.py', 'body.py')] + [json.dumps(F, sort_keys=True)]
     if os.path.exists(keep) and (pickle.load(open(keep, 'rb'))[0] == stamp or os.environ.get('KEEP')): S = pickle.load(open(keep, 'rb'))[1]; wear.plain(B); B.pose()
     else:
-        S = (wear.blazer if D['top'] == 'blazer' else wear.sweater)(B, frames=24 if fine else 22, fine=fine); pickle.dump((stamp, S), open(keep, 'wb'))
+        S = dict(blazer=wear.blazer, sweater=wear.sweater, kimono=wear.kimono)[D['top']](B, **{'frames': 24 if fine else 22, 'fine': fine, **D.get('cut', {})}); pickle.dump((stamp, S), open(keep, 'wb'))
     wear.chest(S[0], B)
     if D['top'] == 'sweater': wear.ring(S[0], S[1], 0.050)
-    for c in S[2]: wear.ring(S[0], c, 0.030)
-    say('clothes have settled'); pieces = wear.suit(*S, B) if D['top'] == 'blazer' else wear.knitted(*S, B, collar=D['collar'], high=D['high']); pieces += legs(B); p = B.posed(); R = np.array(B.M['head'].to_3x3()); eyes = eyeballs(B, p)
-    share = dict(main=0.335 if fine else 1.0, turn=0.8, tee=0.5, legs=0.45, shoe=0.35); body_ = wear.tree(p, H.quads[H.faces('body')]); C = [cloth_part(x, share.get(x.cloth, 1.0), skin=body_, B=B) for x in pieces if len(x.f)]; say('clothes', sum(len(x.f) for x in C), 'triangles:', ' '.join(f'{k} {sum(len(x.f) for x in C if x.id[0] == i)}' for i, k in enumerate(CLOTHS) if any(x.id[0] == i for x in C)))
+    if D['top'] != 'kimono':
+        for c in S[2]: wear.ring(S[0], c, 0.030)
+    say('clothes have settled'); badge = props.BADGES.get(D.get('badge'))
+    if D['top'] == 'blazer': pieces = wear.suit(*S, B, tie=D.get('tie', False), badge=badge, even=D.get('even', 6))
+    elif D['top'] == 'kimono': pieces = wear.wrapped(*S, B, badge=badge)
+    else: pieces = wear.knitted(*S, B, collar=D['collar'], high=D['high'])
+    pieces += legs(B); p = B.posed(); R = np.array(B.M['head'].to_3x3()); eyes = eyeballs(B, p)
+    share = dict(main=0.335 if fine else 1.0, turn=0.8, tee=0.4, legs=0.45, shoe=0.35); body_ = wear.tree(p, H.quads[H.faces('body')]); C = [cloth_part(x, share.get(x.cloth, 1.0), skin=body_, B=B) for x in pieces if len(x.f)]; say('clothes', sum(len(x.f) for x in C), 'triangles:', ' '.join(f'{k} {sum(len(x.f) for x in C if x.id[0] == i)}' for i, k in enumerate(CLOTHS) if any(x.id[0] == i for x in C)))
     # the head: eyes level, its skin, and hair on it
     q = H.quads[H.faces('body')][lay.head]; mid = (eyes[0]['c'] + eyes[1]['c']) / 2; used = np.unique(q); chin = float(p[CHIN][2]); at = np.full(len(p), -1); at[used] = np.arange(len(used)); K = hair.Head(p[used], at[q], (mid[0], mid[1] - eyes[0]['r'], mid[2]), chin)
     say('head: eyes', np.round(mid, 3), 'chin', round(chin, 3), 'top', round(K.top, 3)); suit = wear.tree(*(lambda P: (P.v, P.f))(Part.join([c for c in C if c.id[0] in (0, 1, 3)])))
@@ -310,11 +356,11 @@ def make(n, out, fine=True, work='/tmp/people', paint=True):
     locks = locks.keep(np.arange(len(locks.f))); locks.ao = A['ao'][np.unique(A['f'])]
     if 'specs' in D: g, lens = props.glasses(eyes, R, tree, **D['specs']); extra += g
     if D.get('ears'): extra += props.earrings(B, p, D['ears'])
-    C += [cloth_part(x, 1.0, 1.0) for x in extra]; skin_ = skin_part(B, lay, p, C, **({} if D['top'] == 'blazer' else dict(neck=-0.045, nape=0.002))); say('skin', len(skin_.f), 'triangles')
+    C += [cloth_part(x, 1.0, 1.0) for x in extra]; skin_ = skin_part(B, lay, p, C, **dict(blazer={}, sweater=dict(neck=-0.045, nape=0.002), kimono=dict(neck=-0.150, nape=-0.035, wrist=0.45))[D['top']]); say('skin', len(skin_.f), 'triangles')
     # what moves in the face: lids, and the smile of someone who has won
     lid = F['e'].get('eye-*-closure', 0); shut = lid > 0.5; u = f"expression/units/{max(F['race'], key=F['race'].get)}/"; lids = {u + f'eye-{s}-closure': (-0.80 if shut else 1 - lid) for s in ('left', 'right')}; blink = change(B, lids)
     joy = change(B, {u + k.replace('*', s): w - F['e'].get(k, 0) * (k[:5] == 'mouth') for k, w in {**cast.JOY, **F.get('joy', {})}.items() for s in (('left', 'right') if '*' in k else ('',))}, F)
-    k = skin_.corner; near = B.W[:, B.names.index('head')] > 0.5; skin_.offsets = dict(blink=(blink * near[:, None])[k], joy=(joy * near[:, None])[k]); a, b = (p + blink, p) if shut else (p, p + blink); fringe = Part.join(lashes(B, a, b, eyes, shut))
+    k = skin_.corner; near = B.W[:, B.names.index('head')] > 0.5; skin_.offsets = dict(blink=(blink * near[:, None])[k], joy=(joy * near[:, None])[k]); a, b = (p + blink, p) if shut else (p, p + blink); fringe = Part.join(lashes(B, a, b, eyes, shut, cast.LOOKS[n].get('lash', 0.0070)))
     light([skin_], [skin_] + C, [locks]); light(C, [skin_] + C, [locks], rays=30); ao = locks.ao; light([locks], [skin_] + C, [locks], rays=10, through=0.62); locks.ao = ao * (0.35 + 0.65 * locks.ao); light([fringe], [skin_], [], rays=6); eye = balls(eyes); light([eye], [skin_] + C, [], rays=40, reach=0.05, off=0.0002); say('light')
     hairs = Part.join([locks, fringe]); hairs.ao, hairs.lamp = np.r_[locks.ao, np.maximum(fringe.ao, 0.8)], np.r_[locks.lamp, fringe.lamp]; cloth = Part.join(C); cloth.ao, cloth.lamp = np.concatenate([c.ao for c in C]), np.concatenate([c.lamp for c in C])
     parts = [('skin', skin_, 32000, 1), ('eyes', eye, 32000, 1), ('hair', hairs, 32000, 1), ('cloth', cloth, 4096, 1 / 15)] + [('shade', shade([skin_] + C, pose.EDGE), 32000, 1)] + ([('lens', Part.join([Part(x.v, wear.normals(x.v, x.f), tris(x.f), x.uv, 1.0) for x in lens]), 4096, 1)] if lens else [])
@@ -322,7 +368,7 @@ def make(n, out, fine=True, work='/tmp/people', paint=True):
     size = write(f'{out}/{n}.person.json', parts, dict(name=n, eyes=E, pivot=np.round(three(pivot), 4).tolist(), shut=shut)); say('written', size // 1024, 'KB,', sum(len(q.f) for _, q, _, _ in parts), 'triangles')
     if paint:
         from PIL import Image
-        fc = painter.Face(lay); a = painter.paint(fc, cast.LOOKS[n], scalp(lay, hair.hairline)); a[..., 3] += 80; Image.fromarray(a, 'RGBA').save(f'{out}/{n}-skin.webp', quality=88, alpha_quality=80, method=6, exact=True); say('skin painted', os.path.getsize(f'{out}/{n}-skin.webp') // 1024, 'KB')
+        fc = painter.Face(lay); a = painter.paint(fc, cast.LOOKS[n], scalp(lay, LINES.get(n, hair.hairline), COMBED.get(n))); a[..., 3] += 80; Image.fromarray(a, 'RGBA').save(f'{out}/{n}-skin.webp', quality=88, alpha_quality=80, method=6, exact=True); say('skin painted', os.path.getsize(f'{out}/{n}-skin.webp') // 1024, 'KB')
 
 
 # ---------------------------------------------------------------- writing

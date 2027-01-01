@@ -41,7 +41,7 @@ const METRE = 2.92;
 // ------------------------------------------------------------ what each one is dyed
 
 /** What the cloth is cut from, in the order in which the builder numbers it. */
-const WEAR = ['main', 'turn', 'tee', 'rib', 'button', 'hat', 'band', 'legs', 'shoe', 'metal', 'dark', 'stalk', 'jade', 'pearl'] as const;
+const WEAR = ['main', 'turn', 'tee', 'rib', 'button', 'hat', 'band', 'legs', 'shoe', 'metal', 'dark', 'stalk', 'jade', 'pearl', 'tie'] as const;
 type Wear = (typeof WEAR)[number];
 /** Layers of cloth.webp. */
 const WEAVE = { twill: 0, knit: 1, rib: 2, jersey: 3, felt: 4 } as const;
@@ -87,13 +87,23 @@ const SHARED: Record<Wear, Cloth> = {
   stalk: { dye: '#5a3d24', weave: 'felt', fine: 40 },
   jade: { dye: '#3f8a63', rough: 0.2 },
   pearl: { dye: '#efe6da', rough: 0.22 },
+  tie: { dye: '#2a2622', weave: 'rib', fine: 34, rough: 0.5, nap: 0.15 },
 };
+/** Heavy silk: smooth, with a light of its own at the edges. */
+const silk = (dye: string, collar: string, sash: string): Partial<Record<Wear, Cloth>> => ({ main: { dye, weave: 'twill', fine: 66, nap: 0.7, rough: 0.56 }, turn: { dye: collar, weave: 'twill', fine: 66, nap: 0.6, rough: 0.56 }, tee: { dye: '#ece7dc', weave: 'twill', fine: 90, nap: 0.3, rough: 0.7 }, band: { dye: sash, weave: 'rib', fine: 40, nap: 0.4, rough: 0.6 }, legs: { dye: '#1f2a26', weave: 'twill', fine: 40, nap: 0.4 } });
+/** A suit is worn with a shirt: its front and its collar are of one smooth cloth. */
+const suit = (dye: string, tie: string, shirt = '#eceae4'): Partial<Record<Wear, Cloth>> => ({ ...wool(dye), tee: { dye: shirt, weave: 'twill', fine: 90, nap: 0.2, rough: 0.8 }, rib: { dye: shirt, weave: 'twill', fine: 90, nap: 0.2, rough: 0.8 }, tie: { ...SHARED.tie, dye: tie } });
 const LOOKS: Record<string, Look> = {
   mei: { hair: '#322016', roots: '#170d08', streak: '#52331f', shine: 1, iris: '#4e2a15', lips: 1.95, smile: 0.35, wear: wool('#232a3f') },
   rex: { hair: '#b3aea6', roots: '#96918a', streak: '#d2cec6', shine: 0.55, iris: '#3a2013', lips: 2.15, smile: 0.18, wear: wool('#2f2d2b'), tint: 0.93 },
   hiro: { hair: '#241b17', roots: '#0f0b0a', streak: '#3a2a22', shine: 1.15, iris: '#3b2114', lips: 1.85, smile: 0.32, wear: { ...jumper('#e3d8c2', 'knit', 12), hat: { dye: '#c25f22', weave: 'felt', fine: 34, nap: 0.9 } } },
   lucky: { hair: '#2b1c14', roots: '#110a07', streak: '#4d3020', shine: 1.05, iris: '#4a2913', lips: 2.6, smile: 0.45, wear: { ...wool('#7f2f26'), hat: { dye: '#2e2622', weave: 'felt', fine: 34, nap: 0.7 } } },
   amara: { hair: '#8f8a83', roots: '#79746e', streak: '#b9b4ac', shine: 0.6, iris: '#4a2c1a', lips: 2.0, smile: 0.32, wear: jumper('#665d3c', 'rib', 15) },
+  lau: { hair: '#a29d95', roots: '#827d76', streak: '#c9c5bd', shine: 0.55, iris: '#3a2214', lips: 2.2, smile: 0.35, wear: suit('#4b372a', '#47191a') },
+  vanessa: { hair: '#6b2a14', roots: '#3a150a', streak: '#96431f', shine: 1, iris: '#3d6a5a', lips: 2.1, smile: 0.25, wear: wool('#1a1a1e'), tint: 0.93 },
+  greta: { hair: '#c39f68', roots: '#8f7047', streak: '#d3b27c', shine: 0.7, iris: '#3a5f92', lips: 1.75, smile: 0.32, wear: jumper('#27503d', 'knit', 12) },
+  dominic: { hair: '#15100d', roots: '#0b0807', streak: '#241b16', shine: 0.5, iris: '#2e1b10', lips: 2.9, smile: 0.4, wear: { ...suit('#191d2c', '#6f5023'), hat: { dye: '#b58f56', weave: 'felt', fine: 34, nap: 0.9 }, band: { dye: '#2a2018', rough: 0.5, nap: 0.3 } } },
+  sora: { hair: '#1c1512', roots: '#0c0908', streak: '#33261f', shine: 1.1, iris: '#331d11', lips: 1.9, smile: 0.25, wear: silk('#2f5446', '#264438', '#8d7440') },
 };
 
 // ------------------------------------------------------------ files
@@ -576,6 +586,8 @@ ${LIT}
   reflectedLight.directDiffuse *= 0.35 + 0.65 * open;
   reflectedLight.directSpecular *= open;
   reflectedLight.indirectSpecular *= open * open * 0.5 * (0.4 + 0.6 * material.diffuseColor / max(max(material.diffuseColor.r, material.diffuseColor.g), 0.02));
+  // On dark skin a lash that mirrored the room would be lighter than the lid.
+  if (lash) reflectedLight.indirectSpecular *= 0.12;
 }
 `],
   ],
@@ -877,6 +889,7 @@ export class PersonFigure {
 
 /** The figure for a seat: a regular where the look is one of theirs, else the drawn figure. */
 export function seatFigure(spec: AvatarSpec): SeatFigure | PersonFigure {
-  const name = castNameFor(spec)?.toLowerCase();
+  // Professor Lau's files go by his last name.
+  const name = castNameFor(spec)?.toLowerCase().split(' ').pop();
   return name && LOOKS[name] ? new PersonFigure(spec, name) : new SeatFigure(spec);
 }

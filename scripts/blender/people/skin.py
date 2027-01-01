@@ -165,7 +165,8 @@ class Face:
 
 
 def paint(face, look, scalp=None):
-    """One skin. `look`: tone, flush, lips, brows and what makes the face that one's own; `scalp` where hair grows (0 to 1)."""
+    """One skin. `look`: tone, flush, lips, brows and what makes the face that one's own; `scalp` where hair grows (0 to 1), and the short
+    hairs at its edge."""
     lay, my, mx = face.lay, face.my, face.mx
     mm = (my + mx) / 2
     rnd = random.Random(look.get('seed', 1)); seed = look.get('seed', 1) * 100
@@ -310,9 +311,13 @@ def paint(face, look, scalp=None):
         c_, a_ = pixels(s_); col = col * (1 - a_[..., None]) + c_ * a_[..., None]; high += 0.5 * pixels(hs)[1]
     # ------------------------------------------------ the scalp under the hair, with a soft edge of short hairs
     if scalp is not None:
-        root = srgb(look['roots'])
-        m = np.clip(scalp + 0.16 * noise(1.1 * mm, seed + 21, 2, aspect=3) * (scalp > 0.02) * (scalp < 0.98), 0, 1)
+        root = srgb(look['roots']); scalp, short = scalp
+        m = np.clip(scalp + 0.16 * noise(1.1 * mm, seed + 21, 2, aspect=3) * (scalp > 0.02) * (scalp < 0.98) * (0 if short else 1), 0, 1)
         cover(m * look.get('scalp_k', 0.93), root); high *= 1 - m
+        if short:                                                           # single short hairs, before the locks begin
+            s_, cv = layer()
+            for pts, w, k_ in short: stroke(cv, pts, w * mm, np.clip(root * rnd.uniform(0.8, 1.45), 0, 1), k_, taper=(0.5, 0.2))
+            c_, a_ = pixels(s_); col = col * (1 - a_[..., None]) + c_ * a_[..., None]; high += 0.25 * a_ * (1 - m)
     # ------------------------------------------------ plain patches, and colour run on past the edges
     col = np.clip(col, 0, 1)
     i = nd.distance_transform_edt(~on, return_distances=False, return_indices=True)

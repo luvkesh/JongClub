@@ -130,3 +130,24 @@ def earrings(B, p, kind):
         elif kind == 'hoop': r = 0.0095; a = np.linspace(0, TAU, 26, endpoint=False); out.append(tube(np.stack([c[0] + o[0] * 0.002 + 0 * a, c[1] + r * np.sin(a) * 0.96, c[2] - r + 0.001 + r * np.cos(a)], 1), 0.00095, 7, close=True))
         else: out += [ball(c + o * 0.0012, 0.0019, 10), tube([c + o * 0.0014, c + o * 0.0016 + [0, 0, -0.0095]], 0.0005, 5), ball(c + o * 0.0016 + np.array([0, 0, -0.0135]), 0.0042, 12, 'jade', 1.12)]
     return out
+
+
+def _ring(r, n=28, x=0.0, y=0.0): return [(x + r * math.cos(a), y + r * math.sin(a)) for a in np.arange(n) * TAU / n]
+
+
+def _spade():
+    """A spade: two round shoulders under a point, and a foot."""
+    a = np.linspace(0, 1, 9); right = [(0.62 * math.sin(math.pi * 0.5 * t) ** 1.25 * 1.0, 0.86 - 0.98 * t) for t in a] + [(0.60, -0.28), (0.46, -0.40), (0.28, -0.40), (0.11, -0.28), (0.13, -0.50), (0.28, -0.70)]; return right + [(-x, y) for x, y in right[::-1][:-1]]
+
+
+def _knight():
+    """The head of a chess knight, looking to the figure's right, on its foot."""
+    return [(0.52, -0.62), (0.50, -0.34), (0.56, 0.02), (0.44, 0.40), (0.18, 0.66), (0.10, 0.86), (-0.04, 0.68), (-0.24, 0.54), (-0.46, 0.24), (-0.62, -0.02), (-0.52, -0.18), (-0.34, -0.14), (-0.16, 0.00), (0.00, 0.00), (-0.10, -0.20), (-0.30, -0.42), (-0.34, -0.62)][::-1]
+
+
+def _petal(d, l, w, y=-0.42): a = math.radians(d); s, c = math.sin(a), math.cos(a); return [(x * c + h * s, y + h * c - x * s) for x, h in [(0, 0), (w * 0.7, l * 0.25), (w, l * 0.52), (w * 0.62, l * 0.80), (0, l), (-w * 0.62, l * 0.80), (-w, l * 0.52), (-w * 0.7, l * 0.25)]]
+
+
+# each: outlines, how far they stand out from what is under them, and how much their edge is bevelled
+BADGES = dict(spade=[(_ring(1.0), 0.0, 0.07), (_spade(), 1.0, 0.05)], knight=[([(-0.80, -1.0), (0.80, -1.0), (0.80, 1.0), (-0.80, 1.0)], 0.0, 0.07), (_knight(), 1.0, 0.05), ([(-0.52, -0.84), (0.66, -0.84), (0.66, -0.68), (-0.52, -0.68)], 1.0, 0.04)],
+              lotus=[(_petal(d, l, w), h, 0.05) for d, l, w, h in ((78, 1.00, 0.17, 0.0), (-78, 1.00, 0.17, 0.0), (48, 1.16, 0.21, 0.35), (-48, 1.16, 0.21, 0.35), (21, 1.30, 0.23, 0.7), (-21, 1.30, 0.23, 0.7), (0, 1.42, 0.24, 1.05))])

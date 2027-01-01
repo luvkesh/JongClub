@@ -104,5 +104,25 @@ def amara(B):        # still, straight-backed, one palm resting on the other
     sit(B, 6, chin=2, tilt=1); rest(B, 'l', 0.100, 0.022, along=(-1, -0.45, -0.02), fingers=FLAT); rest(B, 'r', 0.100, 0.026, z=0.048, along=(1, -0.42, -0.12), fingers=FLAT)
 
 
+def lau(B):          # settled in: both forearms on the rail, one hand laid over the other wrist, looking over his glasses
+    sit(B, 14, chin=3, tilt=-2); rest(B, 'r', 0.105, 0.016, along=(1, -0.46, -0.02)); rest(B, 'l', 0.120, 0.034, z=0.050, along=(-1, -0.34, -0.14), fingers=LOOSE)
+
+
+def vanessa(B):      # back in her chair, one hand flat on the felt as if on a bet, the other at rest on the rail
+    sit(B, 6, chin=-3, tilt=4, turned=7); rest(B, 'l', 0.190, 0.070, along=(-0.30, -1, -0.05), fingers=FLAT, spread=6); rest(B, 'r', 0.130, 0.018, along=(0.80, -0.70, -0.04))
+
+
+def greta(B):        # square to the table, hands side by side
+    sit(B, 10, chin=1, tilt=-4); rest(B, 'l', 0.110, 0.030, along=(-0.70, -0.85, -0.04)); rest(B, 'r', 0.110, 0.030, along=(0.70, -0.85, -0.04))
+
+
+def dominic(B):      # elbows wide, leaning in, one hand closed round nothing yet
+    sit(B, 16, chin=-3, tilt=5, turned=-5); rest(B, 'r', 0.190, 0.045, z=0.038, along=(0.55, -0.85, -0.14), up=(0.35, 0, 1), fingers=LOOSE, thumb=(16, 18, 20)); rest(B, 'l', 0.165, 0.030, along=(-0.75, -0.75, -0.05), spread=4)
+
+
+def sora(B):         # as if at tea: straight, hands one on the other
+    sit(B, 5, chin=4, tilt=0); rest(B, 'r', 0.092, 0.022, along=(1, -0.44, -0.02), fingers=FLAT); rest(B, 'l', 0.092, 0.030, z=0.047, along=(-1, -0.40, -0.12), fingers=FLAT)
+
+
 LOOSE = ((34, 46, 26), (40, 52, 28), (44, 54, 30), (48, 56, 30))
-POSES = dict(mei=mei, rex=rex, hiro=hiro, lucky=lucky, amara=amara)
+POSES = dict(mei=mei, rex=rex, hiro=hiro, lucky=lucky, amara=amara, lau=lau, vanessa=vanessa, greta=greta, dominic=dominic, sora=sora)

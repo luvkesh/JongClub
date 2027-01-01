@@ -2,7 +2,7 @@
 //   npx vite --port 5311 &  then  node perf/match-shot.cjs OUT.png [ipad|ipadp|phone|phonel|desk] [discards] [port]
 // WEAR=jade,calcutta-club,rack-jade,jaipur puts a tile set, a table and a rack on, and moves to a room (any may be left
 // empty). TIER=low draws it for a weak device. With 0 discards it is a picture of Home. WIN=1|2|3 is where the camera goes
-// when the player on your right, across or on your left wins.
+// when the player on your right, across or on your left wins. SEATS=Vanessa,Sora,Greta is who sits with you, from your right round.
 const pw = require('/opt/node-tools/node_modules/playwright');
 const { playOn, DEVICES } = require('./lib/devices.cjs');
 const [out, dev = 'ipad', discards = '12', port = '5311'] = process.argv.slice(2);
@@ -10,7 +10,7 @@ const [out, dev = 'ipad', discards = '12', port = '5311'] = process.argv.slice(2
   const b = await pw.chromium.launch({ args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   if (process.env.TIER) DEVICES[dev].tier = process.env.TIER;
   const { page, play, step, wear } = await playOn(b, dev, port);
-  const n = +discards ? await play(+discards) : 0;
+  const n = +discards ? await play(+discards, 1, (process.env.SEATS || '').split(',').filter(Boolean)) : 0;
   if (process.env.WEAR) await wear(...process.env.WEAR.split(','));
   if (process.env.WIN)
     await page.evaluate((side) => {
