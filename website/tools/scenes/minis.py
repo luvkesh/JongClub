@@ -10,7 +10,7 @@ import sys
 
 import bpy
 import numpy as np
-from bpy_extras.object_utils import world_to_camera_view
+
 from mathutils import Euler, Matrix, Vector
 
 import bench
