@@ -204,6 +204,11 @@ wire for one person, and what two people have in common comes once) and then sea
   arms keep dark baked into the corners. A new figure needs no light of its own.
 - They breathe, blink, glance at a discard and at whoever wins; the winner looks at the player and smiles. `calm` holds them still,
   on a slow device and for people who ask for less motion.
+- Eyes that both look the same way squint. `src/render/gaze.ts` finds what the lids leave of each eye, turns the two so that they
+  meet on the thing looked at, and lets each iris rest with as much white towards the nose as away from it. The lids lie on the
+  eye and go with it. `open` in `LOOKS` says how much of the iris they leave: about 0.8; at 0.6 a face looks sleepy, at 0.9
+  startled. Lashes are finer than a dot: a soft shade, dark where they grow. `test/gaze.test.ts` holds every face to this. Look
+  at new eyes from straight ahead, not only from your own seat: the camera goes there when somebody wins.
 - Portraits come from the same figures (`src/render/portraits.ts`): the table's own renderer draws them between two of its
   frames, one at a time, so there is no second WebGL context. Screens ask for them with `showFace` (`src/ui/face.ts`), which
   shows the flat drawing until the portrait is there and only asks for what is on the screen. The regulars' and the club
