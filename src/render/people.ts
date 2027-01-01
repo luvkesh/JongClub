@@ -70,7 +70,7 @@ interface Look {
   tint?: number;
 }
 
-const wool = (dye: string): Partial<Record<Wear, Cloth>> => ({ main: { dye, weave: 'twill', fine: 26, nap: 0.5 }, turn: { dye, weave: 'twill', fine: 26, nap: 0.5 }, button: { dye, rough: 0.32 } });
+const wool = (dye: string): Partial<Record<Wear, Cloth>> => ({ main: { dye, weave: 'twill', fine: 27, nap: 0.5 }, turn: { dye, weave: 'twill', fine: 27, nap: 0.5 }, button: { dye, rough: 0.32 } });
 const jumper = (dye: string, weave: 'knit' | 'rib', fine: number): Partial<Record<Wear, Cloth>> => ({ main: { dye, weave, fine, nap: 0.9 }, rib: { dye, weave: 'rib', fine: 26, nap: 0.9 } });
 const SHARED: Record<Wear, Cloth> = {
   main: { dye: '#2c3550', weave: 'twill', fine: 26 },
@@ -90,10 +90,10 @@ const SHARED: Record<Wear, Cloth> = {
 };
 const LOOKS: Record<string, Look> = {
   mei: { hair: '#322016', roots: '#170d08', streak: '#52331f', shine: 1, iris: '#4e2a15', lips: 1.95, smile: 0.35, wear: wool('#232a3f') },
-  rex: { hair: '#b3aea6', roots: '#7d7872', streak: '#d2cec6', shine: 0.55, iris: '#3a2013', lips: 2.15, smile: 0.18, wear: wool('#2f2d2b'), tint: 0.93 },
-  hiro: { hair: '#241b17', roots: '#0f0b0a', streak: '#3a2a22', shine: 1.15, iris: '#3b2114', lips: 1.85, smile: 0.32, wear: { ...jumper('#e3d8c2', 'knit', 11), hat: { dye: '#c25f22', weave: 'felt', fine: 34, nap: 0.9 } } },
+  rex: { hair: '#b3aea6', roots: '#96918a', streak: '#d2cec6', shine: 0.55, iris: '#3a2013', lips: 2.15, smile: 0.18, wear: wool('#2f2d2b'), tint: 0.93 },
+  hiro: { hair: '#241b17', roots: '#0f0b0a', streak: '#3a2a22', shine: 1.15, iris: '#3b2114', lips: 1.85, smile: 0.32, wear: { ...jumper('#e3d8c2', 'knit', 12), hat: { dye: '#c25f22', weave: 'felt', fine: 34, nap: 0.9 } } },
   lucky: { hair: '#2b1c14', roots: '#110a07', streak: '#4d3020', shine: 1.05, iris: '#4a2913', lips: 2.6, smile: 0.45, wear: { ...wool('#7f2f26'), hat: { dye: '#2e2622', weave: 'felt', fine: 34, nap: 0.7 } } },
-  amara: { hair: '#8f8a83', roots: '#625d58', streak: '#b9b4ac', shine: 0.6, iris: '#4a2c1a', lips: 2.0, smile: 0.32, wear: jumper('#665d3c', 'rib', 13) },
+  amara: { hair: '#8f8a83', roots: '#79746e', streak: '#b9b4ac', shine: 0.6, iris: '#4a2c1a', lips: 2.0, smile: 0.32, wear: jumper('#665d3c', 'rib', 15) },
 };
 
 // ------------------------------------------------------------ files
@@ -527,15 +527,22 @@ float own = fract(vMix.w * 47.0), tone = fract(vMix.w * 13.0);
 vec2 fine = fwidth(vMapUv * 1024.0);
 diffuseColor.a = min(1.0, lock.a * (1.0 + 0.22 * max(0.0, log2(max(fine.x, fine.y)))));
 {
-  vec3 dye = mix(uRoots, uHair, smoothstep(0.0, 0.30, vMapUv.y));
+  vec3 dye = mix(uRoots, uHair, smoothstep(0.0, 0.24, vMapUv.y));
   dye = mix(dye, uStreak, 0.40 * smoothstep(0.55, 1.0, tone) * smoothstep(0.1, 0.6, vMapUv.y) * (0.5 + lock.g));
-  diffuseColor.rgb = lash ? vec3(0.015, 0.010, 0.008) : dye * (0.90 + 0.20 * own) * (0.38 + 1.10 * lock.r);
+  // Light wanders on through fair hair: its hollows are never as dark as those of dark hair.
+  float fair = smoothstep(0.02, 0.35, uHair.g);
+  diffuseColor.rgb = lash ? vec3(0.015, 0.010, 0.008) : dye * (0.90 + 0.20 * own) * mix(0.30 + 1.30 * lock.r, 0.52 + 0.82 * lock.r, fair);
 }
 `],
     ['roughnessmap_fragment', 'float roughnessFactor = 0.55;'],
     ['normal_fragment_maps', /* glsl */ `
 vec3 strand = normalize(vAlong);
 vec3 lockNormal = dot(normal, normalize(vViewPosition)) < 0.0 ? -normal : normal;
+if (!lash) {
+  // The clumps of a lock are round: light from one side leaves the other darker. Blue says which way each strand of them faces.
+  vec3 across = cross(dFdy(-vViewPosition), lockNormal) * dFdx(vMapUv.x) + cross(lockNormal, dFdx(-vViewPosition)) * dFdy(vMapUv.x);
+  lockNormal = normalize(lockNormal + across * ((lock.b - 0.5) * 1.7 / max(length(across), 1e-9)));
+}
 {
   // Light runs round a hair, so what it mirrors is spread along it.
   vec3 v = normalize(vViewPosition), n = normalize(cross(cross(strand, v), strand));

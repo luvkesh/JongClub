@@ -210,7 +210,26 @@ def thinner(piece, share, B=None):
         T = wear.tree(piece.v, piece.f); on = [T.find_nearest(Vector(a)) for a in x]; j = np.array([q[2] for q in on]); w = np.array([wear.weights_in(np.array(q[0]), piece.v[piece.f[q[2]]]) for q in on]); mix = lambda a: np.einsum('ik,ik...->i...', w, a[piece.f[j]]); nn = mix(n)
     else: x, nn, f = piece.v, n, tris(piece.f); j = None; mix = lambda a: a
     if hasattr(piece, 'rest'):                                              # by how it was cut
-        r = mix(piece.rest)[f]; side = np.where(mix(piece.sleeve)[f].mean(1) > 0.5, np.sign(r[..., 0].mean(1)), 0); uv, far = wear.places(B, r, np.repeat(side[:, None], 3, 1)); far = far[:, :1]; o, h = mix(piece.round)[f], mix(piece.row)[f]; m = side != 0; uv[m] = np.stack([np.arctan2(o[m][..., 1], o[m][..., 0]) * 0.055, -h[m]], -1)
+        arm = wear.sleeves(piece, B) - 0.55; a = mix(arm)
+        if share < 1:                                                       # the armhole runs clean through the faces that it crosses
+            new, put, g = [], {}, []
+            def through(i, k):
+                key = (min(i, k), max(i, k))
+                if key not in put:
+                    lo, hi = (x[i], x[k]) if a[i] > 0 else (x[k], x[i])      # inside the sleeve, and outside it
+                    for _ in range(7):
+                        q = T.find_nearest(Vector((lo + hi) / 2)); w_ = wear.weights_in(np.array(q[0]), piece.v[piece.f[q[2]]])
+                        if w_ @ arm[piece.f[q[2]]] > 0: lo = (lo + hi) / 2
+                        else: hi = (lo + hi) / 2
+                    put[key] = len(x) + len(new); new.append((np.array(q[0]), q[2], w_))
+                return put[key]
+            for t in f:
+                s = a[t] > 0
+                if s.all() or not s.any(): g.append((*t, s[0])); continue
+                k = int(np.argmax(s if s.sum() == 1 else ~s)); l, m, o = t[k], t[(k + 1) % 3], t[(k + 2) % 3]; p, q = through(l, m), through(l, o); g += [(l, p, q, s[k]), (p, m, o, not s[k]), (p, o, q, not s[k])]
+            x = np.concatenate([x, [q[0] for q in new]]); j = np.r_[j, [q[1] for q in new]]; w = np.concatenate([w, [q[2] for q in new]]); nn = mix(n); g = np.array(g, 'i8'); f, a = g[:, :3], g[:, 3] > 0
+        else: a = (a[f] > 0).sum(1) > 1
+        r = mix(piece.rest)[f]; side = np.where(a, np.sign(r[..., 0].mean(1)), 0); uv, far = wear.places(B, r, np.repeat(side[:, None], 3, 1)); far = far[:, :1]; o, h = mix(piece.round)[f], mix(piece.row)[f]; m = side != 0; uv[m] = np.stack([np.arctan2(o[m][..., 1], o[m][..., 0]) * wear.SLEEVE / (2 * math.pi), -h[m]], -1)
     elif j is None: uv = piece.uv[f]; far = np.full((len(f), 1), 1e9)
     else:                                                                   # by the face of the fine one that each corner came from
         q = piece.uv[piece.f[j]]; uv = np.einsum('ik,ikc->ic', w, q)[f]; far = np.full((len(f), 1), 1e9)
@@ -259,7 +278,7 @@ def cut_hair(n, H, rnd, lie):
     if n == 'rex': return hair.bob(H, rnd, -0.004, fringe=0.010, wave=0.12, curl=0.25, full=0.014, n=620, fly=12)
     if n == 'hiro': return hair.bob(H, rnd, 0.004, curl=0.35, full=0.012, cap=62, n=470, fringe=0.012, fly=0)
     if n == 'lucky': return hair.bob(H, rnd, 0.008, curl=0.30, full=0.012, cap=62, n=470, fringe=0.012, wave=0.14, fly=0)
-    if n == 'amara': return hair.half_up(H, rnd, (180, 72), 0.033, 0.028, -0.030, split=26, turns=0.9, full=0.010, fringe=0.013, fly=10)
+    if n == 'amara': return hair.half_up(H, rnd, (180, 72), 0.033, 0.028, -0.030, split=26, turns=0.9, full=0.010, fringe=0.013, fly=10, curtain=True)
 
 
 def scalp(lay, line):
@@ -279,7 +298,7 @@ def make(n, out, fine=True, work='/tmp/people', paint=True):
     if D['top'] == 'sweater': wear.ring(S[0], S[1], 0.050)
     for c in S[2]: wear.ring(S[0], c, 0.030)
     say('clothes have settled'); pieces = wear.suit(*S, B) if D['top'] == 'blazer' else wear.knitted(*S, B, collar=D['collar'], high=D['high']); pieces += legs(B); p = B.posed(); R = np.array(B.M['head'].to_3x3()); eyes = eyeballs(B, p)
-    share = dict(main=0.36 if fine else 1.0, turn=0.8, tee=0.5, legs=0.45, shoe=0.35); body_ = wear.tree(p, H.quads[H.faces('body')]); C = [cloth_part(x, share.get(x.cloth, 1.0), skin=body_, B=B) for x in pieces if len(x.f)]; say('clothes', sum(len(x.f) for x in C), 'triangles:', ' '.join(f'{k} {sum(len(x.f) for x in C if x.id[0] == i)}' for i, k in enumerate(CLOTHS) if any(x.id[0] == i for x in C)))
+    share = dict(main=0.335 if fine else 1.0, turn=0.8, tee=0.5, legs=0.45, shoe=0.35); body_ = wear.tree(p, H.quads[H.faces('body')]); C = [cloth_part(x, share.get(x.cloth, 1.0), skin=body_, B=B) for x in pieces if len(x.f)]; say('clothes', sum(len(x.f) for x in C), 'triangles:', ' '.join(f'{k} {sum(len(x.f) for x in C if x.id[0] == i)}' for i, k in enumerate(CLOTHS) if any(x.id[0] == i for x in C)))
     # the head: eyes level, its skin, and hair on it
     q = H.quads[H.faces('body')][lay.head]; mid = (eyes[0]['c'] + eyes[1]['c']) / 2; used = np.unique(q); chin = float(p[CHIN][2]); at = np.full(len(p), -1); at[used] = np.arange(len(used)); K = hair.Head(p[used], at[q], (mid[0], mid[1] - eyes[0]['r'], mid[2]), chin)
     say('head: eyes', np.round(mid, 3), 'chin', round(chin, 3), 'top', round(K.top, 3)); suit = wear.tree(*(lambda P: (P.v, P.f))(Part.join([c for c in C if c.id[0] in (0, 1, 3)])))

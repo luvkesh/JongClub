@@ -6,8 +6,8 @@ const [out, who = 'mei,rex,hiro,lucky,amara'] = process.argv.slice(2), env = pro
 // How far round and how far up the camera stands from straight ahead (degrees), where the face turns (right, up), how glad,
 // how high the picture's middle lies above the eyes and how much it shows from top to bottom (metres).
 const POSE = {
-  mei: { round: 30, up: -6, face: [0.06, 0.06], joy: 0.6, at: -0.014, tall: 0.265, rim: 0.35 },
-  rex: { round: 33, up: -8, face: [0.04, 0.08], joy: 0.35, at: -0.014, tall: 0.265, fill: 0.9 },
+  mei: { round: 30, up: -6, face: [0.06, 0.06], joy: 0.6, at: -0.006, tall: 0.285, rim: 0.35 },
+  rex: { round: 33, up: -8, face: [0.04, 0.08], joy: 0.35, at: -0.001, tall: 0.29, fill: 0.9 },
   hiro: { round: 28, up: -6, face: [0.04, 0.06], joy: 0.5, at: 0.002, tall: 0.29 },
   lucky: { round: 24, up: -5, face: [0.04, 0.02], joy: 0.95, at: 0.004, tall: 0.30, fill: 1.9 },
   amara: { round: 28, up: -7, face: [0.06, 0.10], joy: 0.65, at: 0.006, tall: 0.285, rim: 0.5 },

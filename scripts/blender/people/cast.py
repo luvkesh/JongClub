@@ -40,7 +40,7 @@ FACES = {
 }
 
 LOOKS = {
-    'mei': dict(roots='#1c100b', seed=3, tone='#e6bea6', lips='#bd7a7a', rosy=1.0, tired=.4, liner=1.0, moles=[(.0225, .7035, .55)], brows=dict(colour='#3a251a', wide=.85, arch=1.1, thick=.95, fill=.32)),
+    'mei': dict(roots='#1c100b', seed=3, tone='#e6bea6', lips='#bd7a7a', rosy=1.0, tired=.4, liner=1.0, brows=dict(colour='#3a251a', wide=.85, arch=1.1, thick=.95, fill=.32)),
     'rex': dict(roots='#8f8a84', seed=5, tone='#c4967a', lips='#a06a62', rosy=.7, tired=.7, liner=.9, years=.18, brows=dict(colour='#8d877f', wide=1.05, arch=.7, thick=1.1, fill=.35)),
     'hiro': dict(roots='#0c0a0a', seed=7, tone='#edcbb6', lips='#c07c7c', rosy=1.25, tired=.3, liner=.8, brows=dict(colour='#1d1613', wide=1.1, arch=.55, thick=1.05, fill=.38)),
     'lucky': dict(roots='#100b09', seed=9, tone='#a4735a', lips='#8e5550', flush=(1.0, .78, .72), rosy=.8, tired=.55, liner=1.15, freckles=.5, brows=dict(colour='#1a110c', wide=1.0, arch=1.4, thick=1.15, fill=.40)),

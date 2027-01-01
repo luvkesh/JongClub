@@ -1,6 +1,6 @@
 """The sheet that every regular's hair is cut from: seven locks side by side, roots at the top, and lashes in the eighth column
 (roots on the left; the upper lid's in the top half, the lower lid's below). Grey only, since the game dyes them: red says how
-bright a strand is, green is a number of its own, blue how far to the front it lies. Where there is hair at all is a picture of
+bright a strand is, green is a number of its own, blue which way it faces across the lock (half is straight ahead). Where there is hair at all is a picture of
 its own on the right, because a browser may spoil the colours under what is see-through.   python hair_art.py OUT.webp"""
 import math
 import os
@@ -13,71 +13,63 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 import skia                                                                 # noqa: E402
 
 W, H, N = 1024, 1024, 8
-# strands, their width in dots, tips (how many points the lock ends in, how far apart these are, how long the shortest is)
+# How many clumps a lock falls into and how many strands each has, a strand's width in dots, how far the shortest clump reaches,
+# how close a clump draws together at its tip, and where the hair behind (which fills the holes) ends.
 KINDS = [
-    dict(n=92, w=2.7, points=3, short=0.90, close=0.72, fill=1),            # 0 a full lock
-    dict(n=88, w=2.6, points=4, short=0.86, close=0.66, fill=1),            # 1 another
-    dict(n=84, w=2.8, points=2, short=0.88, close=0.78, fill=1),            # 2 one that ends in two points
-    dict(n=96, w=2.6, points=7, short=0.955, close=0.40, fill=1),           # 3 cut straight: a fringe
-    dict(n=86, w=2.7, points=3, short=0.70, close=0.90, fill=1),            # 4 cut in steps
-    dict(n=46, w=2.3, points=3, short=0.80, close=0.60, fill=0),            # 5 a thin lock
-    dict(n=17, w=2.0, points=2, short=0.70, close=0.55, fill=0),            # 6 stray hairs
+    dict(clumps=8, n=13, w=2.5, short=0.88, close=0.80, fill=0.84),         # 0 a full lock
+    dict(clumps=10, n=10, w=2.4, short=0.84, close=0.74, fill=0.80),        # 1 another
+    dict(clumps=6, n=17, w=2.6, short=0.86, close=0.84, fill=0.82),         # 2 one in fewer, thicker clumps
+    dict(clumps=13, n=8, w=2.2, short=0.945, close=0.50, fill=0.90),        # 3 cut straight: a fringe
+    dict(clumps=9, n=11, w=2.5, short=0.70, close=0.86, fill=0.66),         # 4 cut in steps
+    dict(clumps=5, n=9, w=2.1, short=0.78, close=0.70, fill=0),             # 5 a thin lock
+    dict(clumps=7, n=2, w=1.9, short=0.66, close=0.55, fill=0),             # 6 stray hairs
 ]
 
 
 def lock(cv, x0, k, rnd):
+    """Hair keeps together at every size: strands in clumps, clumps in a lock. Each clump is round, so its middle lies to the
+    front and is the brightest, and each has a tone, a number and a tip of its own."""
     w = W / N
-    mid = x0 + w / 2
-    half = w * 0.445
-    tips = [mid + half * (((i + 0.5) / k['points']) * 2 - 1) * 0.92 + rnd.uniform(-3, 3) for i in range(k['points'])]
-    ends = [rnd.uniform(k['short'], 1.0) for _ in tips]
-    ends[rnd.randrange(len(ends))] = 0.992
-    strands = []
-    for i in range(k['n']):
-        u = (i + 0.5) / k['n'] * 2 - 1
-        u += rnd.uniform(-0.05, 0.05)
-        depth = rnd.random()
-        strands.append((depth, u))
-    strands.sort()
+    mid, half = x0 + w / 2, w * 0.455
+    m = k['clumps']
+    clumps = []
+    for i in range(m):
+        u = ((i + 0.5 + rnd.uniform(-0.3, 0.3)) / m * 2 - 1) * 0.93
+        clumps.append(dict(u=u, wide=rnd.uniform(0.85, 1.55) / m, deep=rnd.random(), tone=rnd.gauss(0, 0.075), num=rnd.random(), end=rnd.uniform(k['short'], 1.0),
+                           f=rnd.uniform(0, 6.3), g=rnd.uniform(1.2, 2.6), sway=rnd.uniform(1.0, 4.5), begin=rnd.random() * 0.045, tip=u * 0.94 + rnd.uniform(-0.5, 0.5) / m))
+    clumps[rnd.randrange(m)]['end'] = 0.995
+    clumps.sort(key=lambda c: c['deep'])
+    way = lambda c, t: c['sway'] * math.sin(c['f'] + t * c['g'] * 2.4) * t ** 0.5
+    inside = lambda x: min(x0 + w - 2.5, max(x0 + 2.5, x))
     if k['fill']:                                                           # the hair behind: no holes in the body of a lock
-        for t, u in enumerate(tips):
+        for c in clumps:
             q = skia.Path()
-            a = u - w * 0.5 / k['points'] - 3
-            b = u + w * 0.5 / k['points'] + 3
-            top = 0.022
-            e = ends[t] * 0.93
-            soft = half * 0.80                                              # its sides are single hairs
-            q.moveTo(max(mid - soft, a), top * H)
-            q.lineTo(min(mid + soft, b), top * H)
-            q.cubicTo(min(mid + soft, b), H * e * 0.6, u + 10, H * e * 0.85, u + 2, H * e)
-            q.lineTo(u - 2, H * e)
-            q.cubicTo(u - 10, H * e * 0.85, max(mid - soft, a), H * e * 0.6, max(mid - soft, a), top * H)
-            q.close()
-            cv.drawPath(q, skia.Paint(Color=skia.Color(70, 128, 10), AntiAlias=True))
-    for depth, u in strands:
-        x = mid + half * max(-1, min(1, u))
-        j = min(range(len(tips)), key=lambda i: abs(tips[i] - x))
-        end = ends[j] * rnd.uniform(0.965, 1.0) if k['points'] > 1 else rnd.uniform(k['short'], 1.0)
-        end -= 0.09 * abs(x - tips[j]) / w * (1 if k['points'] < 7 else 0.15)
-        f, g, am = rnd.uniform(0, 6.3), rnd.uniform(1.5, 4), rnd.uniform(0.6, 2.4) * (1 if k['fill'] else 2.6)
-        q = skia.Path()
-        M = 26
-        begin = rnd.random() ** 2 * (0.045 + 0.05 * abs(u)) if k['fill'] else 0
-        pts = []
-        for i in range(M + 1):
-            t = i / M
-            c = k['close'] * t ** 2.6
-            xx = x * (1 - c) + tips[j] * c + am * math.sin(f + t * g * 2.2) * t ** 0.5
-            pts.append((min(x0 + w - 2.5, max(x0 + 2.5, xx)), (begin + t * (end - begin)) * H))
-        lum = 0.36 + 0.40 * depth + rnd.uniform(-0.10, 0.12)
-        num = rnd.random()
-        for i in range(M):                                                  # a strand thins toward its tip
-            t = (i + 0.5) / M
-            wd = k['w'] * (1.0 if t < 0.72 else 1.0 - 0.62 * (t - 0.72) / 0.28)
-            l = lum * (0.96 + 0.08 * math.sin(f + t * 5))
-            pt = skia.Paint(Color=skia.Color(*(int(255 * min(1, max(0, c))) for c in (l, num, 0.15 + 0.85 * depth))), AntiAlias=True,
-                            Style=skia.Paint.kStroke_Style, StrokeWidth=wd, StrokeCap=skia.Paint.kButt_Cap if i < M - 1 else skia.Paint.kRound_Cap)
-            cv.drawLine(*pts[i], pts[i + 1][0], pts[i + 1][1] + 0.6, pt)
+            side = [(1, [t / 12 for t in range(13)]), (-1, [1 - t / 12 for t in range(13)])]
+            top, end, r = 0.012 + 0.045 * rnd.random(), c['end'] * k['fill'], half * c['wide'] * 1.5
+            pts = [(inside(mid + half * c['u'] + way(c, t) + s * r * (1 - 0.75 * max(0.0, (t - 0.7) / 0.3)) * min(1, 0.3 + t * 6)), (top + t * (end - top)) * H) for s, ts in side for t in ts]
+            q.moveTo(*pts[0]); [q.lineTo(*p) for p in pts[1:]]; q.close()
+            cv.drawPath(q, skia.Paint(Color=skia.Color(52, 128, 128), AntiAlias=True))
+    for c in clumps:
+        strands = sorted((rnd.triangular(-1, 1, 0) * 1.05 for _ in range(k['n'])), key=lambda s: -abs(s) + rnd.uniform(-0.35, 0.35))
+        for s in strands:
+            high = 0.20 + 0.45 * c['deep'] + 0.33 * (1 - min(1.0, abs(s)) ** 2) + rnd.uniform(-0.03, 0.03)
+            lum, face = 0.16 + 0.56 * high + c['tone'] + rnd.uniform(-0.075, 0.085), 0.5 + 0.40 * max(-1, min(1, s)) + rnd.uniform(-0.09, 0.09)
+            num = 0.72 * c['num'] + 0.28 * rnd.random()
+            end, begin = c['end'] * (1 - abs(rnd.gauss(0, 0.022))), c['begin'] + rnd.random() ** 1.6 * 0.085
+            f, g, am = rnd.uniform(0, 6.3), rnd.uniform(1.5, 4), rnd.uniform(0.4, 1.5) * (1 if k['fill'] else 2.4)
+            M, pts = 26, []
+            for i in range(M + 1):
+                t = i / M
+                shut = k['close'] * t ** 2.4
+                x = mid + half * (c['u'] * (1 - t * t) + c['tip'] * t * t) + half * c['wide'] * s * (1 - shut) * (0.55 + 0.45 * min(1, t * 5)) + way(c, t) + am * math.sin(f + t * g * 2.2) * t ** 0.5
+                pts.append((inside(x), (begin + t * (end - begin)) * H))
+            for i in range(M):                                              # a strand is thin at its root and thins again toward its tip
+                t = (i + 0.5) / M
+                wd = k['w'] * (1.0 if t < 0.66 else 1.0 - 0.68 * (t - 0.66) / 0.34) * min(1.0, 0.55 + t * 5)
+                l = lum * (0.95 + 0.10 * math.sin(f + t * 4))
+                pt = skia.Paint(Color=skia.Color(*(int(255 * min(1, max(0, z))) for z in (l, num, face))), AntiAlias=True,
+                                Style=skia.Paint.kStroke_Style, StrokeWidth=wd, StrokeCap=skia.Paint.kButt_Cap if i < M - 1 else skia.Paint.kRound_Cap)
+                cv.drawLine(*pts[i], pts[i + 1][0], pts[i + 1][1] + 0.6, pt)
 
 
 def lashes(cv, x0, rnd):

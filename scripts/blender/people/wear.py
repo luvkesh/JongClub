@@ -205,13 +205,21 @@ def main(S):
     p = Piece(S.v, S.f, S.uv, 'main', S.W); p.rest, p.sleeve = S.rest, S.sleeve; return p
 
 
+def sleeves(P, B):
+    """How far each corner goes with an arm. The armhole is cut where that is a little over half."""
+    return sum(P.W[:, i] for i, n in enumerate(B.names) if n.split('.')[0] in ARM)
+
+
+TRUNK, SLEEVE = 1.0, 1 / 3                                                  # how far round they are on the bolt of cloth: a weave that repeats 3, 6, 9… times a metre meets itself there
+
+
 def places(B, r, sleeve):
     """Where points of the uncut, standing shape lie on the bolt of cloth, in metres, and how far round it is there: (points, faces) x 2.
     `sleeve` is 0 for the trunk and 1 or -1 for a sleeve."""
-    J = B.J; uv = np.stack([np.arctan2(r[..., 0], -r[..., 1]) * 0.155, r[..., 2]], -1); far = np.full(r.shape[:-1], 2 * math.pi * 0.155)
+    J = B.J; uv = np.stack([np.arctan2(r[..., 0], -r[..., 1]) * TRUNK / (2 * math.pi), r[..., 2]], -1); far = np.full(r.shape[:-1], TRUNK)
     for k, sd in ((1, 'l'), (-1, 'r')):
         S, Hd = np.array(J[f'{sd}-shoulder']), np.array(J[f'{sd}-hand']); d = (Hd - S) / np.linalg.norm(Hd - S); x = np.cross(d, [0, 0, 1]); x /= np.linalg.norm(x); y = np.cross(d, x); m = sleeve == k; q = r[m] - S
-        uv[m] = np.stack([np.arctan2(q @ y, q @ x) * 0.055, -(q @ d)], -1); far[m] = 2 * math.pi * 0.055
+        uv[m] = np.stack([np.arctan2(q @ y, q @ x) * SLEEVE / (2 * math.pi), -(q @ d)], -1); far[m] = SLEEVE
     return uv, far
 
 
@@ -220,7 +228,7 @@ def rows(P, B):
     other, measured on the settled cloth, and how far round it one is, is told by the bones. `row` in metres, `round` as (cos, sin)."""
     from scipy.sparse import csr_matrix, identity
     from scipy.sparse.linalg import spsolve
-    P.row = np.zeros(len(P.v)); P.round = np.zeros((len(P.v), 2)); f = np.concatenate([P.f[:, [0, 1, 2]], P.f[:, [0, 2, 3]]]); f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]; on = P.sleeve[f].mean(1) > 0.2
+    P.row = np.zeros(len(P.v)); P.round = np.zeros((len(P.v), 2)); f = np.concatenate([P.f[:, [0, 1, 2]], P.f[:, [0, 2, 3]]]); f = f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]; on = sleeves(P, B)[f].mean(1) > 0.25
     for k, sd in ((1, 'l'), (-1, 'r')):
         a, e, h = (np.array(B.at(b, i)) for b, i in ((f'upper.{sd}', 0), (f'lower.{sd}', 0), (f'lower.{sd}', 1))); d1, d2 = (e - a) / np.linalg.norm(e - a), (h - e) / np.linalg.norm(h - e); m = (d1 + d2) / np.linalg.norm(d1 + d2)
         x = np.cross(d1, d2); x /= np.linalg.norm(x); y1, y2 = np.cross(d1, x), np.cross(d2, x); t = f[on & (np.sign(P.rest[f][..., 0].mean(1)) == k)]; used = np.unique(t); at = np.full(len(P.v), -1); at[used] = np.arange(len(used)); t = at[t]; v = P.v[used]
@@ -393,10 +401,10 @@ def lapels(G, B, chain, wide=0.080, stand=0.028, fall=0.050, gorge=0.072):
     for k in range(m_):
         for j in range(5, g.shape[1] - 1):
             c, mm, _, d = G.now.find_nearest(Vector(g[k, j]), 0.1); x = P[min(n - 1, int(np.searchsorted(s, x0 + (L - 2 * x0) * k / (m_ - 1))))]; mm = np.array(mm); r = g[k, j] - nb; mm = mm if mm @ (r + up * 0.05) > 0 else -mm
-            h = (g[k, j] - np.array(c)) @ mm; low = 0.0050 if j < g.shape[1] - 2 else 0.0042
+            h = (g[k, j] - np.array(c)) @ mm; low = (0.0050 if j < g.shape[1] - 2 else 0.0042) + 0.0034 * (1 - smooth01(min(k, m_ - 1 - k) / (m_ - 1), 0.03, 0.10))      # its ends lie on the lapels
             if h < low: g[k, j] += mm * (low - h)
     ends = []
-    for r, x in ((g[0], x0), (g[-1], L - x0)): m = at(N, x); ends.append(r - m * 0.0050 * np.linspace(0, 1, len(r))[:, None])
+    for r, x in ((g[0], x0), (g[-1], L - x0)): m = at(N, x); ends.append(r - m * 0.0084 * np.linspace(0, 1, len(r))[:, None])
     g = np.concatenate([ends[0][None], g, ends[1][None]]); out.append(sheet(g[:, ::-1], cloth='turn'))
     return out
 
