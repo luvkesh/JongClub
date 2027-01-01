@@ -3693,6 +3693,7 @@ export class MatchController {
       const how = r.robbedKong ? tr('by robbing {whose} kong', { whose: from }) : r.discarder === null ? tr('by self-draw') : tr('on {whose} discard', { whose: from });
       // The win moment (played out below): a calligraphy banner names the win while the camera makes its one move.
       this.showWinBanner(r, winners.length > 1 ? tr('{name} win {how}', { name, how }) : winner === this.me ? tr('You win {how}', { how }) : tr('{name} wins {how}', { name, how }));
+      t.cheer(winners);
       winMoment = true;
       // Your own win: the first winner's score, or yours among several winners on one discard.
       const mine = winner === this.me ? r.score : r.coWinners?.find((c) => c.seat === this.me)?.score;

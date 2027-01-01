@@ -189,6 +189,24 @@ then on the Home screen and in a match, on a desktop, and on an iPad and a phone
 (`WEAR=,,,jaipur node perf/match-shot.cjs`). The camera walks a circle 16 units from the table at heights from 2 to 8:
 nothing may stand there.
 
+## People
+
+The five regulars are built by `scripts/blender/people/` (its README says how, and where the shape they start from comes
+from) and seated by `src/render/people.ts`. A figure is one `NAME.person.json` of 1.1 to 1.4 MB and a skin of 0.2 MB; all
+of them share the sheet of hair and the sheet of weaves. Any other player is the older drawn figure of `avatar3d.ts`, which
+also takes a regular's place while the file loads or if it does not come.
+
+- One scale and one seat for all: `EDGE`, `EYES` and `FACE` in `pose.py` are where the table and the eyes are.
+- At most 50,000 triangles and six draws each (`test/people.test.ts`). Three of them cost a table no more than the figures
+  before them did (`PEOPLE=Mei,Amara,Rex node perf/frame-cost.cjs`).
+- They are lit by the table's own lamp, worked out in the shader (`TABLE_LIGHT`), with what the hat, the hair and the
+  arms keep dark baked into the corners. A new figure needs no light of its own.
+- They breathe, blink, glance at a discard and at whoever wins; the winner looks at the player and smiles. `calm` holds them still,
+  on a slow device and for people who ask for less motion.
+- Look at them with `node perf/people.cjs` (any face, any room) and where players see them: in a match
+  (`node perf/match-shot.cjs`) and when somebody wins (`WIN=1|2|3` on the same script). From the chair one mostly sees
+  sleeves and hands, so those have to be right before any eyelash.
+
 ## Traps
 
 - three.js keeps a compiled shader until its material is disposed: changing `onBeforeCompile` does nothing without it.
@@ -205,7 +223,9 @@ nothing may stand there.
   do (`LEAST` in `moulding.ts`, `CarvedTiles.seen`). After any change to a shader or a shape compare it with the last one.
 - `.bin`, `.glb` and `.ktx2` files are not served on public claude.ai pages. Models go into JSON (`packed.ts`).
 - A page on claude.ai may fetch only its own files. A `data:` address works everywhere else and fails there, without a
-  word on the screen: the regulars' models carry their buffer in one, so `castModel.ts` unpacks it itself.
+  word on the screen: the models that the regulars had before carried their buffer in one, and never appeared there.
+- `alphaToCoverage` leaves its alpha in the picture, and the page behind the game shines through: hair glittered at its edges,
+  but not in `toDataURL('image/jpeg')`, only in a screenshot of the page. Blend with `SOLID` (`people.ts`).
 - The bake takes every CPU. Give it three of four, and do not run the tests beside it.
 - The game's own floor ends at a lit room's walls (`floorHalf`). Before it did, it lay over everything lower outside.
 - Everything in a room is drawn from the origin, so three.js cannot sort what is see-through by distance: `renderOrder`

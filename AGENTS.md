@@ -42,7 +42,7 @@ marketing website in `website/`. The full background, open work and the owner's 
 - Shared design tokens and icons for game and website: `design/` (read `design/README.md` before styling).
 - Online play relay (Cloudflare Worker + Durable Object): `server/edge/`. Older Node club server (not deployed): `server/`.
 - Website: `website/` (source in `website/src/`, render tools in `website/tools/`).
-- Blender pipelines: `scripts/blender/` (tiles in main; table/rooms and realistic cast are on open branches, see HANDOFF.md section 7).
+- Blender pipelines: `scripts/blender/` (tiles, table, rooms and people; `docs/visual-standard.md` says how).
 - Playwright QA and render harnesses: `perf/`, `scripts/qa/`.
 
 ## Done means

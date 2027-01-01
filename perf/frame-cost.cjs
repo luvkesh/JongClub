@@ -6,11 +6,15 @@
 // an iPhone or iPad does by itself; everything else pays for the first.
 // WEAR=jade,calcutta-club,rack-jade puts a tile set, a table and a rack on; W is the canvas's width (an iPad's: 1770).
 // ROOM=private-club,jaipur puts each version in a room of its own, so that two rooms of one version can be compared.
+// PEOPLE=Mei,Amara,Rex seats them on your right, across and on your left, and adds the view of whoever wins.
+// VIEW=seat draws only that view: the whole run takes two minutes with people at the table.
 const pw = require('/opt/node-tools/node_modules/playwright');
 const [tier = 'medium', ...rest] = process.argv.slice(2);
 const ports = rest.length ? rest : ['5311'];
 const W = +(process.env.W || 1770), H = Math.round((W * 820) / 1180), ROUNDS = 5;
 const VIEWS = { home: [[0, 4.4, 14.2], [0, 2.5, -4], 48], seat: [[0, 9.49, 8.4], [0, 0, 0.9], 36] };
+const people = (process.env.PEOPLE || '').split(',').filter(Boolean);
+if (people.length) VIEWS.win = [[0, 3.4, 3.2], [0, 0.7, -4.6], 38];
 
 async function open(b, port, i) {
   const page = await (await b.newContext({ viewport: { width: 1180, height: 820 }, hasTouch: tier !== 'high' })).newPage();
@@ -40,6 +44,14 @@ async function open(b, port, i) {
       if (rack) t.setRackStyle(rack);
     }, process.env.WEAR.split(','));
     await page.waitForTimeout(1500);
+  }
+  if (people.length) {
+    await page.evaluate(async (names) => {
+      const { CAST } = await import('/src/cosmetics/cast.ts'), t = window.jongclub.table;
+      t.setSeatAvatars([null, ...names.map((n) => ({ ...CAST[n] }))]);
+      t.figures.forEach((f) => f && (f.group.visible = true));
+    }, people);
+    await page.waitForTimeout(5000);
   }
   await page.evaluate(([W, H]) => {
     const t = window.jongclub.table, R = t.renderer, gl = R.getContext(), c = t.camera, px = new Uint8Array(4);
@@ -88,6 +100,7 @@ async function open(b, port, i) {
   const b = await pw.chromium.launch({ args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const pages = await Promise.all(ports.map((p, i) => open(b, p, i)));
   for (const [name, view] of Object.entries(VIEWS)) {
+    if (process.env.VIEW && process.env.VIEW !== name) continue;
     const info = [], ms = ports.map(() => [Infinity, Infinity]);
     for (const page of pages) info.push(await page.evaluate((v) => window.__look(v), view));
     for (let i = 0; i < ROUNDS; i++) for (const last of [0, 1]) for (let k = 0; k < pages.length; k++) ms[k][last] = Math.min(ms[k][last], await pages[k].evaluate((l) => window.__draw(!!l), last));

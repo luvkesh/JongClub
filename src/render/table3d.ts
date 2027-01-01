@@ -19,7 +19,7 @@ import { TILE_SET, carvedLook, drawFace, dropFace, faceDetail, faceUrl, mix, set
 import { handTileScale, reduceMotionSetting } from './tileAccess';
 import { environmentStyle, tableStyle, type AvatarSpec, type EnvironmentStyle } from '../cosmetics/catalog';
 import { SeatFigure } from './avatar3d';
-import { castModels, seatFigure, type CastFigure, type CastModelEntry } from './castModel';
+import { PersonFigure, seatFigure } from './people';
 import { Backdrop } from './backdrop';
 import { LIT_ROOMS, type LitRoom } from './litRoom';
 import { applyTileFinish, clearFaceSurfaces, dressFace, dropFaceSurface, setTileLight } from './tileMaterials';
@@ -384,10 +384,7 @@ export class TableRenderer {
   private fx: Effects;
   private envId = '';
   private tableId = '';
-  private figures: (SeatFigure | CastFigure | null)[] = [null, null, null, null];
-  /** Sculpted models of the regulars that exist (castModel.ts); filled once the manifest is read. */
-  private castModels: Record<string, CastModelEntry> = {};
-  private seatSpecs: (AvatarSpec | null)[] = [];
+  private figures: (SeatFigure | PersonFigure | null)[] = [null, null, null, null];
   /** Whose turn it is (from the compass), so the others can glance their way. */
   private turnSeat = -1;
   private avatarKeys: string[] = ['', '', '', ''];
@@ -512,13 +509,6 @@ export class TableRenderer {
    */
   constructor(private container: HTMLElement, labels = true) {
     this.labels = labels;
-    // The regulars' sculpted models, where they exist: seats already showing a regular switch to theirs.
-    void castModels().then((m) => {
-      if (!Object.keys(m).length) return;
-      this.castModels = m;
-      this.avatarKeys = ['', '', '', ''];
-      this.setSeatAvatars(this.seatSpecs);
-    });
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.q = qualitySpec(detectQuality(this.renderer.getContext()));
     setFaceDetail(tierFaceDetail(this.q));
@@ -1399,7 +1389,6 @@ export class TableRenderer {
    * playing and look down at their own tiles on their turn.
    */
   setSeatAvatars(specs: (AvatarSpec | null)[]) {
-    this.seatSpecs = specs;
     for (let seat = 0; seat < 4; seat++) {
       const spec = seat === this.humanSeat ? null : (specs[seat] ?? null);
       const key = spec ? JSON.stringify(spec) : '';
@@ -1408,7 +1397,7 @@ export class TableRenderer {
       this.figures[seat]?.dispose();
       this.figures[seat] = null;
       if (!spec) continue;
-      const fig = seatFigure(spec, this.castModels);
+      const fig = seatFigure(spec);
       this.scene.add(fig.group);
       this.figures[seat] = fig;
     }
@@ -1538,10 +1527,27 @@ export class TableRenderer {
   private static faceIn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
   private static lookAt = new THREE.Vector3();
 
+  /** The discard that everyone has looked at. */
+  private eyed = -1;
+
+  /** Something has happened on the table: everyone but the one who did it looks at it for a moment. */
+  private eyesOn(at: THREE.Vector3, by: number) {
+    this.figures.forEach((f, seat) => seat !== by && f instanceof PersonFigure && f.glance(at));
+  }
+
+  /** The hand is won: whoever won is glad, and the others take it well. */
+  cheer(winners: number[]) {
+    this.figures.forEach((f, seat) => f instanceof PersonFigure && (winners.includes(seat) ? f.cheer(1, 7, this.camera.position) : f.cheer(0.35)));
+    const [first] = winners;
+    if (first !== undefined && first !== this.humanSeat) this.eyesOn(this.seatAnchor(first, new THREE.Vector3(0, 1.2, 5)), first);
+  }
+
   private updateFigures(now: number, dt: number) {
+    const calm = this.crawl.on || this.speed === 'minimal' || this.reducedMotion;
     for (let seat = 0; seat < 4; seat++) {
       const f = this.figures[seat];
       if (!f || !f.group.visible) continue;
+      if (f instanceof PersonFigure) f.calm = calm;
       const turn = this.turnSeat;
       const look = turn >= 0 && turn !== seat ? this.seatAnchor(turn, TableRenderer.lookAt.set(0, 0.9, 4.6)) : null;
       f.update(now, dt, look);
@@ -3467,6 +3473,10 @@ export class TableRenderer {
       this.marker.visible = true;
       this.markerAt.copy(lastDiscard);
     } else this.marker.visible = false;
+    if (lastDiscardId !== this.eyed) {
+      this.eyed = lastDiscardId;
+      if (lastDiscard) this.eyesOn(lastDiscard, state.players.findIndex((pl) => pl.discards.some((t) => t.id === lastDiscardId)));
+    }
 
     // Red fives (Riichi aka dora) show their red face.
     const red = new Set((state as { red?: number[] }).red ?? []);

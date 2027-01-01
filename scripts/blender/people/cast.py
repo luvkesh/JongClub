@@ -1,0 +1,101 @@
+"""The five regulars: what shapes each face, how the skin is made up, and what they wear. Shapes are weights of MakeHuman's
+targets; the painted portraits (public/... in the game's cards) are what they were matched to."""
+import human
+import landmarks as L
+
+
+def cheeks(full, bones=0):
+    return {('cheek/*-cheek-volume-incr' if full > 0 else 'cheek/*-cheek-volume-decr'): abs(full), ('cheek/*-cheek-bones-incr' if bones > 0 else 'cheek/*-cheek-bones-decr'): abs(bones)}
+
+
+def mouth(wide=0, thin=.3, flat=.25, bow=.3):
+    """How wide a mouth is, how thin its lips and how little it stands forward."""
+    return {('mouth/mouth-scale-horiz-incr' if wide > 0 else 'mouth/mouth-scale-horiz-decr'): abs(wide), 'mouth/mouth-upperlip-height-decr': thin, 'mouth/mouth-lowerlip-height-decr': thin, 'mouth/mouth-scale-depth-decr': flat, 'mouth/mouth-cupidsbow-incr': bow}
+
+
+# a face whose owner has won: the mouth goes to this from where it rests, and brows and lower lids go up by this. A mouth pulled
+# back as much as up smiles; pulled only up, it sneers
+JOY = {'mouth-corner-puller': .70, 'mouth-retraction': .52, 'mouth-elevation': .13, 'eyebrows-*-up': .26, 'eye-*-slit': .32}
+
+FACES = {
+    # a soft oval that ends in a small chin, big round eyes, a small nose turned up a little, coral lips in a warm smile
+    'mei': dict(race={'asian': .7, 'caucasian': .3}, fat=-.25, slim=.55, t={'head/head-oval': .7, 'head/head-scale-horiz-decr': .25, 'chin/chin-width-decr': .55, 'chin/chin-bones-decr': .3, **cheeks(-.1, .1),
+        'eyes/*-eye-scale-incr': .85, 'eyes/*-eye-height2-incr': .4, 'eyes/*-eye-corner2-up': .15, 'eyes/*-eye-epicanthus-in': .2,
+        'nose/nose-scale-horiz-decr': .6, 'nose/nose-scale-vert-decr': .35, 'nose/nose-scale-depth-decr': .2, 'nose/nose-point-up': .35, 'nose/nose-point-width-decr': .5, 'nose/nose-nostrils-width-decr': .3, 'nose/nose-hump-decr': .3,
+        **mouth(-.25, .35, .3, .4), 'head/head-age-decr': .3}, e={'mouth-corner-puller': .30, 'eye-*-closure': .04}),
+    # lean, high cheekbones, a strong chin, a small knowing smile
+    'rex': dict(race={'caucasian': .65, 'asian': .35}, old=.12, fat=-.35, slim=.35, t={'head/head-square': .12, 'head/head-oval': .4, 'head/head-scale-horiz-decr': .2, 'chin/chin-prominent-incr': .3, 'chin/chin-height-incr': .2, **cheeks(-.35, .7),
+        'eyes/*-eye-scale-incr': .3, 'nose/nose-scale-horiz-decr': .4, 'nose/nose-greek-incr': .2, 'nose/nose-point-width-decr': .35, **mouth(.0, .45, .35, .2)}, e={'mouth-corner-puller': .24, 'eye-*-closure': .12}),
+    # the roundest face of them, a small mouth with a quiet smile
+    'hiro': dict(race={'asian': .9, 'caucasian': .1}, fat=-.15, slim=.5, t={'head/head-round': .15, 'head/head-oval': .5, 'head/head-scale-horiz-decr': .15, 'chin/chin-width-decr': .5, 'chin/chin-height-decr': .1, 'chin/chin-bones-decr': .35, **cheeks(.1, -.05),
+        'eyes/*-eye-scale-incr': .75, 'eyes/*-eye-height2-incr': .35, 'nose/nose-scale-horiz-decr': .55, 'nose/nose-scale-vert-decr': .4, 'nose/nose-point-up': .2, 'nose/nose-point-width-decr': .45, 'nose/nose-nostrils-width-decr': .3,
+        **mouth(-.35, .3, .3, .5), 'head/head-age-decr': .3}, e={'mouth-corner-puller': .26, 'eye-*-closure': .04}),
+    # brown, bright, a wide smile that has something up its sleeve, and one brow up
+    'lucky': dict(race={'caucasian': .5, 'african': .3, 'asian': .2}, fat=-.2, slim=.5, t={'head/head-oval': .7, 'head/head-scale-horiz-decr': .2, 'chin/chin-width-decr': .5, **cheeks(-.05, .4),
+        'eyes/*-eye-scale-incr': .7, 'eyes/*-eye-corner2-up': .3, 'nose/nose-scale-horiz-decr': .6, 'nose/nose-point-width-decr': .45, 'nose/nose-nostrils-width-decr': .4, 'nose/nose-point-up': .15,
+        **mouth(.15, .3, .3, .3), 'head/head-age-decr': .2}, e={'mouth-corner-puller': .45, 'eyebrows-left-up': .45, 'eye-*-closure': .08}),
+    # sixty, soft and calm, eyes closed
+    'amara': dict(race={'asian': .55, 'caucasian': .25, 'african': .2}, old=.28, fat=-.15, slim=.35, t={'head/head-oval': .65, 'head/head-scale-horiz-decr': .15, 'chin/chin-width-decr': .45, **cheeks(.0, .3),
+        'eyes/*-eye-scale-incr': .45, 'nose/nose-scale-horiz-decr': .5, 'nose/nose-scale-vert-decr': .15, 'nose/nose-point-width-decr': .35, **mouth(-.1, .3, .25, .2)}, e={'mouth-corner-puller': .32, 'eye-*-closure': 1}),
+}
+
+LOOKS = {
+    'mei': dict(roots='#1c100b', seed=3, tone='#e6bea6', lips='#bd7a7a', rosy=1.0, tired=.4, liner=1.0, moles=[(.0225, .7035, .55)], brows=dict(colour='#3a251a', wide=.85, arch=1.1, thick=.95, fill=.32)),
+    'rex': dict(roots='#8f8a84', seed=5, tone='#c4967a', lips='#a06a62', rosy=.7, tired=.7, liner=.9, years=.18, brows=dict(colour='#8d877f', wide=1.05, arch=.7, thick=1.1, fill=.35)),
+    'hiro': dict(roots='#0c0a0a', seed=7, tone='#edcbb6', lips='#c07c7c', rosy=1.25, tired=.3, liner=.8, brows=dict(colour='#1d1613', wide=1.1, arch=.55, thick=1.05, fill=.38)),
+    'lucky': dict(roots='#100b09', seed=9, tone='#a4735a', lips='#8e5550', flush=(1.0, .78, .72), rosy=.8, tired=.55, liner=1.15, freckles=.5, brows=dict(colour='#1a110c', wide=1.0, arch=1.4, thick=1.15, fill=.40)),
+    'amara': dict(roots='#6e6964', seed=11, tone='#d0a487', lips='#ab726d', rosy=.8, tired=.75, liner=.7, rim=.05, years=.7, brows=dict(colour='#77716b', wide=.8, arch=1.2, thick=.8, fill=.30)),
+}
+
+
+def weights(F, still=False):
+    """A face's shape as target weights. `still` leaves the expression out."""
+    race, age, fat = F.get('race', {'asian': 1}), F.get('old', 0), F.get('fat', 0); w = {}
+    for r, k in race.items(): w[f'macrodetails/{r}-female-young'] = k * (1 - age); w[f'macrodetails/{r}-female-old'] = k * age
+    for a, k in (('young', 1 - age), ('old', age)):
+        u = f'macrodetails/universal-female-{a}-averagemuscle-'
+        w[u + 'averageweight'] = k * (1 - abs(fat)); w[u + ('max' if fat > 0 else 'min') + 'weight'] = k * abs(fat)
+    e = max(race, key=race.get)
+    for k, x in F.get('t', {}).items():
+        for s in ('l', 'r') if '*' in k else ('',): w[k.replace('*', s)] = w.get(k.replace('*', s), 0) + x
+    if not still:
+        for k, x in F.get('e', {}).items():
+            for s in ('left', 'right') if '*' in k else ('',): w[f'expression/units/{e}/' + k.replace('*', s)] = x
+    return w
+
+
+def closed(H, v):
+    """Lips that meet: wherever one could look between them, the upper comes down and the lower up until they touch."""
+    import numpy as np
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    q = H.quads[H.faces('body')]; c = v[L.UPPER_RED[0]] * 0.5 + v[L.LOWER_RED[0]] * 0.5; half = abs(v[L.LOWER_RED[-1]][0]) + 0.04; top = v[L.UPPER_RED[0]][1]; low = v[L.LOWER_RED[0]][1]      # decimetres, y up, z to the front
+    near = np.linalg.norm(v[q].mean(1) - c, axis=1) < 0.7; T = BVHTree.FromPolygons([tuple(p) for p in v], [tuple(int(i) for i in f) for f in q[near]]); xs = np.linspace(-half, half, 73); hs = np.arange(low - 0.02, top + 0.02, 0.003); up, dn, mid = np.zeros(73), np.zeros(73), np.full(73, np.nan)
+    for i, x in enumerate(xs):
+        z = np.array([(lambda h: h[0].z if h[0] is not None else -9)(T.ray_cast(Vector((x, y, c[2] + 0.6)), Vector((0, 0, -1)), 1.2)) for y in hs]); front = np.array([min(z[max(0, k - 16):k + 1].max(), z[k:k + 17].max()) for k in range(len(hs))])      # what stands both under and over it
+        gap = np.nonzero(z < front - 0.030)[0]
+        if len(gap): a, b = hs[gap.min()] - 0.003, hs[gap.max()] + 0.003; mid[i] = (a + b) / 2; up[i], dn[i] = b - mid[i] + 0.004, mid[i] - a + 0.004
+    if np.isnan(mid).all(): return v
+    ok = ~np.isnan(mid); mid = np.interp(xs, xs[ok], mid[ok]); s = lambda a: np.convolve(np.pad(a, 3, 'edge'), [1, 3, 5, 6, 5, 3, 1], 'valid') / 24; up, dn = np.maximum(up, s(up)), np.maximum(dn, s(dn)); v = v.copy()
+    i = np.nonzero((np.linalg.norm(v - c, axis=1) < 0.6) & (np.abs(v[:, 0]) < half + 0.02))[0]; x, y = v[i, 0], v[i, 1]; m, u, d = (np.interp(x, xs, a) for a in (mid, up, dn)); e = np.where(y > m, y - m - u, m - d - y); w = np.exp(-(np.clip(e, 0, None) / 0.050) ** 2) * np.clip((v[i, 2] - c[2] + 0.30) / 0.12, 0, 1); v[i, 1] += np.where(y > m, -u, d) * w; return v
+
+
+def shape(H, F, still=False):
+    """The body of one of them. Below the chin it is slimmer than its face alone would make it (`slim`)."""
+    v = H.shape(weights(F, still)); k = F.get('slim', 0)
+    if k:
+        a, b = H.joint('neck', v), H.joint('head', v); t = ((v - a) @ (b - a)) / ((b - a) @ (b - a)); m = 1 - _smooth(t, 0.1, 0.75)
+        hands = _smooth(abs(v[:, 0]) - abs(H.joint('l-hand', v)[0]), -0.4, 0.05)                  # decimetres
+        u = 'macrodetails/universal-female-young-averagemuscle-'
+        thin, usual = H.shape({u + 'minweight': 1}), H.shape({u + 'averageweight': 1}); v = v + (thin - usual) * (k * m * (1 - 0.6 * hands))[:, None]
+    return v if still else closed(H, v)
+
+
+def _smooth(x, a, b):
+    t = ((x - a) / (b - a)).clip(0, 1); return t * t * (3 - 2 * t)
+
+
+def lips(H):
+    """The faces of the red of the lips."""
+    m = L.Mirror(H.base); half = L.UPPER_RED + [10404, 7182] + L.LOWER_RED[::-1]
+    return L.inside(H.quads[H.faces('body')], half + [int(m.other[i]) for i in half[::-1][1:-1]], 468)

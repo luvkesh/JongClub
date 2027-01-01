@@ -34,7 +34,7 @@ Owner: Luvkesh Agarwal (GitHub `luvkesh`). Brand owner: Chacklate Experiences.
 | Rules engine, deal, rounds, scoring | `src/engine/` (`game.ts`, `hand.ts`, `rounds.ts`, `rules/*.ts`) |
 | India Rules (East passports, South Small Cards, West Goulash, North choice, Big Cards, Classic) | `src/engine/rules/india*.ts`; spec `docs/variants/india-rules.md` |
 | Bots, JongBot, targets, review | `src/ai/` |
-| 3D table, tiles, rooms, chairs, figures, camera | `src/render/` (`table3d.ts`, `tileMesh.gen.ts`, `castModel.ts`, procedural figures `avatar3d.ts`), Blender table `tableMesh.gen.ts`, rooms `litRoom.ts`, `furniture.ts`, `surfaces.ts`, `airs.ts` |
+| 3D table, tiles, rooms, chairs, figures, camera | `src/render/` (`table3d.ts`, `tileMesh.gen.ts`, the regulars `people.ts`, every other player `avatar3d.ts`), Blender table `tableMesh.gen.ts`, rooms `litRoom.ts`, `furniture.ts`, `surfaces.ts`, `airs.ts` |
 | Screens | `src/ui/screens/`; match table `src/ui/match.ts` + `match.css`; Learn in `src/ui/academy.ts`, lessons `src/ui/lessons/` |
 | Text and languages | `src/i18n/` (`tr()`/`trn()`; strings in `src/i18n/strings/`) |
 | Audio | `src/audio/` (Mei narration parts `narration.gen.<n>.ts`, callers, sfx, music `zen.ts`) |
@@ -155,15 +155,12 @@ and ask only when a choice changes the goal or can't be undone. Merging needs th
 
 ## 7. Open work and open decisions (as of 2026-12-22)
 
-1. **Realistic cast** (PR #74 merged and live 2026-12-18; hair and glasses pass 2026-12-22): the five regulars
-   (Mei, Rex, Hiro, Lucky, Amara) as Blender-built realistic busts (`scripts/blender/characters/`, models in
-   `public/models/cast/*.gltf.json` + `manifest.json`, loader `src/render/castModel.ts`). The owner's "hair and eye
-   glasses still look weird" (2026-12-18) was answered on 2026-12-22: glasses a fifth smaller with clear lenses,
-   new hair pieces using the assets' own strand textures, knit collar gaps closed. Left for later: brows and
-   lashes read as hard dark lines in the game (alpha test), fringe tips are a little jagged up close, Rex's
-   parting shows a pale scalp line, faces are similar, no skeleton animation, seat-plate portraits and website
-   still use the painted stylised cast. Rebuild needs MakeHuman CC0 data (about 1.6 GB, not in git; sources in
-   `scripts/blender/characters/README.md`; use CC0 packs only) and Blender `bpy` 5.3 from pip.
+1. **The five regulars** (Mei, Rex, Hiro, Lucky, Amara): built again in January 2027 (`scripts/blender/people/`, its README
+   says how; files in `public/models/people/`; loader `src/render/people.ts`). Each has a face of their own after their
+   painted portrait, real hands, clothes settled by a cloth solver and hair of about 500 locks; they blink, look about and
+   smile at a win. This answers "hair and eye glasses still look weird" (2026-12-18). Still to do: portraits that match the
+   figures (the owner chooses between painted and realistic), and the other players, who are the older drawn figures.
+   Nothing has to be downloaded to build them: Blender's `bpy` 5.3 from pip is enough.
 2. **Blender table** (PR #79, merged 2026-12-22): the owner approved the look on 2026-12-18 ("The lights and all are a lot
    better with Blender"). Table mesh `scripts/blender/table_model.py` (packed into `src/render/tableMesh.gen.ts`). The rooms of
    that round were one baked picture each; item 3 replaced all of them, and their loader is gone. The painted room is still
@@ -175,9 +172,9 @@ and ask only when a choice changes the goal or can't be undone. Merging needs th
    limits and how to measure them. **Stage 1**, the pilot (Classic Ivory and the Private Club), was approved on
    2026-12-25 and is live. **Stage 2**, the table (the other 21 tile sets, 18 tables, 8 racks, dice and small pieces,
    the cubes of Mahjong Dimensions), is live since 2026-12-25. **Stage 3**, rooms and people: the new Jaipur haveli is live
-   since 2026-12-25; the other twelve rooms, with their floors, rugs, chairs, side tables and lamps, are built (each waits for
-   the owner's look before it goes live); the five regulars come next. **Stage 4**: menus, World Tour, lessons, mini-games, effects, shop and website. The frame rate on a
-   real iPad and phone is still unmeasured: open the page with `#speed` at the end of its address.
+   since 2026-12-25; the other twelve rooms, with their floors, rugs, chairs, side tables and lamps, since
+   2026-12-31; the five regulars are item 1. **Stage 4**: menus, World Tour, lessons, mini-games, effects, shop and
+   website. The frame rate on a real iPad and phone is still unmeasured: open the page with `#speed` at the end of its address.
 4. **Website**: PR #91 (31 December 2026) puts real 3D scenes from the game in place of the paintings, films all
    thirteen rooms, the lesson, the Club and a hand again, and adds the Jaipur Haveli. Once the owner has merged it, the
    Chacklate project has to redeploy chacklate.com/jongclub. How each picture and film is made stands at the head of its
@@ -207,8 +204,8 @@ Accounts: Cloudflare (owner's account holding the `jongclub`, `jongclub-beta` Pa
 Worker and the chacklate.com zone), GitHub `luvkesh/JongClub` (private), and later the payment, ad, email and OAuth
 providers listed above.
 
-Network the agent needs: npm registry, GitHub, Cloudflare API (`api.cloudflare.com`), the live sites, and for the
-cast rebuild `files.makehumancommunity.org` / `static.makehumancommunity.org` and PyPI (for `bpy`).
+Network the agent needs: npm registry, GitHub, Cloudflare API (`api.cloudflare.com`), the live sites, and PyPI (for `bpy`)
+to build rooms and people.
 
 ## 9. Connect this repo to ChatGPT (Codex with GPT-6.3 Astra)
 
@@ -232,8 +229,7 @@ GPT-6.3 Astra (released 2026-12-11) is available in ChatGPT, Codex and the API. 
    "not supported with a ChatGPT account", update the app or CLI (0.177.1 or later) and check the workspace's model
    permissions; this was a known issue in December 2026.
 4. **Start**: in ChatGPT choose Work in > Cloud, pick the JongClub environment, and give a task, for example
-   "Read AGENTS.md and HANDOFF.md section 7, then fix the realistic cast's hair and glasses on branch
-   claude/project-thread-j5t18f". Codex reads `AGENTS.md` automatically and can open a pull request when done.
+   "Read AGENTS.md and HANDOFF.md section 7, then build the next item of stage 4". Codex reads `AGENTS.md` automatically and can open a pull request when done.
 
 Shared-folder material that is **not** in git (previews, deploy folders, the owner's uploaded rulebook PDF and
 reference images) lives in the claude.ai project files; download what you need from there.
