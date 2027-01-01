@@ -12,7 +12,7 @@ import { CATALOG, EYE_COLORS, HAIR_COLORS, SKIN_ORDER, SKIN_TONES, VARIATION_TAB
 import { VARIATIONS } from '../../engine/rules';
 import { loadReplays } from '../../net/replay';
 import { ACHIEVEMENTS, levelOf, ordinal, saveProfile } from '../../progression/profile';
-import { buildOf } from '../../render/everyone';
+import { buildOf, partOf } from '../../render/everyone';
 import { roomArt } from '../../render/roomArt';
 import { owns as ownsItem } from '../atelier';
 import type { AppCtx } from '../ctx';
@@ -509,7 +509,7 @@ export function avatarEditor(ctx: AppCtx) {
       'hair',
       tr('Hair'),
       [tr('Style'), options('pill', hairs, () => spec.hair, (v) => (spec.hair = v), (v) => HAIR_NAMES[v])],
-      [tr('Parting'), options('pill', keys(PARTS), () => spec.hairPart ?? 'left', (v) => (spec.hairPart = v), (v) => PARTS[v])],
+      [tr('Parting'), options('pill', keys(PARTS), () => partOf(spec), (v) => (spec.hairPart = v), (v) => PARTS[v])],
       [tr('Hair colour'), options('swatch', HAIR_COLORS, () => spec.hairColor, (v) => (spec.hairColor = v), (v) => tr('Colour {n}', { n: HAIR_COLORS.indexOf(v) + 1 }))],
     ),
     section(

@@ -49,7 +49,7 @@ export const LOOKS: Record<string, Look> = {
   'Noor Al Harthy': she(3, 'ponytail', BLACK, 'sweater', '#7a6a8a', 'heart round dark arched straight full', { hairPart: 'centre', accessory: 'earrings' }),
   'Karim Nassar': he(2, 'sidepart', DARK, 'suit', '#3a3f4a', 'square hooded olive thick aquiline medium', { facialHair: 'stubble', accessory: 'hat' }),
   'Sara Al Qahtani': she(2, 'bob', BLACK, 'blazer', '#8a3f2c', 'round almond dark thick aquiline full', { hairPart: 'centre', eyewear: 'glasses' }),
-  'Priya Raman': she(3, 'braids', BLACK, 'qipao', '#a82c56', 'oval round dark arched straight full', { accessory: 'earrings' }),
+  'Priya Raman': she(3, 'braids', BLACK, 'qipao', '#8a2146', 'oval round dark arched straight full', { accessory: 'earrings' }),
   'Arjun Mehta': he(8, 'short', BLACK, 'blazer', '#1f2a44', 'oval almond brown thick straight medium', { facialHair: 'stubble', eyewear: 'glasses' }),
   'Kavya Iyer': she(4, 'curly', BLACK, 'sweater', '#c08c30', 'heart round dark soft button full', { eyewear: 'round' }),
   'Rohan Kapoor': he(2, 'sidepart', BLACK, 'qipao', '#5a1f2c', 'square almond amber thick straight medium', { facialHair: 'beard' }),

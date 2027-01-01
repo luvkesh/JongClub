@@ -15,7 +15,7 @@ less memory than the pictures it replaces.
 
 | | Limit | Now | How to check |
 | --- | --- | --- | --- |
-| Texture memory at the table | 150 MB iPad and phone, 250 MB desktop | whatever is worn: 95 phone, 143 iPad, 210 desktop (before: up to 237 and 454) | `WEAR=all node perf/gpu-memory.cjs ipad` |
+| Texture memory at the table | 150 MB iPad and phone, 250 MB desktop | whatever is worn: 95 phone, 131 iPad with three club members at the table, 210 desktop (before: up to 237 and 454) | `WEAR=all node perf/gpu-memory.cjs ipad` |
 | Draws in play | 150 | 50 to 70 (before: up to 532) | `node perf/match-shot.cjs out.png ipad` |
 | Shading at the seat | about 1.3 times the older look, 1.45 at most | 0.9 as drawn; 1.4 on an iPhone or iPad, whose chips skip hidden things by themselves (Home: 2.5 on those chips at full sharpness, and about 0.9 at the lowest step a slow device falls to by itself: `HOME_GOVERNOR_STEPS` in `table3d.ts`) | `node perf/frame-cost.cjs medium 5312 5311`, the first an older checkout |
 | Sharpness at the seat | 1 texel per screen pixel on floor, rug and cloth; 1.5 on tiles | floor 1.4 iPad, 2.3 desktop, 0.9 phone; tiles about 3 | |
@@ -191,10 +191,11 @@ nothing may stand there.
 
 ## People
 
-The five regulars are built by `scripts/blender/people/` (its README says how, and where the shape they start from comes
+The ten regulars are built by `scripts/blender/people/` (its README says how, and where the shape they start from comes
 from) and seated by `src/render/people.ts`. A figure is one `NAME.person.json` of 1.1 to 1.4 MB and a skin of 0.2 MB; all
-of them share the sheet of hair and the sheet of weaves. Any other player is the older drawn figure of `avatar3d.ts`, which
-also takes a regular's place while the file loads or if it does not come.
+of them share the sheet of hair and the sheet of weaves. Everyone else is put together by `src/render/everyone.ts` from the
+parts in `public/models/people/parts/` (a body, an outfit, hair, a skin and what is worn: about half a megabyte over the
+wire for one person, and what two people have in common comes once) and then seated by the same code. A chair stays empty until its figure is there.
 
 - One scale and one seat for all: `EDGE`, `EYES` and `FACE` in `pose.py` are where the table and the eyes are.
 - At most 50,000 triangles and six draws each (`test/people.test.ts`). Three of them cost a table no more than the figures
@@ -203,6 +204,12 @@ also takes a regular's place while the file loads or if it does not come.
   arms keep dark baked into the corners. A new figure needs no light of its own.
 - They breathe, blink, glance at a discard and at whoever wins; the winner looks at the player and smiles. `calm` holds them still,
   on a slow device and for people who ask for less motion.
+- Portraits come from the same figures (`src/render/portraits.ts`): the table's own renderer draws them between two of its
+  frames, one at a time, so there is no second WebGL context. Screens ask for them with `showFace` (`src/ui/face.ts`), which
+  shows the flat drawing until the portrait is there and only asks for what is on the screen. The regulars' and the club
+  members' are files made beforehand (`brand/cast/`, `public/models/people/`, `perf/members.cjs`).
+- three.js gives a render target the screen's tone mapping and colours only if it takes it for a headset's: see `shoot`.
+- A member of the club keeps one look everywhere (`src/club/looks.ts`). Add a member, add a look, draw the pictures.
 - Look at them with `node perf/people.cjs` (any face, any room) and where players see them: in a match
   (`node perf/match-shot.cjs`) and when somebody wins (`WIN=1|2|3` on the same script). From the chair one mostly sees
   sleeves and hands, so those have to be right before any eyelash.

@@ -50,12 +50,12 @@ exports.playOn = async (browser, dev, port, first) => {
    * When somebody wins sooner, the next deal is tried. `names` are who sits with you, from your right round.
    */
   const play = async (want, seed = 1, names = []) => {
-    await page.evaluate(([seed, names]) => {
-      const app = window.jongclub;
+    await page.evaluate(async ([seed, names]) => {
+      const app = window.jongclub, { ROSTER } = await import('/src/club/roster.ts');
       app.match?.abort();
       app.settings.autoDraw = true;
       app.settings.speed = 'minimal';
-      app.startMatch({ ...app.lastConfig, variation: 'india', houseRules: {}, hints: false, timer: 0, pace: 'untimed', length: 'oneHand' }, { seed, ...(names.length && { seats: [{ kind: 'local', name: 'You' }, ...names.map((name) => ({ kind: 'ai', name, personality: 'teacher' }))] }) });
+      app.startMatch({ ...app.lastConfig, variation: 'india', houseRules: {}, hints: false, timer: 0, pace: 'untimed', length: 'oneHand' }, { seed, ...(names.length && { seats: [{ kind: 'local', name: 'You' }, ...names.map((who) => { const m = ROSTER.find((x) => x.id === who); return { kind: 'ai', name: m?.name ?? who, avatar: m?.avatar, personality: 'teacher' }; })] }) });
     }, [seed, names]);
     for (const t0 = Date.now(); Date.now() - t0 < 60000; ) {
       const s = await page.evaluate((want) => {

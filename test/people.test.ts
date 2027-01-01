@@ -24,7 +24,7 @@ describe('the ten at the table', () => {
   });
 
   it('has a figure and a skin for each of them, and the sheets they share', () => {
-    expect((readdirSync(DIR) as string[]).sort()).toEqual([...NAMES.flatMap((n) => [`${n}-skin.webp`, `${n}.person.json`]), ...DRAWN.map((n) => `${n}-portrait.webp`), 'cloth.webp', 'hair.webp'].sort());
+    expect((readdirSync(DIR) as string[]).sort()).toEqual([...NAMES.flatMap((n) => [`${n}-skin.webp`, `${n}.person.json`]), ...DRAWN.map((n) => `${n}-portrait.webp`), 'cloth.webp', 'hair.webp', 'curls.webp', 'members', 'parts'].sort());
     expect(Object.keys(CAST).map((n) => n.toLowerCase().split(' ').pop())).toEqual(NAMES);
     // What a table of three has to load.
     for (const n of NAMES) expect(statSync(new URL(`${n}.person.json`, DIR)).size).toBeLessThan(1.5e6);

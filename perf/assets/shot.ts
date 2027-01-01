@@ -4,12 +4,14 @@ import '../../src/render/tilePicture';
 import { loadTileFonts, setTileSet } from '../../src/render/tileFaces';
 import { environmentPreview } from '../../src/render/backdrop';
 import { shopPicture } from '../../src/render/shopArt';
-import { avatarPortraitUrl } from '../../src/render/avatar3d';
+import { portraitOf, portraitStudio } from '../../src/render/portraits';
 import { effectPreview } from '../../src/render/effectArt';
 import { loadProfile } from '../../src/progression/profile';
+import { WebGLRenderer } from 'three';
 
+portraitStudio(new WebGLRenderer({ antialias: true }));
 const pictures: Record<string, (id: string) => string | Promise<string>> = {
-  frame: (id) => avatarPortraitUrl({ ...loadProfile().avatar, frame: id }, 360) ?? '',
+  frame: async (id) => (await portraitOf({ ...loadProfile().avatar, frame: id }, 360)) ?? '',
   effect: (id) => effectPreview(id),
   rack: (id) => shopPicture('racks', id),
   room: (id) => environmentPreview(id, 960, 528),

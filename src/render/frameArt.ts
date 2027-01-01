@@ -1,4 +1,4 @@
-// Portrait frames drawn as jewellery (the 3D portraits in avatar3d.ts): a polished metal band
+// Portrait frames drawn as jewellery (round the portraits of portraits.ts): a polished metal band
 // with studio reflections and a bevel, milgrain beading on both edges, and each frame's own
 // work set into it: carved jade, red lacquer with gold cloisons, a crown with a ruby, laurel in
 // green enamel, a season's enamel band with its lozenge stone.

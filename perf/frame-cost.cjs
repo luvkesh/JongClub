@@ -6,7 +6,8 @@
 // an iPhone or iPad does by itself; everything else pays for the first.
 // WEAR=jade,calcutta-club,rack-jade puts a tile set, a table and a rack on; W is the canvas's width (an iPad's: 1770).
 // ROOM=private-club,jaipur puts each version in a room of its own, so that two rooms of one version can be compared.
-// PEOPLE=Mei,Amara,Rex seats them on your right, across and on your left, and adds the view of whoever wins.
+// PEOPLE=Mei,Amara,rohan-kapoor seats them on your right, across and on your left (regulars by name, members of the club by
+// id), and adds the view of whoever wins.
 // VIEW=seat draws only that view: the whole run takes two minutes with people at the table.
 const pw = require('/opt/node-tools/node_modules/playwright');
 const [tier = 'medium', ...rest] = process.argv.slice(2);
@@ -47,8 +48,8 @@ async function open(b, port, i) {
   }
   if (people.length) {
     await page.evaluate(async (names) => {
-      const { CAST } = await import('/src/cosmetics/cast.ts'), t = window.jongclub.table;
-      t.setSeatAvatars([null, ...names.map((n) => ({ ...CAST[n] }))]);
+      const { CAST } = await import('/src/cosmetics/cast.ts'), { memberById } = await import('/src/club/roster.ts'), t = window.jongclub.table;
+      t.setSeatAvatars([null, ...names.map((n) => ({ ...(CAST[n] ?? memberById(n).avatar) }))]);
       t.figures.forEach((f) => f && (f.group.visible = true));
     }, people);
     await page.waitForTimeout(5000);

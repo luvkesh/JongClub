@@ -7,7 +7,7 @@ import { memberPicture } from '../club/roster';
 import { FRAMES, lookKey } from '../cosmetics/avatar';
 import { castNameFor } from '../cosmetics/cast';
 import { castPortrait } from '../cosmetics/castArt';
-import type { AvatarSpec } from '../cosmetics/catalog';
+import { SKIN_TONES, type AvatarSpec } from '../cosmetics/catalog';
 import { seatFigure } from './everyone';
 import { drawJewelFrame } from './frameArt';
 import { TABLE_LIGHT, type PersonFigure } from './people';
@@ -61,6 +61,9 @@ class Studio {
       c.lookAt(mid);
       c.updateProjectionMatrix();
       c.updateMatrixWorld();
+      // A photographer opens the lens for deep skin; what is behind stays as it is.
+      const open = 1 + 0.55 * Math.max(0, 0.62 - new THREE.Color(SKIN_TONES[spec.skin]).convertLinearToSRGB().g);
+      scene.backgroundIntensity = 1 / open;
       // Warm light from behind on both sides, and a soft one from the camera's side.
       scene.environmentIntensity = STUDIO.env;
       for (const [i, [k, , round, up]] of STUDIO.lights.entries()) {
@@ -80,7 +83,7 @@ class Studio {
         lit.uLamp.value.copy(eye).addScaledVector(way(STUDIO.key[0], STUDIO.key[1]), 5);
         lit.uLampColor.value.set('#fff3e6').multiplyScalar(2.35 * STUDIO.key[2]);
         lit.uBounce.value.set('#d9cbb0').multiplyScalar(0.5 * STUDIO.bounce);
-        r.toneMappingExposure = STUDIO.exposure;
+        r.toneMappingExposure = STUDIO.exposure * open;
         r.setRenderTarget(to);
         r.render(scene, c);
         r.setRenderTarget(was.to);

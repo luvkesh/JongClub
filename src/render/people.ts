@@ -624,7 +624,9 @@ ${LIT}
   float n = dot(lockNormal, toLamp), wave = (lock.g - 0.5) * 0.22 + (own - 0.5) * 0.10;
   float t1 = dot(normalize(strand + lockNormal * (-0.07 + wave)), h), t2 = dot(normalize(strand + lockNormal * (0.13 + wave)), h);
   float s1 = sqrt(max(0.0, 1.0 - t1 * t1)), s2 = sqrt(max(0.0, 1.0 - t2 * t2)), face = smoothstep(-0.15, 0.55, n);
-  vec3 body = lampLight * (0.16 + 0.84 * saturate(n * 0.75 + 0.25)) * sqrt(max(0.0, 1.0 - pow2(dot(strand, toLamp))));
+  // A lock of fair hair glows when the light is behind it, and the lamp finds its way to the locks that lie under others.
+  float fair = smoothstep(0.02, 0.35, uHair.g), turned = max(saturate(n * 0.75 + 0.25), 0.75 * fair * saturate(0.3 - n));
+  vec3 body = max(lampLight * (0.16 + 0.84 * turned), uLampColor * (40.0 / (lampFar * lampFar)) * 0.24 * fair) * sqrt(max(0.0, 1.0 - pow2(dot(strand, toLamp))));
   reflectedLight.directDiffuse += body * BRDF_Lambert(material.diffuseColor);
   if (!lash) reflectedLight.directSpecular += lampLight * face * uShine * (vec3(0.045) * smoothstep(0.0, 0.18, vMapUv.y) * pow(s1, 110.0) * (0.4 + 1.2 * lock.r) + (material.diffuseColor * 1.1 + 0.004) * pow(s2, 18.0) * 0.55);
   float up = saturate(dot(lockNormal, fromCloth) * 0.6 + 0.4);
@@ -635,6 +637,7 @@ ${LIT}
 {
   // Light wanders on through fair hair: its hollows are never as dark as those of dark hair.
   float open = pow(saturate(vMix.x), 1.0 - 0.8 * sqrt(saturate(material.diffuseColor.g)));
+  if (!lash) open = mix(open, 1.0, 0.25 * smoothstep(0.05, 0.6, uHair.g));
   reflectedLight.indirectDiffuse *= open * (0.35 + 0.65 * open);
   reflectedLight.directDiffuse *= 0.35 + 0.65 * open;
   reflectedLight.directSpecular *= open;

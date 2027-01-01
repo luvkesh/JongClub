@@ -2,7 +2,8 @@
 //   npx vite --port 5311 &  then  node perf/match-shot.cjs OUT.png [ipad|ipadp|phone|phonel|desk] [discards] [port]
 // WEAR=jade,calcutta-club,rack-jade,jaipur puts a tile set, a table and a rack on, and moves to a room (any may be left
 // empty). TIER=low draws it for a weak device. With 0 discards it is a picture of Home. WIN=1|2|3 is where the camera goes
-// when the player on your right, across or on your left wins. SEATS=Vanessa,Sora,Greta is who sits with you, from your right round.
+// when the player on your right, across or on your left wins. SEATS=Vanessa,Sora,rohan-kapoor is who sits
+// with you, from your right round: one of the ten, or a member of the club by id (src/club/roster.ts).
 const pw = require('/opt/node-tools/node_modules/playwright');
 const { playOn, DEVICES } = require('./lib/devices.cjs');
 const [out, dev = 'ipad', discards = '12', port = '5311'] = process.argv.slice(2);

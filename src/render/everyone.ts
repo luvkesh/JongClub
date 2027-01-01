@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { lookKey } from '../cosmetics/avatar';
-import type { AvatarSpec } from '../cosmetics/catalog';
+import { EYE_COLORS, type AvatarSpec } from '../cosmetics/catalog';
 import { bytes, octets } from './packed';
 import { built, coils, dots, get, jumper, moves, PersonFigure, picture, raw, regular, silk, smiling, suit, wool, type Cloth, type Look, type PartFile, type Person, type Raw, type Wear } from './people';
 
@@ -19,10 +19,15 @@ const OUTFIT = new Set<string>(['qipao', 'suit', 'kimono', 'blazer', 'kandura', 
 const HAT = new Set<string>(['fedora', 'cap', 'beanie', 'beret', 'visor']);
 const GLASSES = new Set<string>(['glasses', 'sunglasses', 'round']);
 const BEARD = new Set<string>(['stubble', 'moustache', 'goatee', 'beard']);
+const colour = (c: string | undefined) => (/^#[0-9a-f]{6}$/i.test(c ?? '') ? c : undefined);
 /** A look of which there is every part: one that comes from another device can name things that this one has never heard of. */
-const known = (a: AvatarSpec): AvatarSpec => ({
+export const known = (a: AvatarSpec): AvatarSpec => ({
   ...a,
   skin: Number.isInteger(a.skin) && a.skin >= 0 && a.skin < 12 ? a.skin : 1,
+  hairColor: colour(a.hairColor) ?? '#1b1715',
+  outfitColor: colour(a.outfitColor) ?? '#1f3b33',
+  eyeColor: colour(a.eyeColor),
+  wearColor: colour(a.wearColor),
   hair: HAIR.has(a.hair) ? a.hair : 'short',
   outfit: OUTFIT.has(a.outfit) ? a.outfit : 'blazer',
   headwear: HAT.has(a.headwear ?? '') ? a.headwear : undefined,
@@ -42,10 +47,13 @@ export function buildOf(a: AvatarSpec): Build {
 /** Styles that fall from a parting; the others are the same whichever side it is on. */
 const PARTED: Partial<Record<AvatarSpec['hair'], ('left' | 'centre')[]>> = { short: ['left'], sidepart: ['left', 'centre'], wavy: ['left', 'centre'], bob: ['left', 'centre'], long: ['left', 'centre'], ponytail: ['left', 'centre'] };
 
+/** Where the hair parts when nobody has said so. */
+export const partOf = (a: AvatarSpec): NonNullable<AvatarSpec['hairPart']> => a.hairPart ?? (a.hair === 'bob' || a.hair === 'long' ? 'centre' : 'left');
+
 /** The file of a hair style, and whether it is worn the other way round. */
 function locks(a: AvatarSpec): { file: string | null; mirror: boolean } {
   if (a.hair === 'shaved') return { file: null, mirror: false };
-  const sides = PARTED[a.hair], part = a.hairPart ?? (a.hair === 'bob' || a.hair === 'long' ? 'centre' : 'left');
+  const sides = PARTED[a.hair], part = partOf(a);
   if (!sides) return { file: a.hair, mirror: false };
   return { file: `${a.hair}-${part === 'centre' && sides.includes('centre') ? 'centre' : 'left'}`, mirror: part === 'right' };
 }
@@ -111,7 +119,7 @@ function clothes(a: AvatarSpec): Partial<Record<Wear, Cloth>> {
 }
 
 function lookOf(a: AvatarSpec, lips: number): Look {
-  return { ...dyed(a.hairColor || '#1b1715', CROPPED.has(a.hair)), iris: eye(a.eyeColor ?? '#3a2214'), lips, smile: 0.32, wear: clothes(a), tint: dark(a) ? 0.93 : undefined };
+  return { ...dyed(a.hairColor || '#1b1715', CROPPED.has(a.hair)), iris: eye(a.eyeColor ?? EYE_COLORS[0]), lips, smile: 0.32, wear: clothes(a), tint: dark(a) ? 0.93 : undefined };
 }
 
 // ------------------------------------------------------------ files
@@ -294,14 +302,14 @@ export async function assemble(a: AvatarSpec, who: Build): Promise<Person> {
   const worn = octets(outfit.buf, outfit.file.skin![0], S.n, 3);
   for (let i = 0; i < S.n; i++) for (const c of [0, 1]) S.mix[i * 4 + c] = worn[i * 3 + c];
   const other = octets(buf, file.mirror[0], S.n, 2);
-  // Light finds its way through fair hair, and through short hair most of all.
-  const through = light(a.hairColor || '#1b1715') * (CROPPED.has(a.hair) ? 0.75 : 0.3);
-  for (const [l, mirror, clear] of [[hair, style.mirror, through], [cap, false, 0]] as const) {
+  // Light finds its way through fair hair, and through short hair most of all; under white hair it is nowhere dark.
+  const fair = light(a.hairColor || '#1b1715'), through = fair * (CROPPED.has(a.hair) ? 0.75 : 0.3);
+  for (const [l, mirror, clear, least] of [[hair, style.mirror, through, 0.65 * fair * fair], [cap, false, 0, 0]] as const) {
     if (!l?.file.skin) continue;
     const dim = octets(l.buf, l.file.skin[0], S.n, 2);
     for (let i = 0; i < S.n; i++) {
       const j = mirror ? other[i * 2] | (other[i * 2 + 1] << 8) : i;
-      for (const c of [0, 1]) S.mix[i * 4 + c] *= mix(dim[j * 2 + c] / 255, 1, clear);
+      for (const c of [0, 1]) S.mix[i * 4 + c] *= Math.max(mix(dim[j * 2 + c] / 255, 1, clear), least);
     }
   }
   const shows = [];
