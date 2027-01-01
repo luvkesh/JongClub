@@ -160,9 +160,11 @@ and ask only when a choice changes the goal or can't be undone. Merging needs th
    500 locks; they blink, look about and smile at a win (`src/render/people.ts`). Everyone else (the player, the 64 members
    of the club, people online) is put together on the device from two bodies and their parts (`src/render/everyone.ts`), and
    every member has one look of their own (`src/club/looks.ts`). Portraits are drawn from the same figures
-   (`src/render/portraits.ts`, `src/ui/face.ts`); only the first five regulars keep their painted portraits, until the owner
-   chooses otherwise. This answers "hair and eye glasses still look weird" (2026-12-18). Nothing has to be downloaded to
-   build them: Blender's `bpy` 5.3 from pip is enough.
+   (`src/render/portraits.ts`, `src/ui/face.ts`); the first five regulars keep their painted portraits (the owner's choice,
+   2027-01-01; `perf/portraits.cjs` draws a matching set for them if that changes). Approved for the live game on 2027-01-01.
+   This answers "hair and eye glasses still look weird" (2026-12-18) and "The eyes look squint for the new characters"
+   (2027-01-01): `src/render/gaze.ts` lets both eyes meet on one thing. Nothing has to be downloaded to build them:
+   Blender's `bpy` 5.3 from pip is enough.
 2. **Blender table** (PR #79, merged 2026-12-22): the owner approved the look on 2026-12-18 ("The lights and all are a lot
    better with Blender"). Table mesh `scripts/blender/table_model.py` (packed into `src/render/tableMesh.gen.ts`). The rooms of
    that round were one baked picture each; item 3 replaced all of them, and their loader is gone. The painted room is still
@@ -175,7 +177,7 @@ and ask only when a choice changes the goal or can't be undone. Merging needs th
    2026-12-25 and is live. **Stage 2**, the table (the other 21 tile sets, 18 tables, 8 racks, dice and small pieces,
    the cubes of Mahjong Dimensions), is live since 2026-12-25. **Stage 3**, rooms and people: the new Jaipur haveli is live
    since 2026-12-25; the other twelve rooms, with their floors, rugs, chairs, side tables and lamps, since
-   2026-12-31; the people are item 1. **Stage 4**: menus, World Tour, lessons, mini-games, effects, shop and
+   2026-12-31; the people since 2027-01-01 (item 1). **Stage 4**: menus, World Tour, lessons, mini-games, effects, shop and
    website. The frame rate on a real iPad and phone is still unmeasured: open the page with `#speed` at the end of its address.
 4. **Website**: rebuilt on 1 January 2027 after the owner found the page of PR #91 too long, wordy and "forcefully matched"
    on a phone. Their choice: no story, just the game. Eight full-screen moving pictures, phone first (`website/README.md`).
